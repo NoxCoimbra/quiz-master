@@ -1,0 +1,82 @@
+const gameConfig = {
+  rounds: [
+    {
+      type: 'warmup',
+      name: 'Warm-up Round',
+      description: 'Multiple choice questions',
+      pointsPerCorrect: 10,
+      questionCount: 10
+    },
+    {
+      type: 'category',
+      name: 'Category Choice',
+      description: 'Choose your category',
+      categories: ['Movies', 'Music', 'Sports', 'History', 'Science', 'Geography', 'Pop Culture'],
+      firstClickBonus: 5,
+      basePoints: 10,
+      questionCount: 7
+    },
+    {
+      type: 'redButton',
+      name: 'Red Button Round',
+      description: 'Buzz in first to answer',
+      correctPoints: 15,
+      wrongPenalty: 0,
+      questionCount: 10
+    },
+    {
+      type: 'ordering',
+      name: 'Ordering Challenge',
+      description: 'Put items in correct order',
+      pointsPerCorrect: 20,
+      partialPoints: 10,
+      questionCount: 5
+    },
+    {
+      type: 'lifestealer',
+      name: 'Life-Stealer Round',
+      description: 'Steal lives from opponents',
+      initialLives: 2,
+      pointsPerCorrect: 15,
+      questionCount: 8
+    },
+    {
+      type: 'memory',
+      name: 'Memory Round',
+      description: 'Remember the sequence',
+      firstCorrectPoints: 20,
+      otherCorrectPoints: 10,
+      questionCount: 6
+    },
+    {
+      type: 'streak',
+      name: 'True/False Streak',
+      description: 'Build your streak',
+      basePoints: 5,
+      streakMultiplier: 2,
+      questionCount: 15
+    },
+    {
+      type: 'decreasing',
+      name: 'Final Countdown',
+      description: 'Racing against time',
+      startingPoints: 100,
+      decreaseRate: 10, // points per second
+      wrongPenalty: 20,
+      questionCount: 10
+    }
+  ],
+
+  scoring: {
+    warmup: { correct: 10 },
+    category: { correct: 10, firstBonus: 5 },
+    redButton: { correct: 15, wrong: 0 },
+    ordering: { perfect: 20, partial: 10 },
+    lifestealer: { correct: 15 },
+    memory: { first: 20, others: 10 },
+    streak: { base: 5, multiplier: 2 },
+    decreasing: { starting: 100, decreaseRate: 10, penalty: 20 }
+  }
+};
+
+module.exports = gameConfig;

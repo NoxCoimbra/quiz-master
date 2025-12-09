@@ -120,6 +120,18 @@ io.on('connection', (socket) => {
     console.log(`Question ${gameState.currentQuestionIndex + 1} sent: ${currentQuestion.question}`);
   });
 
+  // Admin reveals answer on TV display
+  socket.on('display:reveal', () => {
+    io.emit('display:reveal');
+    console.log('Answer revealed on display');
+  });
+
+  // Admin shows leaderboard on TV display
+  socket.on('display:leaderboard', () => {
+    io.emit('display:leaderboard');
+    console.log('Leaderboard shown on display');
+  });
+
   // Handle disconnect
   socket.on('disconnect', () => {
     const player = gameState.players.get(socket.id);

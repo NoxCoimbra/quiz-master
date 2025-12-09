@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Join from './pages/Join';
 import Play from './pages/Play';
 import Admin from './pages/Admin';
+import Display from './pages/Display';
 
 function App() {
   return (
@@ -11,6 +12,7 @@ function App() {
         <Route path="/join" element={<Join />} />
         <Route path="/play" element={<Play />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/display" element={<Display />} />
       </Routes>
     </Router>
   );
