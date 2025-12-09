@@ -1,0 +1,61 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { io } from 'socket.io-client';
+
+const socket = io('http://localhost:3000');
+
+function Join() {
+  const [playerName, setPlayerName] = useState('');
+  const navigate = useNavigate();
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    
+    if (playerName.trim()) {
+      // Store name locally
+      localStorage.setItem('playerName', playerName.trim());
+      
+      // Join game via Socket.IO
+      socket.emit('player:join', playerName.trim());
+      
+      // Wait for confirmation then redirect
+      socket.on('game:joined', () => {
+        navigate('/play');
+      });
+    }
+  };
+
+  return (
+    <div className="bg-gradient-to-br from-red-600 to-green-600 min-h-screen flex items-center justify-center p-4">
+      <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full">
+        <div className="text-center mb-8">
+          <h1 className="text-4xl font-bold text-gray-800 mb-2">🎄 Quiz Master</h1>
+          <p className="text-gray-600">Enter your team name to join</p>
+        </div>
+        
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <input 
+              type="text" 
+              value={playerName}
+              onChange={(e) => setPlayerName(e.target.value)}
+              placeholder="Team Name" 
+              required
+              maxLength={20}
+              className="w-full px-6 py-4 text-xl border-2 border-gray-300 rounded-xl focus:outline-none focus:border-green-500 transition"
+            />
+          </div>
+          
+          <button 
+            type="submit"
+            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-6 rounded-xl text-xl transition shadow-lg"
+          >
+            Join Game 🎮
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default Join;
