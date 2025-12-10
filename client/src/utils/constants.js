@@ -46,5 +46,10 @@ export const BUZZER_CONFIG = [
   }
 ];
 
-export const SOCKET_URL = 'http://localhost:3000';
+// Automatically detect the correct socket URL
+// If accessing from network (e.g., 192.168.x.x), use that host
+// Otherwise use localhost for development
+export const SOCKET_URL = window.location.hostname === 'localhost' 
+  ? 'http://localhost:3000'
+  : `http://${window.location.hostname}:3000`;
 

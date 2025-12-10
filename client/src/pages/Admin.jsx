@@ -27,6 +27,20 @@ function Admin() {
   useEffect(() => {
     if (!socket) return;
 
+    // Restore state from localStorage on mount
+    const savedState = localStorage.getItem('adminGameState');
+    if (savedState) {
+      try {
+        const state = JSON.parse(savedState);
+        setCurrentRound(state.currentRound);
+        setGameStarted(state.gameStarted);
+        setQuestionNumber(state.questionNumber || 0);
+        console.log('✅ Restored admin state from localStorage');
+      } catch (e) {
+        console.error('Failed to restore state:', e);
+      }
+    }
+
     socket.on('round:started', (data) => {
       setCurrentRound(data.roundType);
       setGameStarted(true);
@@ -68,6 +82,18 @@ function Admin() {
       console.log(`Category selected: ${data.category}`);
     });
 
+    socket.on('game:reset', () => {
+      console.log('🔄 Game reset received');
+      setCurrentRound(null);
+      setGameStarted(false);
+      setRoundComplete(false);
+      setCurrentQuestion(null);
+      setQuestionNumber(0);
+      setTeams([]);
+      setCategoryChoiceActive(false);
+      localStorage.removeItem('adminGameState');
+    });
+
     return () => {
       socket.off('round:started');
       socket.off('question:new');
@@ -75,8 +101,19 @@ function Admin() {
       socket.off('round:complete');
       socket.off('category:choose');
       socket.off('category:selected');
+      socket.off('game:reset');
     };
   }, [socket]);
+
+  // Save state to localStorage whenever it changes
+  useEffect(() => {
+    const state = {
+      currentRound,
+      gameStarted,
+      questionNumber
+    };
+    localStorage.setItem('adminGameState', JSON.stringify(state));
+  }, [currentRound, gameStarted, questionNumber]);
 
   const handleStartRound = (roundType) => {
     if (socket) {
@@ -99,6 +136,12 @@ function Admin() {
     if (socket) socket.emit('admin:showLeaderboard');
   };
 
+  const handleResetGame = () => {
+    if (confirm('Are you sure you want to reset the entire game? This will clear all scores and progress.')) {
+      if (socket) socket.emit('admin:resetGame');
+    }
+  };
+
   const getTeamsByAnswer = (answerIndex) => {
     return teams.filter(t => t.currentAnswer === answerIndex);
   };
@@ -116,9 +159,18 @@ function Admin() {
               {currentRound ? `Round: ${currentRound}` : 'Control Panel'}
             </p>
           </div>
-          <div className="text-right bg-white/20 px-6 py-3 rounded-xl backdrop-blur">
-            <p className="text-sm opacity-90">Question</p>
-            <p className="text-2xl font-bold">{questionNumber} / {totalQuestions}</p>
+          <div className="flex items-center space-x-4">
+            <button
+              onClick={handleResetGame}
+              className="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition shadow-lg"
+              title="Reset entire game"
+            >
+              🔄 Reset Game
+            </button>
+            <div className="text-right bg-white/20 px-6 py-3 rounded-xl backdrop-blur">
+              <p className="text-sm opacity-90">Question</p>
+              <p className="text-2xl font-bold">{questionNumber} / {totalQuestions}</p>
+            </div>
           </div>
         </div>
       </header>

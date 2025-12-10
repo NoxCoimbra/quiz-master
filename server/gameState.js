@@ -95,9 +95,17 @@ class GameState {
   getLastPlaceTeam() {
     const active = this.getActiveTeams();
     if (active.length === 0) return null;
-    return active.reduce((min, team) => 
-      team.score < min.score ? team : min
-    );
+    
+    const minScore = Math.min(...active.map(t => t.score));
+    
+    const lastPlaceTeams = active.filter(t => t.score === minScore);
+    
+    if (lastPlaceTeams.length > 1) {
+      const randomIndex = Math.floor(Math.random() * lastPlaceTeams.length);
+      return lastPlaceTeams[randomIndex];
+    }
+    
+    return lastPlaceTeams[0];
   }
 
   // Reset for new game
@@ -108,6 +116,31 @@ class GameState {
     this.currentQuestionIndex = -1;
     this.roundData = {};
     this.gameStarted = false;
+    console.log('✅ Game state reset complete');
+  }
+
+  // Get current state for persistence
+  getState() {
+    return {
+      teams: Array.from(this.teams.entries()),
+      currentRound: this.currentRound,
+      currentRoundIndex: this.currentRoundIndex,
+      currentQuestionIndex: this.currentQuestionIndex,
+      gameStarted: this.gameStarted
+    };
+  }
+
+  // Restore state after refresh
+  restoreState(state) {
+    if (!state) return;
+    
+    this.teams = new Map(state.teams);
+    this.currentRound = state.currentRound;
+    this.currentRoundIndex = state.currentRoundIndex;
+    this.currentQuestionIndex = state.currentQuestionIndex;
+    this.gameStarted = state.gameStarted;
+    
+    console.log('✅ Game state restored');
   }
 }
 

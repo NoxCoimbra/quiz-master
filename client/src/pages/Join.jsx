@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { io } from 'socket.io-client';
+import { SOCKET_URL } from '../utils/constants';
 
-const socket = io('http://localhost:3000');
+const socket = io(SOCKET_URL);
 
 function Join() {
   const [playerName, setPlayerName] = useState('');
@@ -11,17 +12,23 @@ function Join() {
   const handleSubmit = (e) => {
     e.preventDefault();
     
+    console.log('Submit clicked, player name:', playerName);
+    
     if (playerName.trim()) {
       // Store name locally
       localStorage.setItem('playerName', playerName.trim());
       
+      console.log('Emitting player:join event');
       // Join game via Socket.IO
       socket.emit('player:join', playerName.trim());
       
       // Wait for confirmation then redirect
-      socket.on('game:joined', () => {
+      socket.on('game:joined', (data) => {
+        console.log('Received game:joined, navigating to /play');
         navigate('/play');
       });
+    } else {
+      console.log('Player name is empty!');
     }
   };
 
@@ -48,7 +55,8 @@ function Join() {
           
           <button 
             type="submit"
-            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-6 rounded-xl text-xl transition shadow-lg"
+            className="w-full bg-green-600 hover:bg-green-700 active:bg-green-800 text-white font-bold py-4 px-6 rounded-xl text-xl transition shadow-lg touch-manipulation cursor-pointer"
+            style={{ WebkitTapHighlightColor: 'transparent' }}
           >
             Join Game 🎮
           </button>

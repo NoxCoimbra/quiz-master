@@ -20,15 +20,27 @@ class CategoryRound {
 
   // Get 4 random categories for last place team to choose from
   getCategoryChoices() {
+    const allTeams = gameState.getActiveTeams();
+    
+    console.log(`📋 Getting category choices. Active teams: ${allTeams.length}`);
+    
+    if (allTeams.length === 0) {
+      console.log('⚠️ No active teams found!');
+      return null;
+    }
+    
     const lastPlaceTeam = gameState.getLastPlaceTeam();
     
     if (!lastPlaceTeam) {
+      console.log('⚠️ Could not determine last place team!');
       return null;
     }
 
     // Shuffle and pick 4 random categories
     const shuffled = [...this.availableCategories].sort(() => Math.random() - 0.5);
     const choices = shuffled.slice(0, Math.min(4, shuffled.length));
+
+    console.log(`✅ Category choices for ${lastPlaceTeam.name}: ${choices.join(', ')}`);
 
     return {
       choosingTeam: lastPlaceTeam,
@@ -65,28 +77,34 @@ class CategoryRound {
   }
 
   getNextQuestion() {
-    if (!this.currentCategory) {
-      return null; // Need to choose category first
-    }
-
-    this.currentQuestionIndex++;
-    const categoryQuestionsList = categoryQuestions[this.currentCategory];
+    console.log(`🔍 getNextQuestion called: category=${this.currentCategory}, questionIndex=${this.currentQuestionIndex}, answered=${this.questionsAnswered}`);
     
-    if (this.currentQuestionIndex >= categoryQuestionsList.length) {
-      // This category is done, need to choose new one
+    // If we just finished a question, increment counter and clear category
+    if (this.currentCategory !== null && this.currentQuestionIndex >= 0) {
+      console.log(`✅ Completing question ${this.questionsAnswered + 1}`);
+      this.questionsAnswered++;
       this.currentCategory = null;
       this.currentQuestionIndex = -1;
-      this.questionsAnswered++;
       
       // Check if round is complete
       if (this.questionsAnswered >= this.config.questionCount) {
+        console.log(`📊 Category Round Complete: ${this.questionsAnswered}/${this.config.questionCount} questions answered`);
         return null; // Round over
       }
-      
+    }
+
+    // If no category selected, need to choose one
+    if (!this.currentCategory) {
+      console.log(`📋 No category selected, requesting category choice`);
       return { needCategoryChoice: true };
     }
 
+    // Get next question from current category
+    this.currentQuestionIndex++;
+    const categoryQuestionsList = categoryQuestions[this.currentCategory];
     const question = categoryQuestionsList[this.currentQuestionIndex];
+    
+    console.log(`❓ Sending question ${this.questionsAnswered + 1} from category "${this.currentCategory}": ${question.question}`);
     
     return {
       roundType: 'category',

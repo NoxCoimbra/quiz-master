@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
 import BuzzerButton from '../components/BuzzerButton';
 import GameHeader from '../components/GameHeader';
 
 function Play() {
   const { socket } = useSocket();
+  const navigate = useNavigate();
   const [playerName, setPlayerName] = useState('');
+  const [myTeamId, setMyTeamId] = useState(null);
   const [score, setScore] = useState(0);
   const [screen, setScreen] = useState('waiting');
   const [currentRound, setCurrentRound] = useState(null);
@@ -21,7 +24,30 @@ function Play() {
 
     const name = localStorage.getItem('playerName') || 'Player';
     setPlayerName(name);
+    
+    // Restore player state if available
+    const savedState = localStorage.getItem('playerGameState');
+    if (savedState) {
+      try {
+        const state = JSON.parse(savedState);
+        setScore(state.score || 0);
+        setMyTeamId(state.teamId);
+        console.log('✅ Restored player state from localStorage');
+      } catch (e) {
+        console.error('Failed to restore state:', e);
+      }
+    }
+    
     socket.emit('player:join', name);
+
+    socket.on('game:joined', (data) => {
+      setMyTeamId(data.teamId);
+      console.log(`✅ Joined as ${data.teamName} with ID: ${data.teamId}`);
+      
+      // Save team ID
+      const state = { teamId: data.teamId, score };
+      localStorage.setItem('playerGameState', JSON.stringify(state));
+    });
 
     socket.on('round:started', (data) => {
       setCurrentRound(data.roundType);
@@ -52,12 +78,17 @@ function Play() {
     });
 
     socket.on('category:choose', (data) => {
+      console.log('📋 Category choice event received:', data);
+      console.log(`My team ID: ${myTeamId}, Choosing team ID: ${data.choosingTeam?.id}`);
+      
       setCategoryChoice(data);
       // Check if this player is the one who should choose
-      if (data.choosingTeam && data.choosingTeam.id === socket.id) {
+      if (data.choosingTeam && data.choosingTeam.id === myTeamId) {
+        console.log('✅ I am the choosing team!');
         setCanChooseCategory(true);
         setScreen('categoryChoice');
       } else {
+        console.log('⏳ Waiting for other team to choose');
         setCanChooseCategory(false);
         setScreen('waiting');
       }
@@ -68,15 +99,40 @@ function Play() {
       setScreen('waiting');
     });
 
+    socket.on('game:reset', () => {
+      console.log('🔄 Game reset received - redirecting to join page');
+      setScore(0);
+      setScreen('waiting');
+      setHasAnswered(false);
+      setSelectedAnswer(null);
+      setCurrentRound(null);
+      setMyTeamId(null);
+      localStorage.removeItem('playerGameState');
+      localStorage.removeItem('playerName');
+      
+      // Redirect back to join page
+      navigate('/join');
+    });
+
     return () => {
+      socket.off('game:joined');
       socket.off('round:started');
       socket.off('question:new');
       socket.off('answer:received');
       socket.off('round:complete');
       socket.off('category:choose');
       socket.off('category:selected');
+      socket.off('game:reset');
     };
-  }, [socket]);
+  }, [socket, myTeamId]);
+
+  // Save player state whenever score changes
+  useEffect(() => {
+    if (myTeamId) {
+      const state = { teamId: myTeamId, score };
+      localStorage.setItem('playerGameState', JSON.stringify(state));
+    }
+  }, [score, myTeamId]);
 
   const handleBuzzer = (answerIndex) => {
     if (hasAnswered || screen !== 'question' || !socket) return;

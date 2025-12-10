@@ -72,6 +72,17 @@ function Display() {
       }, 2000);
     });
 
+    socket.on('game:reset', () => {
+      console.log('🔄 Game reset received');
+      setScreen('waiting');
+      setCurrentQuestion(null);
+      setCurrentRound(null);
+      setQuestionNumber(0);
+      setTeams([]);
+      setShowAnswer(false);
+      setCategoryChoice(null);
+    });
+
     return () => {
       socket.off('round:started');
       socket.off('question:new');
@@ -81,6 +92,7 @@ function Display() {
       socket.off('round:complete');
       socket.off('category:choose');
       socket.off('category:selected');
+      socket.off('game:reset');
     };
   }, [socket]);
 

@@ -10,11 +10,12 @@ const CategoryRound = require('./rounds/CategoryRound');
 const app = express();
 const server = http.createServer(app);
 
-// Enable CORS for Socket.IO
+// Enable CORS for Socket.IO - allow all origins on local network
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:5173", // Vite dev server
-    methods: ["GET", "POST"]
+    origin: true, // Allow all origins (for local network access)
+    methods: ["GET", "POST"],
+    credentials: true
   }
 });
 
@@ -102,6 +103,13 @@ io.on('connection', (socket) => {
     // Check if we need category choice (Category Round)
     if (questionData.needCategoryChoice) {
       const categoryChoices = currentRound.getCategoryChoices();
+      
+      if (!categoryChoices) {
+        console.log('⚠️ Could not get category choices (no teams?)');
+        socket.emit('error', { message: 'Need at least one team to continue' });
+        return;
+      }
+      
       io.emit('category:choose', categoryChoices);
       console.log(`📋 ${categoryChoices.choosingTeam.name} choosing category...`);
       return;
@@ -129,6 +137,19 @@ io.on('connection', (socket) => {
       });
       console.log('👁 Answer revealed');
     }
+  });
+
+  // Admin resets game
+  socket.on('admin:resetGame', () => {
+    console.log('🔄 Admin requested game reset');
+    gameState.reset();
+    currentRound = null;
+    currentRoundConfig = null;
+    
+    io.emit('game:reset');
+    io.emit('teams:update', []);
+    
+    console.log('✅ Game reset complete');
   });
 
   // ===== CATEGORY ROUND: TEAM SELECTS CATEGORY =====
