@@ -7,28 +7,44 @@ function Display() {
   const { socket } = useSocket();
   const [screen, setScreen] = useState('waiting');
   const [currentQuestion, setCurrentQuestion] = useState(null);
+  const [currentRound, setCurrentRound] = useState(null);
+  const [roundName, setRoundName] = useState('');
   const [questionNumber, setQuestionNumber] = useState(0);
   const [totalQuestions, setTotalQuestions] = useState(10);
-  const [players, setPlayers] = useState([]);
+  const [teams, setTeams] = useState([]);
   const [showAnswer, setShowAnswer] = useState(false);
+  const [categoryChoice, setCategoryChoice] = useState(null);
 
   useEffect(() => {
     if (!socket) return;
 
+    socket.on('round:started', (data) => {
+      setCurrentRound(data.roundType);
+      setRoundName(data.roundName);
+      setScreen('roundIntro');
+      
+      // Show round intro for 3 seconds
+      setTimeout(() => {
+        setScreen('waiting');
+      }, 3000);
+    });
+
     socket.on('question:new', (data) => {
       setCurrentQuestion(data.question);
+      setCurrentRound(data.roundType);
       setQuestionNumber(data.questionNumber);
       setTotalQuestions(data.totalQuestions);
       setShowAnswer(false);
+      setCategoryChoice(null);
       setScreen('question');
     });
 
-    socket.on('players:update', (updatedPlayers) => {
-      const sorted = [...updatedPlayers].sort((a, b) => b.score - a.score);
-      setPlayers(sorted);
+    socket.on('teams:update', (updatedTeams) => {
+      const sorted = [...updatedTeams].sort((a, b) => b.score - a.score);
+      setTeams(sorted);
     });
 
-    socket.on('display:reveal', () => {
+    socket.on('answer:reveal', () => {
       setShowAnswer(true);
     });
 
@@ -36,23 +52,41 @@ function Display() {
       setScreen('leaderboard');
     });
 
-    socket.on('game:over', (data) => {
-      setPlayers(data.players);
-      setScreen('gameOver');
+    socket.on('round:complete', (data) => {
+      setTeams(data.leaderboard);
+      setScreen('roundComplete');
+    });
+
+    socket.on('category:choose', (data) => {
+      setCategoryChoice(data);
+      setScreen('categoryChoice');
+    });
+
+    socket.on('category:selected', (data) => {
+      setScreen('categorySelected');
+      setCategoryChoice(data);
+      
+      // Show selection for 2 seconds before question
+      setTimeout(() => {
+        setScreen('waiting');
+      }, 2000);
     });
 
     return () => {
+      socket.off('round:started');
       socket.off('question:new');
-      socket.off('players:update');
-      socket.off('display:reveal');
+      socket.off('teams:update');
+      socket.off('answer:reveal');
       socket.off('display:leaderboard');
-      socket.off('game:over');
+      socket.off('round:complete');
+      socket.off('category:choose');
+      socket.off('category:selected');
     };
   }, [socket]);
 
   return (
     <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 min-h-screen text-white">
-      {/* Waiting Screen */}
+      {/* Waiting/Intro Screen */}
       {screen === 'waiting' && (
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center">
@@ -60,7 +94,60 @@ function Display() {
             <h2 className="text-7xl font-black mb-4 bg-gradient-to-r from-red-500 to-green-500 bg-clip-text text-transparent">
               QUIZ MASTER
             </h2>
-            <p className="text-3xl text-purple-300">Get Ready to Play!</p>
+            <p className="text-3xl text-purple-300">
+              {currentRound ? 'Get Ready for Next Question!' : 'Get Ready to Play!'}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Round Introduction */}
+      {screen === 'roundIntro' && (
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-center animate-pulse">
+            <h1 className="text-8xl font-black mb-8">🎯</h1>
+            <h2 className="text-7xl font-black mb-4 bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
+              {roundName}
+            </h2>
+            <p className="text-4xl text-purple-300">Round Starting...</p>
+          </div>
+        </div>
+      )}
+
+      {/* Category Choice Screen */}
+      {screen === 'categoryChoice' && categoryChoice && (
+        <div className="min-h-screen flex flex-col items-center justify-center p-12">
+          <div className="text-center mb-12">
+            <h2 className="text-6xl font-black mb-6">📁 Choose Your Category</h2>
+            <div className="bg-white/20 backdrop-blur-lg rounded-3xl p-8 mb-8">
+              <p className="text-5xl font-bold text-yellow-300">
+                {categoryChoice.choosingTeam.name}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-8 max-w-5xl w-full">
+            {categoryChoice.categories.map((category, index) => (
+              <div
+                key={category}
+                className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-12 shadow-2xl transform hover:scale-105 transition-all"
+              >
+                <p className="text-5xl font-black text-center">{category}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Category Selected Screen */}
+      {screen === 'categorySelected' && categoryChoice && (
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-center animate-pulse">
+            <h1 className="text-8xl font-black mb-8">✅</h1>
+            <h2 className="text-7xl font-black mb-4 text-yellow-300">
+              {categoryChoice.category}
+            </h2>
+            <p className="text-4xl text-purple-300">Category Selected!</p>
           </div>
         </div>
       )}
@@ -81,17 +168,20 @@ function Display() {
       {/* Leaderboard Screen */}
       {screen === 'leaderboard' && (
         <div className="min-h-screen flex items-center justify-center p-12">
-          <Leaderboard players={players} variant="list" />
+          <Leaderboard players={teams} variant="list" />
         </div>
       )}
 
-      {/* Game Over Screen */}
-      {screen === 'gameOver' && (
+      {/* Round Complete Screen */}
+      {screen === 'roundComplete' && (
         <div className="min-h-screen flex flex-col items-center justify-center p-12">
-          <Leaderboard players={players} variant="podium" title="🎊 GAME OVER 🎊" />
-          <div className="text-4xl text-purple-300 animate-pulse mt-8">
-            Thanks for playing! 🎄
+          <div className="text-center mb-12">
+            <h1 className="text-8xl font-black mb-8">🏆</h1>
+            <h2 className="text-7xl font-black mb-4 bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
+              Round Complete!
+            </h2>
           </div>
+          <Leaderboard players={teams} variant="list" title="Current Standings" />
         </div>
       )}
     </div>

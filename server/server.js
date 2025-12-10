@@ -2,7 +2,10 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const cors = require('cors');
-const questions = require('./gameQuestions');
+const gameState = require('./gameState');
+const gameConfig = require('./gameConfig');
+const WarmupRound = require('./rounds/WarmupRound');
+const CategoryRound = require('./rounds/CategoryRound');
 
 const app = express();
 const server = http.createServer(app);
@@ -17,131 +20,199 @@ const io = new Server(server, {
 
 app.use(cors());
 
-// In-memory game state
-const gameState = {
-  players: new Map(), // socketId -> {id, name, score, currentAnswer}
-  currentQuestionIndex: -1,
-  answers: new Map() // socketId -> answerIndex for current question
-};
+// Current active round instance
+let currentRound = null;
+let currentRoundConfig = null;
 
 // Socket.IO connection handling
 io.on('connection', (socket) => {
   console.log('New connection:', socket.id);
 
-  // Player joins with team name
-  socket.on('player:join', (playerName) => {
-    gameState.players.set(socket.id, {
-      id: socket.id,
-      name: playerName,
-      score: 0,
-      currentAnswer: null
-    });
+  // Player/Team joins with team name
+  socket.on('player:join', (teamName) => {
+    gameState.addTeam(socket.id, teamName);
     
-    console.log(`Player joined: ${playerName}`);
+    console.log(`🎮 Team joined: ${teamName}`);
     
     // Send current game state to new player
     socket.emit('game:joined', {
-      playerId: socket.id,
-      currentQuestionIndex: gameState.currentQuestionIndex
+      teamId: socket.id,
+      teamName: teamName,
+      currentRound: gameState.currentRound,
+      gameStarted: gameState.gameStarted
     });
 
-    // If game is in progress, send current question
-    if (gameState.currentQuestionIndex >= 0 && gameState.currentQuestionIndex < questions.length) {
-      socket.emit('question:new', {
-        question: questions[gameState.currentQuestionIndex],
-        questionNumber: gameState.currentQuestionIndex + 1,
-        totalQuestions: questions.length
-      });
-    }
-
-    // Broadcast updated player list to all clients
-    io.emit('players:update', Array.from(gameState.players.values()));
+    // Broadcast updated team list to all clients
+    io.emit('teams:update', gameState.getAllTeams());
   });
 
-  // Player submits answer
-  socket.on('player:answer', (answerIndex) => {
-    const player = gameState.players.get(socket.id);
-    if (!player) return;
-
-    // Prevent multiple answers for the same question
-    if (player.currentAnswer !== null) return;
-
-    // Store answer for current question
-    player.currentAnswer = answerIndex;
-    gameState.answers.set(socket.id, answerIndex);
-
-    // Check if correct
-    const currentQuestion = questions[gameState.currentQuestionIndex];
-    const isCorrect = answerIndex === currentQuestion.correctAnswer;
+  // ===== ADMIN CONTROLS =====
+  
+  // Admin starts a specific round
+  socket.on('admin:startRound', (roundType) => {
+    console.log(`\n🎯 Starting Round: ${roundType}`);
     
-    if (isCorrect) {
-      player.score += 10;
+    // Find round config
+    currentRoundConfig = gameConfig.rounds.find(r => r.type === roundType);
+    
+    if (!currentRoundConfig) {
+      socket.emit('error', { message: 'Invalid round type' });
+      return;
     }
 
-    console.log(`${player.name} answered: ${answerIndex} (${isCorrect ? 'correct' : 'wrong'})`);
+    // Initialize round
+    if (roundType === 'warmup') {
+      currentRound = new WarmupRound(currentRoundConfig);
+    } else if (roundType === 'category') {
+      currentRound = new CategoryRound(currentRoundConfig);
+    }
+    
+    currentRound.start();
+    gameState.startRound(roundType, currentRoundConfig);
+    gameState.gameStarted = true;
 
-    // Send confirmation to player
-    socket.emit('answer:received', { isCorrect });
+    // Notify all clients
+    io.emit('round:started', {
+      roundType,
+      roundName: currentRoundConfig.name,
+      roundDescription: currentRoundConfig.description
+    });
 
-    // Update all clients with latest player data
-    io.emit('players:update', Array.from(gameState.players.values()));
+    console.log(`✅ Round ${currentRoundConfig.name} initialized`);
   });
 
   // Admin advances to next question
   socket.on('admin:nextQuestion', () => {
-    gameState.currentQuestionIndex++;
-    
-    console.log(`Advancing to question ${gameState.currentQuestionIndex + 1}`);
-
-    // Check if game is over
-    if (gameState.currentQuestionIndex >= questions.length) {
-      console.log('Game Over!');
-      io.emit('game:over', {
-        players: Array.from(gameState.players.values()).sort((a, b) => b.score - a.score)
-      });
+    if (!currentRound) {
+      socket.emit('error', { message: 'No active round' });
       return;
     }
 
-    // Clear previous answers
-    gameState.answers.clear();
-    gameState.players.forEach(player => {
-      player.currentAnswer = null;
-    });
+    gameState.nextQuestion();
+    const questionData = currentRound.getNextQuestion();
 
-    const currentQuestion = questions[gameState.currentQuestionIndex];
-    
-    // Broadcast new question to all clients
-    io.emit('question:new', {
-      question: currentQuestion,
-      questionNumber: gameState.currentQuestionIndex + 1,
-      totalQuestions: questions.length
-    });
+    if (!questionData) {
+      // Round is complete
+      console.log('🏁 Round Complete');
+      const summary = currentRound.getRoundSummary();
+      io.emit('round:complete', summary);
+      return;
+    }
 
-    console.log(`Question ${gameState.currentQuestionIndex + 1} sent: ${currentQuestion.question}`);
+    // Check if we need category choice (Category Round)
+    if (questionData.needCategoryChoice) {
+      const categoryChoices = currentRound.getCategoryChoices();
+      io.emit('category:choose', categoryChoices);
+      console.log(`📋 ${categoryChoices.choosingTeam.name} choosing category...`);
+      return;
+    }
+
+    // Send question to all clients
+    io.emit('question:new', questionData);
+    console.log(`❓ Question ${questionData.questionNumber}: ${questionData.question.question}`);
   });
 
-  // Admin reveals answer on TV display
-  socket.on('display:reveal', () => {
-    io.emit('display:reveal');
-    console.log('Answer revealed on display');
-  });
-
-  // Admin shows leaderboard on TV display
-  socket.on('display:leaderboard', () => {
+  // Admin shows leaderboard on display
+  socket.on('admin:showLeaderboard', () => {
     io.emit('display:leaderboard');
-    console.log('Leaderboard shown on display');
+    console.log('📊 Leaderboard shown on display');
+  });
+
+  // Admin reveals answer
+  socket.on('admin:revealAnswer', () => {
+    if (!currentRound) return;
+    
+    const questionData = currentRound.getNextQuestion();
+    if (questionData && questionData.question) {
+      io.emit('answer:reveal', {
+        correctAnswer: questionData.question.correctAnswer
+      });
+      console.log('👁 Answer revealed');
+    }
+  });
+
+  // ===== CATEGORY ROUND: TEAM SELECTS CATEGORY =====
+  
+  socket.on('category:select', (categoryName) => {
+    if (!currentRound || gameState.currentRound !== 'category') {
+      socket.emit('error', { message: 'Not in category round' });
+      return;
+    }
+
+    const result = currentRound.selectCategory(socket.id, categoryName);
+    
+    if (!result.success) {
+      socket.emit('error', { message: result.reason });
+      return;
+    }
+
+    // Notify all clients of selected category
+    io.emit('category:selected', {
+      category: categoryName,
+      choosingTeam: result.choosingTeam
+    });
+
+    console.log(`✅ Category selected: ${categoryName}`);
+
+    // Automatically send first question of this category
+    setTimeout(() => {
+      gameState.nextQuestion();
+      const questionData = currentRound.getNextQuestion();
+      
+      if (questionData) {
+        io.emit('question:new', questionData);
+        console.log(`❓ Question: ${questionData.question.question}`);
+      }
+    }, 2000); // 2 second delay to show category selection
+  });
+
+  // ===== PLAYER ANSWERS =====
+  
+  socket.on('player:answer', (answerIndex) => {
+    if (!currentRound) {
+      socket.emit('error', { message: 'No active round' });
+      return;
+    }
+
+    const team = gameState.getTeam(socket.id);
+    if (!team) {
+      socket.emit('error', { message: 'Team not found' });
+      return;
+    }
+
+    // Process answer based on round type
+    let result;
+    if (gameState.currentRound === 'warmup') {
+      result = currentRound.processAnswer(socket.id, answerIndex);
+    } else if (gameState.currentRound === 'category') {
+      result = currentRound.processAnswer(socket.id, answerIndex, Date.now());
+    }
+
+    if (!result.success) {
+      socket.emit('error', { message: result.reason });
+      return;
+    }
+
+    // Send feedback to the answering team
+    socket.emit('answer:received', {
+      isCorrect: result.isCorrect,
+      points: result.points,
+      isFastest: result.isFastest || false
+    });
+
+    console.log(`${team.name} answered: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (+${result.points} pts)`);
+
+    // Update all clients with latest team data
+    io.emit('teams:update', gameState.getAllTeams());
   });
 
   // Handle disconnect
   socket.on('disconnect', () => {
-    const player = gameState.players.get(socket.id);
-    if (player) {
-      console.log(`Player disconnected: ${player.name}`);
-      gameState.players.delete(socket.id);
-      gameState.answers.delete(socket.id);
-      
-      // Notify all clients of updated player list
-      io.emit('players:update', Array.from(gameState.players.values()));
+    const team = gameState.getTeam(socket.id);
+    if (team) {
+      console.log(`👋 Team disconnected: ${team.name}`);
+      team.connected = false;
+      io.emit('teams:update', gameState.getAllTeams());
     }
   });
 });
@@ -167,10 +238,9 @@ server.listen(PORT, '0.0.0.0', () => {
     }
   }
   
-  console.log('\n🎮 Admin Panel:');
-  console.log(`   http://localhost:5173/admin`);
-  
-  console.log('\n📱 Players Join:');
-  console.log(`   http://localhost:5173/join`);
+  console.log('\n🎮 Frontend URLs:');
+  console.log(`   Admin Panel: http://localhost:5173/admin`);
+  console.log(`   TV Display:  http://localhost:5173/display`);
+  console.log(`   Players:     http://localhost:5173/join`);
   console.log('\n🎄 ========================================\n');
 });

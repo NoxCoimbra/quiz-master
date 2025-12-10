@@ -7,41 +7,84 @@ import PlayerCard from '../components/PlayerCard';
 function Admin() {
   const { socket } = useSocket();
   const [currentQuestion, setCurrentQuestion] = useState(null);
+  const [currentRound, setCurrentRound] = useState(null);
   const [questionNumber, setQuestionNumber] = useState(0);
   const [totalQuestions, setTotalQuestions] = useState(10);
-  const [players, setPlayers] = useState([]);
-  const [gameOver, setGameOver] = useState(false);
+  const [teams, setTeams] = useState([]);
+  const [gameStarted, setGameStarted] = useState(false);
+  const [roundComplete, setRoundComplete] = useState(false);
   const [answerRevealed, setAnswerRevealed] = useState(false);
+  const [categoryChoiceActive, setCategoryChoiceActive] = useState(false);
+  const [categoryChoices, setCategoryChoices] = useState(null);
 
   const joinUrl = `${window.location.protocol}//${window.location.hostname}:5173/join`;
+
+  const availableRounds = [
+    { type: 'warmup', name: 'Warm-up Round', emoji: '🎯' },
+    { type: 'category', name: 'Category Choice', emoji: '📁' }
+  ];
 
   useEffect(() => {
     if (!socket) return;
 
+    socket.on('round:started', (data) => {
+      setCurrentRound(data.roundType);
+      setGameStarted(true);
+      setRoundComplete(false);
+      setCurrentQuestion(null);
+      console.log(`Round started: ${data.roundName}`);
+    });
+
     socket.on('question:new', (data) => {
       setCurrentQuestion(data.question);
+      setCurrentRound(data.roundType);
       setQuestionNumber(data.questionNumber);
       setTotalQuestions(data.totalQuestions);
-      setGameOver(false);
       setAnswerRevealed(false);
+      setCategoryChoiceActive(false);
+      console.log('New question received');
     });
 
-    socket.on('players:update', (updatedPlayers) => {
-      const sorted = [...updatedPlayers].sort((a, b) => b.score - a.score);
-      setPlayers(sorted);
+    socket.on('teams:update', (updatedTeams) => {
+      const sorted = [...updatedTeams].sort((a, b) => b.score - a.score);
+      setTeams(sorted);
     });
 
-    socket.on('game:over', (data) => {
-      setPlayers(data.players);
-      setGameOver(true);
+    socket.on('round:complete', (data) => {
+      setRoundComplete(true);
+      setTeams(data.leaderboard);
+      console.log('Round complete!');
+    });
+
+    socket.on('category:choose', (data) => {
+      setCategoryChoiceActive(true);
+      setCategoryChoices(data);
+      setCurrentQuestion(null);
+      console.log('Category choice:', data);
+    });
+
+    socket.on('category:selected', (data) => {
+      setCategoryChoiceActive(false);
+      console.log(`Category selected: ${data.category}`);
     });
 
     return () => {
+      socket.off('round:started');
       socket.off('question:new');
-      socket.off('players:update');
-      socket.off('game:over');
+      socket.off('teams:update');
+      socket.off('round:complete');
+      socket.off('category:choose');
+      socket.off('category:selected');
     };
   }, [socket]);
+
+  const handleStartRound = (roundType) => {
+    if (socket) {
+      socket.emit('admin:startRound', roundType);
+      setRoundComplete(false);
+      setQuestionNumber(0);
+    }
+  };
 
   const handleNextQuestion = () => {
     if (socket) socket.emit('admin:nextQuestion');
@@ -49,18 +92,18 @@ function Admin() {
 
   const handleRevealAnswer = () => {
     setAnswerRevealed(true);
-    if (socket) socket.emit('display:reveal');
+    if (socket) socket.emit('admin:revealAnswer');
   };
 
   const handleShowLeaderboard = () => {
-    if (socket) socket.emit('display:leaderboard');
+    if (socket) socket.emit('admin:showLeaderboard');
   };
 
-  const getPlayersByAnswer = (answerIndex) => {
-    return players.filter(p => p.currentAnswer === answerIndex);
+  const getTeamsByAnswer = (answerIndex) => {
+    return teams.filter(t => t.currentAnswer === answerIndex);
   };
 
-  const answeredCount = players.filter(p => p.currentAnswer !== null).length;
+  const answeredCount = teams.filter(t => t.currentAnswer !== null).length;
 
   return (
     <div className="bg-gray-100 min-h-screen">
@@ -69,7 +112,9 @@ function Admin() {
         <div className="container mx-auto flex justify-between items-center">
           <div>
             <h1 className="text-4xl font-bold">🎮 Quiz Master - Admin</h1>
-            <p className="text-purple-100 mt-1">Control Panel</p>
+            <p className="text-purple-100 mt-1">
+              {currentRound ? `Round: ${currentRound}` : 'Control Panel'}
+            </p>
           </div>
           <div className="text-right bg-white/20 px-6 py-3 rounded-xl backdrop-blur">
             <p className="text-sm opacity-90">Question</p>
@@ -84,118 +129,198 @@ function Admin() {
           <div className="lg:col-span-1 space-y-6">
             <QRCodeCard url={joinUrl} />
 
-            {/* Controls */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <h2 className="text-xl font-bold mb-4 text-gray-800">🎮 Controls</h2>
-              <div className="space-y-3">
-                <button
-                  onClick={handleNextQuestion}
-                  disabled={gameOver}
-                  className={`w-full ${gameOver ? 'bg-gray-400' : 'bg-green-600 hover:bg-green-700'} text-white font-bold py-3 px-4 rounded-xl transition shadow-lg`}
-                >
-                  {questionNumber === 0 ? '▶ Start' : '⏭ Next'}
-                </button>
-
-                {currentQuestion && !answerRevealed && (
-                  <button
-                    onClick={handleRevealAnswer}
-                    className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg"
-                  >
-                    👁 Reveal
-                  </button>
-                )}
-
-                <button
-                  onClick={handleShowLeaderboard}
-                  disabled={questionNumber === 0}
-                  className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-gray-400 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg"
-                >
-                  🏆 Leaderboard
-                </button>
+            {/* Round Selection */}
+            {!gameStarted && (
+              <div className="bg-white rounded-xl shadow-lg p-6">
+                <h2 className="text-xl font-bold mb-4 text-gray-800">🎯 Start Round</h2>
+                <div className="space-y-2">
+                  {availableRounds.map((round) => (
+                    <button
+                      key={round.type}
+                      onClick={() => handleStartRound(round.type)}
+                      className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg text-left"
+                    >
+                      {round.emoji} {round.name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Game Controls */}
+            {gameStarted && !roundComplete && (
+              <div className="bg-white rounded-xl shadow-lg p-6">
+                <h2 className="text-xl font-bold mb-4 text-gray-800">🎮 Controls</h2>
+                <div className="space-y-3">
+                  <button
+                    onClick={handleNextQuestion}
+                    disabled={categoryChoiceActive}
+                    className={`w-full ${
+                      categoryChoiceActive 
+                        ? 'bg-gray-400' 
+                        : 'bg-green-600 hover:bg-green-700'
+                    } text-white font-bold py-3 px-4 rounded-xl transition shadow-lg`}
+                  >
+                    {questionNumber === 0 ? '▶ First Question' : '⏭ Next Question'}
+                  </button>
+
+                  {currentQuestion && !answerRevealed && (
+                    <button
+                      onClick={handleRevealAnswer}
+                      className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg"
+                    >
+                      👁 Reveal Answer
+                    </button>
+                  )}
+
+                  <button
+                    onClick={handleShowLeaderboard}
+                    className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg"
+                  >
+                    🏆 Show Leaderboard
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Round Complete - Start Next Round */}
+            {roundComplete && (
+              <div className="bg-white rounded-xl shadow-lg p-6">
+                <h2 className="text-xl font-bold mb-4 text-gray-800">✅ Round Complete</h2>
+                <div className="space-y-2">
+                  {availableRounds.map((round) => (
+                    <button
+                      key={round.type}
+                      onClick={() => handleStartRound(round.type)}
+                      className="w-full bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg text-left"
+                    >
+                      {round.emoji} Start {round.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Stats */}
             <div className="bg-white rounded-xl shadow-lg p-6">
               <h2 className="text-xl font-bold mb-4 text-gray-800">📊 Stats</h2>
               <div className="space-y-3">
                 <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
-                  <span className="text-gray-600">Players:</span>
-                  <span className="font-bold text-2xl text-green-600">{players.length}</span>
+                  <span className="text-gray-600">Teams:</span>
+                  <span className="font-bold text-2xl text-green-600">{teams.length}</span>
                 </div>
-                <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
-                  <span className="text-gray-600">Answered:</span>
-                  <span className="font-bold text-2xl text-blue-600">{answeredCount}/{players.length}</span>
-                </div>
+                {currentQuestion && (
+                  <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
+                    <span className="text-gray-600">Answered:</span>
+                    <span className="font-bold text-2xl text-blue-600">
+                      {answeredCount}/{teams.length}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
           {/* Main Content */}
           <div className="lg:col-span-3 space-y-6">
-            {/* Question */}
-            <div className="bg-white rounded-xl shadow-lg p-8">
-              <h2 className="text-2xl font-bold mb-6 text-gray-800">📝 Current Question</h2>
-              
-              {!currentQuestion && !gameOver && (
+            {/* Category Choice Screen */}
+            {categoryChoiceActive && categoryChoices && (
+              <div className="bg-white rounded-xl shadow-lg p-8">
+                <h2 className="text-2xl font-bold mb-6 text-gray-800">📁 Category Selection</h2>
+                <div className="text-center p-8 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl mb-6">
+                  <p className="text-3xl font-bold text-purple-600 mb-2">
+                    {categoryChoices.choosingTeam.name}
+                  </p>
+                  <p className="text-xl text-gray-600">Choose a category!</p>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  {categoryChoices.categories.map((cat) => (
+                    <div
+                      key={cat}
+                      className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white p-6 rounded-xl shadow-lg"
+                    >
+                      <p className="text-2xl font-bold text-center">{cat}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-center text-gray-500 mt-4">
+                  Waiting for {categoryChoices.choosingTeam.name} to choose...
+                </p>
+              </div>
+            )}
+
+            {/* Current Question */}
+            {currentQuestion && !categoryChoiceActive && (
+              <div className="bg-white rounded-xl shadow-lg p-8">
+                <h2 className="text-2xl font-bold mb-6 text-gray-800">📝 Current Question</h2>
+                
+                <h3 className="text-3xl font-bold mb-8 text-center p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl">
+                  {currentQuestion.question}
+                </h3>
+
+                <div className="space-y-4">
+                  {currentQuestion.answers.map((answer, index) => (
+                    <AnswerOption
+                      key={index}
+                      answer={answer}
+                      index={index}
+                      isCorrect={index === currentQuestion.correctAnswer}
+                      showCorrect={answerRevealed}
+                      teams={getTeamsByAnswer(index)}
+                      variant="admin"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Waiting State */}
+            {!gameStarted && !currentQuestion && (
+              <div className="bg-white rounded-xl shadow-lg p-8">
                 <div className="text-center py-12">
                   <div className="text-6xl mb-4">🎯</div>
-                  <p className="text-gray-400 text-xl">Click "Start" to begin</p>
+                  <p className="text-gray-400 text-xl">Select a round to begin</p>
                 </div>
-              )}
+              </div>
+            )}
 
-              {currentQuestion && !gameOver && (
-                <div>
-                  <h3 className="text-3xl font-bold mb-8 text-center p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl">
-                    {currentQuestion.question}
-                  </h3>
-
-                  <div className="space-y-4">
-                    {currentQuestion.answers.map((answer, index) => (
-                      <AnswerOption
-                        key={index}
-                        answer={answer}
-                        index={index}
-                        isCorrect={index === currentQuestion.correctAnswer}
-                        showCorrect={answerRevealed}
-                        players={getPlayersByAnswer(index)}
-                        variant="admin"
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {gameOver && (
+            {/* Round Complete State */}
+            {roundComplete && (
+              <div className="bg-white rounded-xl shadow-lg p-8">
                 <div className="text-center py-8">
                   <div className="text-6xl mb-4">🏆</div>
-                  <h3 className="text-4xl font-bold mb-6">Game Over!</h3>
+                  <h3 className="text-4xl font-bold mb-6">Round Complete!</h3>
+                  <p className="text-xl text-gray-600 mb-8">Current Standings:</p>
                   <div className="space-y-3 max-w-2xl mx-auto">
-                    {players.slice(0, 5).map((player, index) => (
+                    {teams.slice(0, 5).map((team, index) => (
                       <PlayerCard
-                        key={player.id}
-                        player={player}
+                        key={team.id}
+                        player={team}
                         rank={index + 1}
                         variant="podium"
                       />
                     ))}
                   </div>
                 </div>
-              )}
-            </div>
+              </div>
+            )}
 
-            {/* All Players */}
+            {/* All Teams */}
             <div className="bg-white rounded-xl shadow-lg p-6">
-              <h2 className="text-2xl font-bold mb-4 text-gray-800">👥 All Players ({players.length})</h2>
+              <h2 className="text-2xl font-bold mb-4 text-gray-800">
+                👥 All Teams ({teams.length})
+              </h2>
               
-              {players.length === 0 ? (
-                <p className="text-gray-400 text-center py-8">No players yet. Share the QR code!</p>
+              {teams.length === 0 ? (
+                <p className="text-gray-400 text-center py-8">
+                  No teams yet. Share the QR code!
+                </p>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {players.map((player, index) => (
+                  {teams.map((team, index) => (
                     <PlayerCard
-                      key={player.id}
-                      player={player}
+                      key={team.id}
+                      player={team}
                       rank={index + 1}
                       variant="default"
                     />
