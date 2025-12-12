@@ -1,4 +1,6 @@
-function PlayerCard({ player, rank, variant = 'default' }) {
+import { Trash } from 'lucide-react';
+
+function PlayerCard({ player, rank, variant = 'default', onRemove }) {
   const getRankDisplay = () => {
     if (rank === 1) return '🥇';
     if (rank === 2) return '🥈';
@@ -35,9 +37,9 @@ function PlayerCard({ player, rank, variant = 'default' }) {
             <span className="text-gray-300 text-2xl">⏳</span>
           )
         )}
-        {variant === 'podium' && (
-          <span className="font-bold text-2xl text-green-600">{player.score}</span>
-        )}
+        
+        <span className="font-bold text-2xl text-green-600">{player.score}</span>
+        <Trash className="w-6 h-6 text-gray-400 cursor-pointer mr-2" onClick={onRemove} />
       </div>
     </div>
   );

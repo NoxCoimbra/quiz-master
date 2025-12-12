@@ -1,11 +1,14 @@
 import AnswerOption from './AnswerOption';
+import QuestionTimer from './QuestionTimer';
 
 function QuestionDisplay({ 
   question, 
   questionNumber, 
   totalQuestions, 
   showAnswer, 
-  variant = 'tv' 
+  variant = 'tv',
+  timeLimit = null,
+  serverTime = null
 }) {
   if (!question) return null;
 
@@ -20,6 +23,16 @@ function QuestionDisplay({
           <div className="text-3xl bg-white/10 px-8 py-3 rounded-full text-white">
             🎯 Round {questionNumber}
           </div>
+        </div>
+      )}
+
+      {/* Timer */}
+      {timeLimit && variant === 'tv' && (
+        <div className="bg-white/10 backdrop-blur-lg rounded-2xl p-6">
+          <QuestionTimer 
+            timeLimit={timeLimit} 
+            serverTime={serverTime}
+          />
         </div>
       )}
 

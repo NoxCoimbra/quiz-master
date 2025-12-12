@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSocket } from '../hooks/useSocket';
 import QuestionDisplay from '../components/QuestionDisplay';
 import Leaderboard from '../components/Leaderboard';
+import QuestionTimer from '../components/QuestionTimer';
 
 function Display() {
   const { socket } = useSocket();
@@ -14,6 +15,8 @@ function Display() {
   const [teams, setTeams] = useState([]);
   const [showAnswer, setShowAnswer] = useState(false);
   const [categoryChoice, setCategoryChoice] = useState(null);
+  const [timeLimit, setTimeLimit] = useState(null);
+  const [serverTime, setServerTime] = useState(null);
 
   useEffect(() => {
     if (!socket) return;
@@ -36,6 +39,8 @@ function Display() {
       setTotalQuestions(data.totalQuestions);
       setShowAnswer(false);
       setCategoryChoice(null);
+      setTimeLimit(data.timeLimit || null);
+      setServerTime(data.serverTime || null);
       setScreen('question');
     });
 
@@ -139,7 +144,7 @@ function Display() {
           </div>
 
           <div className="grid grid-cols-2 gap-8 max-w-5xl w-full">
-            {categoryChoice.categories.map((category, index) => (
+            {categoryChoice.categories.map((category) => (
               <div
                 key={category}
                 className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-3xl p-12 shadow-2xl transform hover:scale-105 transition-all"
@@ -172,6 +177,8 @@ function Display() {
             questionNumber={questionNumber}
             totalQuestions={totalQuestions}
             showAnswer={showAnswer}
+            timeLimit={timeLimit}
+            serverTime={serverTime}
             variant="tv"
           />
         </div>

@@ -112,11 +112,12 @@ class CategoryRound {
       questionNumber: this.questionsAnswered + 1,
       totalQuestions: this.config.questionCount,
       question: question,
-      instructions: 'First team to answer correctly gets bonus points!'
+      timeLimit: this.config.timeLimit,
+      instructions: 'Faster answers = more points!'
     };
   }
 
-  // Fast-finger mechanics: first to click gets bonus
+  // Time-based scoring: faster answers get more points
   processAnswer(teamId, answerIndex, timestamp) {
     const team = gameState.getTeam(teamId);
     if (!team || team.currentAnswer !== null) {
@@ -132,33 +133,37 @@ class CategoryRound {
     gameState.recordAnswer(teamId, answerIndex);
     team.answerTime = answerTime;
 
-    // Determine if this is the fastest correct answer
-    let isFastest = false;
-    if (isCorrect) {
-      const allAnswers = Array.from(gameState.roundData.answers.values());
-      const correctAnswers = allAnswers.filter(a => a.answer === question.correctAnswer);
-      
-      if (correctAnswers.length === 1) {
-        // This is the first correct answer
-        isFastest = true;
-      }
-    }
-
-    // Award points
+    // Calculate time-based bonus
     let points = 0;
+    let timeBonus = 0;
+    let responseTime = 0;
+    
     if (isCorrect) {
-      points = this.config.basePoints;
-      if (isFastest) {
-        points += this.config.firstClickBonus;
-      }
+      // Calculate how much time elapsed since question started
+      const timeTaken = gameState.getTimeSinceQuestionStart();
+      responseTime = Math.round(timeTaken * 10) / 10; // Round to 1 decimal
+      
+      // Calculate time remaining
+      const timeRemaining = Math.max(0, this.config.timeLimit - timeTaken);
+      
+      // Calculate bonus: full bonus if instant, scales down linearly
+      const bonusMultiplier = timeRemaining / this.config.timeLimit;
+      timeBonus = Math.round(this.config.maxTimeBonus * bonusMultiplier);
+      
+      // Total points = base + time bonus
+      points = this.config.basePoints + timeBonus;
+      
       gameState.updateTeamScore(teamId, points);
+      
+      console.log(`⏱️  ${team.name} answered in ${responseTime}s → ${points} points (${this.config.basePoints} base + ${timeBonus} time bonus)`);
     }
 
     return {
       success: true,
       isCorrect,
-      isFastest,
       points,
+      timeBonus,
+      responseTime,
       correctAnswer: question.correctAnswer
     };
   }

@@ -3,19 +3,40 @@ import { useSocket } from '../hooks/useSocket';
 import QRCodeCard from '../components/QRCodeCard';
 import AnswerOption from '../components/AnswerOption';
 import PlayerCard from '../components/PlayerCard';
+import QuestionTimer from '../components/QuestionTimer';
 
 function Admin() {
   const { socket } = useSocket();
+  
+  // Lazy initialization from localStorage
+  const [currentRound, setCurrentRound] = useState(() => {
+    try {
+      const saved = localStorage.getItem('adminGameState');
+      return saved ? JSON.parse(saved).currentRound : null;
+    } catch { return null; }
+  });
+  const [gameStarted, setGameStarted] = useState(() => {
+    try {
+      const saved = localStorage.getItem('adminGameState');
+      return saved ? JSON.parse(saved).gameStarted : false;
+    } catch { return false; }
+  });
+  const [questionNumber, setQuestionNumber] = useState(() => {
+    try {
+      const saved = localStorage.getItem('adminGameState');
+      return saved ? JSON.parse(saved).questionNumber || 0 : 0;
+    } catch { return 0; }
+  });
+  
   const [currentQuestion, setCurrentQuestion] = useState(null);
-  const [currentRound, setCurrentRound] = useState(null);
-  const [questionNumber, setQuestionNumber] = useState(0);
   const [totalQuestions, setTotalQuestions] = useState(10);
   const [teams, setTeams] = useState([]);
-  const [gameStarted, setGameStarted] = useState(false);
   const [roundComplete, setRoundComplete] = useState(false);
   const [answerRevealed, setAnswerRevealed] = useState(false);
   const [categoryChoiceActive, setCategoryChoiceActive] = useState(false);
   const [categoryChoices, setCategoryChoices] = useState(null);
+  const [timeLimit, setTimeLimit] = useState(null);
+  const [serverTime, setServerTime] = useState(null);
 
   const joinUrl = `${window.location.protocol}//${window.location.hostname}:5173/join`;
 
@@ -26,20 +47,6 @@ function Admin() {
 
   useEffect(() => {
     if (!socket) return;
-
-    // Restore state from localStorage on mount
-    const savedState = localStorage.getItem('adminGameState');
-    if (savedState) {
-      try {
-        const state = JSON.parse(savedState);
-        setCurrentRound(state.currentRound);
-        setGameStarted(state.gameStarted);
-        setQuestionNumber(state.questionNumber || 0);
-        console.log('✅ Restored admin state from localStorage');
-      } catch (e) {
-        console.error('Failed to restore state:', e);
-      }
-    }
 
     socket.on('round:started', (data) => {
       setCurrentRound(data.roundType);
@@ -56,7 +63,9 @@ function Admin() {
       setTotalQuestions(data.totalQuestions);
       setAnswerRevealed(false);
       setCategoryChoiceActive(false);
-      console.log('New question received');
+      setTimeLimit(data.timeLimit || null);
+      setServerTime(data.serverTime || null);
+      console.log('New question received', { timeLimit: data.timeLimit, serverTime: data.serverTime });
     });
 
     socket.on('teams:update', (updatedTeams) => {
@@ -140,6 +149,11 @@ function Admin() {
     if (confirm('Are you sure you want to reset the entire game? This will clear all scores and progress.')) {
       if (socket) socket.emit('admin:resetGame');
     }
+  };
+
+  const handleRemoveTeam = (teamId) => {
+    if (socket) socket.emit('admin:removeTeam', teamId);
+    setTeams(teams.filter(t => t.id !== teamId));
   };
 
   const getTeamsByAnswer = (answerIndex) => {
@@ -306,6 +320,17 @@ function Admin() {
               <div className="bg-white rounded-xl shadow-lg p-8">
                 <h2 className="text-2xl font-bold mb-6 text-gray-800">📝 Current Question</h2>
                 
+                {/* Timer */}
+                {timeLimit && (
+                  <div className="mb-6">
+                    <QuestionTimer 
+                      timeLimit={timeLimit} 
+                      serverTime={serverTime}
+                      onTimeUp={() => console.log('⏰ Time expired!')}
+                    />
+                  </div>
+                )}
+                
                 <h3 className="text-3xl font-bold mb-8 text-center p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl">
                   {currentQuestion.question}
                 </h3>
@@ -375,6 +400,7 @@ function Admin() {
                       player={team}
                       rank={index + 1}
                       variant="default"
+                      onRemove={() => handleRemoveTeam(team.id)}
                     />
                   ))}
                 </div>

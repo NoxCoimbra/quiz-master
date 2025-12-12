@@ -42,6 +42,23 @@ class GameState {
     }
   }
 
+  removeTeam(teamId) {
+    console.log(`🔄 Removing team: ${teamId}`);
+    const team = this.teams.get(teamId);
+    if (team) {
+      this.teams.delete(teamId);
+      
+      // Also clean up from roundData if they had an answer
+      if (this.roundData.answers) {
+        this.roundData.answers.delete(teamId);
+      }
+      
+      console.log(`✅ Team removed from gameState: ${team.name}`);
+      return true;
+    }
+    return false;
+  }
+
   // Round management
   startRound(roundType, roundConfig) {
     this.currentRound = roundType;
@@ -70,6 +87,15 @@ class GameState {
       team.currentAnswer = null;
       team.answerTime = null;
     });
+  }
+
+  getQuestionStartTime() {
+    return this.roundData.questionStartTime;
+  }
+
+  getTimeSinceQuestionStart() {
+    if (!this.roundData.questionStartTime) return 0;
+    return (Date.now() - this.roundData.questionStartTime) / 1000; 
   }
 
   recordAnswer(teamId, answer) {

@@ -5,23 +5,27 @@ const gameConfig = {
       name: 'Warm-up Round',
       description: 'Multiple choice questions',
       pointsPerCorrect: 10,
-      questionCount: 10
+      questionCount: 10,
+      timeLimit: 15
     },
     {
       type: 'category',
       name: 'Category Choice',
       description: 'Choose your category',
       categories: ['Movies', 'Music', 'Sports', 'History', 'Science', 'Geography', 'Pop Culture'],
-      firstClickBonus: 5,
       basePoints: 10,
+      maxTimeBonus: 10,
+      timeLimit: 10,
       questionCount: 7
     },
     {
       type: 'redButton',
       name: 'Red Button Round',
       description: 'Buzz in first to answer',
+      categories: ['Movies', 'Music', 'Sports', 'History', 'Science', 'Geography', 'Pop Culture'],
       correctPoints: 15,
-      wrongPenalty: 0,
+      wrongPenalty: 5,
+      timeLimit: 15,
       questionCount: 10
     },
     {
