@@ -5,6 +5,7 @@ const CategoryRound = require('../rounds/CategoryRound');
 const RedButtonRound = require('../rounds/RedButtonRound');
 const OrderingRound = require('../rounds/OrderingRound');
 const MemoryRound = require('../rounds/MemoryRound');
+const StreakRound = require('../rounds/StreakRound');
 
 class RoundManager {
   constructor() {
@@ -161,6 +162,7 @@ class RoundManager {
       'redButton': RedButtonRound,
       'ordering': OrderingRound,
       'memory': MemoryRound,
+      'streak': StreakRound,
       // Add more round types as you implement them:
       // 'lifestealer': LifestealerRound,
       // 'streak': StreakRound,

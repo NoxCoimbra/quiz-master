@@ -3,6 +3,7 @@ const adminHandlers = require('./adminHandlers');
 const categoryHandlers = require('./categoryHandlers');
 const redButtonHandlers = require('./redButtonHandlers');
 const orderingHandlers = require('./orderingHandlers');
+const streakHandlers = require('./streakHandlers');
 
 module.exports = (socket, io) => {
   playerHandlers(socket, io);
@@ -10,5 +11,6 @@ module.exports = (socket, io) => {
   categoryHandlers(socket, io);
   redButtonHandlers(socket, io);
   orderingHandlers(socket, io);
+  streakHandlers(socket, io);
 };
 

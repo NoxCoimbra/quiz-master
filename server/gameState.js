@@ -43,7 +43,6 @@ class GameState {
   }
 
   removeTeam(teamId) {
-     (`🔄 Removing team: ${teamId}`);
     const team = this.teams.get(teamId);
     if (team) {
       this.teams.delete(teamId);
@@ -166,7 +165,6 @@ class GameState {
     this.currentQuestionIndex = state.currentQuestionIndex;
     this.gameStarted = state.gameStarted;
     
-     ('✅ Game state restored');
   }
 }
 

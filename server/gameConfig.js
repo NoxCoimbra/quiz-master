@@ -57,11 +57,11 @@ const gameConfig = {
     },
     {
       type: 'streak',
-      name: 'True/False Streak',
-      description: 'Build your streak',
-      basePoints: 5,
-      streakMultiplier: 2,
-      questionCount: 15
+      name: 'Streak Master',
+      description: 'True or False rapid-fire! Build streaks for multipliers!',
+      questionCount: 15,
+      timeLimit: 5, 
+      basePoints: 100
     },
     {
       type: 'decreasing',

@@ -76,6 +76,13 @@ function Play() {
   const [memorySequenceComplete, setMemorySequenceComplete] = useState(false);
   const [sequenceDisplayTime, setSequenceDisplayTime] = useState(5000);
 
+  // Streak Round state
+  const [streakCount, setStreakCount] = useState(0);
+  const [questionsRemaining, setQuestionsRemaining] = useState(0);
+  const [streakQuestion, setStreakQuestion] = useState('');
+  const [streakBroken, setStreakBroken] = useState(false);
+  const [totalCorrect, setTotalCorrect] = useState(0);
+
   // Redirect to join page if user hasn't joined
   useEffect(() => {
     if (!playerName) {
@@ -138,20 +145,18 @@ function Play() {
   }, [socket, playerName, myTeamId, navigate]);
 
   useEffect(() => {
-    console.log('🔌 ========== SOCKET SETUP ==========');
-    console.log('Socket exists?', !!socket);
-    console.log('Socket connected?', socket?.connected);
-    console.log('Socket ID:', socket?.id);
-    console.log('🔌 ====================================');
     
     if (!socket) {
-      console.log('❌ No socket, skipping event listeners');
       return;
     }
   
     socket.on('round:started', (data) => {
       setCurrentRound(data.roundType);
       setScreen('waiting');
+    });
+
+    socket.on('streak:complete', () => {
+      setScreen('streakComplete');
     });
 
     socket.on('question:new', (data) => {
@@ -182,8 +187,15 @@ function Play() {
         setSequenceDisplayTime(data.sequenceDisplayTime || 5000);
         console.log('✅ All memory setters called');
       }
+
+      if (data.roundType === 'streak') {
+        setStreakQuestion(data.question || '');
+        setStreakCount(data.streak || 0);
+        setQuestionsRemaining(data.totalQuestions - data.questionNumber);
+        setTotalCorrect(data.correctAnswers || 0);
+        setStreakBroken(false);
+      }
       
-      console.log('✅ All state setters called, screen set to: question, round:', data.roundType);
     });
 
     socket.on('answer:received', (data) => {
@@ -192,6 +204,13 @@ function Play() {
       setPoints(data.points || 0);
       setTimeBonus(data.timeBonus || 0);
       setResponseTime(data.responseTime || null);
+
+      if (currentRound === 'streak') {
+        setStreakCount(data.streak || 0);
+        setStreakBroken(data.streakBroken || false);
+        setTotalCorrect(data.correctAnswers || 0);
+        setQuestionsRemaining(data.questionsRemaining || 0);
+      }
       
       if (data.isCorrect) {
         setScore(prev => prev + data.points);
@@ -200,7 +219,13 @@ function Play() {
       }
       
       setScreen('feedback');
-      setTimeout(() => setScreen('waiting'), 3000);
+      
+      // Streak round shows feedback briefly, then waits for next question
+      if (currentRound === 'streak') {
+        setTimeout(() => setScreen('waiting'), 2500);
+      } else {
+        setTimeout(() => setScreen('waiting'), 3000);
+      }
     });
 
     socket.on('round:complete', () => {
@@ -260,6 +285,7 @@ function Play() {
       socket.off('buzz:rejected');
       socket.off('answer:result');
       socket.off('game:reset');
+      socket.off('streak:complete');
     };
   }, [socket, myTeamId, navigate, score]);
 
@@ -275,20 +301,6 @@ function Play() {
       localStorage.setItem('playerGameState', JSON.stringify(state));
     }
   }, [score, myTeamId, playerName]);
-
-  // Debug: Log when ordering/memory state changes - ALWAYS LOG!
-  useEffect(() => {
-    console.log('🎨 ========== STATE UPDATE ==========');
-    console.log('Screen:', screen);
-    console.log('Current Round:', currentRound);
-    console.log('Ordering Items:', orderingItems);
-    console.log('Ordering Length:', orderingItems.length);
-    console.log('Memory Sequence:', memorySequence);
-    console.log('Memory Length:', memorySequence.length);
-    console.log('Will Show Ordering?', currentRound === 'ordering' && orderingItems.length > 0);
-    console.log('Will Show Memory?', currentRound === 'memory');
-    console.log('🎨 ========== END STATE UPDATE ==========');
-  }, [screen, currentRound, orderingItems, memorySequence]);
 
   const handleBuzzer = (answerIndex) => {
     if (hasAnswered || screen !== 'question' || !socket) return;
@@ -326,6 +338,13 @@ function Play() {
     socket.emit('player:answer', answerIndex);
     setHasAnswered(true);
     setSelectedAnswer(answerIndex);
+  };
+
+  const handleStreakAnswer = (answer) => {
+    if (hasAnswered || !socket) return;
+    socket.emit('player:streakAnswer', answer);
+    setHasAnswered(true);
+    setSelectedAnswer(answer);
   };
 
   // Guard: Don't render if no player found
@@ -493,6 +512,90 @@ function Play() {
               </div>
             )}
 
+            {currentRound === 'streak' && (
+              <div className="space-y-4">
+                {/* Streak indicator */}
+                <div className="text-center p-4 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl shadow-xl">
+                  <div className="flex items-center justify-center gap-4">
+                    <div>
+                      <p className="text-sm text-purple-200">Streak</p>
+                      <p className="text-4xl font-bold">🔥 {streakCount}</p>
+                    </div>
+                    <div className="h-12 w-px bg-purple-300"></div>
+                    <div>
+                      <p className="text-sm text-purple-200">Correct</p>
+                      <p className="text-2xl font-bold">{totalCorrect}</p>
+                    </div>
+                    <div className="h-12 w-px bg-purple-300"></div>
+                    <div>
+                      <p className="text-sm text-purple-200">Remaining</p>
+                      <p className="text-2xl font-bold">{questionsRemaining}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Question */}
+                <div className="bg-gray-800 p-6 rounded-xl">
+                  <p className="text-2xl font-bold text-center mb-6 text-gray-100">
+                    {streakQuestion}
+                  </p>
+
+                  {/* True/False buttons */}
+                  <div className="grid grid-cols-2 gap-4 mb-4">
+                    <button
+                      onClick={() => handleStreakAnswer(true)}
+                      disabled={hasAnswered}
+                      className={`p-8 text-3xl font-bold rounded-xl shadow-lg transform transition-all ${
+                        hasAnswered
+                          ? selectedAnswer === true
+                            ? 'bg-green-700 scale-95'
+                            : 'bg-gray-600 cursor-not-allowed opacity-50'
+                          : 'bg-green-600 hover:bg-green-700 active:scale-95 hover:shadow-green-500/50'
+                      }`}
+                    >
+                      ✓ TRUE
+                    </button>
+                    <button
+                      onClick={() => handleStreakAnswer(false)}
+                      disabled={hasAnswered}
+                      className={`p-8 text-3xl font-bold rounded-xl shadow-lg transform transition-all ${
+                        hasAnswered
+                          ? selectedAnswer === false
+                            ? 'bg-red-700 scale-95'
+                            : 'bg-gray-600 cursor-not-allowed opacity-50'
+                          : 'bg-red-600 hover:bg-red-700 active:scale-95 hover:shadow-red-500/50'
+                      }`}
+                    >
+                      ✗ FALSE
+                    </button>
+                  </div>
+
+                  {/* Skip button */}
+                  <button
+                    onClick={() => handleStreakAnswer('skip')}
+                    disabled={hasAnswered}
+                    className={`w-full p-4 text-lg font-semibold rounded-xl shadow-lg transform transition-all ${
+                      hasAnswered
+                        ? selectedAnswer === 'skip'
+                          ? 'bg-yellow-700 scale-95'
+                          : 'bg-gray-600 cursor-not-allowed opacity-50'
+                        : 'bg-yellow-600 hover:bg-yellow-700 active:scale-95 hover:shadow-yellow-500/50'
+                    }`}
+                  >
+                    ⏭️ SKIP (Keep Streak)
+                  </button>
+
+                  {hasAnswered && (
+                    <div className="text-center mt-4">
+                      <p className="text-lg text-gray-300 animate-pulse">
+                        {selectedAnswer === 'skip' ? 'Skipped! ⏭️' : 'Answer submitted! ✓'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
             {/* Regular Multiple Choice (Warmup & Category) */}
             {(currentRound === 'warmup' || currentRound === 'category') && (
               <>
@@ -591,16 +694,28 @@ function Play() {
       {/* Feedback Screen */}
       {screen === 'feedback' && (
         <div className={`flex-1 flex items-center justify-center ${
-          isCorrect ? 'bg-green-600' : 'bg-red-600'
+          selectedAnswer === 'skip' ? 'bg-yellow-600' : isCorrect ? 'bg-green-600' : 'bg-red-600'
         }`}>
           <div className="text-center p-8 animate-bounce">
-            <div className="text-9xl mb-4">{isCorrect ? '✅' : '❌'}</div>
-            <h3 className="text-4xl font-bold">{isCorrect ? 'Correct!' : 'Wrong!'}</h3>
+            <div className="text-9xl mb-4">
+              {selectedAnswer === 'skip' ? '⏭️' : isCorrect ? '✅' : '❌'}
+            </div>
+            <h3 className="text-4xl font-bold">
+              {selectedAnswer === 'skip' ? 'Skipped!' : isCorrect ? 'Correct!' : 'Wrong!'}
+            </h3>
             
             {isCorrect && points > 0 && (
               <div className="mt-4">
                 <p className="text-5xl font-bold text-yellow-300">+{points} pts</p>
                 
+                {currentRound === 'streak' && (
+                  <div className="mt-4">
+                    <p className="text-3xl">🔥 Streak: {streakCount}</p>
+                    {streakCount > 3 && (
+                      <p className="text-xl text-yellow-200 mt-2">On Fire! 🚀</p>
+                    )}
+                  </div>
+                )}
                 {/* Show time bonus breakdown for Category round */}
                 {currentRound === 'category' && timeBonus > 0 && (
                   <div className="mt-3 text-xl">
@@ -617,7 +732,22 @@ function Play() {
                 )}
               </div>
             )}
-            
+
+            {/* Skip feedback */}
+            {currentRound === 'streak' && selectedAnswer === 'skip' && (
+              <div className="mt-4">
+                <p className="text-3xl text-yellow-100">Streak Preserved: 🔥 {streakCount}</p>
+                <p className="text-xl text-yellow-200 mt-2">No points, but streak safe!</p>
+              </div>
+            )}
+
+            {currentRound === 'streak' && streakBroken && (
+              <div className="mt-4">
+                <p className="text-2xl text-orange-200">💔 Streak Broken!</p>
+                <p className="text-lg">Starting over...</p>
+              </div>
+            )}
+                  
             {!isCorrect && points < 0 && (
               <p className="text-3xl mt-4">{points} pts</p>
             )}
@@ -633,6 +763,20 @@ function Play() {
             <h3 className="text-3xl font-bold mb-4">Round Complete!</h3>
             <p className="text-2xl font-bold text-yellow-400">Your Score: {score}</p>
             <p className="text-gray-400 mt-4">Get ready for the next round!</p>
+          </div>
+        </div>
+      )}
+      {screen === 'streakComplete' && (
+        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-purple-900 via-pink-900 to-gray-900">
+          <div className="text-center">
+            <div className="text-9xl mb-6 animate-bounce">🔥</div>
+            <h3 className="text-4xl font-bold mb-4">Streak Round Complete!</h3>
+            <div className="space-y-3">
+              <p className="text-3xl font-bold text-yellow-400">Total Score: {score}</p>
+              <p className="text-xl text-purple-300">Final Streak: {streakCount}</p>
+              <p className="text-lg text-gray-300">Correct Answers: {totalCorrect}</p>
+            </div>
+            <p className="text-gray-400 mt-6">Waiting for other players...</p>
           </div>
         </div>
       )}

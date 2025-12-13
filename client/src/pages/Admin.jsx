@@ -45,7 +45,8 @@ function Admin() {
     { type: 'category', name: 'Category Choice', emoji: '📁' },
     { type: 'redButton', name: 'Red Button Round', emoji: '🔴' },
     { type: 'ordering', name: 'Ordering Challenge', emoji: '📊' },
-    { type: 'memory', name: 'Memory Round', emoji: '🧠' }
+    { type: 'memory', name: 'Memory Round', emoji: '🧠' },
+    { type: 'streak', name: 'Streak Master', emoji: '🔥' }
   ];
 
   useEffect(() => {
@@ -124,6 +125,7 @@ function Admin() {
 
   const handleStartRound = (roundType) => {
     if (socket) {
+      console.log('starting round', roundType);
       socket.emit('admin:startRound', roundType);
       setRoundComplete(false);
       setQuestionNumber(0);
@@ -225,8 +227,20 @@ function Admin() {
                   >
                     {questionNumber === 0 ? '▶ First Question' : '⏭ Next Question'}
                   </button>
+                
+                  {/* Streak round info */}
+                  {currentRound === 'streak' && (
+                    <div className="p-4 bg-purple-50 border-2 border-purple-300 rounded-xl">
+                      <p className="text-sm font-semibold text-purple-700">
+                        🔥 Streak Round - All teams see same question
+                      </p>
+                      <p className="text-xs text-gray-600 mt-1">
+                        Auto-advances when all teams answer
+                      </p>
+                    </div>
+                  )}
 
-                  {currentQuestion && !answerRevealed && (
+                    {currentQuestion && !answerRevealed && currentRound !== 'streak' && (
                     <button
                       onClick={handleRevealAnswer}
                       className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg"
@@ -315,7 +329,16 @@ function Admin() {
             {currentQuestion && !categoryChoiceActive && (
               <div className="bg-white rounded-xl shadow-lg p-8">
                 <h2 className="text-2xl font-bold mb-6 text-gray-800">📝 Current Question</h2>
-                
+                {currentRound === 'streak' && (
+                  <div className="mb-6 p-4 bg-purple-50 border-2 border-purple-300 rounded-xl">
+                    <p className="text-lg font-semibold text-purple-700 mb-2">
+                      🔥 Streak Round - Independent Progress
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      Each team progresses at their own pace. Watch the Display screen for live progress!
+                    </p>
+                  </div>
+                )}
                 {/* Timer */}
                 {timeLimit && (
                   <div className="mb-6">
@@ -330,6 +353,17 @@ function Admin() {
                 <h3 className="text-3xl font-bold mb-8 text-center p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl">
                   {currentQuestion.question || currentQuestion}
                 </h3>
+
+                {currentRound === 'streak' && (
+                  <div className="grid grid-cols-2 gap-6 max-w-2xl mx-auto">
+                    <div className="p-8 bg-green-100 border-4 border-green-500 rounded-2xl text-center">
+                      <p className="text-4xl font-bold text-green-700">✓ TRUE</p>
+                    </div>
+                    <div className="p-8 bg-red-100 border-4 border-red-500 rounded-2xl text-center">
+                      <p className="text-4xl font-bold text-red-700">✗ FALSE</p>
+                    </div>
+                  </div>
+                )}
 
                 {/* Show answers for multiple choice rounds */}
                 {currentQuestion.answers && (

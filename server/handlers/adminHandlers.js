@@ -41,8 +41,15 @@ module.exports = (socket, io) => {
       return;
     }
 
-    // Add server timestamp to question data
-    const questionContent = result.question.question || result.question;
+    let questionContent;
+    console.log('result', result)
+    
+    if (result.question.question && typeof result.question.question === 'object') {
+      questionContent = result.question.question;
+    } else {
+      questionContent = result.question;
+    }
+    
     const questionData = {
       ...questionContent,
       serverTime: Date.now() // Server timestamp for client-side timer sync

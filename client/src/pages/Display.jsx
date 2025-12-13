@@ -18,6 +18,7 @@ function Display() {
   const [timeLimit, setTimeLimit] = useState(null);
   const [serverTime, setServerTime] = useState(null);
   const [buzzedTeam, setBuzzedTeam] = useState(null);
+  const [streakProgress, setStreakProgress] = useState(null);
 
   useEffect(() => {
     if (!socket) return;
@@ -49,6 +50,10 @@ function Display() {
     socket.on('teams:update', (updatedTeams) => {
       const sorted = [...updatedTeams].sort((a, b) => b.score - a.score);
       setTeams(sorted);
+    });
+
+    socket.on('streak:progress', (data) => {
+      setStreakProgress(data);
     });
 
     socket.on('answer:reveal', () => {
@@ -112,6 +117,7 @@ function Display() {
       socket.off('player:buzzed');
       socket.off('answer:result');
       socket.off('game:reset');
+      socket.off('streak:progress');
     };
   }, [socket]);
 
@@ -179,6 +185,59 @@ function Display() {
               {categoryChoice.category}
             </h2>
             <p className="text-4xl text-purple-300">Category Selected!</p>
+          </div>
+        </div>
+      )}
+
+      {screen === 'question' && currentRound === 'streak' && (
+        <div className="min-h-screen p-12">
+          <div className="text-center mb-12">
+            <h1 className="text-7xl font-black mb-4 bg-gradient-to-r from-orange-400 to-red-500 bg-clip-text text-transparent">
+              🔥 STREAK MASTER
+            </h1>
+            <p className="text-3xl text-purple-300">Answer True or False as fast as you can!</p>
+          </div>
+
+          {/* Team Progress Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
+            {teams.map((team) => {
+              const progress = streakProgress.find(p => p.teamId === team.id);
+              return (
+                <div
+                  key={team.id}
+                  className="bg-white/10 backdrop-blur-lg rounded-3xl p-6 border-2 border-purple-400"
+                >
+                  <p className="text-2xl font-bold mb-3 truncate">{team.name}</p>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-purple-300">Score:</span>
+                      <span className="text-3xl font-bold text-yellow-400">{team.score}</span>
+                    </div>
+                    {progress && (
+                      <>
+                        <div className="flex justify-between items-center">
+                          <span className="text-purple-300">Streak:</span>
+                          <span className="text-3xl font-bold text-orange-400">
+                            🔥 {progress.streak}
+                          </span>
+                        </div>
+                        <div className="flex justify-between items-center">
+                          <span className="text-purple-300">Progress:</span>
+                          <span className="text-lg text-gray-300">
+                            {progress.questionsAnswered}/{totalQuestions}
+                          </span>
+                        </div>
+                        {progress.completed && (
+                          <div className="text-center mt-2 py-2 bg-green-500/30 rounded-lg">
+                            <span className="text-xl font-bold">✅ FINISHED!</span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
