@@ -83,6 +83,10 @@ function Play() {
   const [streakBroken, setStreakBroken] = useState(false);
   const [totalCorrect, setTotalCorrect] = useState(0);
 
+  // Life-Stealer Round state
+  const [canStealPoints, setCanStealPoints] = useState(false);
+  const [availableTeams, setAvailableTeams] = useState([]);
+
   // Redirect to join page if user hasn't joined
   useEffect(() => {
     if (!playerName) {
@@ -198,6 +202,15 @@ function Play() {
       
     });
 
+    socket.on('teams:list', (teams) => {
+      setAvailableTeams(teams.filter(t => t.id !== myTeamId));
+    });
+
+    socket.on('steal:complete', (data) => {
+      // Show steal notification
+      console.log(`${data.stealerTeam} stole ${data.stolenPoints} from ${data.victimTeam}`);
+    });
+
     socket.on('answer:received', (data) => {
       setIsCorrect(data.isCorrect);
       setIsFastest(data.isFastest || false);
@@ -210,6 +223,11 @@ function Play() {
         setStreakBroken(data.streakBroken || false);
         setTotalCorrect(data.correctAnswers || 0);
         setQuestionsRemaining(data.questionsRemaining || 0);
+      }
+
+      if (currentRound === 'lifestealer' && data.canSteal) {
+        setCanStealPoints(true);
+        socket.emit('request:teams');
       }
       
       if (data.isCorrect) {
@@ -225,6 +243,19 @@ function Play() {
         setTimeout(() => setScreen('waiting'), 2500);
       } else {
         setTimeout(() => setScreen('waiting'), 3000);
+      }
+    });
+
+    socket.on('answer:reveal', (data) => {
+      // If user hasn't answered yet (timer ran out), show them the correct answer
+      if (!hasAnswered && currentRound === 'streak') {
+        // Auto-skip for this user
+        setSelectedAnswer('skip');
+        setIsCorrect(false);
+        setPoints(0);
+        setScreen('feedback');
+        
+        setTimeout(() => setScreen('waiting'), 2500);
       }
     });
 
@@ -278,6 +309,7 @@ function Play() {
       socket.off('round:started');
       socket.off('question:new');
       socket.off('answer:received');
+      socket.off('answer:reveal');
       socket.off('round:complete');
       socket.off('category:choose');
       socket.off('category:selected');
@@ -345,6 +377,13 @@ function Play() {
     socket.emit('player:streakAnswer', answer);
     setHasAnswered(true);
     setSelectedAnswer(answer);
+  };
+
+  const handleStealPoints = (victimTeamId) => {
+    if (!socket || !canStealPoints) return;
+    socket.emit('player:stealPoints', victimTeamId);
+    setCanStealPoints(false);
+    setScreen('waiting');
   };
 
   // Guard: Don't render if no player found
@@ -541,7 +580,7 @@ function Play() {
                   </p>
 
                   {/* True/False buttons */}
-                  <div className="grid grid-cols-2 gap-4 mb-4">
+                  <div className="grid grid-cols-2 gap-4">
                     <button
                       onClick={() => handleStreakAnswer(true)}
                       disabled={hasAnswered}
@@ -570,25 +609,10 @@ function Play() {
                     </button>
                   </div>
 
-                  {/* Skip button */}
-                  <button
-                    onClick={() => handleStreakAnswer('skip')}
-                    disabled={hasAnswered}
-                    className={`w-full p-4 text-lg font-semibold rounded-xl shadow-lg transform transition-all ${
-                      hasAnswered
-                        ? selectedAnswer === 'skip'
-                          ? 'bg-yellow-700 scale-95'
-                          : 'bg-gray-600 cursor-not-allowed opacity-50'
-                        : 'bg-yellow-600 hover:bg-yellow-700 active:scale-95 hover:shadow-yellow-500/50'
-                    }`}
-                  >
-                    ⏭️ SKIP (Keep Streak)
-                  </button>
-
                   {hasAnswered && (
                     <div className="text-center mt-4">
                       <p className="text-lg text-gray-300 animate-pulse">
-                        {selectedAnswer === 'skip' ? 'Skipped! ⏭️' : 'Answer submitted! ✓'}
+                        {selectedAnswer === 'skip' ? 'Time out - Skipped! ⏭️' : 'Answer submitted! ✓'}
                       </p>
                     </div>
                   )}
@@ -751,6 +775,30 @@ function Play() {
             {!isCorrect && points < 0 && (
               <p className="text-3xl mt-4">{points} pts</p>
             )}
+          </div>
+        </div>
+      )}
+
+      {screen === 'steal' && canStealPoints && (
+        <div className="flex-1 flex items-center justify-center p-4">
+          <div className="w-full max-w-md">
+            <div className="text-center mb-6">
+              <div className="text-6xl mb-4">💀</div>
+              <h3 className="text-2xl font-bold mb-2">Choose Your Victim!</h3>
+              <p className="text-gray-400">Steal 10 points from another team</p>
+            </div>
+
+            <div className="space-y-3">
+              {availableTeams.map((team) => (
+                <button
+                  key={team.id}
+                  onClick={() => handleStealPoints(team.id)}
+                  className="w-full bg-gradient-to-r from-red-600 to-purple-600 hover:from-red-700 hover:to-purple-700 text-white font-bold text-xl py-4 px-6 rounded-xl shadow-xl transform transition-all active:scale-95"
+                >
+                  {team.name} ({team.score} pts)
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}

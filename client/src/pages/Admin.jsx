@@ -46,6 +46,7 @@ function Admin() {
     { type: 'redButton', name: 'Red Button Round', emoji: '🔴' },
     { type: 'ordering', name: 'Ordering Challenge', emoji: '📊' },
     { type: 'memory', name: 'Memory Round', emoji: '🧠' },
+    { type: 'lifestealer', name: 'Life-Stealer Round', emoji: '💀' },
     { type: 'streak', name: 'Streak Master', emoji: '🔥' }
   ];
 

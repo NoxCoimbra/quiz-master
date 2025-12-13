@@ -1,6 +1,9 @@
 const gameState = require('../gameState');
 const RoundManager = require('../services/RoundManager');
 
+// Store current question timer globally (outside the export function)
+let questionTimer = null;
+
 module.exports = (socket, io) => {
   
   // Start a specific round
@@ -52,13 +55,165 @@ module.exports = (socket, io) => {
     
     const questionData = {
       ...questionContent,
-      serverTime: Date.now() // Server timestamp for client-side timer sync
+      serverTime: Date.now()
     };
 
     console.log('questionData', questionData)
     // Send question to all clients
     io.emit('question:new', questionData);
+
+    // Clear any existing timer
+    if (questionTimer) {
+      clearTimeout(questionTimer);
+      questionTimer = null;
+    }
+
+    // Set up auto-advance timer for all rounds with time limits
+    if (questionData.timeLimit && questionData.roundType !== 'redButton') {
+      console.log(`⏲️ Starting timer: ${questionData.timeLimit}s`);
+      
+      questionTimer = setTimeout(() => {
+        console.log('⏰ Timer expired - handling timeout...');
+        
+        const currentRound = RoundManager.getCurrentRound();
+        
+        // For Streak round, mark unanswered teams as skipped
+        if (gameState.currentRound === 'streak' && currentRound) {
+          const teams = gameState.getActiveTeams();
+          teams.forEach(team => {
+            const progress = currentRound.getTeamProgress(team.id);
+            if (progress && !progress.hasAnswered) {
+              // Auto-skip for this team
+              RoundManager.processAnswer(team.id, 'skip');
+              console.log(`⏰ ${team.name} - auto-skipped (timeout)`);
+            }
+          });
+          
+          // Broadcast updated progress
+          io.emit('streak:progress', { teams: currentRound.getAllProgress() });
+        }
+        
+        // Get correct answer
+        let correctAnswer = null;
+        if (currentRound) {
+          if (gameState.currentRound === 'streak') {
+            const questionIndex = currentRound.currentQuestionIndex % currentRound.questions.length;
+            correctAnswer = currentRound.questions[questionIndex].answer;
+          }
+        }
+        
+        // Reveal answer
+        io.emit('answer:reveal', { correctAnswer, autoAdvance: true });
+        console.log('👁 Answer revealed');
+        
+        // Wait 3 seconds, then check if we should auto-advance
+        setTimeout(() => {
+          // For Streak round, auto-advance
+          if (gameState.currentRound === 'streak') {
+            const nextResult = RoundManager.getNextQuestion();
+            
+            if (!nextResult.success) {
+              if (nextResult.complete) {
+                io.emit('round:complete', {
+                  leaderboard: gameState.getAllTeams().sort((a, b) => b.score - a.score)
+                });
+                console.log('🏁 Streak Round Complete!');
+              }
+              return;
+            }
+            
+            if (nextResult.needCategoryChoice) {
+              io.emit('category:choose', nextResult.choices);
+              return;
+            }
+            
+            let nextContent;
+            if (nextResult.question.question && typeof nextResult.question.question === 'object') {
+              nextContent = nextResult.question.question;
+            } else {
+              nextContent = nextResult.question;
+            }
+            
+            const nextData = {
+              ...nextContent,
+              serverTime: Date.now()
+            };
+            
+            io.emit('question:new', nextData);
+            console.log(`➡️ Auto-advanced to next question`);
+            
+            // Set up next timer
+            if (nextData.timeLimit) {
+              setupTimer(nextData, io);
+            }
+          }
+        }, 3000);
+      }, (questionData.timeLimit * 1000));
+    }
   });
+
+  // Helper function to set up timer recursively
+  function setupTimer(questionData, io) {
+    if (questionTimer) {
+      clearTimeout(questionTimer);
+    }
+    
+    questionTimer = setTimeout(() => {
+      console.log('⏰ Timer expired (recursive)');
+      
+      const currentRound = RoundManager.getCurrentRound();
+      
+      if (gameState.currentRound === 'streak' && currentRound) {
+        const teams = gameState.getActiveTeams();
+        teams.forEach(team => {
+          const progress = currentRound.getTeamProgress(team.id);
+          if (progress && !progress.hasAnswered) {
+            RoundManager.processAnswer(team.id, 'skip');
+            console.log(`⏰ ${team.name} - auto-skipped`);
+          }
+        });
+        io.emit('streak:progress', { teams: currentRound.getAllProgress() });
+      }
+      
+      let correctAnswer = null;
+      if (currentRound && gameState.currentRound === 'streak') {
+        const questionIndex = currentRound.currentQuestionIndex % currentRound.questions.length;
+        correctAnswer = currentRound.questions[questionIndex].answer;
+      }
+      
+      io.emit('answer:reveal', { correctAnswer, autoAdvance: true });
+      
+      setTimeout(() => {
+        if (gameState.currentRound === 'streak') {
+          const nextResult = RoundManager.getNextQuestion();
+          
+          if (!nextResult.success) {
+            if (nextResult.complete) {
+              io.emit('round:complete', {
+                leaderboard: gameState.getAllTeams().sort((a, b) => b.score - a.score)
+              });
+            }
+            return;
+          }
+          
+          let nextContent = nextResult.question.question && typeof nextResult.question.question === 'object'
+            ? nextResult.question.question
+            : nextResult.question;
+          
+          const nextData = {
+            ...nextContent,
+            serverTime: Date.now()
+          };
+          
+          io.emit('question:new', nextData);
+          
+          if (nextData.timeLimit) {
+            setupTimer(nextData, io);
+          }
+        }
+      }, 3000);
+    }, (questionData.timeLimit * 1000));
+  }
 
   // Show leaderboard on display
   socket.on('admin:showLeaderboard', () => {
@@ -79,6 +234,12 @@ module.exports = (socket, io) => {
   // Reset game
   socket.on('admin:resetGame', () => {
      ('🔄 Admin requested game reset');
+    
+    // Clear timer
+    if (questionTimer) {
+      clearTimeout(questionTimer);
+      questionTimer = null;
+    }
     
     gameState.reset();
     RoundManager.reset();
@@ -104,4 +265,3 @@ module.exports = (socket, io) => {
     }
   });
 };
-

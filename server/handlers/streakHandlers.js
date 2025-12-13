@@ -48,33 +48,5 @@ module.exports = (socket, io) => {
     // Broadcast progress update to display
     const allProgress = currentRound.getAllProgress();
     io.emit('streak:progress', { teams: allProgress });
-
-    // Check if all teams have answered - auto-advance if so
-    if (currentRound.allTeamsAnswered()) {
-      console.log('✅ All teams answered - auto-advancing in 3 seconds...');
-      
-      // Wait 3 seconds to show results, then advance
-      setTimeout(() => {
-        // Check if round is complete
-        if (currentRound.isComplete()) {
-          io.emit('round:complete', {
-            leaderboard: gameState.getAllTeams().sort((a, b) => b.score - a.score)
-          });
-          console.log('🏁 Streak Round Complete!');
-        } else {
-          // Send next question to all clients
-          const nextQuestionResult = RoundManager.getNextQuestion();
-          
-          if (nextQuestionResult.success && nextQuestionResult.question) {
-            const questionData = {
-              ...nextQuestionResult.question,
-              serverTime: Date.now()
-            };
-            io.emit('question:new', questionData);
-            console.log(`❓ Next Question: ${nextQuestionResult.question.questionNumber}/${nextQuestionResult.question.totalQuestions}`);
-          }
-        }
-      }, 3000);
-    }
   });
 };

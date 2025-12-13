@@ -161,6 +161,8 @@ class StreakRound {
     return this.teamProgress.get(teamId);
   }
 
+  
+
   // Get all teams progress (for display)
   getAllProgress() {
     const teams = gameState.getActiveTeams();
@@ -175,6 +177,23 @@ class StreakRound {
         hasAnswered: progress ? progress.hasAnswered : false
       };
     });
+  }
+
+  // Get round summary for round complete screen
+  getRoundSummary() {
+    const teams = gameState.getActiveTeams();
+    return {
+      leaderboard: teams.map(team => {
+        const progress = this.teamProgress.get(team.id);
+        return {
+          id: team.id,
+          name: team.name,
+          score: team.score,
+          streak: progress ? progress.streak : 0,
+          correctAnswers: progress ? progress.correctAnswers : 0
+        };
+      }).sort((a, b) => b.score - a.score)
+    };
   }
 
   reset() {

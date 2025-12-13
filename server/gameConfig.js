@@ -41,9 +41,11 @@ const gameConfig = {
     {
       type: 'lifestealer',
       name: 'Life-Stealer Round',
-      description: 'Steal lives from opponents',
-      initialLives: 2,
-      pointsPerCorrect: 15,
+      description: 'First correct answer steals points from a chosen team!',
+      correctPoints: 15,
+      wrongPenalty: 5,
+      stealPoints: 10,
+      timeLimit: 15,
       questionCount: 8
     },
     {
