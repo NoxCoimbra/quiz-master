@@ -1,35 +1,72 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { io } from 'socket.io-client';
-import { SOCKET_URL } from '../utils/constants';
-
-const socket = io(SOCKET_URL);
+import { useSocket } from '../hooks/useSocket';
 
 function Join() {
   const [playerName, setPlayerName] = useState('');
+  const [isJoining, setIsJoining] = useState(false);
   const navigate = useNavigate();
+  const { socket } = useSocket();
+
+  // Check if user already has valid session
+  useEffect(() => {
+    const savedState = localStorage.getItem('playerGameState');
+    if (savedState) {
+      try {
+        const state = JSON.parse(savedState);
+        if (state.joined && state.teamName) {
+          console.log('✅ Existing session found, redirecting to /play');
+          navigate('/play');
+        }
+      } catch (e) {
+        console.error('Failed to parse saved state:', e);
+      }
+    }
+  }, [navigate]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     
-    console.log('Submit clicked, player name:', playerName);
+    if (!playerName.trim() || !socket || isJoining) return;
     
-    if (playerName.trim()) {
-      // Store name locally
-      localStorage.setItem('playerName', playerName.trim());
+    setIsJoining(true);
+    console.log('🎮 Joining game as:', playerName.trim());
+    
+    // Store name locally
+    localStorage.setItem('playerName', playerName.trim());
+    
+    // Emit join event
+    socket.emit('player:join', playerName.trim());
+    
+    // Wait for confirmation from server
+    const handleJoined = (data) => {
+      console.log('✅ Game joined:', data);
       
-      console.log('Emitting player:join event');
-      // Join game via Socket.IO
-      socket.emit('player:join', playerName.trim());
+      // Save complete player state
+      const playerState = {
+        teamId: data.teamId,
+        teamName: data.teamName,
+        score: data.score || 0,
+        joined: true
+      };
+      localStorage.setItem('playerGameState', JSON.stringify(playerState));
       
-      // Wait for confirmation then redirect
-      socket.on('game:joined', (data) => {
-        console.log('Received game:joined, navigating to /play');
-        navigate('/play');
-      });
-    } else {
-      console.log('Player name is empty!');
-    }
+      // Clean up listener
+      socket.off('game:joined', handleJoined);
+      
+      // Navigate to play page
+      navigate('/play');
+    };
+    
+    socket.on('game:joined', handleJoined);
+    
+    // Timeout in case server doesn't respond
+    setTimeout(() => {
+      if (isJoining) {
+        console.error('⏰ Join timeout - no response from server');
+        setIsJoining(false);
+      }
+    }, 5000);
   };
 
   return (

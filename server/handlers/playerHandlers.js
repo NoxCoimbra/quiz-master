@@ -5,17 +5,49 @@ module.exports = (socket, io) => {
   
   // Player/Team joins with team name
   socket.on('player:join', (teamName) => {
-    gameState.addTeam(socket.id, teamName);
+    // Check if a team with this name already exists (reconnection)
+    const existingTeam = gameState.getAllTeams().find(t => t.name === teamName);
     
-    console.log(`🎮 Team joined: ${teamName}`);
-    
-    // Send current game state to new player
-    socket.emit('game:joined', {
-      teamId: socket.id,
-      teamName: teamName,
-      currentRound: gameState.currentRound,
-      gameStarted: gameState.gameStarted
-    });
+    if (existingTeam) {
+      // Team reconnecting - update socket ID
+      console.log(`🔄 Team reconnecting: ${teamName} (old: ${existingTeam.id}, new: ${socket.id})`);
+      
+      // Get the old team data
+      const teamData = gameState.getTeam(existingTeam.id);
+      
+      // Remove old socket ID mapping
+      gameState.teams.delete(existingTeam.id);
+      
+      // Update to new socket ID and mark as connected
+      teamData.id = socket.id;
+      teamData.connected = true;
+      
+      // Add with new socket ID
+      gameState.teams.set(socket.id, teamData);
+      
+      // Send existing team data back
+      socket.emit('game:joined', {
+        teamId: socket.id,
+        teamName: teamName,
+        currentRound: gameState.currentRound,
+        gameStarted: gameState.gameStarted,
+        reconnected: true,
+        score: teamData.score
+      });
+    } else {
+      // New team joining
+      gameState.addTeam(socket.id, teamName);
+      console.log(`🎮 Team joined: ${teamName}`);
+      
+      // Send current game state to new player
+      socket.emit('game:joined', {
+        teamId: socket.id,
+        teamName: teamName,
+        currentRound: gameState.currentRound,
+        gameStarted: gameState.gameStarted,
+        reconnected: false
+      });
+    }
 
     // Broadcast updated team list to all clients
     io.emit('teams:update', gameState.getAllTeams());
@@ -36,10 +68,26 @@ module.exports = (socket, io) => {
     socket.emit('answer:received', {
       isCorrect: result.isCorrect,
       points: result.points,
-      isFastest: result.isFastest || false
+      isFastest: result.isFastest || false,
+      timeBonus: result.timeBonus || 0,
+      responseTime: result.responseTime || null,
+      correctAnswer: result.correctAnswer
     });
 
     console.log(`${team.name} answered: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (+${result.points} pts)`);
+
+    // Auto-reveal answer for Category round (as soon as someone clicks)
+    if (gameState.currentRound === 'category') {
+      // Check if this is the first answer
+      const answers = Array.from(gameState.roundData.answers.values());
+      if (answers.length === 1) {
+        // First answer - reveal immediately
+        io.emit('answer:reveal', {
+          correctAnswer: result.correctAnswer
+        });
+        console.log('👁 Answer auto-revealed (Category round - first answer)');
+      }
+    }
 
     // Update all clients with latest team data
     io.emit('teams:update', gameState.getAllTeams());

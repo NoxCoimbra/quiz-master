@@ -81,12 +81,10 @@ class RedButtonRound {
   getNextQuestion() {
     console.log(`🔍 getNextQuestion called: category=${this.currentCategory}, questionIndex=${this.currentQuestionIndex}, answered=${this.questionsAnswered}`);
     
-    // If we just finished a question, increment counter and clear state
+    // If we just finished a question, increment counter (but keep the category!)
     if (this.currentCategory !== null && this.currentQuestionIndex >= 0) {
       console.log(`✅ Completing question ${this.questionsAnswered + 1}`);
       this.questionsAnswered++;
-      this.currentCategory = null;
-      this.currentQuestionIndex = -1;
       this.buzzedInTeam = null;
       this.buzzStartTime = null;
       
@@ -97,7 +95,7 @@ class RedButtonRound {
       }
     }
 
-    // If no category selected, need to choose one
+    // If no category selected (only at the very beginning), need to choose one
     if (!this.currentCategory) {
       console.log(`📋 No category selected, requesting category choice`);
       return { needCategoryChoice: true };
@@ -107,12 +105,10 @@ class RedButtonRound {
     this.currentQuestionIndex++;
     const categoryQuestionsList = redButtonQuestions[this.currentCategory];
     
-    // If we run out of questions in this category, pick a new one
+    // Check if we have more questions in this category
     if (this.currentQuestionIndex >= categoryQuestionsList.length) {
-      console.log(`⚠️ No more questions in ${this.currentCategory}, requesting new category`);
-      this.currentCategory = null;
-      this.currentQuestionIndex = -1;
-      return { needCategoryChoice: true };
+      console.log(`⚠️ No more questions in category ${this.currentCategory}`);
+      return null; // Round over if we run out
     }
     
     const question = categoryQuestionsList[this.currentQuestionIndex];
@@ -162,8 +158,8 @@ class RedButtonRound {
     };
   }
 
-  // Process answer (only from buzzed-in team)
-  processAnswer(teamId, answerText) {
+  // Process answer (only from buzzed-in team) - Multiple choice
+  processAnswer(teamId, answerIndex) {
     // Check if this team is the one who buzzed in
     if (this.buzzedInTeam !== teamId) {
       return { success: false, reason: 'You did not buzz in!' };
@@ -191,11 +187,8 @@ class RedButtonRound {
 
     const question = this.getCurrentQuestion();
     
-    // Check if answer is correct (case-insensitive match)
-    const normalizedAnswer = answerText.trim().toLowerCase();
-    const isCorrect = question.acceptableAnswers.some(
-      acceptable => acceptable.toLowerCase() === normalizedAnswer
-    );
+    // Check if answer is correct (multiple choice)
+    const isCorrect = answerIndex === question.correctAnswer;
     
     // Award points or apply penalty
     let points = 0;

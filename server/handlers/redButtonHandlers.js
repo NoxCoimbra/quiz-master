@@ -27,14 +27,14 @@ module.exports = (socket, io) => {
     console.log(`🔴 ${result.teamName} buzzed in!`);
   });
 
-  // Player submits text answer after buzzing (Red Button Round)
-  socket.on('player:submitAnswer', (answerText) => {
+  // Player submits answer after buzzing (Red Button Round) - Multiple choice
+  socket.on('player:buzzAnswer', (answerIndex) => {
     if (gameState.currentRound !== 'redButton') {
       socket.emit('error', { message: 'Not in red button round' });
       return;
     }
 
-    const result = RoundManager.processAnswer(socket.id, answerText);
+    const result = RoundManager.processAnswer(socket.id, answerIndex);
 
     if (!result.success) {
       socket.emit('error', { message: result.reason });
@@ -51,12 +51,17 @@ module.exports = (socket, io) => {
       correctAnswer: result.correctAnswer
     });
 
-    // Broadcast result to all clients
+    // Broadcast result to all clients (including reveal)
     io.emit('answer:result', {
       teamId: socket.id,
       teamName: team.name,
       isCorrect: result.isCorrect,
       points: result.points,
+      correctAnswer: result.correctAnswer
+    });
+    
+    // Auto-reveal answer for Red Button round
+    io.emit('answer:reveal', {
       correctAnswer: result.correctAnswer
     });
 

@@ -26,7 +26,8 @@ class WarmupRound {
       roundType: 'warmup',
       questionNumber: this.currentQuestionIndex + 1,
       totalQuestions: this.questions.length,
-      question: question
+      question: question,
+      timeLimit: this.config.timeLimit
     };
   }
 

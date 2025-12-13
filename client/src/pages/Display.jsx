@@ -17,6 +17,7 @@ function Display() {
   const [categoryChoice, setCategoryChoice] = useState(null);
   const [timeLimit, setTimeLimit] = useState(null);
   const [serverTime, setServerTime] = useState(null);
+  const [buzzedTeam, setBuzzedTeam] = useState(null);
 
   useEffect(() => {
     if (!socket) return;
@@ -41,6 +42,7 @@ function Display() {
       setCategoryChoice(null);
       setTimeLimit(data.timeLimit || null);
       setServerTime(data.serverTime || null);
+      setBuzzedTeam(null);
       setScreen('question');
     });
 
@@ -77,6 +79,17 @@ function Display() {
       }, 2000);
     });
 
+    // Red Button Events
+    socket.on('player:buzzed', (data) => {
+      setBuzzedTeam(data);
+      console.log(`🔴 ${data.teamName} buzzed in!`);
+    });
+
+    socket.on('answer:result', (data) => {
+      console.log('Answer result:', data);
+      // Could show a brief notification on screen
+    });
+
     socket.on('game:reset', () => {
       console.log('🔄 Game reset received');
       setScreen('waiting');
@@ -86,6 +99,7 @@ function Display() {
       setTeams([]);
       setShowAnswer(false);
       setCategoryChoice(null);
+      setBuzzedTeam(null);
     });
 
     return () => {
@@ -97,6 +111,8 @@ function Display() {
       socket.off('round:complete');
       socket.off('category:choose');
       socket.off('category:selected');
+      socket.off('player:buzzed');
+      socket.off('answer:result');
       socket.off('game:reset');
     };
   }, [socket]);
@@ -172,6 +188,20 @@ function Display() {
       {/* Question Screen */}
       {screen === 'question' && currentQuestion && (
         <div className="min-h-screen p-12">
+          {/* Red Button: Show buzz status */}
+          {currentRound === 'redButton' && buzzedTeam && (
+            <div className="mb-8 bg-red-600 rounded-3xl p-6 text-center animate-pulse">
+              <p className="text-4xl font-black">🔴 {buzzedTeam.teamName} BUZZED IN!</p>
+              <p className="text-2xl mt-2">Answering now...</p>
+            </div>
+          )}
+
+          {currentRound === 'redButton' && !buzzedTeam && (
+            <div className="mb-8 bg-yellow-600 rounded-3xl p-6 text-center animate-pulse">
+              <p className="text-4xl font-black">⏰ WAITING FOR BUZZ...</p>
+            </div>
+          )}
+
           <QuestionDisplay
             question={currentQuestion}
             questionNumber={questionNumber}

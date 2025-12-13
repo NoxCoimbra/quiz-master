@@ -38,11 +38,12 @@ function Admin() {
   const [timeLimit, setTimeLimit] = useState(null);
   const [serverTime, setServerTime] = useState(null);
 
-  const joinUrl = `${window.location.protocol}//${window.location.hostname}:5173/join`;
+  const joinUrl = `http://192.168.1.65:5173/join`;
 
   const availableRounds = [
     { type: 'warmup', name: 'Warm-up Round', emoji: '🎯' },
-    { type: 'category', name: 'Category Choice', emoji: '📁' }
+    { type: 'category', name: 'Category Choice', emoji: '📁' },
+    { type: 'redButton', name: 'Red Button Round', emoji: '🔴' }
   ];
 
   useEffect(() => {
@@ -194,8 +195,6 @@ function Admin() {
           {/* Sidebar */}
           <div className="lg:col-span-1 space-y-6">
             <QRCodeCard url={joinUrl} />
-
-            {/* Round Selection */}
             {!gameStarted && (
               <div className="bg-white rounded-xl shadow-lg p-6">
                 <h2 className="text-xl font-bold mb-4 text-gray-800">🎯 Start Round</h2>

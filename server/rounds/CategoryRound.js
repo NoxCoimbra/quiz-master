@@ -79,12 +79,10 @@ class CategoryRound {
   getNextQuestion() {
     console.log(`🔍 getNextQuestion called: category=${this.currentCategory}, questionIndex=${this.currentQuestionIndex}, answered=${this.questionsAnswered}`);
     
-    // If we just finished a question, increment counter and clear category
+    // If we just finished a question, increment counter (but keep the category!)
     if (this.currentCategory !== null && this.currentQuestionIndex >= 0) {
       console.log(`✅ Completing question ${this.questionsAnswered + 1}`);
       this.questionsAnswered++;
-      this.currentCategory = null;
-      this.currentQuestionIndex = -1;
       
       // Check if round is complete
       if (this.questionsAnswered >= this.config.questionCount) {
@@ -93,7 +91,7 @@ class CategoryRound {
       }
     }
 
-    // If no category selected, need to choose one
+    // If no category selected (only at the very beginning), need to choose one
     if (!this.currentCategory) {
       console.log(`📋 No category selected, requesting category choice`);
       return { needCategoryChoice: true };
@@ -102,6 +100,14 @@ class CategoryRound {
     // Get next question from current category
     this.currentQuestionIndex++;
     const categoryQuestionsList = categoryQuestions[this.currentCategory];
+    
+    // Check if we have more questions in this category
+    if (this.currentQuestionIndex >= categoryQuestionsList.length) {
+      // Out of questions in this category - shouldn't happen if config is correct
+      console.log(`⚠️ No more questions in category ${this.currentCategory}`);
+      return null;
+    }
+    
     const question = categoryQuestionsList[this.currentQuestionIndex];
     
     console.log(`❓ Sending question ${this.questionsAnswered + 1} from category "${this.currentCategory}": ${question.question}`);
