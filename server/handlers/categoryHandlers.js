@@ -18,7 +18,7 @@ module.exports = (socket, io) => {
       choosingTeam: result.choosingTeam
     });
 
-    console.log(`✅ Category selected: ${categoryName}`);
+     (`✅ Category selected: ${categoryName}`);
 
     // Automatically send first question of this category after delay
     setTimeout(() => {
@@ -32,7 +32,7 @@ module.exports = (socket, io) => {
           serverTime: Date.now()
         };
         io.emit('question:new', questionData);
-        console.log(`❓ Question: ${questionResult.question.question.question}`);
+         (`❓ Question: ${questionResult.question.question.question}`);
       }
     }, 2000);
   });

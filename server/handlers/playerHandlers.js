@@ -10,7 +10,7 @@ module.exports = (socket, io) => {
     
     if (existingTeam) {
       // Team reconnecting - update socket ID
-      console.log(`🔄 Team reconnecting: ${teamName} (old: ${existingTeam.id}, new: ${socket.id})`);
+       (`🔄 Team reconnecting: ${teamName} (old: ${existingTeam.id}, new: ${socket.id})`);
       
       // Get the old team data
       const teamData = gameState.getTeam(existingTeam.id);
@@ -37,7 +37,7 @@ module.exports = (socket, io) => {
     } else {
       // New team joining
       gameState.addTeam(socket.id, teamName);
-      console.log(`🎮 Team joined: ${teamName}`);
+       (`🎮 Team joined: ${teamName}`);
       
       // Send current game state to new player
       socket.emit('game:joined', {
@@ -74,7 +74,7 @@ module.exports = (socket, io) => {
       correctAnswer: result.correctAnswer
     });
 
-    console.log(`${team.name} answered: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (+${result.points} pts)`);
+     (`${team.name} answered: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (+${result.points} pts)`);
 
     // Auto-reveal answer for Category round (as soon as someone clicks)
     if (gameState.currentRound === 'category') {
@@ -85,7 +85,7 @@ module.exports = (socket, io) => {
         io.emit('answer:reveal', {
           correctAnswer: result.correctAnswer
         });
-        console.log('👁 Answer auto-revealed (Category round - first answer)');
+         ('👁 Answer auto-revealed (Category round - first answer)');
       }
     }
 
@@ -97,7 +97,7 @@ module.exports = (socket, io) => {
   socket.on('disconnect', () => {
     const team = gameState.getTeam(socket.id);
     if (team) {
-      console.log(`👋 Team disconnected: ${team.name}`);
+       (`👋 Team disconnected: ${team.name}`);
       team.connected = false;
       io.emit('teams:update', gameState.getAllTeams());
     }

@@ -14,7 +14,7 @@ module.exports = (socket, io) => {
     
     if (!result.success) {
       socket.emit('buzz:rejected', { reason: result.reason });
-      console.log(`🚫 Buzz rejected from ${socket.id}: ${result.reason}`);
+       (`🚫 Buzz rejected from ${socket.id}: ${result.reason}`);
       return;
     }
 
@@ -24,7 +24,7 @@ module.exports = (socket, io) => {
       teamName: result.teamName
     });
 
-    console.log(`🔴 ${result.teamName} buzzed in!`);
+     (`🔴 ${result.teamName} buzzed in!`);
   });
 
   // Player submits answer after buzzing (Red Button Round) - Multiple choice
@@ -65,7 +65,7 @@ module.exports = (socket, io) => {
       correctAnswer: result.correctAnswer
     });
 
-    console.log(`${team.name} submitted answer: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (${result.points} pts)`);
+     (`${team.name} submitted answer: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (${result.points} pts)`);
 
     // Update all clients with latest team data
     io.emit('teams:update', gameState.getAllTeams());

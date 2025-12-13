@@ -5,7 +5,7 @@ module.exports = (socket, io) => {
   
   // Start a specific round
   socket.on('admin:startRound', (roundType) => {
-    console.log(`\n🎯 Starting Round: ${roundType}`);
+     (`\n🎯 Starting Round: ${roundType}`);
     
     const result = RoundManager.startRound(roundType);
     
@@ -38,25 +38,25 @@ module.exports = (socket, io) => {
 
     if (result.needCategoryChoice) {
       io.emit('category:choose', result.choices);
-      console.log(`📋 ${result.choices.choosingTeam.name} choosing category...`);
       return;
     }
 
     // Add server timestamp to question data
+    const questionContent = result.question.question || result.question;
     const questionData = {
-      ...result.question,
+      ...questionContent,
       serverTime: Date.now() // Server timestamp for client-side timer sync
     };
-    
+
+    console.log('questionData', questionData)
     // Send question to all clients
     io.emit('question:new', questionData);
-    console.log(`❓ Question ${result.question.questionNumber}: ${result.question.question.question}`);
   });
 
   // Show leaderboard on display
   socket.on('admin:showLeaderboard', () => {
     io.emit('display:leaderboard');
-    console.log('📊 Leaderboard shown on display');
+     ('📊 Leaderboard shown on display');
   });
 
   // Reveal answer
@@ -65,13 +65,13 @@ module.exports = (socket, io) => {
     
     if (correctAnswer !== null) {
       io.emit('answer:reveal', { correctAnswer });
-      console.log('👁 Answer revealed');
+       ('👁 Answer revealed');
     }
   });
 
   // Reset game
   socket.on('admin:resetGame', () => {
-    console.log('🔄 Admin requested game reset');
+     ('🔄 Admin requested game reset');
     
     gameState.reset();
     RoundManager.reset();
@@ -79,7 +79,7 @@ module.exports = (socket, io) => {
     io.emit('game:reset');
     io.emit('teams:update', []);
     
-    console.log('✅ Game reset complete');
+     ('✅ Game reset complete');
   });
 
   // Remove team
@@ -91,9 +91,9 @@ module.exports = (socket, io) => {
     
     if (removed) {
       io.emit('teams:update', gameState.getAllTeams());
-      console.log(`👋 Team removed: ${teamName}`);
+       (`👋 Team removed: ${teamName}`);
     } else {
-      console.log(`⚠️ Team not found: ${teamId}`);
+       (`⚠️ Team not found: ${teamId}`);
     }
   });
 };

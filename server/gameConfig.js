@@ -31,9 +31,11 @@ const gameConfig = {
     {
       type: 'ordering',
       name: 'Ordering Challenge',
-      description: 'Put items in correct order',
-      pointsPerCorrect: 20,
-      partialPoints: 10,
+      description: 'Put items in correct order - fastest gets bonus!',
+      categories: ['Animal Size', 'Animal Speed', 'Historical Events', 'Geography Distance', 'Numbers'],
+      basePoints: 15,
+      maxTimeBonus: 10,
+      timeLimit: 20,
       questionCount: 5
     },
     {
@@ -47,9 +49,10 @@ const gameConfig = {
     {
       type: 'memory',
       name: 'Memory Round',
-      description: 'Remember the sequence',
-      firstCorrectPoints: 20,
-      otherCorrectPoints: 10,
+      description: 'Watch the sequence and remember!',
+      pointsPerCorrect: 20,
+      sequenceDisplayTime: 5000, // 5 seconds to show sequence
+      timeLimit: 10, // 10 seconds to answer after sequence
       questionCount: 6
     },
     {

@@ -82,16 +82,14 @@ function Display() {
     // Red Button Events
     socket.on('player:buzzed', (data) => {
       setBuzzedTeam(data);
-      console.log(`🔴 ${data.teamName} buzzed in!`);
     });
 
-    socket.on('answer:result', (data) => {
-      console.log('Answer result:', data);
+    socket.on('answer:result', () => {
       // Could show a brief notification on screen
     });
 
     socket.on('game:reset', () => {
-      console.log('🔄 Game reset received');
+       ('🔄 Game reset received');
       setScreen('waiting');
       setCurrentQuestion(null);
       setCurrentRound(null);

@@ -15,7 +15,6 @@ function Join() {
       try {
         const state = JSON.parse(savedState);
         if (state.joined && state.teamName) {
-          console.log('✅ Existing session found, redirecting to /play');
           navigate('/play');
         }
       } catch (e) {
@@ -30,7 +29,6 @@ function Join() {
     if (!playerName.trim() || !socket || isJoining) return;
     
     setIsJoining(true);
-    console.log('🎮 Joining game as:', playerName.trim());
     
     // Store name locally
     localStorage.setItem('playerName', playerName.trim());
@@ -40,7 +38,6 @@ function Join() {
     
     // Wait for confirmation from server
     const handleJoined = (data) => {
-      console.log('✅ Game joined:', data);
       
       // Save complete player state
       const playerState = {
@@ -63,7 +60,6 @@ function Join() {
     // Timeout in case server doesn't respond
     setTimeout(() => {
       if (isJoining) {
-        console.error('⏰ Join timeout - no response from server');
         setIsJoining(false);
       }
     }, 5000);

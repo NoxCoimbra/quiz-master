@@ -43,7 +43,7 @@ class GameState {
   }
 
   removeTeam(teamId) {
-    console.log(`🔄 Removing team: ${teamId}`);
+     (`🔄 Removing team: ${teamId}`);
     const team = this.teams.get(teamId);
     if (team) {
       this.teams.delete(teamId);
@@ -53,7 +53,7 @@ class GameState {
         this.roundData.answers.delete(teamId);
       }
       
-      console.log(`✅ Team removed from gameState: ${team.name}`);
+       (`✅ Team removed from gameState: ${team.name}`);
       return true;
     }
     return false;
@@ -142,7 +142,7 @@ class GameState {
     this.currentQuestionIndex = -1;
     this.roundData = {};
     this.gameStarted = false;
-    console.log('✅ Game state reset complete');
+     ('✅ Game state reset complete');
   }
 
   // Get current state for persistence
@@ -166,7 +166,7 @@ class GameState {
     this.currentQuestionIndex = state.currentQuestionIndex;
     this.gameStarted = state.gameStarted;
     
-    console.log('✅ Game state restored');
+     ('✅ Game state restored');
   }
 }
 

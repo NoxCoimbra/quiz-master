@@ -17,24 +17,20 @@ class RedButtonRound {
     this.availableCategories = [...this.allCategories];
     this.questionsAnswered = 0;
     this.buzzedInTeam = null;
-    console.log('🔴 Red Button Round Started');
   }
 
   // Get 4 random categories for last place team to choose from
   getCategoryChoices() {
     const allTeams = gameState.getActiveTeams();
     
-    console.log(`📋 Getting category choices. Active teams: ${allTeams.length}`);
     
     if (allTeams.length === 0) {
-      console.log('⚠️ No active teams found!');
       return null;
     }
     
     const lastPlaceTeam = gameState.getLastPlaceTeam();
     
     if (!lastPlaceTeam) {
-      console.log('⚠️ Could not determine last place team!');
       return null;
     }
 
@@ -42,7 +38,6 @@ class RedButtonRound {
     const shuffled = [...this.availableCategories].sort(() => Math.random() - 0.5);
     const choices = shuffled.slice(0, Math.min(4, shuffled.length));
 
-    console.log(`✅ Category choices for ${lastPlaceTeam.name}: ${choices.join(', ')}`);
 
     return {
       choosingTeam: lastPlaceTeam,
@@ -69,8 +64,6 @@ class RedButtonRound {
     // Remove category from available list
     this.availableCategories = this.availableCategories.filter(c => c !== categoryName);
 
-    console.log(`📁 Category selected: ${categoryName} by ${lastPlaceTeam.name}`);
-
     return {
       success: true,
       category: categoryName,
@@ -79,25 +72,21 @@ class RedButtonRound {
   }
 
   getNextQuestion() {
-    console.log(`🔍 getNextQuestion called: category=${this.currentCategory}, questionIndex=${this.currentQuestionIndex}, answered=${this.questionsAnswered}`);
     
     // If we just finished a question, increment counter (but keep the category!)
     if (this.currentCategory !== null && this.currentQuestionIndex >= 0) {
-      console.log(`✅ Completing question ${this.questionsAnswered + 1}`);
       this.questionsAnswered++;
       this.buzzedInTeam = null;
       this.buzzStartTime = null;
       
       // Check if round is complete
       if (this.questionsAnswered >= this.config.questionCount) {
-        console.log(`📊 Red Button Round Complete: ${this.questionsAnswered}/${this.config.questionCount} questions answered`);
         return null; // Round over
       }
     }
 
     // If no category selected (only at the very beginning), need to choose one
     if (!this.currentCategory) {
-      console.log(`📋 No category selected, requesting category choice`);
       return { needCategoryChoice: true };
     }
 
@@ -107,7 +96,6 @@ class RedButtonRound {
     
     // Check if we have more questions in this category
     if (this.currentQuestionIndex >= categoryQuestionsList.length) {
-      console.log(`⚠️ No more questions in category ${this.currentCategory}`);
       return null; // Round over if we run out
     }
     
@@ -116,9 +104,7 @@ class RedButtonRound {
     // Reset buzz state for new question
     this.buzzedInTeam = null;
     this.buzzStartTime = null;
-    
-    console.log(`❓ Red Button Question ${this.questionsAnswered + 1} from "${this.currentCategory}": ${question.question}`);
-    
+        
     return {
       roundType: 'redButton',
       category: this.currentCategory,
@@ -149,8 +135,7 @@ class RedButtonRound {
     this.buzzedInTeam = teamId;
     this.buzzStartTime = Date.now();
     
-    console.log(`🔴 ${team.name} buzzed in!`);
-    
+
     return { 
       success: true, 
       teamId,
@@ -173,7 +158,7 @@ class RedButtonRound {
     // Check if they answered within time limit
     const timeTaken = (Date.now() - this.buzzStartTime) / 1000;
     if (timeTaken > this.config.timeLimit) {
-      console.log(`⏰ ${team.name} took too long (${timeTaken.toFixed(1)}s)`);
+       (`⏰ ${team.name} took too long (${timeTaken.toFixed(1)}s)`);
       // Apply penalty for timeout
       gameState.updateTeamScore(teamId, -this.config.wrongPenalty);
       return {
@@ -195,13 +180,11 @@ class RedButtonRound {
     if (isCorrect) {
       points = this.config.correctPoints;
       gameState.updateTeamScore(teamId, points);
-      console.log(`✅ ${team.name} answered correctly in ${timeTaken.toFixed(1)}s → +${points} points`);
     } else {
       points = -this.config.wrongPenalty;
       if (this.config.wrongPenalty > 0) {
         gameState.updateTeamScore(teamId, points);
       }
-      console.log(`❌ ${team.name} answered incorrectly → ${points} points`);
     }
 
     return {

@@ -4,6 +4,8 @@ import { useSocket } from '../hooks/useSocket';
 import BuzzerButton from '../components/BuzzerButton';
 import GameHeader from '../components/GameHeader';
 import QuestionTimer from '../components/QuestionTimer';
+import OrderingQuestion from '../components/OrderingQuestion';
+import MemorySequence from '../components/MemorySequence';
 
 function Play() {
   const { socket } = useSocket();
@@ -14,17 +16,17 @@ function Play() {
     try {
       const saved = localStorage.getItem('playerGameState');
       if (!saved) {
-        console.error('❌ No player state found - redirecting to join');
+        navigate('/join');
         return null;
       }
       const state = JSON.parse(saved);
       if (!state.joined || !state.teamName) {
-        console.error('❌ Invalid player state - redirecting to join');
+        navigate('/join');
         return null;
       }
       return state.teamName;
     } catch {
-      console.error('❌ Failed to parse player state - redirecting to join');
+      navigate('/join');
       return null;
     }
   });
@@ -63,11 +65,20 @@ function Play() {
   const [points, setPoints] = useState(0);
   const [timeBonus, setTimeBonus] = useState(0);
   const [responseTime, setResponseTime] = useState(null);
+  
+  // Ordering Round state
+  const [orderingItems, setOrderingItems] = useState([]);
+  
+  // Memory Round state
+  const [memorySequence, setMemorySequence] = useState([]);
+  const [memoryOptions, setMemoryOptions] = useState([]);
+  const [memoryQuestion, setMemoryQuestion] = useState('');
+  const [memorySequenceComplete, setMemorySequenceComplete] = useState(false);
+  const [sequenceDisplayTime, setSequenceDisplayTime] = useState(5000);
 
   // Redirect to join page if user hasn't joined
   useEffect(() => {
     if (!playerName) {
-      console.log('🚫 No player found - redirecting to /join');
       navigate('/join');
     }
   }, [playerName, navigate]);
@@ -75,15 +86,12 @@ function Play() {
   useEffect(() => {
     if (!socket || !playerName) return;
 
-    console.log('🔄 Auto-rejoining as:', playerName);
     socket.emit('player:join', playerName);
 
     const handleJoined = (data) => {
-      console.log('✅ Rejoined successfully:', data);
       setMyTeamId(data.teamId);
       
       if (data.reconnected) {
-        console.log(`🔄 Reconnected with score: ${data.score}`);
         setScore(data.score || 0);
       }
       
@@ -97,7 +105,6 @@ function Play() {
       };
       localStorage.setItem('playerGameState', JSON.stringify(playerState));
       
-      console.log('💾 Saved player state:', playerState);
       
       socket.off('game:joined', handleJoined);
     };
@@ -110,7 +117,37 @@ function Play() {
   }, [socket, playerName]);
 
   useEffect(() => {
-    if (!socket) return;
+    if (!socket || !playerName || !myTeamId) return;
+
+    const handleTeamsUpdate = (teams) => {
+      const playerExists = teams.some(
+        team => team.id === myTeamId || team.name === playerName
+      );
+
+      if (!playerExists && teams.length > 0) {
+        localStorage.removeItem('playerGameState');
+        navigate('/join');
+      }
+    };
+
+    socket.on('teams:update', handleTeamsUpdate);
+
+    return () => {
+      socket.off('teams:update', handleTeamsUpdate);
+    };
+  }, [socket, playerName, myTeamId, navigate]);
+
+  useEffect(() => {
+    console.log('🔌 ========== SOCKET SETUP ==========');
+    console.log('Socket exists?', !!socket);
+    console.log('Socket connected?', socket?.connected);
+    console.log('Socket ID:', socket?.id);
+    console.log('🔌 ====================================');
+    
+    if (!socket) {
+      console.log('❌ No socket, skipping event listeners');
+      return;
+    }
   
     socket.on('round:started', (data) => {
       setCurrentRound(data.roundType);
@@ -126,7 +163,27 @@ function Play() {
       setServerTime(data.serverTime || null);
       setScreen('question');
       setCanChooseCategory(false);
-      console.log('Question received:', { round: data.roundType, timeLimit: data.timeLimit });
+      setCurrentRound(data.roundType); // Make sure we set the current round!
+      
+      // Ordering round specific
+      if (data.roundType === 'ordering') {
+        console.log('📊 Setting ordering items:', data.items);
+        setOrderingItems(data.items || []); // ← FIXED: Use data.items, not data.question.items!
+        console.log('✅ setOrderingItems called');
+      }
+      
+      // Memory round specific
+      if (data.roundType === 'memory') {
+        console.log('🧠 Setting memory data...');
+        setMemorySequence(data.sequence || []);
+        setMemoryOptions(data.options || []);
+        setMemoryQuestion(data.question || '');
+        setMemorySequenceComplete(false);
+        setSequenceDisplayTime(data.sequenceDisplayTime || 5000);
+        console.log('✅ All memory setters called');
+      }
+      
+      console.log('✅ All state setters called, screen set to: question, round:', data.roundType);
     });
 
     socket.on('answer:received', (data) => {
@@ -151,17 +208,13 @@ function Play() {
     });
 
     socket.on('category:choose', (data) => {
-      console.log('📋 Category choice event received:', data);
-      console.log(`My team ID: ${myTeamId}, Choosing team ID: ${data.choosingTeam?.id}`);
       
       setCategoryChoice(data);
       // Check if this player is the one who should choose
       if (data.choosingTeam && data.choosingTeam.id === myTeamId) {
-        console.log('✅ I am the choosing team!');
         setCanChooseCategory(true);
         setScreen('categoryChoice');
       } else {
-        console.log('⏳ Waiting for other team to choose');
         setCanChooseCategory(false);
         setScreen('waiting');
       }
@@ -178,22 +231,10 @@ function Play() {
       if (data.teamId === myTeamId) {
         setHasBuzzed(true);
         setScreen('textAnswer');
-        console.log('🔴 You buzzed in!');
-      } else {
-        console.log(`🔴 ${data.teamName} buzzed in first`);
       }
     });
 
-    socket.on('buzz:rejected', (data) => {
-      console.log('🚫 Buzz rejected:', data.reason);
-    });
-
-    socket.on('answer:result', (data) => {
-      console.log('Answer result broadcast:', data);
-    });
-
     socket.on('game:reset', () => {
-      console.log('🔄 Game reset received - redirecting to join page');
       setScore(0);
       setScreen('waiting');
       setHasAnswered(false);
@@ -235,6 +276,20 @@ function Play() {
     }
   }, [score, myTeamId, playerName]);
 
+  // Debug: Log when ordering/memory state changes - ALWAYS LOG!
+  useEffect(() => {
+    console.log('🎨 ========== STATE UPDATE ==========');
+    console.log('Screen:', screen);
+    console.log('Current Round:', currentRound);
+    console.log('Ordering Items:', orderingItems);
+    console.log('Ordering Length:', orderingItems.length);
+    console.log('Memory Sequence:', memorySequence);
+    console.log('Memory Length:', memorySequence.length);
+    console.log('Will Show Ordering?', currentRound === 'ordering' && orderingItems.length > 0);
+    console.log('Will Show Memory?', currentRound === 'memory');
+    console.log('🎨 ========== END STATE UPDATE ==========');
+  }, [screen, currentRound, orderingItems, memorySequence]);
+
   const handleBuzzer = (answerIndex) => {
     if (hasAnswered || screen !== 'question' || !socket) return;
     setHasAnswered(true);
@@ -245,7 +300,6 @@ function Play() {
   const handleBuzzIn = () => {
     if (hasBuzzed || !socket) return;
     socket.emit('player:buzzIn');
-    console.log('🔴 Buzzing in...');
   };
 
   const handleBuzzAnswer = (answerIndex) => {
@@ -253,13 +307,25 @@ function Play() {
     socket.emit('player:buzzAnswer', answerIndex);
     setHasAnswered(true);
     setSelectedAnswer(answerIndex);
-    console.log('🔴 Submitted buzz answer:', answerIndex);
   };
 
   const handleCategorySelect = (categoryName) => {
     if (!socket || !canChooseCategory) return;
     socket.emit('category:select', categoryName);
     setScreen('waiting');
+  };
+
+  const handleOrderingSubmit = (orderIndices) => {
+    if (hasAnswered || !socket) return;
+    socket.emit('player:orderingAnswer', orderIndices);
+    setHasAnswered(true);
+  };
+
+  const handleMemoryAnswer = (answerIndex) => {
+    if (hasAnswered || !socket) return;
+    socket.emit('player:answer', answerIndex);
+    setHasAnswered(true);
+    setSelectedAnswer(answerIndex);
   };
 
   // Guard: Don't render if no player found
@@ -372,8 +438,63 @@ function Play() {
               </div>
             )}
 
+            {/* Ordering Round */}
+              <div className="bg-gray-800 p-6 rounded-xl">
+                <OrderingQuestion
+                  items={orderingItems}
+                  onSubmit={handleOrderingSubmit}
+                  disabled={hasAnswered}
+                />
+              </div>
+
+            {/* Memory Round */}
+            {currentRound === 'memory' && (
+              <div className="bg-gray-800 p-6 rounded-xl">
+                {!memorySequenceComplete ? (
+                  <MemorySequence
+                    sequence={memorySequence}
+                    displayTime={sequenceDisplayTime}
+                    onSequenceComplete={() => setMemorySequenceComplete(true)}
+                  />
+                ) : (
+                  <>
+                    <div className="text-center mb-4">
+                      <p className="text-xl font-bold text-gray-200">{memoryQuestion}</p>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3">
+                      {memoryOptions.map((option, index) => (
+                        <button
+                          key={index}
+                          onClick={() => handleMemoryAnswer(index)}
+                          disabled={hasAnswered}
+                          className={`
+                            p-4 rounded-lg font-semibold text-lg transition-all
+                            ${hasAnswered
+                              ? selectedAnswer === index
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-gray-600 text-gray-400 cursor-not-allowed'
+                              : 'bg-blue-500 text-white hover:bg-blue-600 active:scale-95'
+                            }
+                          `}
+                        >
+                          {option}
+                        </button>
+                      ))}
+                    </div>
+                    {hasAnswered && (
+                      <div className="text-center mt-4">
+                        <p className="text-lg text-gray-300 animate-pulse">
+                          Answer submitted! ✓
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
             {/* Regular Multiple Choice (Warmup & Category) */}
-            {currentRound !== 'redButton' && (
+            {(currentRound === 'warmup' || currentRound === 'category') && (
               <>
                 {/* Big Red Circular Button */}
                 <div className="flex justify-center mb-6">
@@ -402,7 +523,7 @@ function Play() {
               </>
             )}
 
-            {hasAnswered && currentRound !== 'redButton' && (
+            {hasAnswered && (currentRound === 'warmup' || currentRound === 'category') && (
               <div className="text-center mt-6">
                 <p className="text-lg text-gray-300 animate-pulse">
                   Answer submitted! ✓

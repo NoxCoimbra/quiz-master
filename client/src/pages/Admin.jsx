@@ -43,7 +43,9 @@ function Admin() {
   const availableRounds = [
     { type: 'warmup', name: 'Warm-up Round', emoji: '🎯' },
     { type: 'category', name: 'Category Choice', emoji: '📁' },
-    { type: 'redButton', name: 'Red Button Round', emoji: '🔴' }
+    { type: 'redButton', name: 'Red Button Round', emoji: '🔴' },
+    { type: 'ordering', name: 'Ordering Challenge', emoji: '📊' },
+    { type: 'memory', name: 'Memory Round', emoji: '🧠' }
   ];
 
   useEffect(() => {
@@ -54,7 +56,6 @@ function Admin() {
       setGameStarted(true);
       setRoundComplete(false);
       setCurrentQuestion(null);
-      console.log(`Round started: ${data.roundName}`);
     });
 
     socket.on('question:new', (data) => {
@@ -66,7 +67,6 @@ function Admin() {
       setCategoryChoiceActive(false);
       setTimeLimit(data.timeLimit || null);
       setServerTime(data.serverTime || null);
-      console.log('New question received', { timeLimit: data.timeLimit, serverTime: data.serverTime });
     });
 
     socket.on('teams:update', (updatedTeams) => {
@@ -77,23 +77,20 @@ function Admin() {
     socket.on('round:complete', (data) => {
       setRoundComplete(true);
       setTeams(data.leaderboard);
-      console.log('Round complete!');
     });
 
     socket.on('category:choose', (data) => {
       setCategoryChoiceActive(true);
       setCategoryChoices(data);
       setCurrentQuestion(null);
-      console.log('Category choice:', data);
     });
 
-    socket.on('category:selected', (data) => {
+    socket.on('category:selected', () => {
       setCategoryChoiceActive(false);
-      console.log(`Category selected: ${data.category}`);
     });
 
     socket.on('game:reset', () => {
-      console.log('🔄 Game reset received');
+       ('🔄 Game reset received');
       setCurrentRound(null);
       setGameStarted(false);
       setRoundComplete(false);
@@ -325,28 +322,71 @@ function Admin() {
                     <QuestionTimer 
                       timeLimit={timeLimit} 
                       serverTime={serverTime}
-                      onTimeUp={() => console.log('⏰ Time expired!')}
+                      onTimeUp={() =>  ('⏰ Time expired!')}
                     />
                   </div>
                 )}
                 
                 <h3 className="text-3xl font-bold mb-8 text-center p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl">
-                  {currentQuestion.question}
+                  {currentQuestion.question || currentQuestion}
                 </h3>
 
-                <div className="space-y-4">
-                  {currentQuestion.answers.map((answer, index) => (
-                    <AnswerOption
-                      key={index}
-                      answer={answer}
-                      index={index}
-                      isCorrect={index === currentQuestion.correctAnswer}
-                      showCorrect={answerRevealed}
-                      teams={getTeamsByAnswer(index)}
-                      variant="admin"
-                    />
-                  ))}
-                </div>
+                {/* Show answers for multiple choice rounds */}
+                {currentQuestion.answers && (
+                  <div className="space-y-4">
+                    {currentQuestion.answers.map((answer, index) => (
+                      <AnswerOption
+                        key={index}
+                        answer={answer}
+                        index={index}
+                        isCorrect={index === currentQuestion.correctAnswer}
+                        showCorrect={answerRevealed}
+                        teams={getTeamsByAnswer(index)}
+                        variant="admin"
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {/* Show items for ordering round */}
+                {currentQuestion.items && currentRound === 'ordering' && (
+                  <div className="mt-6 p-6 bg-gray-50 rounded-xl">
+                    <p className="text-lg font-semibold text-gray-700 mb-4">Items to Order:</p>
+                    <div className="grid grid-cols-2 gap-3">
+                      {currentQuestion.items.map((item, index) => (
+                        <div key={index} className="p-3 bg-white rounded-lg border-2 border-gray-200">
+                          <span className="text-gray-800">{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Show sequence for memory round */}
+                {currentQuestion.sequence && currentRound === 'memory' && (
+                  <div className="mt-6 p-6 bg-gray-50 rounded-xl">
+                    <p className="text-lg font-semibold text-gray-700 mb-4">Sequence:</p>
+                    <div className="flex gap-2 justify-center flex-wrap">
+                      {currentQuestion.sequence.map((item, index) => (
+                        <div key={index} className="p-3 bg-white rounded-lg border-2 border-purple-200 min-w-[80px] text-center">
+                          <span className="text-2xl">{typeof item === 'object' ? item.value : item}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {currentQuestion.options && (
+                      <div className="mt-4">
+                        <p className="text-sm text-gray-600 mb-2">Options:</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          {currentQuestion.options.map((opt, index) => (
+                            <div key={index} className="p-2 bg-white rounded border border-gray-300 text-sm">
+                              {opt}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 

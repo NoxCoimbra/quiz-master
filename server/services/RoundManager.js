@@ -3,6 +3,8 @@ const gameState = require('../gameState');
 const WarmupRound = require('../rounds/WarmupRound');
 const CategoryRound = require('../rounds/CategoryRound');
 const RedButtonRound = require('../rounds/RedButtonRound');
+const OrderingRound = require('../rounds/OrderingRound');
+const MemoryRound = require('../rounds/MemoryRound');
 
 class RoundManager {
   constructor() {
@@ -29,7 +31,6 @@ class RoundManager {
     gameState.startRound(roundType, this.currentRoundConfig);
     gameState.gameStarted = true;
 
-    console.log(`✅ Round ${this.currentRoundConfig.name} initialized`);
 
     return {
       success: true,
@@ -49,7 +50,6 @@ class RoundManager {
 
     if (!questionData) {
       // Round complete
-      console.log('🏁 Round Complete');
       return {
         complete: true,
         summary: this.currentRound.getRoundSummary()
@@ -69,6 +69,8 @@ class RoundManager {
         choices: categoryChoices
       };
     }
+
+    console.log('questionData', questionData)
 
     return {
       success: true,
@@ -104,12 +106,21 @@ class RoundManager {
   }
 
   selectCategory(teamId, categoryName) {
-    const validRounds = ['category', 'redButton'];
+    const validRounds = ['category', 'redButton', 'ordering'];
     if (!this.currentRound || !validRounds.includes(gameState.currentRound)) {
       return { success: false, reason: 'Not in a round with category selection' };
     }
 
     return this.currentRound.selectCategory(teamId, categoryName);
+  }
+
+  // Ordering Round: Process ordering answer
+  processOrderingAnswer(teamId, playerOrder) {
+    if (!this.currentRound || gameState.currentRound !== 'ordering') {
+      return { success: false, reason: 'Not in ordering round' };
+    }
+
+    return this.currentRound.processAnswer(teamId, playerOrder);
   }
 
   // Red Button Round: Handle buzz-in
@@ -125,7 +136,7 @@ class RoundManager {
     if (!this.currentRound) {
       return null;
     }
-    
+
     const questionData = this.currentRound.getNextQuestion();
     if (questionData && questionData.question) {
       return questionData.question.correctAnswer;
@@ -148,17 +159,16 @@ class RoundManager {
       'warmup': WarmupRound,
       'category': CategoryRound,
       'redButton': RedButtonRound,
+      'ordering': OrderingRound,
+      'memory': MemoryRound,
       // Add more round types as you implement them:
-      // 'ordering': OrderingRound,
       // 'lifestealer': LifestealerRound,
-      // 'memory': MemoryRound,
       // 'streak': StreakRound,
       // 'decreasing': DecreasingRound,
     };
 
     const RoundClass = roundMap[roundType];
     if (!RoundClass) {
-      console.log(`⚠️ Round type '${roundType}' not yet implemented`);
       return null;
     }
 

@@ -10,7 +10,6 @@ class WarmupRound {
 
   start() {
     this.currentQuestionIndex = -1;
-    console.log('🎯 Warmup Round Started');
   }
 
   getNextQuestion() {
