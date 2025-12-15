@@ -8,7 +8,7 @@ module.exports = (socket, io) => {
   
   // Start a specific round
   socket.on('admin:startRound', (roundType) => {
-     (`\n🎯 Starting Round: ${roundType}`);
+    console.log(`\n🎯 Starting Round: ${roundType}`);
     
     const result = RoundManager.startRound(roundType);
     
@@ -254,7 +254,7 @@ module.exports = (socket, io) => {
   // Show leaderboard on display
   socket.on('admin:showLeaderboard', () => {
     io.emit('display:leaderboard');
-     ('📊 Leaderboard shown on display');
+    console.log('📊 Leaderboard shown on display');
   });
 
   // Reveal answer
@@ -263,13 +263,13 @@ module.exports = (socket, io) => {
     
     if (correctAnswer !== null) {
       io.emit('answer:reveal', { correctAnswer });
-       ('👁 Answer revealed');
+      console.log('👁 Answer revealed');
     }
   });
 
   // Reset game
   socket.on('admin:resetGame', () => {
-     ('🔄 Admin requested game reset');
+    console.log('🔄 Admin requested game reset');
     
     // Clear timer
     if (questionTimer) {
@@ -283,7 +283,7 @@ module.exports = (socket, io) => {
     io.emit('game:reset');
     io.emit('teams:update', []);
     
-     ('✅ Game reset complete');
+    console.log('✅ Game reset complete');
   });
 
   // Remove team
@@ -295,9 +295,9 @@ module.exports = (socket, io) => {
     
     if (removed) {
       io.emit('teams:update', gameState.getAllTeams());
-       (`👋 Team removed: ${teamName}`);
+      console.log(`👋 Team removed: ${teamName}`);
     } else {
-       (`⚠️ Team not found: ${teamId}`);
+      console.log(`⚠️ Team not found: ${teamId}`);
     }
   });
 };

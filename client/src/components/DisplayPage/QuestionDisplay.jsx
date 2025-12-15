@@ -1,6 +1,4 @@
 import AnswerOption from '../AnswerOption';
-import QuestionTimer from './QuestionTimer';
-import QuestionBox from './QuestionBox';
 
 function QuestionDisplay({ 
   question, 
@@ -9,6 +7,7 @@ function QuestionDisplay({
 }) {
   if (!question) return null;
 
+  console.log('question', question);
   return (
     <div className="flex flex-col space-y-8">
 

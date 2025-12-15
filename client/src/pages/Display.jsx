@@ -4,6 +4,7 @@ import Leaderboard from '../components/Leaderboard';
 import backgroundImage from '../assets/background.webp';
 import QuestionTimer from '../components/QuestionTimer';
 import QuestionBox from '../components/DisplayPage/QuestionBox'
+import QuestionDisplay from '../components/DisplayPage/QuestionDisplay';
 
 function Display() {
   const { socket } = useSocket();
@@ -121,6 +122,8 @@ function Display() {
       socket.off('streak:progress');
     };
   }, [socket]);
+
+  console.log(screen, currentQuestion)
 
   return (
     <div className="h-screen-dynamic flex flex-col items-center justify-center gap-8 " style={{backgroundImage: `url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center'}} >
