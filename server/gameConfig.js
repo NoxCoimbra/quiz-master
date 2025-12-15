@@ -68,11 +68,12 @@ const gameConfig = {
     {
       type: 'decreasing',
       name: 'Final Countdown',
-      description: 'Racing against time',
-      startingPoints: 100,
+      description: 'Points decrease over time - last one standing wins!',
+      minimumStartingLife: 50, // Minimum life points if player has low score
       decreaseRate: 10, // points per second
-      wrongPenalty: 20,
-      questionCount: 10
+      correctReward: 20, // Points gained for correct answer
+      wrongPenalty: 20, // Additional penalty for wrong answer
+      timeLimit: 15 // seconds per question
     }
   ],
 

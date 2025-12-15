@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useSocket } from '../hooks/useSocket';
-import QuestionDisplay from '../components/QuestionDisplay';
 import Leaderboard from '../components/Leaderboard';
+import backgroundImage from '../assets/background.webp';
 import QuestionTimer from '../components/QuestionTimer';
+import QuestionBox from '../components/DisplayPage/QuestionBox'
 
 function Display() {
   const { socket } = useSocket();
@@ -122,8 +123,7 @@ function Display() {
   }, [socket]);
 
   return (
-    <div className="bg-gradient-to-br from-purple-900 via-blue-900 to-indigo-900 min-h-screen text-white">
-      {/* Waiting/Intro Screen */}
+    <div className="h-screen-dynamic flex flex-col items-center justify-center gap-8 " style={{backgroundImage: `url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center'}} >
       {screen === 'waiting' && (
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center">
@@ -189,6 +189,42 @@ function Display() {
         </div>
       )}
 
+      {screen === 'question' && currentRound === 'decreasing' && (
+        <div className="min-h-screen p-12 bg-gradient-to-b from-red-900 to-gray-900">
+          <div className="text-center mb-12">
+            <h1 className="text-7xl font-black mb-4 bg-gradient-to-r from-red-400 to-orange-500 bg-clip-text text-transparent">
+              💀 FINAL COUNTDOWN
+            </h1>
+            <p className="text-3xl text-red-300">Survival Mode - Last One Standing Wins!</p>
+          </div>
+
+          {/* Alive Players Display */}
+          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-7xl mx-auto">
+            {teams.map((team) => {
+              // You would need to track life points in Display state
+              // For now, just show team status
+              return (
+                <div
+                  key={team.id}
+                  className="bg-gradient-to-br from-red-900/50 to-gray-900/50 backdrop-blur-lg rounded-3xl p-6 border-2 border-red-500"
+                >
+                  <p className="text-2xl font-bold mb-3 truncate">{team.name}</p>
+                  <div className="space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="text-red-300">Score:</span>
+                      <span className="text-3xl font-bold text-yellow-400">{team.score}</span>
+                    </div>
+                    <div className="text-center mt-2 py-2 bg-green-500/30 rounded-lg">
+                      <span className="text-xl font-bold">❤️ ALIVE</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {screen === 'question' && currentRound === 'streak' && (
         <div className="min-h-screen p-12">
           <div className="text-center mb-12">
@@ -244,7 +280,7 @@ function Display() {
 
       {/* Question Screen */}
       {screen === 'question' && currentQuestion && (
-        <div className="min-h-screen p-12">
+        <div className="min-h-screen flex flex-col items-center justify-center gap-16">
           {/* Red Button: Show buzz status */}
           {currentRound === 'redButton' && buzzedTeam && (
             <div className="mb-8 bg-red-600 rounded-3xl p-6 text-center animate-pulse">
@@ -258,8 +294,18 @@ function Display() {
               <p className="text-4xl font-black">⏰ WAITING FOR BUZZ...</p>
             </div>
           )}
-
+          <QuestionTimer 
+            timeLimit={timeLimit}
+            serverTime={serverTime}
+          />
+          <QuestionBox question={currentQuestion.question || currentQuestion}/>
           <QuestionDisplay
+            question={currentQuestion}
+            showAnswer={showAnswer}
+            variant="tv"
+          />
+          
+          {/*<QuestionDisplay
             question={currentQuestion}
             questionNumber={questionNumber}
             totalQuestions={totalQuestions}
@@ -268,6 +314,7 @@ function Display() {
             serverTime={serverTime}
             variant="tv"
           />
+          */}
         </div>
       )}
 

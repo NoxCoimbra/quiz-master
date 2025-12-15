@@ -13,39 +13,22 @@ function AnswerOption({
   return (
     <div
       className={`
-        ${config.bg}
         ${showCorrect && isCorrect ? 'ring-8 ring-yellow-300 scale-105' : ''}
         rounded-2xl p-${variant === 'tv' ? '8' : '4'} shadow-xl
-        text-white
-        transform transition-all duration-300
-        relative overflow-hidden
+        bg-[#FFFAFA] border-2 ${config.borderColor}
+        font-body
       `}
     >
-      <div className="absolute inset-0 bg-gradient-to-r from-white/20 to-transparent" />
       
-      <div className="relative z-10">
-        {/* Main content */}
-        <div className="flex items-center justify-between mb-2">
-          <div className="flex items-center space-x-4">
-            <span className={`font-black ${variant === 'tv' ? 'text-5xl' : 'text-2xl'}`}>
-              {config.emoji} {config.label}
-            </span>
-            <span className={`font-bold ${variant === 'tv' ? 'text-4xl' : 'text-xl'}`}>
-              {answer}
-            </span>
-            {showCorrect && isCorrect && (
-              <span className={`${variant === 'tv' ? 'text-6xl' : 'text-3xl'} animate-pulse`}>✓</span>
-            )}
-          </div>
-          
-          {variant === 'admin' && (
-            <span className="bg-white/30 px-4 py-1 rounded-full font-bold">
-              {players.length} player{players.length !== 1 ? 's' : ''}
-            </span>
-          )}
+      <div className="flex w-full justify-between items-center">
+        <div className="flex items-center gap-2">
+          <span className={`${config.backgroundColor} w-4 h-4 rounded-full text-white`}>{config.label}</span>
+          <h6 className={`${variant === 'tv' ? 'text-5xl' : 'text-2xl'} font-bold text-black`}>{answer}</h6>
         </div>
+        {showCorrect && isCorrect && (
+          <span className={`${variant === 'tv' ? 'text-6xl' : 'text-3xl'} animate-pulse text-[#FFFAFA] p-2 rounded-full ${config.backgroundColor}`}><Check/></span>
+        )}
 
-        {/* Players who chose this answer (admin only) */}
         {variant === 'admin' && players.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-3">
             {players.map(player => (

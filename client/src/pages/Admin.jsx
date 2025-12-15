@@ -38,7 +38,7 @@ function Admin() {
   const [timeLimit, setTimeLimit] = useState(null);
   const [serverTime, setServerTime] = useState(null);
 
-  const joinUrl = `http://192.168.1.65:5173/join`;
+  const joinUrl = `http://192.168.1.163:5173/`;
 
   const availableRounds = [
     { type: 'warmup', name: 'Warm-up Round', emoji: '🎯' },

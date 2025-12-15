@@ -1,0 +1,85 @@
+/**
+ * FeedbackScreen component - shows player if they got the answer right/wrong
+ * Displays after each answer with points earned/lost
+ */
+function FeedbackScreen({
+  isCorrect,
+  points,
+  selectedAnswer,
+  currentRound,
+  streakCount,
+  streakBroken,
+  timeBonus,
+  responseTime,
+  isFastest,
+}) {
+  const bgColor = selectedAnswer === 'skip' 
+    ? 'bg-yellow-600' 
+    : isCorrect 
+      ? 'bg-green-600' 
+      : 'bg-red-600';
+
+  const icon = selectedAnswer === 'skip' ? '⏭️' : isCorrect ? '✅' : '❌';
+  const title = selectedAnswer === 'skip' ? 'Skipped!' : isCorrect ? 'Correct!' : 'Wrong!';
+
+  return (
+    <div className={`flex-1 flex items-center justify-center ${bgColor}`}>
+      <div className="text-center p-8 animate-bounce">
+        <div className="text-9xl mb-4">{icon}</div>
+        <h3 className="text-4xl font-bold">{title}</h3>
+        
+        {isCorrect && points > 0 && (
+          <div className="mt-4">
+            <p className="text-5xl font-bold text-yellow-300">+{points} pts</p>
+            
+            {currentRound === 'streak' && (
+              <div className="mt-4">
+                <p className="text-3xl">🔥 Streak: {streakCount}</p>
+                {streakCount > 3 && (
+                  <p className="text-xl text-yellow-200 mt-2">On Fire! 🚀</p>
+                )}
+              </div>
+            )}
+
+            {/* Show time bonus breakdown for Category round */}
+            {currentRound === 'category' && timeBonus > 0 && (
+              <div className="mt-3 text-xl">
+                <p>⚡ Speed Bonus: +{timeBonus}</p>
+                {responseTime && (
+                  <p className="text-lg text-green-200">Time: {responseTime}s</p>
+                )}
+              </div>
+            )}
+            
+            {/* Show fastest indicator for Category round */}
+            {currentRound === 'category' && isFastest && (
+              <p className="text-2xl mt-2">🏃 Super Fast!</p>
+            )}
+          </div>
+        )}
+
+        {/* Skip feedback */}
+        {currentRound === 'streak' && selectedAnswer === 'skip' && (
+          <div className="mt-4">
+            <p className="text-3xl text-yellow-100">Streak Preserved: 🔥 {streakCount}</p>
+            <p className="text-xl text-yellow-200 mt-2">No points, but streak safe!</p>
+          </div>
+        )}
+
+        {currentRound === 'streak' && streakBroken && (
+          <div className="mt-4">
+            <p className="text-2xl text-orange-200">💔 Streak Broken!</p>
+            <p className="text-lg">Starting over...</p>
+          </div>
+        )}
+              
+        {!isCorrect && points < 0 && (
+          <p className="text-3xl mt-4">{points} pts</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default FeedbackScreen;
+

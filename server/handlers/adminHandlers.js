@@ -77,6 +77,28 @@ module.exports = (socket, io) => {
         
         const currentRound = RoundManager.getCurrentRound();
         
+        // For Decreasing round, process answers and apply life point changes
+        if (gameState.currentRound === 'decreasing' && currentRound) {
+          console.log('💀 Decreasing round timeout - processing answers...');
+          
+          const results = currentRound.processAnswers();
+          
+          // Emit results to all clients
+          io.emit('decreasing:results', results);
+          
+          // Check if round is complete (only 1 player left)
+          if (currentRound.isComplete()) {
+            setTimeout(() => {
+              const summary = currentRound.getRoundSummary();
+              io.emit('decreasing:winner', summary);
+              io.emit('round:complete', summary);
+              console.log('🏆 Decreasing Round Complete!');
+            }, 3000);
+          }
+          
+          return;
+        }
+        
         // For Streak round, mark unanswered teams as skipped
         if (gameState.currentRound === 'streak' && currentRound) {
           const teams = gameState.getActiveTeams();
@@ -93,22 +115,25 @@ module.exports = (socket, io) => {
           io.emit('streak:progress', { teams: currentRound.getAllProgress() });
         }
         
-        // Get correct answer
+        // Get correct answer for ALL rounds
         let correctAnswer = null;
         if (currentRound) {
           if (gameState.currentRound === 'streak') {
             const questionIndex = currentRound.currentQuestionIndex % currentRound.questions.length;
             correctAnswer = currentRound.questions[questionIndex].answer;
+          } else {
+            // For other rounds, get from current question
+            correctAnswer = RoundManager.revealAnswer();
           }
         }
         
-        // Reveal answer
+        // Reveal answer for ALL rounds
         io.emit('answer:reveal', { correctAnswer, autoAdvance: true });
-        console.log('👁 Answer revealed');
+        console.log('👁 Answer revealed (auto)');
         
         // Wait 3 seconds, then check if we should auto-advance
         setTimeout(() => {
-          // For Streak round, auto-advance
+          // Only Streak round auto-advances to next question
           if (gameState.currentRound === 'streak') {
             const nextResult = RoundManager.getNextQuestion();
             
@@ -147,12 +172,13 @@ module.exports = (socket, io) => {
               setupTimer(nextData, io);
             }
           }
+          // For other rounds, admin must manually advance
         }, 3000);
       }, (questionData.timeLimit * 1000));
     }
   });
 
-  // Helper function to set up timer recursively
+  // Helper function to set up timer recursively (for Streak round)
   function setupTimer(questionData, io) {
     if (questionTimer) {
       clearTimeout(questionTimer);
@@ -163,6 +189,7 @@ module.exports = (socket, io) => {
       
       const currentRound = RoundManager.getCurrentRound();
       
+      // Mark unanswered teams as skipped for Streak round
       if (gameState.currentRound === 'streak' && currentRound) {
         const teams = gameState.getActiveTeams();
         teams.forEach(team => {
@@ -175,13 +202,20 @@ module.exports = (socket, io) => {
         io.emit('streak:progress', { teams: currentRound.getAllProgress() });
       }
       
+      // Get correct answer
       let correctAnswer = null;
-      if (currentRound && gameState.currentRound === 'streak') {
-        const questionIndex = currentRound.currentQuestionIndex % currentRound.questions.length;
-        correctAnswer = currentRound.questions[questionIndex].answer;
+      if (currentRound) {
+        if (gameState.currentRound === 'streak') {
+          const questionIndex = currentRound.currentQuestionIndex % currentRound.questions.length;
+          correctAnswer = currentRound.questions[questionIndex].answer;
+        } else {
+          correctAnswer = RoundManager.revealAnswer();
+        }
       }
       
+      // Reveal answer
       io.emit('answer:reveal', { correctAnswer, autoAdvance: true });
+      console.log('👁 Answer revealed (auto-recursive)');
       
       setTimeout(() => {
         if (gameState.currentRound === 'streak') {
@@ -192,6 +226,7 @@ module.exports = (socket, io) => {
               io.emit('round:complete', {
                 leaderboard: gameState.getAllTeams().sort((a, b) => b.score - a.score)
               });
+              console.log('🏁 Streak Round Complete!');
             }
             return;
           }
@@ -206,6 +241,7 @@ module.exports = (socket, io) => {
           };
           
           io.emit('question:new', nextData);
+          console.log(`➡️ Auto-advanced to next question (recursive)`);
           
           if (nextData.timeLimit) {
             setupTimer(nextData, io);

@@ -3,14 +3,18 @@ const RoundManager = require('../services/RoundManager');
 
 module.exports = (socket, io) => {
   
-  // Player/Team joins with team name
-  socket.on('player:join', (teamName) => {
+  // Player/Team joins with team name and optional image
+  socket.on('player:join', (data) => {
+    // Handle both old format (string) and new format (object)
+    const teamName = typeof data === 'string' ? data : data.teamName;
+    const image = typeof data === 'object' ? data.image : null;
+    
     // Check if a team with this name already exists (reconnection)
     const existingTeam = gameState.getAllTeams().find(t => t.name === teamName);
     
     if (existingTeam) {
       // Team reconnecting - update socket ID
-       (`🔄 Team reconnecting: ${teamName} (old: ${existingTeam.id}, new: ${socket.id})`);
+      console.log(`🔄 Team reconnecting: ${teamName} (old: ${existingTeam.id}, new: ${socket.id})`);
       
       // Get the old team data
       const teamData = gameState.getTeam(existingTeam.id);
@@ -19,8 +23,12 @@ module.exports = (socket, io) => {
       gameState.teams.delete(existingTeam.id);
       
       // Update to new socket ID and mark as connected
+      // Update image if provided
       teamData.id = socket.id;
       teamData.connected = true;
+      if (image) {
+        teamData.image = image;
+      }
       
       // Add with new socket ID
       gameState.teams.set(socket.id, teamData);
@@ -36,8 +44,8 @@ module.exports = (socket, io) => {
       });
     } else {
       // New team joining
-      gameState.addTeam(socket.id, teamName);
-       (`🎮 Team joined: ${teamName}`);
+      gameState.addTeam(socket.id, teamName, image);
+      console.log(`🎮 Team joined: ${teamName}`);
       
       // Send current game state to new player
       socket.emit('game:joined', {
@@ -85,7 +93,7 @@ module.exports = (socket, io) => {
         io.emit('answer:reveal', {
           correctAnswer: result.correctAnswer
         });
-         ('👁 Answer auto-revealed (Category round - first answer)');
+        console.log('👁 Answer auto-revealed (Category round - first answer)');
       }
     }
 
@@ -97,7 +105,7 @@ module.exports = (socket, io) => {
   socket.on('disconnect', () => {
     const team = gameState.getTeam(socket.id);
     if (team) {
-       (`👋 Team disconnected: ${team.name}`);
+      console.log(`👋 Team disconnected: ${team.name}`);
       team.connected = false;
       io.emit('teams:update', gameState.getAllTeams());
     }

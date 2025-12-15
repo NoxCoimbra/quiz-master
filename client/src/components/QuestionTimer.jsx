@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
+import { CircularProgressbarWithChildren, buildStyles } from 'react-circular-progressbar';
+import 'react-circular-progressbar/dist/styles.css';
 
 function QuestionTimer({ timeLimit, serverTime, onTimeUp }) {
   const [timeRemaining, setTimeRemaining] = useState(timeLimit);
@@ -48,46 +50,50 @@ function QuestionTimer({ timeLimit, serverTime, onTimeUp }) {
 
   // Calculate percentage for progress bar
   const percentage = (timeRemaining / timeLimit) * 100;
-  
-  // Color based on time remaining
-  const getColor = () => {
-    if (percentage > 60) return 'bg-green-500';
-    if (percentage > 30) return 'bg-yellow-500';
-    return 'bg-red-500';
-  };
+  const displayTime = isExpired ? 0 : Math.ceil(timeRemaining);
 
-  const getTextColor = () => {
-    if (percentage > 60) return 'text-green-600';
-    if (percentage > 30) return 'text-yellow-600';
-    return 'text-red-600';
+  // Get color based on time remaining
+  const getCircleColor = () => {
+    if (percentage > 80) return '#22C55E'; // green-500
+    if (percentage > 30) return '#EAB308'; // yellow-500
+    return '#DC2626'; // red-600
   };
 
   return (
-    <div className="w-full">
-      {/* Timer Display */}
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium text-gray-600">Time Remaining</span>
-        <span className={`text-2xl font-bold ${getTextColor()} ${isExpired ? 'animate-pulse' : ''}`}>
-          {isExpired ? '⏰ TIME UP!' : `${Math.ceil(timeRemaining)}s`}
-        </span>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="w-full h-4 bg-gray-200 rounded-full overflow-hidden shadow-inner">
-        <div
-          className={`h-full ${getColor()} transition-all duration-100 ease-linear ${
-            percentage < 10 ? 'animate-pulse' : ''
-          }`}
-          style={{ width: `${percentage}%` }}
-        />
-      </div>
-
-      {/* Visual Warning */}
-      {percentage < 30 && !isExpired && (
-        <div className="text-center mt-2 text-red-600 font-semibold animate-pulse">
-          ⚠️ Hurry up!
+    <div className="relative bg-white rounded-full p-2 border-box font-display w-64 h-64 " style={{ filter: 'drop-shadow(0 0 8px rgba(255, 215, 0, 0.6))' }}>
+      <CircularProgressbarWithChildren
+        value={percentage}
+        styles={buildStyles({
+          pathColor: getCircleColor(),
+          trailColor: '#E5E7EB',
+          backgroundColor: '#FFFAFA',
+          strokeLinecap: 'round',
+          pathTransitionDuration: 0.1,
+        })}
+      >
+        {/* Center Content */}
+        <div className="flex flex-col items-center justify-center border-box ">
+          {isExpired ? (
+            <span 
+              className="text-red-600 font-bold text-4xl"
+              style={{
+                animation: 'animate-pulse 2s ease-in-out infinite'
+              }}
+            >
+              TIME&nbsp;UP!
+            </span>
+          ) : (
+            <>
+              <span className={`text-6xl font-bold text-blue-900`}>
+                {displayTime}
+              </span>
+              <span className="text-xl font-bold text-red-600 bg-red-100 px-3 py-1 rounded-full border-2 border-red-600 mt-1">
+                SEC
+              </span>
+            </>
+          )}
         </div>
-      )}
+      </CircularProgressbarWithChildren>
     </div>
   );
 }

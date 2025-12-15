@@ -7,6 +7,8 @@ const OrderingRound = require('../rounds/OrderingRound');
 const MemoryRound = require('../rounds/MemoryRound');
 const LifeStealerRound = require('../rounds/LifeStealerRound');
 const StreakRound = require('../rounds/StreakRound');
+const DecreasingRound = require('../rounds/DecreasingRound');
+const decreasingQuestions = require('../questions/decreasing');
 
 class RoundManager {
   constructor() {
@@ -27,6 +29,11 @@ class RoundManager {
     
     if (!this.currentRound) {
       return { success: false, reason: 'Round type not implemented' };
+    }
+
+    // Special setup for decreasing round
+    if (roundType === 'decreasing') {
+      this.currentRound.setQuestions(decreasingQuestions);
     }
 
     this.currentRound.start();
@@ -165,8 +172,7 @@ class RoundManager {
       'memory': MemoryRound,
       'lifestealer': LifeStealerRound,
       'streak': StreakRound,
-      // Add more round types as you implement them:
-      // 'decreasing': DecreasingRound,
+      'decreasing': DecreasingRound,
     };
 
     const RoundClass = roundMap[roundType];

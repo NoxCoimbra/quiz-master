@@ -24,6 +24,13 @@ function PlayerCard({ player, rank, variant = 'default', onRemove }) {
         <span className={`${variant === 'podium' ? 'text-3xl' : 'text-xl'} font-bold text-gray-400`}>
           {getRankDisplay()}
         </span>
+        {player.image && (
+          <img 
+            src={player.image} 
+            alt={player.name}
+            className="w-10 h-10 rounded-full object-cover border-2 border-gray-300"
+          />
+        )}
         <div>
           <p className={`font-bold ${variant === 'podium' ? 'text-xl' : ''}`}>{player.name}</p>
           <p className="text-sm text-gray-500">Score: {player.score}</p>

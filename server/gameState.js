@@ -9,10 +9,11 @@ class GameState {
   }
 
   // Team management
-  addTeam(teamId, teamName) {
+  addTeam(teamId, teamName, image = null) {
     this.teams.set(teamId, {
       id: teamId,
       name: teamName,
+      image: image,
       score: 0,
       lives: 2,
       streak: 0,

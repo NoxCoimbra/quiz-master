@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
+import BuzzButton from '../components/PlayPage/BuzzButton';
+import text_logo from '../assets/family_buzz.png';
 
 function Join() {
   const [playerName, setPlayerName] = useState('');
   const [isJoining, setIsJoining] = useState(false);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
   const navigate = useNavigate();
   const { socket } = useSocket();
 
@@ -23,6 +27,26 @@ function Join() {
     }
   }, [navigate]);
 
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Validate file size (max 2MB)
+      if (file.size > 2 * 1024 * 1024) {
+        alert('Image size must be less than 2MB');
+        return;
+      }
+
+      // Convert to base64 for preview and storage
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64String = reader.result;
+        setImagePreview(base64String);
+        setSelectedImage(base64String);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     
@@ -33,8 +57,11 @@ function Join() {
     // Store name locally
     localStorage.setItem('playerName', playerName.trim());
     
-    // Emit join event
-    socket.emit('player:join', playerName.trim());
+    // Emit join event with image data
+    socket.emit('player:join', {
+      teamName: playerName.trim(),
+      image: selectedImage
+    });
     
     // Wait for confirmation from server
     const handleJoined = (data) => {
@@ -66,32 +93,57 @@ function Join() {
   };
 
   return (
-    <div className="bg-gradient-to-br from-red-600 to-green-600 min-h-screen flex items-center justify-center p-4">
-      <div className="bg-white rounded-3xl shadow-2xl p-8 max-w-md w-full">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-bold text-gray-800 mb-2">🎄 Quiz Master</h1>
-          <p className="text-gray-600">Enter your team name to join</p>
-        </div>
-        
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <input 
-              type="text" 
-              value={playerName}
-              onChange={(e) => setPlayerName(e.target.value)}
-              placeholder="Team Name" 
-              required
-              maxLength={20}
-              className="w-full px-6 py-4 text-xl border-2 border-gray-300 rounded-xl focus:outline-none focus:border-green-500 transition"
+    <div className="h-screen-dynamic flex flex-col items-center justify-center gap-8 my-6">
+      <div className="flex flex-col items-center justify-between gap-2 w-11/12 mx-auto h-8/12">
+        <img src={text_logo} alt="Quiz Master" className="w-2/3 object-contain" />
+        <form onSubmit={handleSubmit} className="space-y-6 w-full">
+          <div className="space-y-2">
+            <input
+              type="file"
+              id="avatar-upload"
+              accept="image/*"
+              onChange={handleFileChange}
+              className="hidden"
             />
+            <label
+              htmlFor="avatar-upload"
+              className="flex flex-col items-center justify-center w-full px-6 py-4 text-xl border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-green-500 hover:bg-green-50 transition-colors"
+            >
+              {imagePreview ? (
+                <div className="flex flex-col items-center space-y-2">
+                  <img 
+                    src={imagePreview} 
+                    alt="Preview" 
+                    className="w-20 h-20 rounded-full object-cover border-2 border-green-500"
+                  />
+                  <span className="text-sm text-gray-600">Click to change image</span>
+                </div>
+              ) : (
+                <div className="flex flex-col items-center space-y-2">
+                  <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                  <span className="text-gray-600">Upload Team Avatar</span>
+                  <span className="text-sm text-gray-400">(Optional)</span>
+                </div>
+              )}
+            </label>
           </div>
-          
+          <input 
+            type="text" 
+            value={playerName}
+            onChange={(e) => setPlayerName(e.target.value)}
+            placeholder="Team Name" 
+            required
+            maxLength={20}
+            className="w-full px-6 py-4 text-xl border-2 border-gray-300 rounded-xl focus:outline-none focus:border-green-500 transition"
+          />
           <button 
             type="submit"
-            className="w-full bg-green-600 hover:bg-green-700 active:bg-green-800 text-white font-bold py-4 px-6 rounded-xl text-xl transition shadow-lg touch-manipulation cursor-pointer"
+            className="w-full bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold py-4 px-6 rounded-xl text-xl transition shadow-lg touch-manipulation cursor-pointer"
             style={{ WebkitTapHighlightColor: 'transparent' }}
           >
-            Join Game 🎮
+            Join Game 
           </button>
         </form>
       </div>
