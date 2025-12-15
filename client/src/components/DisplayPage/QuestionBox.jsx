@@ -4,7 +4,7 @@ const QuestionBox = ({question}) => {
 
 
   return (
-    <div className="w-full bg-[#FFFAFA] rounded-3xl p-10 border-black border-2 shadow-lg font-display relative">
+    <div className="w-full bg-[#FFFAFA] rounded-3xl w-2/3 max-w-6xl mx-auto p-10 border-black border-2 shadow-lg font-display relative">
       <div className="absolute flex gap-3 items-center -top-3 left-1/2 transform -translate-x-1/2">
         <div className="w-6 h-6 rounded-full bg-red-500 shadow-[0_0_10px_#ef4444] animate-pulse"></div>
         <div className="w-6 h-6 rounded-full bg-green-500 shadow-[0_0_10px_#22c55e] animate-pulse delay-75"></div>

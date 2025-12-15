@@ -9,22 +9,21 @@ function QuestionDisplay({
 
   console.log('question', question);
   return (
-    <div className="flex flex-col space-y-8">
 
-      {/* Answer Options for Multiple Choice */}
+    <div className="grid grid-cols-2 gap-12 w-full">
       {question.answers && (
-      <div className="space-y-6">
-        {question.answers.map((answer, index) => (
-          <AnswerOption
-            key={index}
-            answer={answer}
-            index={index}
-            isCorrect={index === question.correctAnswer}
-            showCorrect={showAnswer}
-            variant={variant}
-          />
-        ))}
-      </div>
+        <>
+          {question.answers.map((answer, index) => (
+            <AnswerOption
+              key={index}
+              answer={answer}
+              index={index}
+              isCorrect={index === question.correctAnswer}
+              showCorrect={showAnswer}
+              variant={variant}
+            />
+          ))}
+        </>
       )}
 
       {/* Items for Ordering Round */}

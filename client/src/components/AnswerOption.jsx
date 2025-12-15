@@ -14,19 +14,18 @@ function AnswerOption({
     <div
       className={`
         ${showCorrect && isCorrect ? 'ring-8 ring-yellow-300 scale-105' : ''}
-        rounded-2xl p-${variant === 'tv' ? '8' : '4'} shadow-xl
+        rounded-3xl p-${variant === 'tv' ? '8' : '4'} shadow-xl
         bg-[#FFFAFA] border-2 ${config.borderColor}
-        font-body
+        font-body w-full
       `}
     >
       
       <div className="flex w-full justify-between items-center">
-        <div className="flex items-center gap-2">
-          <span className={`${config.backgroundColor} w-4 h-4 rounded-full text-white`}>{config.label}</span>
-          <h6 className={`${variant === 'tv' ? 'text-5xl' : 'text-2xl'} font-bold text-black`}>{answer}</h6>
+        <div className="flex items-center gap-4">
+        <span className={`${config.backgroundColor} ${variant === 'tv' ? 'min-w-[80px] min-h-[80px] text-4xl' : 'min-w-[48px] min-h-[48px] text-2xl'} flex items-center justify-center rounded-full text-white font-bold`}>{config.label}</span>          <h6 className={`${variant === 'tv' ? 'text-5xl' : 'text-2xl'} font-bold text-black`}>{answer}</h6>
         </div>
         {showCorrect && isCorrect && (
-          <span className={`${variant === 'tv' ? 'text-6xl' : 'text-3xl'} animate-pulse text-[#FFFAFA] p-2 rounded-full ${config.backgroundColor}`}><Check/></span>
+          <span className={`${variant === 'tv' ? 'text-6xl' : 'text-3xl'} animate-pulse text-[#FFFAFA] p-2 rounded-full border-box ${config.backgroundColor}`}><Check/></span>
         )}
 
         {variant === 'admin' && players.length > 0 && (

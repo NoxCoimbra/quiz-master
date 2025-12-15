@@ -37,7 +37,7 @@ function Display() {
     });
 
     socket.on('question:new', (data) => {
-      setCurrentQuestion(data.question);
+      setCurrentQuestion(data);
       setCurrentRound(data.roundType);
       setQuestionNumber(data.questionNumber);
       setTotalQuestions(data.totalQuestions);
@@ -301,12 +301,14 @@ function Display() {
             timeLimit={timeLimit}
             serverTime={serverTime}
           />
-          <QuestionBox question={currentQuestion.question || currentQuestion}/>
-          <QuestionDisplay
-            question={currentQuestion}
-            showAnswer={showAnswer}
-            variant="tv"
-          />
+          <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
+          {currentQuestion && (
+            <QuestionDisplay
+              question={currentQuestion.question || currentQuestion}
+              showAnswer={showAnswer}
+              variant="tv"
+            />
+          )}
           
           {/*<QuestionDisplay
             question={currentQuestion}
