@@ -1,6 +1,10 @@
 const gameState = require('../gameState');
 const RoundManager = require('../services/RoundManager');
 
+// Store buzz timer globally
+let buzzTimer = null;
+let buzzedPlayerId = null;
+
 module.exports = (socket, io) => {
   
   // Player buzzes in (Red Button Round specific)
@@ -14,9 +18,12 @@ module.exports = (socket, io) => {
     
     if (!result.success) {
       socket.emit('buzz:rejected', { reason: result.reason });
-       (`🚫 Buzz rejected from ${socket.id}: ${result.reason}`);
+      console.log(`🚫 Buzz rejected from ${socket.id}: ${result.reason}`);
       return;
     }
+
+    // Store the buzzed player ID
+    buzzedPlayerId = socket.id;
 
     // Notify all clients who buzzed in
     io.emit('player:buzzed', {
@@ -24,7 +31,42 @@ module.exports = (socket, io) => {
       teamName: result.teamName
     });
 
-     (`🔴 ${result.teamName} buzzed in!`);
+    console.log(`🔴 ${result.teamName} buzzed in! - Starting 5s timer`);
+    
+    // Clear any existing buzz timer
+    if (buzzTimer) {
+      clearTimeout(buzzTimer);
+    }
+    
+    // Set 5-second timer for answer
+    buzzTimer = setTimeout(() => {
+      console.log(`⏰ Buzz timer expired - ${result.teamName} didn't answer in time`);
+      
+      // Get correct answer
+      const correctAnswer = RoundManager.revealAnswer();
+      
+      // Player didn't answer - send them "no answer" feedback
+      const buzzedSocket = io.sockets.sockets.get(buzzedPlayerId);
+      if (buzzedSocket) {
+        buzzedSocket.emit('answer:received', {
+          isCorrect: false,
+          points: 0,
+          responseTime: null,
+          correctAnswer: correctAnswer,
+          timeout: true
+        });
+      }
+      
+      // Reveal answer to all clients
+      io.emit('answer:reveal', {
+        correctAnswer: correctAnswer
+      });
+      
+      console.log('👁 Answer revealed (buzz timeout)');
+      
+      // Reset buzzed player
+      buzzedPlayerId = null;
+    }, 5000);
   });
 
   // Player submits answer after buzzing (Red Button Round) - Multiple choice
@@ -32,6 +74,12 @@ module.exports = (socket, io) => {
     if (gameState.currentRound !== 'redButton') {
       socket.emit('error', { message: 'Not in red button round' });
       return;
+    }
+    
+    // Clear the buzz timer since they answered
+    if (buzzTimer) {
+      clearTimeout(buzzTimer);
+      buzzTimer = null;
     }
 
     const result = RoundManager.processAnswer(socket.id, answerIndex);
@@ -43,7 +91,7 @@ module.exports = (socket, io) => {
 
     const team = gameState.getTeam(socket.id);
 
-    // Send feedback to the answering team
+    // Send feedback to the answering team immediately
     socket.emit('answer:received', {
       isCorrect: result.isCorrect,
       points: result.points,
@@ -51,24 +99,31 @@ module.exports = (socket, io) => {
       correctAnswer: result.correctAnswer
     });
 
-    // Broadcast result to all clients (including reveal)
-    io.emit('answer:result', {
-      teamId: socket.id,
-      teamName: team.name,
-      isCorrect: result.isCorrect,
-      points: result.points,
-      correctAnswer: result.correctAnswer
-    });
-    
-    // Auto-reveal answer for Red Button round
-    io.emit('answer:reveal', {
-      correctAnswer: result.correctAnswer
-    });
+    console.log(`${team.name} submitted answer: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (${result.points} pts)`);
 
-     (`${team.name} submitted answer: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (${result.points} pts)`);
-
-    // Update all clients with latest team data
-    io.emit('teams:update', gameState.getAllTeams());
+    // Wait a few seconds before revealing to everyone
+    setTimeout(() => {
+      // Broadcast result to all clients (including reveal)
+      io.emit('answer:result', {
+        teamId: socket.id,
+        teamName: team.name,
+        isCorrect: result.isCorrect,
+        points: result.points,
+        correctAnswer: result.correctAnswer
+      });
+      
+      // Auto-reveal answer for Red Button round
+      io.emit('answer:reveal', {
+        correctAnswer: result.correctAnswer
+      });
+      
+      
+      // Update all clients with latest team data
+      io.emit('teams:update', gameState.getAllTeams());
+      
+      // Reset buzzed player
+      buzzedPlayerId = null;
+    }, 2000); // Wait 2 seconds before showing to everyone
   });
 };
 

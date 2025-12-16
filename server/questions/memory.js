@@ -1,8 +1,14 @@
 // Memory Round Questions - Remember sequences and answer questions about them
-// Sequence items can be:
-// - Text: { type: 'text', value: '🔴 Red' }
-// - Image: { type: 'image', value: 'https://example.com/image.jpg' }
-// - Video: { type: 'video', value: 'https://example.com/video.mp4' }
+// 
+// Two modes:
+// 1. Sequence Mode: Show a sequence of items (text/emoji)
+//    sequence: [{ type: 'text', value: '🔴 Red' }, ...]
+// 
+// 2. Media Mode: Show a video or image, then ask questions
+//    media: { type: 'video', url: '/media/videos/example.mp4' }
+//    (no sequence needed in media mode)
+//
+// Both modes end with multiple choice options (answers)
 
 module.exports = {
   'Traffic Signals': [
@@ -204,6 +210,22 @@ module.exports = {
       options: ["☀️ Sun", "🌙 Moon", "⭐ Star", "☁️ Cloud"],
       correctOption: 3
     }
+  ],
+  'Video Memory': [
+    {
+      question: "What did you see in the video?",
+      media: {
+        type: 'video',
+        url: '/media/videos/example.mp4',
+        autoplay: true
+      },
+      // No sequence needed when using media
+      correctAnswer: 0,
+      options: ["Example A", "Example B", "Example C", "Example D"],
+      correctOption: 0
+    }
+    // Add more video-based memory questions here
+    // Place your video files in: client/public/media/videos/
   ]
 };
 

@@ -44,21 +44,19 @@ module.exports = (socket, io) => {
       return;
     }
 
-    let questionContent;
-    console.log('result', result)
+    console.log('📦 RoundManager result:', JSON.stringify(result, null, 2));
     
-    if (result.question.question && typeof result.question.question === 'object') {
-      questionContent = result.question.question;
-    } else {
-      questionContent = result.question;
-    }
+    // Normalize the question data structure
+    // Result from RoundManager contains: { success: true, question: {...} }
+    // The question object contains: { roundType, questionNumber, totalQuestions, question: {...}, timeLimit }
+    // We need to send the ENTIRE result.question object to clients
     
     const questionData = {
-      ...questionContent,
+      ...result.question,  // This has roundType, questionNumber, totalQuestions, question, timeLimit
       serverTime: Date.now()
     };
 
-    console.log('questionData', questionData)
+    console.log('📡 Sending question:new with data:', JSON.stringify(questionData, null, 2));
     // Send question to all clients
     io.emit('question:new', questionData);
 
@@ -70,7 +68,7 @@ module.exports = (socket, io) => {
 
     // Set up auto-advance timer for all rounds with time limits
     if (questionData.timeLimit && questionData.roundType !== 'redButton') {
-      console.log(`⏲️ Starting timer: ${questionData.timeLimit}s`);
+      console.log(`⏲️ Starting timer: ${questionData.timeLimit}s for round: ${questionData.roundType}`);
       
       questionTimer = setTimeout(() => {
         console.log('⏰ Timer expired - handling timeout...');
@@ -131,10 +129,18 @@ module.exports = (socket, io) => {
         io.emit('answer:reveal', { correctAnswer, autoAdvance: true });
         console.log('👁 Answer revealed (auto)');
         
-        // Wait 3 seconds, then check if we should auto-advance
+        // Determine feedback duration based on round type
+        const feedbackDuration = gameState.currentRound === 'streak' ? 2000 : 5000;
+        
+        // Wait for feedback, then check if we should auto-advance
         setTimeout(() => {
-          // Only Streak round auto-advances to next question
-          if (gameState.currentRound === 'streak') {
+          console.log(`⏰ Feedback period ended for ${gameState.currentRound}, checking auto-advance...`);
+          
+          // Auto-advance for ALL rounds with timers
+          const autoAdvanceRounds = ['streak', 'warmup', 'category', 'decreasing', 'ordering', 'lifestealer']; 
+          
+          if (autoAdvanceRounds.includes(gameState.currentRound)) {
+            console.log(`✅ Round ${gameState.currentRound} is in auto-advance list, getting next question...`);
             const nextResult = RoundManager.getNextQuestion();
             
             if (!nextResult.success) {
@@ -142,7 +148,7 @@ module.exports = (socket, io) => {
                 io.emit('round:complete', {
                   leaderboard: gameState.getAllTeams().sort((a, b) => b.score - a.score)
                 });
-                console.log('🏁 Streak Round Complete!');
+                console.log('🏁 Round Complete!');
               }
               return;
             }
@@ -152,15 +158,8 @@ module.exports = (socket, io) => {
               return;
             }
             
-            let nextContent;
-            if (nextResult.question.question && typeof nextResult.question.question === 'object') {
-              nextContent = nextResult.question.question;
-            } else {
-              nextContent = nextResult.question;
-            }
-            
             const nextData = {
-              ...nextContent,
+              ...nextResult.question,
               serverTime: Date.now()
             };
             
@@ -171,9 +170,10 @@ module.exports = (socket, io) => {
             if (nextData.timeLimit) {
               setupTimer(nextData, io);
             }
+          } else {
+            console.log('⏸️ Waiting for admin to advance (manual round)');
           }
-          // For other rounds, admin must manually advance
-        }, 3000);
+        }, feedbackDuration);
       }, (questionData.timeLimit * 1000));
     }
   });
@@ -231,12 +231,8 @@ module.exports = (socket, io) => {
             return;
           }
           
-          let nextContent = nextResult.question.question && typeof nextResult.question.question === 'object'
-            ? nextResult.question.question
-            : nextResult.question;
-          
           const nextData = {
-            ...nextContent,
+            ...nextResult.question,
             serverTime: Date.now()
           };
           

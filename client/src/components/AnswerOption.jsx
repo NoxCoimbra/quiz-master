@@ -1,4 +1,5 @@
 import { BUZZER_CONFIG } from '../utils/constants';
+import { Check } from 'lucide-react';
 
 function AnswerOption({ 
   answer, 

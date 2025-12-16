@@ -82,20 +82,6 @@ module.exports = (socket, io) => {
       correctAnswer: result.correctAnswer
     });
 
-     (`${team.name} answered: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (+${result.points} pts)`);
-
-    // Auto-reveal answer for Category round (as soon as someone clicks)
-    if (gameState.currentRound === 'category') {
-      // Check if this is the first answer
-      const answers = Array.from(gameState.roundData.answers.values());
-      if (answers.length === 1) {
-        // First answer - reveal immediately
-        io.emit('answer:reveal', {
-          correctAnswer: result.correctAnswer
-        });
-        console.log('👁 Answer auto-revealed (Category round - first answer)');
-      }
-    }
 
     // Update all clients with latest team data
     io.emit('teams:update', gameState.getAllTeams());

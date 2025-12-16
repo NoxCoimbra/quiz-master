@@ -164,17 +164,23 @@ class OrderingRound {
       currentQuestion.items
     );
 
-    // Calculate points based on correctness and time
-    let points = 0;
-    if (isCorrect) {
+    // Calculate partial points - points per correct position
+    const correctPositions = this.countCorrectPositions(playerOrder, currentQuestion.correctOrder);
+    const totalPositions = currentQuestion.correctOrder.length;
+    const pointsPerPosition = this.config.basePoints / totalPositions; // e.g., 15 / 4 = 3.75 per position
+
+    let points = Math.round(correctPositions * pointsPerPosition);
+
+    // Add time bonus only if ALL correct
+    if (correctPositions === totalPositions) {
       const timeElapsed = gameState.getTimeSinceQuestionStart();
       const timeRemaining = Math.max(0, this.config.timeLimit - timeElapsed);
       const timeBonus = Math.round(this.config.maxTimeBonus * (timeRemaining / this.config.timeLimit));
-      
-      points = this.config.basePoints + timeBonus;
+      points += timeBonus;
+    }
+
+    if (points > 0) {
       gameState.updateTeamScore(teamId, points);
-      
-    } else {
     }
 
     // Mark as answered
@@ -187,8 +193,10 @@ class OrderingRound {
 
     return {
       success: true,
-      isCorrect,
+      isCorrect: correctPositions === totalPositions, // Only fully correct if all match
       points,
+      correctPositions, // NEW: How many were in correct position
+      totalPositions,   // NEW: Total positions
       correctOrder: currentQuestion.correctOrder,
       correctOrderLabels: currentQuestion.correctOrder.map(idx => currentQuestion.items[idx])
     };
@@ -208,6 +216,22 @@ class OrderingRound {
     }
 
     return true;
+  }
+
+  // Count how many items are in the correct position
+  countCorrectPositions(playerOrder, correctOrder) {
+    if (!playerOrder || !correctOrder) return 0;
+    
+    let correct = 0;
+    const minLength = Math.min(playerOrder.length, correctOrder.length);
+    
+    for (let i = 0; i < minLength; i++) {
+      if (playerOrder[i] === correctOrder[i]) {
+        correct++;
+      }
+    }
+    
+    return correct;
   }
 
   isComplete() {

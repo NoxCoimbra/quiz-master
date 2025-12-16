@@ -12,6 +12,8 @@ function FeedbackScreen({
   timeBonus,
   responseTime,
   isFastest,
+  correctPositions,
+  totalPositions,
 }) {
   const bgColor = selectedAnswer === 'skip' 
     ? 'bg-yellow-600' 
@@ -20,7 +22,9 @@ function FeedbackScreen({
       : 'bg-red-600';
 
   const icon = selectedAnswer === 'skip' ? '⏭️' : isCorrect ? '✅' : '❌';
-  const title = selectedAnswer === 'skip' ? 'Skipped!' : isCorrect ? 'Correct!' : 'Wrong!';
+  const title = selectedAnswer === 'skip' 
+    ? (currentRound === 'streak' ? 'Skipped!' : 'No Answer!') 
+    : isCorrect ? 'Correct!' : 'Wrong!';
 
   return (
     <div className={`flex-1 flex items-center justify-center ${bgColor}`}>
@@ -55,14 +59,40 @@ function FeedbackScreen({
             {currentRound === 'category' && isFastest && (
               <p className="text-2xl mt-2">🏃 Super Fast!</p>
             )}
+
+            {/* Show partial score for Ordering round */}
+            {currentRound === 'ordering' && correctPositions !== undefined && (
+              <div className="mt-3 text-xl">
+                <p className="text-green-200">📊 Correct Positions: {correctPositions}/{totalPositions}</p>
+                {correctPositions === totalPositions && (
+                  <p className="text-2xl mt-2">🎯 Perfect Order!</p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Show partial score even if not fully correct */}
+        {!isCorrect && currentRound === 'ordering' && correctPositions !== undefined && correctPositions > 0 && (
+          <div className="mt-4">
+            <p className="text-3xl font-bold text-yellow-300">+{points} pts</p>
+            <p className="text-xl text-yellow-200 mt-2">📊 {correctPositions}/{totalPositions} correct positions</p>
           </div>
         )}
 
         {/* Skip feedback */}
-        {currentRound === 'streak' && selectedAnswer === 'skip' && (
+        {selectedAnswer === 'skip' && currentRound === 'streak' && (
           <div className="mt-4">
             <p className="text-3xl text-yellow-100">Streak Preserved: 🔥 {streakCount}</p>
             <p className="text-xl text-yellow-200 mt-2">No points, but streak safe!</p>
+          </div>
+        )}
+        
+        {/* No answer feedback for non-streak rounds */}
+        {selectedAnswer === 'skip' && currentRound !== 'streak' && (
+          <div className="mt-4">
+            <p className="text-2xl text-yellow-100">Time ran out!</p>
+            <p className="text-xl text-yellow-200 mt-2">Answer faster next time!</p>
           </div>
         )}
 

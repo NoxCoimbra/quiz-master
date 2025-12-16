@@ -23,6 +23,8 @@ function Join() {
         }
       } catch (e) {
         console.error('Failed to parse saved state:', e);
+        localStorage.removeItem('playerGameState');
+        localStorage.removeItem('playerName');
       }
     }
   }, [navigate]);
@@ -54,6 +56,24 @@ function Join() {
     
     setIsJoining(true);
     
+    // Check if there's existing data with a DIFFERENT team name
+    const savedState = localStorage.getItem('playerGameState');
+    if (savedState) {
+      try {
+        const state = JSON.parse(savedState);
+        if (state.teamName && state.teamName !== playerName.trim()) {
+          // Different team name - clear old data
+          localStorage.removeItem('playerGameState');
+          localStorage.removeItem('playerName');
+          console.log('🗑️ Cleared old team data - joining with new name');
+        }
+      } catch (error) {
+        console.error('Failed to parse saved state:', error);
+        localStorage.removeItem('playerGameState');
+        localStorage.removeItem('playerName');
+      }
+    }
+    
     // Store name locally
     localStorage.setItem('playerName', playerName.trim());
     
@@ -65,11 +85,10 @@ function Join() {
     
     // Wait for confirmation from server
     const handleJoined = (data) => {
-      
       // Save complete player state
       const playerState = {
         teamId: data.teamId,
-        teamName: data.teamName,
+        teamName: playerName.trim(), // Use the name we just entered
         score: data.score || 0,
         joined: true
       };

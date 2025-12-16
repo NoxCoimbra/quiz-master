@@ -38,7 +38,7 @@ function Admin() {
   const [timeLimit, setTimeLimit] = useState(null);
   const [serverTime, setServerTime] = useState(null);
 
-  const joinUrl = `http://192.168.1.163:5173/`;
+  const joinUrl = `http://192.168.1.135:5173/`;
 
   const availableRounds = [
     { type: 'warmup', name: 'Warm-up Round', emoji: '🎯' },
@@ -61,6 +61,12 @@ function Admin() {
     });
 
     socket.on('question:new', (data) => {
+      if (data.success === false && data.reason === "No more questions available") {
+        setRoundComplete(true);
+        return;
+      }
+
+      
       setCurrentQuestion(data.question);
       setCurrentRound(data.roundType);
       setQuestionNumber(data.questionNumber);
@@ -157,6 +163,10 @@ function Admin() {
     setTeams(teams.filter(t => t.id !== teamId));
   };
 
+  useEffect(() => {
+    console.log('🎮 Current round:', currentRound);
+  }, [currentRound]);
+
   const getTeamsByAnswer = (answerIndex) => {
     return teams.filter(t => t.currentAnswer === answerIndex);
   };
@@ -217,6 +227,8 @@ function Admin() {
               <div className="bg-white rounded-xl shadow-lg p-6">
                 <h2 className="text-xl font-bold mb-4 text-gray-800">🎮 Controls</h2>
                 <div className="space-y-3">
+                  <button onClick={() => setGameStarted(false)} className="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg text-left">Go Back To Round Selection</button>
+
                   <button
                     onClick={handleNextQuestion}
                     disabled={categoryChoiceActive}

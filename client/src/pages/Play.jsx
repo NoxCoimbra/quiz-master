@@ -1,10 +1,12 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSocket } from '../hooks/useSocket';
 import GameHeader from '../components/GameHeader';
 import QuestionTimer from '../components/QuestionTimer';
 import RoundControls from '../components/RoundControls';
 import FeedbackScreen from '../components/FeedbackScreen';
+import TeamSelectButtons from '../components/PlayPage/TeamSelectButtons';
+import { Snowflake } from 'lucide-react';
 
 function Play() {
   const { socket } = useSocket();
@@ -46,15 +48,16 @@ function Play() {
   const [screen, setScreen] = useState('waiting');
   const [currentRound, setCurrentRound] = useState(null);
   const [hasAnswered, setHasAnswered] = useState(false);
+  const hasAnsweredRef = useRef(false); // Track in ref to avoid closure issues
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [isCorrect, setIsCorrect] = useState(false);
   const [isFastest, setIsFastest] = useState(false);
   const [categoryChoice, setCategoryChoice] = useState(null);
   const [canChooseCategory, setCanChooseCategory] = useState(false);
   
-  // Timer state
-  const [timeLimit, setTimeLimit] = useState(null);
-  const [serverTime, setServerTime] = useState(null);
+  // Timer state (kept for future use with QuestionTimer display)
+  const [timeLimit, setTimeLimit] = useState(null); // eslint-disable-line no-unused-vars
+  const [serverTime, setServerTime] = useState(null); // eslint-disable-line no-unused-vars
   
   // Red Button state
   const [hasBuzzed, setHasBuzzed] = useState(false);
@@ -65,13 +68,19 @@ function Play() {
   const [timeBonus, setTimeBonus] = useState(0);
   const [responseTime, setResponseTime] = useState(null);
   
+  // Media state (images/videos)
+  const [questionMedia, setQuestionMedia] = useState(null); // eslint-disable-line no-unused-vars
+  
   // Ordering Round state
   const [orderingItems, setOrderingItems] = useState([]);
+  const [correctPositions, setCorrectPositions] = useState(null);
+  const [totalPositions, setTotalPositions] = useState(null);
   
   // Memory Round state
   const [memorySequence, setMemorySequence] = useState([]);
   const [memoryOptions, setMemoryOptions] = useState([]);
   const [memoryQuestion, setMemoryQuestion] = useState('');
+  const [memoryMedia, setMemoryMedia] = useState(null);
   const [memorySequenceComplete, setMemorySequenceComplete] = useState(false);
   const [sequenceDisplayTime, setSequenceDisplayTime] = useState(5000);
 
@@ -168,7 +177,15 @@ function Play() {
     });
 
     socket.on('question:new', (data) => {
+      console.log('📱 Play received question:new', data);
+      console.log('📱 Round type from data:', data.roundType);
+      console.log('📱 Current round BEFORE update:', currentRound);
+      
+      // SET CURRENT ROUND FIRST!
+      setCurrentRound(data.roundType);
+      
       setHasAnswered(false);
+      hasAnsweredRef.current = false; // Reset ref too
       setSelectedAnswer(null);
       setHasBuzzed(false);
       setBuzzedTeam(null);
@@ -176,19 +193,22 @@ function Play() {
       setServerTime(data.serverTime || null);
       setScreen('question');
       setCanChooseCategory(false);
-      setCurrentRound(data.roundType); // Make sure we set the current round!
+      setCorrectPositions(null);
+      setTotalPositions(null);
+      setQuestionMedia(data.media || null);
       
       // Ordering round specific
       if (data.roundType === 'ordering') {
         console.log('📊 Setting ordering items:', data.items);
-        setOrderingItems(data.items || []); // ← FIXED: Use data.items, not data.question.items!
-        console.log('✅ setOrderingItems called');
+        setOrderingItems(data.items || []); // Items are at top level in data
+        console.log('✅ Ordering items set:', data.items);
       }
       
       // Memory round specific
       if (data.roundType === 'memory') {
         console.log('🧠 Setting memory data...');
         setMemorySequence(data.sequence || []);
+        setMemoryMedia(data.media || null);
         setMemoryOptions(data.options || []);
         setMemoryQuestion(data.question || '');
         setMemorySequenceComplete(false);
@@ -256,51 +276,79 @@ function Play() {
     });
 
     socket.on('answer:received', (data) => {
+      // Store the answer data but DON'T show feedback yet
+      // Feedback will be shown when timer expires (answer:reveal event)
       setIsCorrect(data.isCorrect);
       setIsFastest(data.isFastest || false);
       setPoints(data.points || 0);
       setTimeBonus(data.timeBonus || 0);
       setResponseTime(data.responseTime || null);
 
+      // Ordering round specific - store partial score data
+      if (currentRound === 'ordering') {
+        setCorrectPositions(data.correctPositions || null);
+        setTotalPositions(data.totalPositions || null);
+      }
+
       if (currentRound === 'streak') {
         setStreakCount(data.streak || 0);
         setStreakBroken(data.streakBroken || false);
         setTotalCorrect(data.correctAnswers || 0);
         setQuestionsRemaining(data.questionsRemaining || 0);
+        
+        // Streak round: Show feedback immediately for streak
+        setScreen('feedback');
+        setTimeout(() => setScreen('waiting'), 2000);
       }
+      // For other rounds: DON'T show feedback yet, wait for answer:reveal
 
       if (currentRound === 'lifestealer' && data.canSteal) {
         setCanStealPoints(true);
         socket.emit('request:teams');
       }
       
+      // Update score
       if (data.isCorrect) {
         setScore(prev => prev + data.points);
       } else if (data.points < 0) {
         setScore(prev => prev + data.points); // Apply penalty
       }
-      
-      setScreen('feedback');
-      
-      // Streak round shows feedback briefly, then waits for next question
-      if (currentRound === 'streak') {
-        setTimeout(() => setScreen('waiting'), 2500);
-      } else {
-        setTimeout(() => setScreen('waiting'), 3000);
-      }
     });
 
     socket.on('answer:reveal', () => {
-      // If user hasn't answered yet (timer ran out), show them the correct answer
-      if (!hasAnswered && currentRound === 'streak') {
-        // Auto-skip for this user
+      console.log('👁 Answer revealed - hasAnsweredRef:', hasAnsweredRef.current);
+      
+      // Streak round: handle auto-skip
+      if (currentRound === 'streak') {
+        if (!hasAnsweredRef.current) {
+          setSelectedAnswer('skip');
+          setIsCorrect(false);
+          setPoints(0);
+        }
+        setScreen('feedback');
+        // Don't set timeout - let server send next question (question:new event)
+        return;
+      }
+      
+      // For ALL other rounds: Show feedback now that timer expired
+      if (!hasAnsweredRef.current) {
+        // User didn't answer - show "No Answer" feedback
+        console.log('⚠️ User did not answer - showing skip feedback');
         setSelectedAnswer('skip');
         setIsCorrect(false);
         setPoints(0);
-        setScreen('feedback');
-        
-        setTimeout(() => setScreen('waiting'), 2500);
+      } else {
+        console.log('✅ User answered - showing their result');
       }
+      
+      // Show feedback and wait for server to send next question (question:new)
+      // Server will auto-advance after feedbackDuration (5s for normal, 2s for streak)
+      setScreen('feedback');
+      
+      // Fallback: If server doesn't auto-advance (manual rounds), go back to waiting after 5s
+      setTimeout(() => {
+        setScreen((current) => current === 'feedback' ? 'waiting' : current);
+      }, 6000); // 6 seconds to give server time to send next question
     });
 
     socket.on('round:complete', () => {
@@ -398,7 +446,9 @@ function Play() {
 
   const handleBuzzer = (answerIndex) => {
     if (hasAnswered || screen !== 'question' || !socket) return;
+    console.log('🎯 User answered:', answerIndex);
     setHasAnswered(true);
+    hasAnsweredRef.current = true; // Update ref too
     setSelectedAnswer(answerIndex);
     socket.emit('player:answer', answerIndex);
   };
@@ -412,6 +462,7 @@ function Play() {
     if (hasAnswered || !socket) return;
     socket.emit('player:buzzAnswer', answerIndex);
     setHasAnswered(true);
+    hasAnsweredRef.current = true;
     setSelectedAnswer(answerIndex);
   };
 
@@ -425,12 +476,14 @@ function Play() {
     if (hasAnswered || !socket) return;
     socket.emit('player:orderingAnswer', orderIndices);
     setHasAnswered(true);
+    hasAnsweredRef.current = true;
   };
 
   const handleMemoryAnswer = (answerIndex) => {
     if (hasAnswered || !socket) return;
     socket.emit('player:answer', answerIndex);
     setHasAnswered(true);
+    hasAnsweredRef.current = true;
     setSelectedAnswer(answerIndex);
   };
 
@@ -438,6 +491,7 @@ function Play() {
     if (hasAnswered || !socket) return;
     socket.emit('player:streakAnswer', answer);
     setHasAnswered(true);
+    hasAnsweredRef.current = true;
     setSelectedAnswer(answer);
   };
 
@@ -451,9 +505,15 @@ function Play() {
   const handleDecreasingAnswer = (answerIndex) => {
     if (hasAnswered || !socket || isEliminated) return;
     setHasAnswered(true);
+    hasAnsweredRef.current = true;
     setSelectedAnswer(answerIndex);
     socket.emit('player:answerDecreasing', answerIndex);
   };
+
+  useEffect(() => {
+    console.log('🎮 Current round:', currentRound);
+  }, [currentRound]);
+
 
   // Guard: Don't render if no player found
   if (!playerName) {
@@ -468,7 +528,33 @@ function Play() {
   }
 
   return (
-    <div className="bg-gray-900 min-h-screen text-white flex flex-col">
+    <div className="relative min-h-screen bg-[#2a1515] text-white flex flex-col overflow-hidden">
+      <div className="absolute inset-0 pointer-events-none z-0">
+        {/* Randomly positioned snowflakes with varied sizes */}
+        <Snowflake className="absolute top-[8%] left-[12%] w-5 h-5 text-white/30 animate-pulse" style={{ animationDelay: '0s' }} />
+        <Snowflake className="absolute top-[15%] right-[18%] w-7 h-7 text-white/25 animate-pulse" style={{ animationDelay: '0.3s' }} />
+        <Snowflake className="absolute top-[25%] left-[35%] w-4 h-4 text-white/20 animate-pulse" style={{ animationDelay: '0.6s' }} />
+        <Snowflake className="absolute top-[32%] right-[42%] w-6 h-6 text-white/30 animate-pulse" style={{ animationDelay: '0.9s' }} />
+        <Snowflake className="absolute top-[45%] left-[8%] w-5 h-5 text-white/25 animate-pulse" style={{ animationDelay: '1.2s' }} />
+        <Snowflake className="absolute top-[52%] right-[15%] w-8 h-8 text-white/30 animate-pulse" style={{ animationDelay: '1.5s' }} />
+        <Snowflake className="absolute top-[60%] left-[55%] w-4 h-4 text-white/20 animate-pulse" style={{ animationDelay: '1.8s' }} />
+        <Snowflake className="absolute top-[68%] right-[28%] w-6 h-6 text-white/25 animate-pulse" style={{ animationDelay: '2.1s' }} />
+        <Snowflake className="absolute top-[75%] left-[22%] w-7 h-7 text-white/30 animate-pulse" style={{ animationDelay: '2.4s' }} />
+        <Snowflake className="absolute top-[82%] right-[8%] w-5 h-5 text-white/20 animate-pulse" style={{ animationDelay: '2.7s' }} />
+        <Snowflake className="absolute top-[88%] left-[48%] w-6 h-6 text-white/25 animate-pulse" style={{ animationDelay: '3s' }} />
+        <Snowflake className="absolute top-[12%] left-[65%] w-4 h-4 text-white/20 animate-pulse" style={{ animationDelay: '0.4s' }} />
+        <Snowflake className="absolute top-[38%] right-[5%] w-5 h-5 text-white/30 animate-pulse" style={{ animationDelay: '1.1s' }} />
+        <Snowflake className="absolute top-[55%] left-[75%] w-7 h-7 text-white/25 animate-pulse" style={{ animationDelay: '1.7s' }} />
+        <Snowflake className="absolute top-[72%] right-[55%] w-4 h-4 text-white/20 animate-pulse" style={{ animationDelay: '2.3s' }} />
+        <Snowflake className="absolute top-[18%] left-[85%] w-6 h-6 text-white/30 animate-pulse" style={{ animationDelay: '0.7s' }} />
+        <Snowflake className="absolute top-[28%] right-[72%] w-5 h-5 text-white/25 animate-pulse" style={{ animationDelay: '1.3s' }} />
+        <Snowflake className="absolute top-[65%] left-[15%] w-8 h-8 text-white/30 animate-pulse" style={{ animationDelay: '1.9s' }} />
+        <Snowflake className="absolute top-[80%] right-[38%] w-4 h-4 text-white/20 animate-pulse" style={{ animationDelay: '2.5s' }} />
+        <Snowflake className="absolute top-[5%] left-[45%] w-6 h-6 text-white/25 animate-pulse" style={{ animationDelay: '0.2s' }} />
+
+
+        <div className="absolute bottom-0 left-0 right-0 h-2 bg-gradient-to-r from-red-500 via-yellow-500 via-green-500 via-red-500 to-green-500 opacity-60"></div>
+      </div>
       <GameHeader 
         playerName={playerName} 
         score={score} 
@@ -477,7 +563,7 @@ function Play() {
 
       {/* Decreasing Round - Life Points Display */}
       {currentRound === 'decreasing' && !isEliminated && (
-        <div className="bg-red-900 p-4 border-b-4 border-red-600">
+        <div className="bg-red-900 p-4 border-b-4 border-red-600 z-20">
           <div className="max-w-4xl mx-auto">
             <div className="flex items-center justify-between mb-2">
               <span className="text-sm font-bold text-red-200">LIFE POINTS</span>
@@ -505,7 +591,7 @@ function Play() {
       )}
 
       {screen === 'categoryChoice' && canChooseCategory && categoryChoice && (
-        <div className="flex-1 flex items-center justify-center p-4">
+        <div className="flex-1 flex items-center justify-center p-4 z-20">
           <div className="w-full max-w-md">
             <div className="text-center mb-6">
               <h3 className="text-2xl font-bold mb-2">📁 Choose a Category</h3>
@@ -529,7 +615,7 @@ function Play() {
 
       {/* Waiting Screen */}
       {screen === 'waiting' && (
-        <div className="flex-1 flex items-center justify-center p-8">
+        <div className="flex-1 flex items-center justify-center p-8 z-20">
           <div className="text-center">
             <div className="text-6xl mb-4 animate-pulse">⏳</div>
             <h3 className="text-2xl font-bold mb-2">Get Ready!</h3>
@@ -544,17 +630,8 @@ function Play() {
 
       {/* Question Screen - Players only see controls, NO question text */}
       {screen === 'question' && (
-        <div className="flex-1 flex items-center justify-center p-4">
+        <div className="flex-1 flex items-center justify-center p-4 z-20">
           <div className="w-full max-w-md">
-            {/* Timer */}
-            {timeLimit && (
-              <div className="mb-4">
-                <QuestionTimer 
-                  timeLimit={timeLimit}
-                  serverTime={serverTime}
-                />
-              </div>
-            )}
 
             {/* Round Controls - NO QUESTION TEXT, ONLY BUTTONS */}
             <RoundControls
@@ -575,6 +652,7 @@ function Play() {
               
               orderingItems={orderingItems}
               memorySequence={memorySequence}
+              memoryMedia={memoryMedia}
               memorySequenceComplete={memorySequenceComplete}
               memoryOptions={memoryOptions}
               memoryQuestion={memoryQuestion}
@@ -592,7 +670,7 @@ function Play() {
 
       {/* Buzzer Answer Screen (Red Button) - Handled by RoundControls */}
       {screen === 'textAnswer' && (
-        <div className="flex-1 flex items-center justify-center p-4">
+        <div className="flex-1 flex items-center justify-center p-4 z-20">
           <RoundControls
             currentRound="redButton"
             hasAnswered={hasAnswered}
@@ -617,36 +695,24 @@ function Play() {
           timeBonus={timeBonus}
           responseTime={responseTime}
           isFastest={isFastest}
+          correctPositions={correctPositions}
+          totalPositions={totalPositions}
         />
       )}
 
       {screen === 'steal' && canStealPoints && (
-        <div className="flex-1 flex items-center justify-center p-4">
-          <div className="w-full max-w-md">
-            <div className="text-center mb-6">
-              <div className="text-6xl mb-4">💀</div>
-              <h3 className="text-2xl font-bold mb-2">Choose Your Victim!</h3>
-              <p className="text-gray-400">Steal 10 points from another team</p>
-            </div>
-
-            <div className="space-y-3">
-              {availableTeams.map((team) => (
-                <button
-                  key={team.id}
-                  onClick={() => handleStealPoints(team.id)}
-                  className="w-full bg-gradient-to-r from-red-600 to-purple-600 hover:from-red-700 hover:to-purple-700 text-white font-bold text-xl py-4 px-6 rounded-xl shadow-xl transform transition-all active:scale-95"
-                >
-                  {team.name} ({team.score} pts)
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="flex-1 flex items-center justify-center p-4 ">
+          <TeamSelectButtons
+            teams={availableTeams}
+            onSelectTeam={handleStealPoints}
+            hasSelected={!canStealPoints}
+          />
         </div>
       )}
 
       {/* Round Complete */}
       {screen === 'roundComplete' && (
-        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-purple-900 to-gray-900">
+        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-purple-900 to-gray-900 z-20">
           <div className="text-center">
             <div className="text-6xl mb-4">🏆</div>
             <h3 className="text-3xl font-bold mb-4">Round Complete!</h3>
@@ -656,7 +722,7 @@ function Play() {
         </div>
       )}
       {screen === 'streakComplete' && (
-        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-purple-900 via-pink-900 to-gray-900">
+        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-purple-900 via-pink-900 to-gray-900 z-20">
           <div className="text-center">
             <div className="text-9xl mb-6 animate-bounce">🔥</div>
             <h3 className="text-4xl font-bold mb-4">Streak Round Complete!</h3>
@@ -672,7 +738,7 @@ function Play() {
 
       {/* Eliminated Screen */}
       {screen === 'eliminated' && (
-        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-gray-900 via-red-900 to-black">
+        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-gray-900 via-red-900 to-black z-20">
           <div className="text-center">
             <div className="text-9xl mb-6 animate-pulse">💀</div>
             <h3 className="text-4xl font-bold mb-4 text-red-400">ELIMINATED!</h3>
@@ -687,7 +753,7 @@ function Play() {
 
       {/* Decreasing Round Complete */}
       {screen === 'decreasingComplete' && (
-        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-yellow-900 via-orange-900 to-gray-900">
+        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-yellow-900 via-orange-900 to-gray-900 z-20">
           <div className="text-center">
             <div className="text-9xl mb-6 animate-bounce">👑</div>
             <h3 className="text-4xl font-bold mb-4">Final Countdown Complete!</h3>

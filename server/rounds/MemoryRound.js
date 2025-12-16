@@ -66,10 +66,13 @@ class MemoryRound {
         category: question.category,
         questionNumber: this.currentQuestionIndex + 1,
         totalQuestions: this.config.questionCount,
-        sequence: question.sequence, // The sequence to display
+        sequence: question.sequence, // The sequence to display (text/emoji sequence)
+        media: question.media, // Video/image to show INSTEAD of sequence (optional)
         sequenceDisplayTime: this.config.sequenceDisplayTime, // Time to show sequence (ms)
         question: question.question, // The question to ask after sequence
-        options: question.options, // Multiple choice options
+        options: question.options, // Multiple choice options (shown as answers after media/sequence)
+        answers: question.options, // Alias for compatibility with answer display
+        correctAnswer: question.correctOption, // For compatibility
         timeLimit: this.config.timeLimit // Time to answer after sequence
       }
     };
