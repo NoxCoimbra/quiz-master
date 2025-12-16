@@ -21,14 +21,10 @@ module.exports = (socket, io) => {
       choosingTeam: result.choosingTeam
     });
 
-    console.log(`✅ Category selected: ${categoryName}`);
-
     setTimeout(() => {
       const questionResult = RoundManager.getNextQuestion();
       
-      if (questionResult.success && questionResult.question) {
-        console.log('📦 Category question result:', JSON.stringify(questionResult.question, null, 2));
-        
+      if (questionResult.success && questionResult.question) {        
         // Add server timestamp - questionResult.question already has correct structure
         const questionData = {
           ...questionResult.question,
@@ -118,7 +114,7 @@ module.exports = (socket, io) => {
       
       setTimeout(() => {
         const nextResult = RoundManager.getNextQuestion();
-        
+        console.log(nextResult)
         if (!nextResult.success) {
           if (nextResult.complete) {
             io.emit('round:complete', {

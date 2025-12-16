@@ -46,14 +46,14 @@ function Display() {
     });
 
     socket.on('question:new', (data) => {
-      console.log('📥 Display received question:new:', data);
-      
       // Clear round intro timer if it's still running
       if (roundIntroTimer.current) {
         clearTimeout(roundIntroTimer.current);
         roundIntroTimer.current = null;
       }
-      
+
+      console.log('📥 Display received question:new:', data);
+      console.log("data.question", data.question);
       setCurrentQuestion(data.question);
       setCurrentRound(data.roundType);
       setQuestionNumber(data.questionNumber);
@@ -140,6 +140,10 @@ function Display() {
       socket.off('streak:progress');
     };
   }, [socket]);
+
+  useEffect(() => {
+    console.log('📥 Display current question:', currentQuestion);
+  }, [currentQuestion]);
 
 
   return (
@@ -320,24 +324,12 @@ function Display() {
             serverTime={serverTime}
           />
           <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
-          {currentQuestion && (
             <QuestionDisplay
               question={currentQuestion}
               showAnswer={showAnswer}
               variant="tv"
             />
-          )}
           
-          {/*<QuestionDisplay
-            question={currentQuestion}
-            questionNumber={questionNumber}
-            totalQuestions={totalQuestions}
-            showAnswer={showAnswer}
-            timeLimit={timeLimit}
-            serverTime={serverTime}
-            variant="tv"
-          />
-          */}
         </div>
       )}
 

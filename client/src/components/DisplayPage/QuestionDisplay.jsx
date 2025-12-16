@@ -7,7 +7,6 @@ function QuestionDisplay({
   variant = 'tv',
 }) {
   
-  if (!question) return null;
 
   return (
     <div className="w-full">
@@ -36,9 +35,9 @@ function QuestionDisplay({
       )}
 
       {/* Items for Ordering Round - Show as standard A/B/C/D options */}
-      {question.items && question.roundType === 'ordering' && (
+      {question.answers && question.roundType === 'ordering' && (
         <>
-          {question.items.map((item, index) => (
+          {question.answers.map((item, index) => (
             <AnswerOption
               key={index}
               answer={item}

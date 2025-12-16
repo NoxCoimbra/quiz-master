@@ -90,7 +90,7 @@ class OrderingRound {
   }
 
   getNextQuestion() {
-    // Check if category has been selected
+    // 1. Category check
     if (!this.currentCategory) {
       return {
         success: false,
@@ -98,13 +98,21 @@ class OrderingRound {
         needCategoryChoice: true
       };
     }
-
-    // Find next question in the selected category
-    const availableQuestions = this.questions.filter(q => 
-      q.category === this.currentCategory && 
-      !q.used
-    );
-
+  
+    // 2. Get all questions for this category
+    const orderingQuestionsList = orderingQuestions[this.currentCategory];
+  
+    if (!orderingQuestionsList || orderingQuestionsList.length === 0) {
+      return {
+        success: false,
+        reason: 'No questions for this category',
+        roundComplete: true
+      };
+    }
+  
+    // 3. Filter unused questions
+    const availableQuestions = orderingQuestionsList.filter(q => !q.used);
+  
     if (availableQuestions.length === 0) {
       return {
         success: false,
@@ -112,30 +120,29 @@ class OrderingRound {
         roundComplete: true
       };
     }
-
-    // Get the first available question and mark it as used
+  
+    // 4. Pick the next unused question (or random if you prefer)
     const question = availableQuestions[0];
+  
+    // 5. Mark as used
     question.used = true;
+  
+    // 6. Increment question counter safely
     this.currentQuestionIndex++;
-
-    // Shuffle the items for display (but keep track of correct order)
-    const shuffledItems = this.shuffleArray([...question.items]);
-
+  
     return {
       success: true,
-      question: {
-        roundType: 'ordering',
-        category: this.currentCategory,
-        questionNumber: this.currentQuestionIndex + 1,
-        totalQuestions: this.config.questionCount,
-        question: question.question,
-        items: shuffledItems,
-        timeLimit: this.config.timeLimit,
-        originalItems: question.items, // Keep original for answer validation
-        correctOrder: question.correctOrder
-      }
+      roundType: 'ordering',
+      category: this.currentCategory,
+      questionNumber: this.currentQuestionIndex,
+      totalQuestions: this.config.questionCount,
+      question,
+      timeLimit: this.config.timeLimit,
+      originalItems: question.answers,
+      correctOrder: question.correctOrder
     };
   }
+  
 
   // Process player's ordering answer
   processAnswer(teamId, playerOrder) {
@@ -161,7 +168,7 @@ class OrderingRound {
     const isCorrect = this.validateOrder(
       playerOrder, 
       currentQuestion.correctOrder,
-      currentQuestion.items
+      currentQuestion.answers
     );
 
     // Calculate partial points - points per correct position
@@ -198,12 +205,12 @@ class OrderingRound {
       correctPositions, // NEW: How many were in correct position
       totalPositions,   // NEW: Total positions
       correctOrder: currentQuestion.correctOrder,
-      correctOrderLabels: currentQuestion.correctOrder.map(idx => currentQuestion.items[idx])
+      correctOrderLabels: currentQuestion.correctOrder.map(idx => currentQuestion?.answers[idx])
     };
   }
 
   // Validate if player's order matches the correct order
-  validateOrder(playerOrder, correctOrder, items) {
+  validateOrder(playerOrder, correctOrder, answers) {
     if (!playerOrder || playerOrder.length !== correctOrder.length) {
       return false;
     }

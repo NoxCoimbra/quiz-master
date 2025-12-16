@@ -177,10 +177,6 @@ function Play() {
     });
 
     socket.on('question:new', (data) => {
-      console.log('📱 Play received question:new', data);
-      console.log('📱 Round type from data:', data.roundType);
-      console.log('📱 Current round BEFORE update:', currentRound);
-      
       // SET CURRENT ROUND FIRST!
       setCurrentRound(data.roundType);
       
@@ -199,9 +195,7 @@ function Play() {
       
       // Ordering round specific
       if (data.roundType === 'ordering') {
-        console.log('📊 Setting ordering items:', data.items);
-        setOrderingItems(data.items || []); // Items are at top level in data
-        console.log('✅ Ordering items set:', data.items);
+        setOrderingItems(data.question.answers || []); // Items are at top level in data
       }
       
       // Memory round specific
@@ -356,7 +350,7 @@ function Play() {
     });
 
     socket.on('category:choose', (data) => {
-      
+      console.log(currentRound)
       setCategoryChoice(data);
       // Check if this player is the one who should choose
       if (data.choosingTeam && data.choosingTeam.id === myTeamId) {
@@ -371,6 +365,7 @@ function Play() {
     socket.on('category:selected', () => {
       setCanChooseCategory(false);
       setScreen('waiting');
+      console.log(currentRound)
     });
 
     // Red Button Round Events
@@ -446,7 +441,6 @@ function Play() {
 
   const handleBuzzer = (answerIndex) => {
     if (hasAnswered || screen !== 'question' || !socket) return;
-    console.log('🎯 User answered:', answerIndex);
     setHasAnswered(true);
     hasAnsweredRef.current = true; // Update ref too
     setSelectedAnswer(answerIndex);
@@ -511,9 +505,8 @@ function Play() {
   };
 
   useEffect(() => {
-    console.log('🎮 Current round:', currentRound);
-  }, [currentRound]);
-
+    console.log(currentRound)
+  }, [currentRound])
 
   // Guard: Don't render if no player found
   if (!playerName) {
@@ -551,7 +544,6 @@ function Play() {
         <Snowflake className="absolute top-[65%] left-[15%] w-8 h-8 text-white/30 animate-pulse" style={{ animationDelay: '1.9s' }} />
         <Snowflake className="absolute top-[80%] right-[38%] w-4 h-4 text-white/20 animate-pulse" style={{ animationDelay: '2.5s' }} />
         <Snowflake className="absolute top-[5%] left-[45%] w-6 h-6 text-white/25 animate-pulse" style={{ animationDelay: '0.2s' }} />
-
 
         <div className="absolute bottom-0 left-0 right-0 h-2 bg-gradient-to-r from-red-500 via-yellow-500 via-green-500 via-red-500 to-green-500 opacity-60"></div>
       </div>

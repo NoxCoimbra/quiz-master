@@ -396,11 +396,11 @@ function Admin() {
                 )}
 
                 {/* Show items for ordering round */}
-                {currentQuestion.items && currentRound === 'ordering' && (
+                {currentQuestion.answers && currentRound === 'ordering' && (
                   <div className="mt-6 p-6 bg-gray-50 rounded-xl">
                     <p className="text-lg font-semibold text-gray-700 mb-4">Items to Order:</p>
                     <div className="grid grid-cols-2 gap-3">
-                      {currentQuestion.items.map((item, index) => (
+                      {currentQuestion.answers.map((item, index) => (
                         <div key={index} className="p-3 bg-white rounded-lg border-2 border-gray-200">
                           <span className="text-gray-800">{item}</span>
                         </div>
