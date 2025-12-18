@@ -110,10 +110,12 @@ class OrderingRound {
       };
     }
   
-    // 3. Filter unused questions
-    const availableQuestions = orderingQuestionsList.filter(q => !q.used);
+    // 3. Increment question index first
+    this.currentQuestionIndex++;
   
-    if (availableQuestions.length === 0) {
+    // 4. Check if we've shown all questions or reached the question count limit
+    const maxQuestions = Math.min(orderingQuestionsList.length, this.config.questionCount);
+    if (this.currentQuestionIndex >= maxQuestions) {
       return {
         success: false,
         reason: 'No more questions available',
@@ -121,21 +123,15 @@ class OrderingRound {
       };
     }
   
-    // 4. Pick the next unused question (or random if you prefer)
-    const question = availableQuestions[0];
-  
-    // 5. Mark as used
-    question.used = true;
-  
-    // 6. Increment question counter safely
-    this.currentQuestionIndex++;
+    // 5. Get the question at current index (in order, no used flag needed)
+    const question = orderingQuestionsList[this.currentQuestionIndex];
   
     return {
       success: true,
       roundType: 'ordering',
       category: this.currentCategory,
-      questionNumber: this.currentQuestionIndex,
-      totalQuestions: this.config.questionCount,
+      questionNumber: this.currentQuestionIndex + 1, // 1-based for display
+      totalQuestions: maxQuestions,
       question,
       timeLimit: this.config.timeLimit,
       originalItems: question.answers,
@@ -143,6 +139,20 @@ class OrderingRound {
     };
   }
   
+
+  // Get current question without advancing (for revealAnswer)
+  getCurrentQuestion() {
+    if (!this.currentCategory || this.currentQuestionIndex < 0) {
+      return null;
+    }
+
+    const orderingQuestionsList = orderingQuestions[this.currentCategory];
+    if (!orderingQuestionsList || this.currentQuestionIndex >= orderingQuestionsList.length) {
+      return null;
+    }
+
+    return orderingQuestionsList[this.currentQuestionIndex];
+  }
 
   // Process player's ordering answer
   processAnswer(teamId, playerOrder) {
@@ -156,13 +166,17 @@ class OrderingRound {
       return { success: false, reason: 'Already answered' };
     }
 
-    // Get current question
-    const usedQuestions = this.questions.filter(q => q.used);
-    if (usedQuestions.length === 0) {
+    // Get current question using currentQuestionIndex (same way as getNextQuestion)
+    if (!this.currentCategory || this.currentQuestionIndex < 0) {
       return { success: false, reason: 'No active question' };
     }
 
-    const currentQuestion = usedQuestions[usedQuestions.length - 1];
+    const orderingQuestionsList = orderingQuestions[this.currentCategory];
+    if (!orderingQuestionsList || this.currentQuestionIndex >= orderingQuestionsList.length) {
+      return { success: false, reason: 'No active question' };
+    }
+
+    const currentQuestion = orderingQuestionsList[this.currentQuestionIndex];
     
     // Validate the answer - compare the order
     const isCorrect = this.validateOrder(
@@ -242,14 +256,23 @@ class OrderingRound {
   }
 
   isComplete() {
-    const answeredCount = this.questions.filter(q => q.used).length;
-    return answeredCount >= this.config.questionCount;
+    // Round is complete when we've shown all questions or reached the question count limit
+    if (!this.currentCategory) {
+      return false;
+    }
+    
+    const orderingQuestionsList = orderingQuestions[this.currentCategory];
+    if (!orderingQuestionsList) {
+      return true;
+    }
+    
+    const maxQuestions = Math.min(orderingQuestionsList.length, this.config.questionCount);
+    return (this.currentQuestionIndex + 1) >= maxQuestions;
   }
 
   reset() {
     this.currentQuestionIndex = -1;
     this.currentCategory = null;
-    this.questions.forEach(q => q.used = false);
   }
 
   getRoundSummary() {

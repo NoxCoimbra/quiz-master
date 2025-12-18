@@ -40,8 +40,9 @@ module.exports = (socket, io) => {
           questionTimer = null;
         }
         
-        // Set up auto-advance timer for category round
-        if (questionData.timeLimit) {
+        // Only set up timer for CATEGORY round (not ordering or redButton)
+        // Other rounds handle their own timers in adminHandlers.js
+        if (questionData.timeLimit && gameState.currentRound === 'category') {
           console.log(`⏲️ Starting timer: ${questionData.timeLimit}s for round: ${questionData.roundType}`);
           
           questionTimer = setTimeout(() => {
@@ -58,6 +59,12 @@ module.exports = (socket, io) => {
             
             // Wait 5 seconds for feedback
             setTimeout(() => {
+              // Double-check we're still in category round
+              if (gameState.currentRound !== 'category') {
+                console.log('⏸️ Round changed, stopping category timer');
+                return;
+              }
+              
               console.log(`⏰ Feedback period ended for category, checking auto-advance...`);
               console.log(`✅ Category round - getting next question...`);
               
@@ -96,16 +103,26 @@ module.exports = (socket, io) => {
       } else {
         console.error('❌ Failed to get question after category selection:', questionResult);
       }
-    }, 4000); // Wait 4 seconds so Display can show "Category Selected" screen
+    }, 2000);
   });
   
-  // Helper function to set up timer recursively for category round
+  // Helper function to set up timer recursively for category round ONLY
   function setupCategoryTimer(questionData, io) {
+    // Only set up timer if we're still in category round
+    if (gameState.currentRound !== 'category') {
+      return;
+    }
+    
     if (questionTimer) {
       clearTimeout(questionTimer);
     }
     
     questionTimer = setTimeout(() => {
+      // Double-check we're still in category round
+      if (gameState.currentRound !== 'category') {
+        return;
+      }
+      
       console.log('⏰ Timer expired (category recursive)');
       
       const correctAnswer = RoundManager.revealAnswer();
@@ -113,6 +130,11 @@ module.exports = (socket, io) => {
       console.log('👁 Answer revealed (auto-recursive)');
       
       setTimeout(() => {
+        // Triple-check we're still in category round
+        if (gameState.currentRound !== 'category') {
+          return;
+        }
+        
         const nextResult = RoundManager.getNextQuestion();
         console.log(nextResult)
         if (!nextResult.success) {

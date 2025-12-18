@@ -138,13 +138,17 @@ module.exports = (socket, io) => {
         
         // Wait for feedback, then check if we should auto-advance
         setTimeout(() => {
-          console.log(`⏰ Feedback period ended for ${gameState.currentRound}, checking auto-advance...`);
+          // Double-check the round hasn't changed
+          const currentRoundType = gameState.currentRound;
           
-          // Auto-advance for ALL rounds with timers
-          const autoAdvanceRounds = ['streak', 'warmup', 'category', 'decreasing', 'ordering', 'lifestealer']; 
+          console.log(`⏰ Feedback period ended for ${currentRoundType}, checking auto-advance...`);
           
-          if (autoAdvanceRounds.includes(gameState.currentRound)) {
-            console.log(`✅ Round ${gameState.currentRound} is in auto-advance list, getting next question...`);
+          // Auto-advance for specific rounds only
+          // Note: 'ordering' and 'lifestealer' removed - admin controls the pace
+          const autoAdvanceRounds = ['streak', 'warmup', 'category', 'decreasing']; 
+          
+          if (autoAdvanceRounds.includes(currentRoundType)) {
+            console.log(`✅ Round ${currentRoundType} is in auto-advance list, getting next question...`);
             const nextResult = RoundManager.getNextQuestion();
             
             if (!nextResult.success) {
@@ -170,12 +174,13 @@ module.exports = (socket, io) => {
             io.emit('question:new', nextData);
             console.log(`➡️ Auto-advanced to next question`);
             
-            // Set up next timer
-            if (nextData.timeLimit) {
+            // Set up next timer (only for auto-advance rounds)
+            if (nextData.timeLimit && autoAdvanceRounds.includes(currentRoundType)) {
               setupTimer(nextData, io);
             }
           } else {
-            console.log('⏸️ Waiting for admin to advance (manual round)');
+            console.log(`⏸️ Waiting for admin to advance (manual round: ${currentRoundType})`);
+            // DO NOT auto-advance - admin must click "Next Question"
           }
         }, feedbackDuration);
       }, (questionData.timeLimit * 1000));

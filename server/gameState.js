@@ -52,9 +52,7 @@ class GameState {
       if (this.roundData.answers) {
         this.roundData.answers.delete(teamId);
       }
-      
-       (`✅ Team removed from gameState: ${team.name}`);
-      return true;
+    return true;
     }
     return false;
   }
@@ -142,7 +140,6 @@ class GameState {
     this.currentQuestionIndex = -1;
     this.roundData = {};
     this.gameStarted = false;
-     ('✅ Game state reset complete');
   }
 
   // Get current state for persistence

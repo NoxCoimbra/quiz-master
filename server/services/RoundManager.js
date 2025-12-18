@@ -58,7 +58,15 @@ class RoundManager {
     const questionData = this.currentRound.getNextQuestion();
 
     if (!questionData) {
-      // Round complete
+      // Round complete (null/undefined returned)
+      return {
+        complete: true,
+        summary: this.currentRound.getRoundSummary()
+      };
+    }
+
+    // Check if round is complete (roundComplete flag set)
+    if (questionData.roundComplete) {
       return {
         complete: true,
         summary: this.currentRound.getRoundSummary()
@@ -146,10 +154,32 @@ class RoundManager {
       return null;
     }
 
-    const questionData = this.currentRound.getNextQuestion();
-    if (questionData && questionData.question) {
-      return questionData.question.correctAnswer;
+    // Use getCurrentQuestion() if available (doesn't advance index)
+    // Otherwise fall back to getNextQuestion() for rounds that don't have getCurrentQuestion()
+    let question = null;
+    if (typeof this.currentRound.getCurrentQuestion === 'function') {
+      question = this.currentRound.getCurrentQuestion();
+    } else {
+      // Fallback: getNextQuestion() for rounds without getCurrentQuestion()
+      // This is not ideal as it advances the index, but needed for backward compatibility
+      const questionData = this.currentRound.getNextQuestion();
+      if (questionData && questionData.question) {
+        question = questionData.question;
+      }
     }
+
+    // Return the correct answer based on round type
+    if (question) {
+      // Ordering round: return correctOrder
+      if (question.correctOrder) {
+        return question.correctOrder;
+      }
+      // Other rounds: return correctAnswer
+      if (question.correctAnswer !== undefined) {
+        return question.correctAnswer;
+      }
+    }
+    
     return null;
   }
 
