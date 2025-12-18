@@ -32,7 +32,7 @@ const gameConfig = {
       type: 'ordering',
       name: 'Ordering Challenge',
       description: 'Put items in correct order - fastest gets bonus!',
-      categories: ['Animal Size', 'Animal Speed', 'Historical Events', 'Geography Distance', 'Numbers'],
+      categories: ['Animal Size', 'Historical Events', 'Geography Distance', 'Numbers'],
       basePoints: 15,
       maxTimeBonus: 10,
       timeLimit: 20,

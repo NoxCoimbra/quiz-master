@@ -7,6 +7,8 @@ import RoundControls from '../components/RoundControls';
 import FeedbackScreen from '../components/FeedbackScreen';
 import TeamSelectButtons from '../components/PlayPage/TeamSelectButtons';
 import { Snowflake } from 'lucide-react';
+import StandardOptions from '../components/PlayPage/StandardOptions';
+
 
 function Play() {
   const { socket } = useSocket();
@@ -491,8 +493,11 @@ function Play() {
     setSelectedAnswer(answerIndex);
   };
 
-  const handleCategorySelect = (categoryName) => {
+  const handleCategorySelect = (categoryIndex) => {
+    console.log(categoryIndex)
     if (!socket || !canChooseCategory) return;
+    const categoryName = categoryChoice.categories[categoryIndex];
+    console.log(categoryName)
     socket.emit('category:select', categoryName);
     setScreen('waiting');
   };
@@ -535,10 +540,6 @@ function Play() {
     setSelectedAnswer(answerIndex);
     socket.emit('player:answerDecreasing', answerIndex);
   };
-
-  useEffect(() => {
-    console.log(currentRound)
-  }, [currentRound])
 
   // Guard: Don't render if no player found
   if (!playerName) {
@@ -623,15 +624,11 @@ function Play() {
             </div>
 
             <div className="grid grid-cols-1 gap-4">
-              {categoryChoice.categories.map((category) => (
-                <button
-                  key={category}
-                  onClick={() => handleCategorySelect(category)}
-                  className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-2xl py-6 px-8 rounded-2xl shadow-xl transform transition-all active:scale-95"
-                >
-                  {category}
-                </button>
-              ))}
+                <StandardOptions
+                  hasAnswered={hasAnswered}
+                  selectedAnswer={selectedAnswer}
+                  onAnswer={handleCategorySelect}
+                />
             </div>
           </div>
         </div>

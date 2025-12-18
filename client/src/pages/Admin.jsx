@@ -194,7 +194,7 @@ function Admin() {
   const answeredCount = teams.filter(t => t.currentAnswer !== null).length;
 
   return (
-    <div className="bg-gray-100 min-h-screen">
+    <div className="bg-gray-100 min-h-screen font-body">
       {/* Header */}
       <header className="bg-gradient-to-r from-purple-600 via-blue-600 to-indigo-600 text-white p-6 shadow-lg">
         <div className="container mx-auto flex justify-between items-center">
@@ -343,16 +343,18 @@ function Admin() {
                   <p className="text-xl text-gray-600">Choose a category!</p>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
-                  {categoryChoices.categories.map((cat) => (
-                    <div
+                  {categoryChoices.categories.map((cat, index) => (
+                    <AnswerOption
                       key={cat}
-                      className="bg-gradient-to-r from-indigo-500 to-purple-500 text-white p-6 rounded-xl shadow-lg"
-                    >
-                      <p className="text-2xl font-bold text-center">{cat}</p>
-                    </div>
+                      answer={cat}
+                      index={index}
+                      isCorrect={false}
+                      showCorrect={false}
+                      variant="admin"
+                    />
                   ))}
                 </div>
-                <p className="text-center text-gray-500 mt-4">
+                <p className="text-center text-black mt-4">
                   Waiting for {categoryChoices.choosingTeam.name} to choose...
                 </p>
               </div>
@@ -422,20 +424,6 @@ function Admin() {
                         variant="admin"
                       />
                     ))}
-                  </div>
-                )}
-
-                {/* Show items for ordering round */}
-                {currentQuestion.answers && currentRound === 'ordering' && (
-                  <div className="mt-6 p-6 bg-gray-50 rounded-xl">
-                    <p className="text-lg font-semibold text-gray-700 mb-4">Items to Order:</p>
-                    <div className="grid grid-cols-2 gap-3">
-                      {currentQuestion.answers.map((item, index) => (
-                        <div key={index} className="p-3 bg-white rounded-lg border-2 border-gray-200">
-                          <span className="text-gray-800">{item}</span>
-                        </div>
-                      ))}
-                    </div>
                   </div>
                 )}
 

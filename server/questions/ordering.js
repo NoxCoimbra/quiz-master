@@ -18,23 +18,6 @@ module.exports = {
       correctOrder: [1, 3, 2, 0] // Ant, Butterfly, Dragonfly, Goliath Beetle
     }
   ],
-  'Animal Speed': [
-    {
-      question: "Order these animals from SLOWEST to FASTEST running speed",
-      answers: ["Cheetah", "Human", "Sloth", "Horse"],
-      correctOrder: [2, 1, 3, 0] // Sloth, Human, Horse, Cheetah
-    },
-    {
-      question: "Order these marine animals from SLOWEST to FASTEST swimming speed",
-      answers: ["Sailfish", "Sea Turtle", "Dolphin", "Shark"],
-      correctOrder: [1, 2, 3, 0] // Sea Turtle, Dolphin, Shark, Sailfish
-    },
-    {
-      question: "Order these birds from SLOWEST to FASTEST flying speed",
-      answers: ["Peregrine Falcon", "Duck", "Chicken", "Eagle"],
-      correctOrder: [2, 1, 3, 0] // Chicken, Duck, Eagle, Peregrine Falcon
-    }
-  ],
   'Historical Events': [
     {
       question: "Order these events from EARLIEST to LATEST",
