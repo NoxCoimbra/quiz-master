@@ -92,6 +92,19 @@ class DecreasingRound {
     };
   }
 
+  // Get current question without advancing the index (used by revealAnswer)
+  getCurrentQuestion() {
+    if (this.currentQuestionIndex < 0 || this.currentQuestionIndex >= this.questions.length) {
+      return null;
+    }
+    const question = this.questions[this.currentQuestionIndex];
+    return {
+      question: question.question,
+      answers: question.options || question.answers,
+      correctAnswer: question.correctAnswer
+    };
+  }
+
   recordAnswer(teamId, answerIndex) {
     const team = gameState.getTeam(teamId);
     

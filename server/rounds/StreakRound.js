@@ -161,7 +161,18 @@ class StreakRound {
     return this.teamProgress.get(teamId);
   }
 
-  
+  // Get current question without advancing the index (used by revealAnswer)
+  getCurrentQuestion() {
+    if (this.currentQuestionIndex < 0) {
+      return null;
+    }
+    const questionPoolIndex = this.currentQuestionIndex % this.questions.length;
+    const question = this.questions[questionPoolIndex];
+    return {
+      answer: question.answer,
+      correctAnswer: question.answer
+    };
+  }
 
   // Get all teams progress (for display)
   getAllProgress() {

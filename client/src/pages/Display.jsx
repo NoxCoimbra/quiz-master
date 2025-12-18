@@ -154,6 +154,7 @@ function Display() {
     });
 
     socket.on('category:choose', (data) => {
+      console.log(data)
       // Clear round intro timer if it's still running
       if (roundIntroTimer.current) {
         clearTimeout(roundIntroTimer.current);
@@ -318,39 +319,41 @@ function Display() {
       )}
 
       {/* Category Choice Screen */}
-      {screen === 'categoryChoice' && categoryChoice && (
+      {screen === 'categoryChoice' && (
         <div className="min-h-screen flex flex-col items-center justify-center p-12">
           <div className="text-center mb-12">
             <h2 className="text-6xl font-black mb-6">📁 Choose Your Category</h2>
             <div className="bg-white/20 backdrop-blur-lg rounded-3xl p-8 mb-8">
               <p className="text-5xl font-bold text-yellow-300">
-                {categoryChoice.choosingTeam.name}
+                {categoryChoice?.choosingTeam?.name || 'Team'}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-8 max-w-5xl w-full">
-            {categoryChoice.categories.map((category) => (
-              <AnswerOption
-                key={category}
-                answer={category}
-                index={category}
-                isCorrect={false}
-                showCorrect={false}
-                variant="tv"
-              />
-            ))}
-          </div>
+          {categoryChoice?.categories && (
+            <div className="grid grid-cols-2 gap-8 max-w-5xl w-full">
+              {categoryChoice.categories.map((category, index) => (
+                <AnswerOption
+                  key={index}
+                  answer={category}
+                  index={index}
+                  isCorrect={false}
+                  showCorrect={false}
+                  variant="tv"
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* Category Selected Screen */}
-      {screen === 'categorySelected' && categoryChoice && (
+      {screen === 'categorySelected' && (
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center animate-pulse">
             <h1 className="text-8xl font-black mb-8">✅</h1>
             <h2 className="text-7xl font-black mb-4 text-yellow-300">
-              {categoryChoice.category}
+              {categoryChoice?.category || 'Loading...'}
             </h2>
             <p className="text-4xl text-purple-300">Category Selected!</p>
           </div>
@@ -574,8 +577,8 @@ function Display() {
         />
       )}
 
-      {/* Question Screen (non-memory, non-lifestealer, non-decreasing rounds) */}
-      {screen === 'question' && currentRound !== 'memory' && currentRound !== 'lifestealer' && currentRound !== 'decreasing' && currentQuestion && (
+      {/* Question Screen (non-memory, non-lifestealer, non-decreasing, non-streak rounds) */}
+      {screen === 'question' && currentRound !== 'memory' && currentRound !== 'lifestealer' && currentRound !== 'decreasing' && currentRound !== 'streak' && currentQuestion && (
         <div className="min-h-screen flex flex-col items-center justify-center gap-16">
           {/* Red Button: Show buzz/answer status */}
           {currentRound === 'redButton' && (
@@ -691,6 +694,13 @@ function Display() {
             </h2>
           </div>
           <Leaderboard players={teams} variant="list" title="Current Standings" />
+        </div>
+      )}
+
+      {/* Debug: Show screen state if nothing else matches */}
+      {!['waiting', 'roundIntro', 'categoryChoice', 'categorySelected', 'question', 'leaderboard', 'decreasingComplete', 'roundComplete'].includes(screen) && (
+        <div className="min-h-screen flex items-center justify-center text-white">
+          <p className="text-2xl">Unknown screen state: {screen}</p>
         </div>
       )}
     </div>

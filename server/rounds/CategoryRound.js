@@ -124,15 +124,7 @@ class CategoryRound {
     // Ensure answerIndex is a number for comparison
     const numericAnswerIndex = typeof answerIndex === 'string' ? parseInt(answerIndex, 10) : answerIndex;
     const isCorrect = numericAnswerIndex === question.correctAnswer;
-    
-    console.log(`📝 Category Round Answer Check:`, {
-      teamId,
-      answerIndex,
-      numericAnswerIndex,
-      correctAnswer: question.correctAnswer,
-      isCorrect,
-      question: question.question
-    });
+
     
     // Record answer with timestamp
     const answerTime = timestamp || Date.now();
@@ -175,6 +167,18 @@ class CategoryRound {
 
   isRoundComplete() {
     return this.questionsAnswered >= this.config.questionCount && this.currentCategory === null;
+  }
+
+  // Get current question without advancing the index (used by revealAnswer)
+  getCurrentQuestion() {
+    if (!this.currentCategory || this.currentQuestionIndex < 0) {
+      return null;
+    }
+    const categoryQuestionsList = categoryQuestions[this.currentCategory];
+    if (!categoryQuestionsList || this.currentQuestionIndex >= categoryQuestionsList.length) {
+      return null;
+    }
+    return categoryQuestionsList[this.currentQuestionIndex];
   }
 
   getRoundSummary() {

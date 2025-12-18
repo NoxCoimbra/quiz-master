@@ -143,6 +143,18 @@ class MemoryRound {
     this.questions.forEach(q => q.used = false);
   }
 
+  // Get current question without advancing the index (used by revealAnswer)
+  getCurrentQuestion() {
+    const usedQuestions = this.questions.filter(q => q.used);
+    if (usedQuestions.length === 0) {
+      return null;
+    }
+    const currentQuestion = usedQuestions[usedQuestions.length - 1];
+    return {
+      correctAnswer: currentQuestion.correctOption
+    };
+  }
+
   getRoundSummary() {
     return {
       roundType: 'memory',

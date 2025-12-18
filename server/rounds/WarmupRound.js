@@ -30,6 +30,14 @@ class WarmupRound {
     };
   }
 
+  // Get current question without advancing the index (used by revealAnswer)
+  getCurrentQuestion() {
+    if (this.currentQuestionIndex < 0 || this.currentQuestionIndex >= this.questions.length) {
+      return null;
+    }
+    return this.questions[this.currentQuestionIndex];
+  }
+
   processAnswer(teamId, answerIndex) {
     const team = gameState.getTeam(teamId);
     if (!team || team.currentAnswer !== null) {
