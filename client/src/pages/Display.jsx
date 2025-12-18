@@ -9,7 +9,7 @@ import MemoryDisplay from '../components/DisplayPage/MemoryDisplay';
 import logo from '../assets/logo_family.png';
 import text_logo from '../assets/family_buzz.png';
 import { QRCodeSVG } from 'qrcode.react';
-import AnswerOption from '../components/AnswerOption';
+
 
 function Display() {
   const { socket } = useSocket();
@@ -259,11 +259,11 @@ function Display() {
           </div>
 
           <div className="grid grid-cols-2 gap-8 max-w-5xl w-full">
-            {categoryChoice.categories.map((category, index) => (
+            {categoryChoice.categories.map((category) => (
               <AnswerOption
                 key={category}
                 answer={category}
-                index={index}
+                index={category}
                 isCorrect={false}
                 showCorrect={false}
                 variant="tv"

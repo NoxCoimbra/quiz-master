@@ -39,7 +39,7 @@ function Admin() {
   const [serverTime, setServerTime] = useState(null);
   const [timerStopped, setTimerStopped] = useState(false); // For Red Button round
 
-  const joinUrl = `http://192.168.1.135:5173/`;
+  const joinUrl = `http://192.168.68.53:5173/`;
 
   const availableRounds = [
     { type: 'warmup', name: 'Warm-up Round', emoji: '🎯' },
