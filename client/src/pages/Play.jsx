@@ -298,6 +298,8 @@ function Play() {
     });
 
     socket.on('answer:received', (data) => {
+      console.log('📨 answer:received:', data, 'currentRound:', currentRound);
+      
       // Store the answer data but DON'T show feedback yet
       // Feedback will be shown when timer expires (answer:reveal event)
       setIsCorrect(data.isCorrect);
@@ -325,8 +327,9 @@ function Play() {
       // For other rounds: DON'T show feedback yet, wait for answer:reveal
 
       // Life Stealer: If this player can steal, show the steal screen
-      if (currentRound === 'lifestealer' && data.canSteal) {
-        console.log('💰 Player can steal! Requesting teams list...');
+      // Check both currentRound AND data.canSteal (canSteal is only sent for lifestealer)
+      if (data.canSteal) {
+        console.log('💰 Player can steal! canSteal=true, isCorrect:', data.isCorrect);
         setCanStealPoints(true);
         socket.emit('request:teams');
         // IMPORTANT: Switch to steal screen so player can choose a victim

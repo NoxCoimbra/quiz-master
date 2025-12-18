@@ -18,15 +18,33 @@ module.exports = (socket, io) => {
   // Handle life-stealer answer - emits first correct winner to all clients
   socket.on('player:lifestealerAnswer', (answerIndex) => {
     const currentRound = RoundManager.getCurrentRound();
+    const team = gameState.getTeam(socket.id);
+    
+    // Ensure answerIndex is a number
+    const answerIndexNum = parseInt(answerIndex, 10);
+    
+    console.log(`\n💀 Life-Stealer Answer from ${team?.name || socket.id}:`);
+    console.log(`   Answer Index: ${answerIndex} (type: ${typeof answerIndex})`);
+    console.log(`   Parsed Index: ${answerIndexNum}`);
     
     if (!currentRound || gameState.currentRound !== 'lifestealer') {
+      console.log('   ❌ ERROR: Not in life-stealer round');
       socket.emit('error', { message: 'Not in life-stealer round' });
       return;
     }
 
-    const result = currentRound.processAnswer(socket.id, answerIndex);
+    // Get current question for debugging
+    const currentQuestion = currentRound.getCurrentQuestion();
+    console.log(`   Current Question: "${currentQuestion?.question}"`);
+    console.log(`   Correct Answer Index: ${currentQuestion?.correctAnswer}`);
+    console.log(`   Answer Options: ${JSON.stringify(currentQuestion?.answers)}`);
+
+    const result = currentRound.processAnswer(socket.id, answerIndexNum);
+    
+    console.log(`   Result: isCorrect=${result.isCorrect}, isFirstCorrect=${result.isFirstCorrect}, canSteal=${result.canSteal}`);
     
     if (!result.success) {
+      console.log(`   ❌ ERROR: ${result.reason}`);
       socket.emit('error', { message: result.reason });
       return;
     }
@@ -48,7 +66,7 @@ module.exports = (socket, io) => {
         teamName: winnerTeam?.name || 'Unknown',
         message: `${winnerTeam?.name} answered first and can steal points!`
       });
-      console.log(`🏆 Life-Stealer: ${winnerTeam?.name} is the first correct answer!`);
+      console.log(`   🏆 FIRST CORRECT! ${winnerTeam?.name} can steal points!`);
     }
 
     // Update all clients with new scores

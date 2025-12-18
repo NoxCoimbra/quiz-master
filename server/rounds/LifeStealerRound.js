@@ -67,7 +67,11 @@ class LifeStealerRound {
     const questionIndex = this.currentQuestionIndex % this.questions.length;
     const question = this.questions[questionIndex];
     
-    const isCorrect = answerIndex === question.correctAnswer;
+    // Ensure both are numbers for comparison
+    const playerAnswer = parseInt(answerIndex, 10);
+    const correctAnswer = parseInt(question.correctAnswer, 10);
+    
+    const isCorrect = playerAnswer === correctAnswer;
     let points = 0;
     let canSteal = false;
 
