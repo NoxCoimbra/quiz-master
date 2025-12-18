@@ -85,9 +85,9 @@ module.exports = (socket, io) => {
     // Note: Category round has its own timer management in categoryHandlers.js
     // Note: Memory round timer starts AFTER sequence is shown (handled by memory:sequenceComplete event)
     // Note: Decreasing round has its own timer with 7s auto-advance
-    // Only set up timer here for non-category, non-redButton, non-memory, non-decreasing rounds
-    if (questionData.timeLimit && questionData.roundType !== 'redButton' && questionData.roundType !== 'category' && questionData.roundType !== 'memory' && questionData.roundType !== 'decreasing') {
-      console.log(`⏲️ Starting timer: ${questionData.timeLimit}s for round: ${questionData.roundType}`);
+    // Note: Lifestealer round is admin-controlled (timer stops when winner found)
+    // Only set up timer here for non-category, non-redButton, non-memory, non-decreasing, non-lifestealer rounds
+    if (questionData.timeLimit && questionData.roundType !== 'redButton' && questionData.roundType !== 'category' && questionData.roundType !== 'memory' && questionData.roundType !== 'decreasing' && questionData.roundType !== 'lifestealer') {
       
       questionTimer = setTimeout(() => {
         console.log('⏰ Timer expired - handling timeout...');

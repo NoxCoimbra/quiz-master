@@ -9,6 +9,7 @@ import MemoryDisplay from '../components/DisplayPage/MemoryDisplay';
 import logo from '../assets/logo_family.png';
 import text_logo from '../assets/family_buzz.png';
 import { QRCodeSVG } from 'qrcode.react';
+import AnswerOption from '../components/AnswerOption';
 
 
 function Display() {
@@ -531,11 +532,11 @@ function Display() {
             </div>
           )}
 
-          {/* Timer */}
+          {/* Timer - stops when winner is found or steal is complete */}
           <QuestionTimer 
             timeLimit={timeLimit}
             serverTime={serverTime}
-            isStopped={!!lifestealerWinner}
+            isStopped={!!lifestealerWinner || !!stealResult}
           />
           
           {/* Question and Answers */}
@@ -547,8 +548,7 @@ function Display() {
             roundType={currentRound}
           />
           
-          {/* Waiting message */}
-          {showAnswer && (
+          {(lifestealerWinner || stealResult) && (
             <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
               <p className="text-3xl font-bold text-yellow-300 animate-pulse">
                 ⏳ Waiting for admin to advance to next question...
