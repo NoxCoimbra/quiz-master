@@ -91,19 +91,37 @@ module.exports = (socket, io) => {
 
     const team = gameState.getTeam(socket.id);
 
-    // Send feedback to the answering team immediately
-    socket.emit('answer:received', {
-      isCorrect: result.isCorrect,
-      points: result.points,
-      responseTime: result.responseTime,
-      correctAnswer: result.correctAnswer
+    // Map answer index to color label
+    const answerLabels = ['Blue (A)', 'Orange (B)', 'Green (C)', 'Yellow (D)'];
+    const answerLabel = answerLabels[answerIndex] || `Option ${answerIndex}`;
+
+    console.log(`${team.name} submitted answer: ${answerLabel} - ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (${result.points} pts)`);
+
+    // IMMEDIATELY notify all clients that player has answered (with color)
+    // This updates the Display to show "{player} answered {color}"
+    io.emit('player:answered', {
+      teamId: socket.id,
+      teamName: team.name,
+      answerIndex: answerIndex,
+      answerLabel: answerLabel
     });
 
-    console.log(`${team.name} submitted answer: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (${result.points} pts)`);
-
-    // Wait a few seconds before revealing to everyone
+    // After 3 seconds, reveal the answer and send feedback to player
     setTimeout(() => {
-      // Broadcast result to all clients (including reveal)
+      // Send feedback to the answering team
+      socket.emit('answer:received', {
+        isCorrect: result.isCorrect,
+        points: result.points,
+        responseTime: result.responseTime,
+        correctAnswer: result.correctAnswer
+      });
+
+      // Reveal answer to all clients
+      io.emit('answer:reveal', {
+        correctAnswer: result.correctAnswer
+      });
+
+      // Broadcast result to all clients
       io.emit('answer:result', {
         teamId: socket.id,
         teamName: team.name,
@@ -112,18 +130,15 @@ module.exports = (socket, io) => {
         correctAnswer: result.correctAnswer
       });
       
-      // Auto-reveal answer for Red Button round
-      io.emit('answer:reveal', {
-        correctAnswer: result.correctAnswer
-      });
-      
-      
       // Update all clients with latest team data
       io.emit('teams:update', gameState.getAllTeams());
       
       // Reset buzzed player
       buzzedPlayerId = null;
-    }, 2000); // Wait 2 seconds before showing to everyone
+
+      console.log('👁 Answer revealed - waiting for admin to advance');
+      // NOTE: No auto-advance - admin controls when to go to next question
+    }, 3000); // Wait 3 seconds before revealing
   });
 };
 

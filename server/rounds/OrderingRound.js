@@ -251,6 +251,13 @@ class OrderingRound {
     this.currentCategory = null;
     this.questions.forEach(q => q.used = false);
   }
+
+  getRoundSummary() {
+    return {
+      roundType: 'ordering',
+      leaderboard: gameState.getLeaderboard()
+    };
+  }
 }
 
 module.exports = OrderingRound;

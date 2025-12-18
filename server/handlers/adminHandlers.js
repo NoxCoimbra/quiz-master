@@ -1,5 +1,6 @@
 const gameState = require('../gameState');
 const RoundManager = require('../services/RoundManager');
+const gameConfig = require('../gameConfig');
 
 // Store current question timer globally (outside the export function)
 let questionTimer = null;
@@ -67,7 +68,10 @@ module.exports = (socket, io) => {
     }
 
     // Set up auto-advance timer for all rounds with time limits
-    if (questionData.timeLimit && questionData.roundType !== 'redButton') {
+    // Note: Category round has its own timer management in categoryHandlers.js
+    // Note: Memory round timer starts AFTER sequence is shown (handled by memory:sequenceComplete event)
+    // Only set up timer here for non-category, non-redButton, non-memory rounds
+    if (questionData.timeLimit && questionData.roundType !== 'redButton' && questionData.roundType !== 'category' && questionData.roundType !== 'memory') {
       console.log(`⏲️ Starting timer: ${questionData.timeLimit}s for round: ${questionData.roundType}`);
       
       questionTimer = setTimeout(() => {
@@ -294,6 +298,36 @@ module.exports = (socket, io) => {
       console.log(`👋 Team removed: ${teamName}`);
     } else {
       console.log(`⚠️ Team not found: ${teamId}`);
+    }
+  });
+
+  socket.on('memory:sequenceComplete', () => {
+    if (gameState.currentRound === 'memory') {
+      console.log('🧠 Memory sequence complete - notifying all players');
+      io.emit('memory:questionReady');
+      
+      // NOW start the answer timer for memory round
+      const currentRoundConfig = gameConfig.rounds.find(r => r.type === 'memory');
+      const timeLimit = currentRoundConfig?.timeLimit || 10;
+      
+      console.log(`⏲️ Starting memory answer timer: ${timeLimit}s`);
+      
+      // Clear any existing timer
+      if (questionTimer) {
+        clearTimeout(questionTimer);
+      }
+      
+      // Set up timer for answering (after sequence is shown)
+      questionTimer = setTimeout(() => {
+        console.log('⏰ Memory timer expired - revealing answer');
+        
+        const correctAnswer = RoundManager.revealAnswer();
+        io.emit('answer:reveal', { correctAnswer, autoAdvance: true });
+        console.log('👁 Answer revealed (memory auto)');
+        
+        // Wait 5 seconds then allow manual advance
+        // (memory round is NOT in auto-advance list)
+      }, timeLimit * 1000);
     }
   });
 };

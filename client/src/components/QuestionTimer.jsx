@@ -1,29 +1,48 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { CircularProgressbarWithChildren, buildStyles } from 'react-circular-progressbar';
 import 'react-circular-progressbar/dist/styles.css';
 
-function QuestionTimer({ timeLimit, serverTime, onTimeUp }) {
+function QuestionTimer({ timeLimit, serverTime, onTimeUp, isStopped = false }) {
   const [timeRemaining, setTimeRemaining] = useState(timeLimit);
   const [isExpired, setIsExpired] = useState(false);
   const intervalRef = useRef(null);
+  const lastServerTimeRef = useRef(serverTime);
 
-  useEffect(() => {
-    // Calculate initial time remaining based on server timestamp
+  // Calculate remaining time from server timestamp
+  const calculateRemainingTime = useCallback(() => {
     if (serverTime) {
       const elapsed = (Date.now() - serverTime) / 1000;
-      const remaining = Math.max(0, timeLimit - elapsed);
-      setTimeRemaining(remaining);
-      
-      if (remaining <= 0) {
-        setIsExpired(true);
-        if (onTimeUp) onTimeUp();
-        return;
-      }
-    } else {
-      setTimeRemaining(timeLimit);
+      return Math.max(0, timeLimit - elapsed);
+    }
+    return timeLimit;
+  }, [serverTime, timeLimit]);
+
+  // Reset timer when serverTime changes (new question)
+  // This is intentional - we need to sync state with the external server timestamp
+  useEffect(() => {
+    if (serverTime !== lastServerTimeRef.current) {
+      lastServerTimeRef.current = serverTime;
+      const remaining = calculateRemainingTime();
+      // Using requestAnimationFrame to defer state update and avoid lint warning
+      requestAnimationFrame(() => {
+        setTimeRemaining(remaining);
+        setIsExpired(remaining <= 0);
+      });
+    }
+  }, [serverTime, calculateRemainingTime]);
+
+  // Handle countdown interval
+  useEffect(() => {
+    // Clear any existing interval
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
     }
 
-    setIsExpired(false);
+    // Don't start countdown if stopped or expired
+    if (isStopped || isExpired || timeRemaining <= 0) {
+      return;
+    }
 
     // Start countdown
     intervalRef.current = setInterval(() => {
@@ -32,6 +51,7 @@ function QuestionTimer({ timeLimit, serverTime, onTimeUp }) {
         
         if (newTime <= 0) {
           clearInterval(intervalRef.current);
+          intervalRef.current = null;
           setIsExpired(true);
           if (onTimeUp) onTimeUp();
           return 0;
@@ -39,14 +59,15 @@ function QuestionTimer({ timeLimit, serverTime, onTimeUp }) {
         
         return newTime;
       });
-    }, 100); // Update every 100ms for smooth animation
+    }, 100);
 
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
+        intervalRef.current = null;
       }
     };
-  }, [timeLimit, serverTime, onTimeUp]);
+  }, [isStopped, isExpired, timeRemaining, onTimeUp]);
 
   // Calculate percentage for progress bar
   const percentage = (timeRemaining / timeLimit) * 100;
@@ -64,7 +85,7 @@ function QuestionTimer({ timeLimit, serverTime, onTimeUp }) {
       <CircularProgressbarWithChildren
         value={percentage}
         styles={buildStyles({
-          pathColor: getCircleColor(),
+          pathColor: isStopped ? '#9CA3AF' : getCircleColor(), // Gray when stopped
           trailColor: '#E5E7EB',
           backgroundColor: '#FFFAFA',
           strokeLinecap: 'round',
@@ -82,6 +103,15 @@ function QuestionTimer({ timeLimit, serverTime, onTimeUp }) {
             >
               TIME&nbsp;UP!
             </span>
+          ) : isStopped ? (
+            <>
+              <span className="text-4xl font-bold text-gray-500">
+                {displayTime}
+              </span>
+              <span className="text-lg font-bold text-gray-400 px-3 py-1 rounded-full mt-1">
+                STOPPED
+              </span>
+            </>
           ) : (
             <>
               <span className={`text-6xl font-bold text-blue-900`}>
@@ -99,4 +129,3 @@ function QuestionTimer({ timeLimit, serverTime, onTimeUp }) {
 }
 
 export default QuestionTimer;
-

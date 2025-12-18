@@ -120,7 +120,19 @@ class CategoryRound {
 
     const categoryQuestionsList = categoryQuestions[this.currentCategory];
     const question = categoryQuestionsList[this.currentQuestionIndex];
-    const isCorrect = answerIndex === question.correctAnswer;
+    
+    // Ensure answerIndex is a number for comparison
+    const numericAnswerIndex = typeof answerIndex === 'string' ? parseInt(answerIndex, 10) : answerIndex;
+    const isCorrect = numericAnswerIndex === question.correctAnswer;
+    
+    console.log(`📝 Category Round Answer Check:`, {
+      teamId,
+      answerIndex,
+      numericAnswerIndex,
+      correctAnswer: question.correctAnswer,
+      isCorrect,
+      question: question.question
+    });
     
     // Record answer with timestamp
     const answerTime = timestamp || Date.now();

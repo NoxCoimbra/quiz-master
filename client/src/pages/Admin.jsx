@@ -37,6 +37,7 @@ function Admin() {
   const [categoryChoices, setCategoryChoices] = useState(null);
   const [timeLimit, setTimeLimit] = useState(null);
   const [serverTime, setServerTime] = useState(null);
+  const [timerStopped, setTimerStopped] = useState(false); // For Red Button round
 
   const joinUrl = `http://192.168.1.135:5173/`;
 
@@ -75,6 +76,7 @@ function Admin() {
       setCategoryChoiceActive(false);
       setTimeLimit(data.timeLimit || null);
       setServerTime(data.serverTime || null);
+      setTimerStopped(false); // Reset timer stopped state for new question
     });
 
     socket.on('teams:update', (updatedTeams) => {
@@ -97,6 +99,22 @@ function Admin() {
       setCategoryChoiceActive(false);
     });
 
+    // Red Button Round: Stop timer when player answers
+    socket.on('player:answered', () => {
+      if (currentRound === 'redButton') {
+        setTimerStopped(true);
+        console.log('⏸️ Red Button: Timer stopped - player answered');
+      }
+    });
+
+    // Red Button Round: Allow advance after answer is revealed
+    socket.on('answer:reveal', () => {
+      setAnswerRevealed(true);
+      if (currentRound === 'redButton') {
+        console.log('✅ Red Button: Answer revealed - admin can advance');
+      }
+    });
+
     socket.on('game:reset', () => {
        ('🔄 Game reset received');
       setCurrentRound(null);
@@ -116,9 +134,11 @@ function Admin() {
       socket.off('round:complete');
       socket.off('category:choose');
       socket.off('category:selected');
+      socket.off('player:answered');
+      socket.off('answer:reveal');
       socket.off('game:reset');
     };
-  }, [socket]);
+  }, [socket, currentRound]);
 
   // Save state to localStorage whenever it changes
   useEffect(() => {
@@ -358,8 +378,18 @@ function Admin() {
                     <QuestionTimer 
                       timeLimit={timeLimit} 
                       serverTime={serverTime}
+                      isStopped={timerStopped}
                       onTimeUp={() =>  ('⏰ Time expired!')}
                     />
+                  </div>
+                )}
+                
+                {/* Waiting for admin message */}
+                {answerRevealed && currentRound !== 'streak' && (
+                  <div className="mb-6 p-4 bg-yellow-100 border-2 border-yellow-400 rounded-xl text-center">
+                    <p className="text-xl font-bold text-yellow-800">
+                      ⏳ Waiting for admin to advance to next question...
+                    </p>
                   </div>
                 )}
                 

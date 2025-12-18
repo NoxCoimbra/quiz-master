@@ -38,13 +38,15 @@ class LifeStealerRound {
     this.answeredTeams.clear();
 
     const questionIndex = this.currentQuestionIndex % this.questions.length;
-    const question = this.questions[questionIndex];
+    const questionData = this.questions[questionIndex];
 
+    // Return nested structure consistent with other rounds
+    // Display does: setCurrentQuestion(data.question) where data.question is the question object
     return {
       roundType: 'lifestealer',
       questionNumber: this.currentQuestionIndex + 1,
       totalQuestions: this.config.questionCount,
-      question: question,
+      question: questionData, // Full question object: { question, answers, correctAnswer }
       timeLimit: this.config.timeLimit
     };
   }

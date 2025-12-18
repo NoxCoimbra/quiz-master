@@ -2,8 +2,6 @@ import BuzzButton from './PlayPage/BuzzButton';
 import StandardOptions from './PlayPage/StandardOptions';
 import TrueFalseButtons from './PlayPage/TrueFalseButtons';
 import OrderingOptions from './PlayPage/OrderingOptions';
-import MemorySequence from './MemorySequence';
-import MediaDisplay from './MediaDisplay';
 
 /**
  * RoundControls - Main component that decides which controls to show based on round type
@@ -35,13 +33,12 @@ function RoundControls({
   
   // Round-specific data
   orderingItems,
-  memorySequence,
+  memorySequence, // eslint-disable-line no-unused-vars
   memorySequenceComplete,
   memoryOptions, // eslint-disable-line no-unused-vars
   memoryQuestion,
   memoryMedia,
-  sequenceDisplayTime,
-  onMemorySequenceComplete,
+  sequenceDisplayTime, // eslint-disable-line no-unused-vars
   streakCount,
   totalCorrect,
   questionsRemaining,
@@ -149,45 +146,49 @@ function RoundControls({
   }
 
   // ==========================================
-  // MEMORY ROUND - Show media/sequence, then multiple choice
+  // MEMORY ROUND - Players WAIT during sequence, then answer
+  // The sequence/video is shown ONLY on the TV Display
   // ==========================================
   if (currentRound === 'memory') {
     return (
       <div className="w-full max-w-md mx-auto">
         <div className="bg-gray-800 p-6 rounded-xl">
           {!memorySequenceComplete ? (
-            <>
-              <div className="text-center mb-4 p-3 bg-purple-600 rounded-xl">
-                <p className="text-sm font-bold">🧠 {memoryMedia ? 'Watch the video!' : 'Memorize the sequence!'}</p>
+            // WAITING PHASE - Players watch the TV
+            <div className="text-center py-8">
+              <div className="text-7xl mb-6 animate-bounce">👀</div>
+              <h3 className="text-2xl font-bold text-purple-300 mb-4">
+                Watch the TV!
+              </h3>
+              <p className="text-gray-400 text-lg mb-6">
+                {memoryMedia ? 'A video is playing...' : 'A sequence is being shown...'}
+              </p>
+              <div className="animate-pulse">
+                <p className="text-purple-400 font-semibold">
+                  Pay attention and memorize!
+                </p>
               </div>
-              
-              {/* Show video/image if present, otherwise show sequence */}
-              {memoryMedia ? (
-                <MediaDisplay 
-                  media={memoryMedia}
-                  variant="mobile"
-                  onVideoEnd={onMemorySequenceComplete}
-                />
-              ) : (
-                <MemorySequence
-                  sequence={memorySequence}
-                  displayTime={sequenceDisplayTime}
-                  onSequenceComplete={onMemorySequenceComplete}
-                />
-              )}
-            </>
+            </div>
           ) : (
+            // ANSWER PHASE - Players can now answer
             <>
-              <div className="text-center mb-4">
-                <p className="text-xl font-bold text-gray-200 mb-4">{memoryQuestion}</p>
+              <div className="text-center mb-6 p-4 bg-purple-700 rounded-xl">
+                <p className="text-sm text-purple-200 mb-2">🧠 Memory Question:</p>
+                <p className="text-lg font-bold text-white">{memoryQuestion}</p>
               </div>
               
-              {/* Show standard multiple choice options */}
+              {/* Show standard A/B/C/D options */}
               <StandardOptions
                 hasAnswered={hasAnswered}
                 selectedAnswer={selectedAnswer}
                 onAnswer={onMemoryAnswer}
               />
+              
+              {!hasAnswered && (
+                <p className="text-center text-gray-400 text-sm mt-4">
+                  Look at the TV for answer options!
+                </p>
+              )}
             </>
           )}
         </div>

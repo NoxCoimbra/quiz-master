@@ -2,51 +2,67 @@
  * Team selection buttons for Life Stealer round
  * Players choose which team to steal points from
  */
-function TeamSelectButtons({ teams, onSelectTeam, hasSelected }) {
+function TeamSelectButtons({ teams, onSelectTeam, hasSelected, stealPoints = 10 }) {
   if (!teams || teams.length === 0) {
     return (
-      <div className="w-full p-6 bg-gray-800 rounded-xl text-center">
-        <p className="text-gray-400">No teams available to steal from</p>
+      <div className="w-full max-w-md mx-auto">
+        <div className="p-8 bg-gray-800/80 backdrop-blur rounded-2xl text-center border-2 border-gray-600">
+          <div className="text-6xl mb-4">⏳</div>
+          <p className="text-gray-300 text-lg">Loading teams...</p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-4">
-      <div className="text-center mb-4 p-3 bg-purple-600 rounded-xl">
-        <p className="text-sm font-bold">💀 Choose your victim!</p>
-        <p className="text-xs mt-1">Steal points from another team</p>
+    <div className="w-full max-w-md mx-auto space-y-4">
+      {/* Header */}
+      <div className="text-center p-6 bg-gradient-to-r from-purple-900 to-red-900 rounded-2xl border-2 border-purple-500 shadow-lg">
+        <div className="text-5xl mb-3 animate-bounce">💀</div>
+        <h2 className="text-2xl font-black text-white mb-2">STEAL TIME!</h2>
+        <p className="text-purple-200">Choose a team to steal <span className="text-yellow-400 font-bold">{stealPoints} points</span> from</p>
       </div>
 
-      {teams.map((team) => (
-        <button
-          key={team.id}
-          onClick={() => onSelectTeam(team.id)}
-          disabled={hasSelected}
-          className={`
-            w-full p-6 rounded-2xl
-            bg-gradient-to-r from-red-600 to-purple-600
-            hover:from-red-700 hover:to-purple-700
-            text-white font-bold text-xl
-            shadow-xl
-            transform transition-all duration-150
-            active:scale-95
-            ${hasSelected ? 'opacity-50 cursor-not-allowed' : ''}
-            relative overflow-hidden
-          `}
-        >
-          <div className="absolute inset-0 bg-gradient-to-b from-white/10 to-transparent" />
-          <div className="relative z-10 flex justify-between items-center">
-            <span>{team.name}</span>
-            <span className="text-yellow-400 font-bold">{team.score} pts</span>
-          </div>
-        </button>
-      ))}
+      {/* Team Buttons */}
+      <div className="space-y-3">
+        {teams.map((team) => (
+          <button
+            key={team.id}
+            onClick={() => onSelectTeam(team.id)}
+            disabled={hasSelected}
+            className={`
+              w-full p-5 rounded-2xl
+              bg-gradient-to-r from-red-600 via-purple-600 to-red-600
+              hover:from-red-500 hover:via-purple-500 hover:to-red-500
+              text-white font-bold text-xl
+              shadow-xl border-2 border-red-400/50
+              transform transition-all duration-200
+              hover:scale-[1.02] active:scale-95
+              ${hasSelected ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
+              relative overflow-hidden
+            `}
+          >
+            {/* Shine effect */}
+            <div className="absolute inset-0 bg-gradient-to-b from-white/20 to-transparent pointer-events-none" />
+            
+            <div className="relative z-10 flex justify-between items-center">
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">🎯</span>
+                <span className="text-lg">{team.name}</span>
+              </div>
+              <div className="bg-black/30 px-3 py-1 rounded-full">
+                <span className="text-yellow-400 font-bold">{team.score} pts</span>
+              </div>
+            </div>
+          </button>
+        ))}
+      </div>
 
       {hasSelected && (
-        <div className="text-center mt-4">
-          <p className="text-lg text-green-400 animate-pulse">
-            Victim selected! 💀
+        <div className="text-center p-4 bg-green-900/50 rounded-xl border-2 border-green-500">
+          <div className="text-4xl mb-2">✅</div>
+          <p className="text-lg text-green-400 font-bold">
+            Points stolen! 💰
           </p>
         </div>
       )}

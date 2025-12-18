@@ -58,20 +58,28 @@ class MemoryRound {
     question.used = true;
     this.currentQuestionIndex++;
 
+    // Determine if this is a media-based question (video/image) or sequence-based
+    const hasMedia = !!question.media;
 
     return {
       roundType: 'memory',
       category: question.category,
       questionNumber: this.currentQuestionIndex + 1,
       totalQuestions: this.config.questionCount,
-      sequence: question.sequence, // The sequence to display (text/emoji sequence)
-      media: question.media, // Video/image to show INSTEAD of sequence (optional)
+      
+      // Phase 1: Media or Sequence to memorize
+      sequence: question.sequence || null, // Text/emoji sequence
+      media: question.media || null, // Video/image (takes priority over sequence)
       sequenceDisplayTime: this.config.sequenceDisplayTime, // Time to show sequence (ms)
-      question: question.question, // The question to ask after sequence
-      options: question.options, // Multiple choice options (shown as answers after media/sequence)
-      answers: question.options, // Alias for compatibility with answer display
-      correctAnswer: question.correctOption, // For compatibility
-      timeLimit: this.config.timeLimit // Time to answer after sequence
+      hasMedia, // Flag to indicate media vs sequence mode
+      
+      // Phase 2: Question and options
+      question: question.question, // The question text
+      options: question.options, // Multiple choice options
+      answers: question.options, // Alias for TV Display compatibility
+      correctAnswer: question.correctOption, // Index of correct option
+      
+      timeLimit: this.config.timeLimit // Time to answer after sequence/video
     };
   }
 
@@ -119,7 +127,8 @@ class MemoryRound {
       isCorrect,
       points,
       correctAnswer: currentQuestion.correctOption,
-      correctSequenceItem: currentQuestion.sequence[currentQuestion.correctAnswer]
+      // Return the correct option text for feedback display
+      correctAnswerText: currentQuestion.options[currentQuestion.correctOption]
     };
   }
 
@@ -132,6 +141,13 @@ class MemoryRound {
     this.currentQuestionIndex = -1;
     this.currentCategory = null;
     this.questions.forEach(q => q.used = false);
+  }
+
+  getRoundSummary() {
+    return {
+      roundType: 'memory',
+      leaderboard: gameState.getLeaderboard()
+    };
   }
 }
 

@@ -96,7 +96,7 @@ module.exports = (socket, io) => {
       } else {
         console.error('❌ Failed to get question after category selection:', questionResult);
       }
-    }, 2000);
+    }, 4000); // Wait 4 seconds so Display can show "Category Selected" screen
   });
   
   // Helper function to set up timer recursively for category round

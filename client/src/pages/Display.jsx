@@ -5,6 +5,7 @@ import backgroundImage from '../assets/background.webp';
 import QuestionTimer from '../components/QuestionTimer';
 import QuestionBox from '../components/DisplayPage/QuestionBox'
 import QuestionDisplay from '../components/DisplayPage/QuestionDisplay';
+import MemoryDisplay from '../components/DisplayPage/MemoryDisplay';
 import logo from '../assets/logo_family.png';
 import text_logo from '../assets/family_buzz.png';
 import { QRCodeSVG } from 'qrcode.react';
@@ -23,8 +24,12 @@ function Display() {
   const [timeLimit, setTimeLimit] = useState(null);
   const [serverTime, setServerTime] = useState(null);
   const [buzzedTeam, setBuzzedTeam] = useState(null);
-  const [streakProgress, setStreakProgress] = useState(null);
+  const [answeredTeam, setAnsweredTeam] = useState(null); // { teamName, answerLabel } - for Red Button
+  const [streakProgress, setStreakProgress] = useState([]); // Array of team progress objects
+  const [correctOrder, setCorrectOrder] = useState(null); // For ordering round
+  const [_memoryPhase, setMemoryPhase] = useState('memorize'); // 'memorize' | 'question'
   const roundIntroTimer = useRef(null);
+  const categorySelectedTimer = useRef(null);
 
   useEffect(() => {
     if (!socket) return;
@@ -34,14 +39,21 @@ function Display() {
       setRoundName(data.roundName);
       setScreen('roundIntro');
       
-      // Clear any existing timer
+      // Clear any existing timers
       if (roundIntroTimer.current) {
         clearTimeout(roundIntroTimer.current);
+        roundIntroTimer.current = null;
+      }
+      if (categorySelectedTimer.current) {
+        clearTimeout(categorySelectedTimer.current);
+        categorySelectedTimer.current = null;
       }
       
-      // Show round intro for 3 seconds
+      // Show round intro for 3 seconds, but question:new will override this
       roundIntroTimer.current = setTimeout(() => {
-        setScreen('waiting');
+        // Only change to waiting if we're still on roundIntro screen
+        // (question:new might have already changed it)
+        setScreen((prev) => prev === 'roundIntro' ? 'waiting' : prev);
       }, 3000);
     });
 
@@ -51,10 +63,37 @@ function Display() {
         clearTimeout(roundIntroTimer.current);
         roundIntroTimer.current = null;
       }
+      
+      // Clear category selected timer if it's still running
+      if (categorySelectedTimer.current) {
+        clearTimeout(categorySelectedTimer.current);
+        categorySelectedTimer.current = null;
+      }
 
       console.log('📥 Display received question:new:', data);
       console.log("data.question", data.question);
-      setCurrentQuestion(data.question);
+      
+      // Handle different data structures based on round type:
+      // - Memory round: data itself contains sequence, options, question (text), etc. - flat structure
+      // - Other rounds: data.question contains the nested question object
+      if (data.roundType === 'memory') {
+        // For memory round, store the entire data object (it has flat structure)
+        setCurrentQuestion({
+          hasMedia: data.hasMedia,
+          media: data.media,
+          sequence: data.sequence,
+          question: data.question, // This is the question TEXT
+          options: data.options,
+          answers: data.answers || data.options,
+          correctAnswer: data.correctAnswer,
+          sequenceDisplayTime: data.sequenceDisplayTime,
+          questionNumber: data.questionNumber,
+        });
+      } else {
+        // For other rounds, data.question is the nested question object
+        setCurrentQuestion(data.question);
+      }
+      
       setCurrentRound(data.roundType);
       setQuestionNumber(data.questionNumber);
       setTotalQuestions(data.totalQuestions);
@@ -63,6 +102,9 @@ function Display() {
       setTimeLimit(data.timeLimit || null);
       setServerTime(data.serverTime || null);
       setBuzzedTeam(null);
+      setAnsweredTeam(null); // Reset answered state for new question
+      setCorrectOrder(data.correctOrder || null); // Store ordering round's correct order
+      setMemoryPhase('memorize'); // Reset memory phase for new question
       setScreen('question');
     });
 
@@ -72,11 +114,16 @@ function Display() {
     });
 
     socket.on('streak:progress', (data) => {
-      setStreakProgress(data);
+      // Data comes as { teams: [...] } from server
+      setStreakProgress(data.teams || []);
     });
 
     socket.on('answer:reveal', () => {
       setShowAnswer(true);
+      // For non-streak rounds, show waiting message after answer is revealed
+      if (currentRound !== 'streak') {
+        // The answer is revealed, now waiting for admin to advance
+      }
     });
 
     socket.on('display:leaderboard', () => {
@@ -89,24 +136,45 @@ function Display() {
     });
 
     socket.on('category:choose', (data) => {
+      // Clear round intro timer if it's still running
+      if (roundIntroTimer.current) {
+        clearTimeout(roundIntroTimer.current);
+        roundIntroTimer.current = null;
+      }
       setCategoryChoice(data);
       setScreen('categoryChoice');
     });
 
     socket.on('category:selected', (data) => {
+      // Clear any existing category selected timer
+      if (categorySelectedTimer.current) {
+        clearTimeout(categorySelectedTimer.current);
+      }
+      
       setCategoryChoice(data);
       setScreen('categorySelected');
       
-      // Show selection for 2 seconds, then wait for question
-      // Note: question:new will override this
-      setTimeout(() => {
+      // Show selection for 5 seconds, then wait for question
+      // Note: question:new will clear this timer when it arrives
+      categorySelectedTimer.current = setTimeout(() => {
         setScreen('waiting');
-      }, 2000);
+      }, 5000);
     });
 
     // Red Button Events
     socket.on('player:buzzed', (data) => {
       setBuzzedTeam(data);
+      setAnsweredTeam(null); // Reset answered state when someone buzzes
+    });
+
+    socket.on('player:answered', (data) => {
+      // Player has submitted their answer - show "{player} answered {color}"
+      setAnsweredTeam({
+        teamName: data.teamName,
+        answerLabel: data.answerLabel,
+        answerIndex: data.answerIndex
+      });
+      console.log(`📢 ${data.teamName} answered ${data.answerLabel}`);
     });
 
     socket.on('answer:result', () => {
@@ -135,11 +203,12 @@ function Display() {
       socket.off('category:choose');
       socket.off('category:selected');
       socket.off('player:buzzed');
+      socket.off('player:answered');
       socket.off('answer:result');
       socket.off('game:reset');
       socket.off('streak:progress');
     };
-  }, [socket]);
+  }, [socket, currentRound]);
 
   useEffect(() => {
     console.log('📥 Display current question:', currentQuestion);
@@ -262,7 +331,8 @@ function Display() {
           {/* Team Progress Grid */}
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
             {teams.map((team) => {
-              const progress = streakProgress.find(p => p.teamId === team.id);
+              // Safe access: streakProgress might be null initially
+              const progress = streakProgress?.find(p => p.teamId === team.id);
               return (
                 <div
                   key={team.id}
@@ -283,14 +353,14 @@ function Display() {
                           </span>
                         </div>
                         <div className="flex justify-between items-center">
-                          <span className="text-purple-300">Progress:</span>
+                          <span className="text-purple-300">Correct:</span>
                           <span className="text-lg text-gray-300">
-                            {progress.questionsAnswered}/{totalQuestions}
+                            {progress.correctAnswers || 0}/{totalQuestions}
                           </span>
                         </div>
-                        {progress.completed && (
-                          <div className="text-center mt-2 py-2 bg-green-500/30 rounded-lg">
-                            <span className="text-xl font-bold">✅ FINISHED!</span>
+                        {progress.hasAnswered && (
+                          <div className="text-center mt-2 py-2 bg-blue-500/30 rounded-lg">
+                            <span className="text-sm font-bold">✓ Answered</span>
                           </div>
                         )}
                       </>
@@ -303,33 +373,77 @@ function Display() {
         </div>
       )}
 
-      {/* Question Screen */}
-      {screen === 'question' && currentQuestion && (
-        <div className="min-h-screen flex flex-col items-center justify-center gap-16">
-          {/* Red Button: Show buzz status */}
-          {currentRound === 'redButton' && buzzedTeam && (
-            <div className="mb-8 bg-red-600 rounded-3xl p-6 text-center animate-pulse">
-              <p className="text-4xl font-black">🔴 {buzzedTeam.teamName} BUZZED IN!</p>
-              <p className="text-2xl mt-2">Answering now...</p>
-            </div>
-          )}
+      {/* Memory Round - Special Display with phases */}
+      {screen === 'question' && currentRound === 'memory' && currentQuestion && (
+        <MemoryDisplay
+          question={currentQuestion}
+          showAnswer={showAnswer}
+          onPhaseChange={(newPhase) => {
+            setMemoryPhase(newPhase);
+            // When Display finishes showing sequence, notify server to tell all players
+            if (newPhase === 'question' && socket) {
+              socket.emit('memory:sequenceComplete');
+              console.log('📢 Memory sequence complete - notifying players');
+            }
+          }}
+        />
+      )}
 
-          {currentRound === 'redButton' && !buzzedTeam && (
-            <div className="mb-8 bg-yellow-600 rounded-3xl p-6 text-center animate-pulse">
-              <p className="text-4xl font-black">⏰ WAITING FOR BUZZ...</p>
-            </div>
+      {/* Question Screen (non-memory rounds) */}
+      {screen === 'question' && currentRound !== 'memory' && currentQuestion && (
+        <div className="min-h-screen flex flex-col items-center justify-center gap-16">
+          {/* Red Button: Show buzz/answer status */}
+          {currentRound === 'redButton' && (
+            <>
+              {/* Player has answered - show their answer color */}
+              {answeredTeam && (
+                <div className="mb-8 bg-gradient-to-r from-purple-600 to-blue-600 rounded-3xl p-8 text-center shadow-2xl">
+                  <p className="text-5xl font-black mb-2">📝 {answeredTeam.teamName}</p>
+                  <p className="text-3xl text-yellow-300 font-bold">answered {answeredTeam.answerLabel}!</p>
+                  <p className="text-xl mt-4 text-purple-200 animate-pulse">Revealing answer in a moment...</p>
+                </div>
+              )}
+              
+              {/* Player buzzed but hasn't answered yet */}
+              {buzzedTeam && !answeredTeam && (
+                <div className="mb-8 bg-red-600 rounded-3xl p-6 text-center animate-pulse">
+                  <p className="text-4xl font-black">🔴 {buzzedTeam.teamName} BUZZED IN!</p>
+                  <p className="text-2xl mt-2">Answering now...</p>
+                </div>
+              )}
+
+              {/* No one has buzzed yet */}
+              {!buzzedTeam && !answeredTeam && (
+                <div className="mb-8 bg-yellow-600 rounded-3xl p-6 text-center animate-pulse">
+                  <p className="text-4xl font-black">⏰ WAITING FOR BUZZ...</p>
+                </div>
+              )}
+            </>
           )}
+          
+          {/* Timer - stop when player has answered in Red Button round */}
           <QuestionTimer 
             timeLimit={timeLimit}
             serverTime={serverTime}
+            isStopped={currentRound === 'redButton' && !!answeredTeam}
           />
           <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
-            <QuestionDisplay
-              question={currentQuestion}
-              showAnswer={showAnswer}
-              variant="tv"
-            />
+          <QuestionDisplay
+            question={currentQuestion}
+            showAnswer={showAnswer}
+            variant="tv"
+            roundType={currentRound}
+            correctOrder={correctOrder}
+          />
           
+          {/* Waiting for admin message - show after answer is revealed (except streak) */}
+          {showAnswer && currentRound !== 'streak' && (
+            <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
+              <p className="text-3xl font-bold text-yellow-300 animate-pulse">
+                ⏳ Waiting for admin to advance to next question...
+              </p>
+            </div>
+          )}
         </div>
       )}
 

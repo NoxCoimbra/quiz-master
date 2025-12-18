@@ -194,20 +194,32 @@ function Play() {
       setQuestionMedia(data.media || null);
       
       // Ordering round specific
+      // Data structure: { originalItems: [...], question: { answers: [...] } }
       if (data.roundType === 'ordering') {
-        setOrderingItems(data.question.answers || []); // Items are at top level in data
+        // originalItems is at top level, fallback to nested question.answers
+        const items = data.originalItems || data.question?.answers || [];
+        console.log('📊 Ordering items received:', items);
+        setOrderingItems(items);
       }
       
       // Memory round specific
+      // Data structure: { sequence, media, options, question (text), sequenceDisplayTime, hasMedia }
       if (data.roundType === 'memory') {
-        console.log('🧠 Setting memory data...');
+        console.log('🧠 Setting memory data:', data);
         setMemorySequence(data.sequence || []);
         setMemoryMedia(data.media || null);
-        setMemoryOptions(data.options || []);
+        // Options are at top level for memory round
+        setMemoryOptions(data.options || data.answers || []);
+        // Question text is at top level (not nested)
         setMemoryQuestion(data.question || '');
         setMemorySequenceComplete(false);
         setSequenceDisplayTime(data.sequenceDisplayTime || 5000);
-        console.log('✅ All memory setters called');
+        console.log('✅ Memory data set:', { 
+          sequence: data.sequence?.length, 
+          media: !!data.media, 
+          options: data.options?.length,
+          question: data.question 
+        });
       }
 
       if (data.roundType === 'streak') {
@@ -235,7 +247,15 @@ function Play() {
 
     socket.on('steal:complete', (data) => {
       // Show steal notification
-      console.log(`${data.stealerTeam} stole ${data.stolenPoints} from ${data.victimTeam}`);
+      console.log(`💰 ${data.stealerTeam} stole ${data.stolenPoints} from ${data.victimTeam}`);
+      
+      // If we were the stealer, go back to waiting
+      if (canStealPoints) {
+        setCanStealPoints(false);
+        setScreen('feedback');
+        // Show success feedback briefly then go to waiting
+        setTimeout(() => setScreen('waiting'), 3000);
+      }
     });
 
     // Decreasing Round Events
@@ -296,9 +316,13 @@ function Play() {
       }
       // For other rounds: DON'T show feedback yet, wait for answer:reveal
 
+      // Life Stealer: If this player can steal, show the steal screen
       if (currentRound === 'lifestealer' && data.canSteal) {
+        console.log('💰 Player can steal! Requesting teams list...');
         setCanStealPoints(true);
         socket.emit('request:teams');
+        // IMPORTANT: Switch to steal screen so player can choose a victim
+        setScreen('steal');
       }
       
       // Update score
@@ -368,6 +392,12 @@ function Play() {
       console.log(currentRound)
     });
 
+    // Memory Round: TV finished showing sequence - players can now answer
+    socket.on('memory:questionReady', () => {
+      console.log('🧠 Memory sequence complete - can answer now!');
+      setMemorySequenceComplete(true);
+    });
+
     // Red Button Round Events
     socket.on('player:buzzed', (data) => {
       setBuzzedTeam(data);
@@ -408,6 +438,7 @@ function Play() {
       socket.off('decreasing:lifePoints');
       socket.off('decreasing:results');
       socket.off('decreasing:winner');
+      socket.off('memory:questionReady');
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [socket, myTeamId, navigate]);
@@ -491,9 +522,10 @@ function Play() {
 
   const handleStealPoints = (victimTeamId) => {
     if (!socket || !canStealPoints) return;
+    console.log('💰 Stealing points from:', victimTeamId);
     socket.emit('player:stealPoints', victimTeamId);
-    setCanStealPoints(false);
-    setScreen('waiting');
+    // Don't immediately set canStealPoints to false - wait for steal:complete
+    // This keeps the UI showing while the server processes
   };
 
   const handleDecreasingAnswer = (answerIndex) => {
@@ -649,7 +681,6 @@ function Play() {
               memoryOptions={memoryOptions}
               memoryQuestion={memoryQuestion}
               sequenceDisplayTime={sequenceDisplayTime}
-              onMemorySequenceComplete={() => setMemorySequenceComplete(true)}
               streakCount={streakCount}
               totalCorrect={totalCorrect}
               questionsRemaining={questionsRemaining}
@@ -692,12 +723,14 @@ function Play() {
         />
       )}
 
+      {/* Life Stealer - Steal Screen */}
       {screen === 'steal' && canStealPoints && (
-        <div className="flex-1 flex items-center justify-center p-4 ">
+        <div className="flex-1 flex items-center justify-center p-4 z-20 bg-gradient-to-b from-purple-900/50 to-red-900/50">
           <TeamSelectButtons
             teams={availableTeams}
             onSelectTeam={handleStealPoints}
             hasSelected={!canStealPoints}
+            stealPoints={10} // From gameConfig lifestealer.stealPoints
           />
         </div>
       )}

@@ -7,8 +7,9 @@ import { useState, useEffect, useRef } from 'react';
  * - media: { type: 'image' | 'video', url: string, autoplay?: boolean }
  * - variant: 'tv' | 'mobile' (for sizing)
  * - onVideoEnd: callback when video finishes (optional)
+ * - autoPlay: override autoplay setting (optional, defaults to media.autoplay)
  */
-function MediaDisplay({ media, variant = 'mobile', onVideoEnd }) {
+function MediaDisplay({ media, variant = 'mobile', onVideoEnd, autoPlay }) {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const videoRef = useRef(null);
@@ -29,8 +30,9 @@ function MediaDisplay({ media, variant = 'mobile', onVideoEnd }) {
 
       video.addEventListener('ended', handleEnded);
       
-      // Autoplay if specified
-      if (media.autoplay) {
+      // Autoplay if specified (prop takes priority over media.autoplay)
+      const shouldAutoPlay = autoPlay !== undefined ? autoPlay : media.autoplay;
+      if (shouldAutoPlay) {
         video.play().catch(err => {
           console.error('Video autoplay failed:', err);
         });
@@ -40,7 +42,7 @@ function MediaDisplay({ media, variant = 'mobile', onVideoEnd }) {
         video.removeEventListener('ended', handleEnded);
       };
     }
-  }, [media, onVideoEnd]);
+  }, [media, onVideoEnd, autoPlay]);
 
   if (!media || !media.url) return null;
 
