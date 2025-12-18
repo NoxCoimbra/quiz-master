@@ -231,14 +231,18 @@ function Play() {
         setStreakBroken(false);
       }
 
-      // Decreasing round specific
+      // Final Countdown (Decreasing) round specific
       if (data.roundType === 'decreasing') {
-        console.log('💀 Decreasing round question received');
-        setLifePoints(data.lifePoints?.[myTeamId] || 0);
-        setDecreasingPoints(data.lifePoints?.[myTeamId] || 0);
+        console.log('💀 Final Countdown question received');
+        const myLife = data.lifePoints?.[myTeamId] || 0;
+        setLifePoints(myLife);
+        setDecreasingPoints(myLife);
         setAlivePlayers(data.alivePlayers || 0);
-        // Don't show question if eliminated
-        socket.emit('decreasing:getLifePoints');
+        
+        // Check if we're already eliminated
+        if (myLife <= 0 || isEliminated) {
+          setScreen('eliminated');
+        }
       }
       
     });
@@ -274,15 +278,17 @@ function Play() {
       const myResult = data.results.find(r => r.teamId === myTeamId);
       if (myResult) {
         setLifePoints(myResult.newLife);
+        setDecreasingPoints(myResult.newLife); // Update the visual bar
         setIsEliminated(myResult.eliminated);
         setPoints(myResult.pointChange);
         setIsCorrect(myResult.correct);
+        setAlivePlayers(data.alivePlayers);
         
         if (myResult.eliminated) {
-          setTimeout(() => setScreen('eliminated'), 3000);
+          setScreen('eliminated');
         } else {
+          // Show feedback briefly, server will auto-send next question in 7s
           setScreen('feedback');
-          setTimeout(() => setScreen('waiting'), 3000);
         }
       }
     });
@@ -477,7 +483,13 @@ function Play() {
     setHasAnswered(true);
     hasAnsweredRef.current = true; // Update ref too
     setSelectedAnswer(answerIndex);
-    socket.emit('player:answer', answerIndex);
+    
+    // Use specific handler for lifestealer round
+    if (currentRound === 'lifestealer') {
+      socket.emit('player:lifestealerAnswer', answerIndex);
+    } else {
+      socket.emit('player:answer', answerIndex);
+    }
   };
 
   const handleBuzzIn = () => {
@@ -586,30 +598,71 @@ function Play() {
         status={screen === 'question' ? 'live' : 'waiting'}
       />
 
-      {/* Decreasing Round - Life Points Display */}
+      {/* Final Countdown (Decreasing) Round - Life Points Display */}
       {currentRound === 'decreasing' && !isEliminated && (
-        <div className="bg-red-900 p-4 border-b-4 border-red-600 z-20">
+        <div className="bg-gradient-to-r from-red-900 via-orange-900 to-red-900 p-4 border-b-4 border-red-600 z-20">
           <div className="max-w-4xl mx-auto">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-bold text-red-200">LIFE POINTS</span>
-              <span className="text-lg font-bold">
-                {Math.floor(decreasingPoints || 0)} / {lifePoints}
-              </span>
-            </div>
-            <div className="w-full bg-red-950 rounded-full h-6 overflow-hidden">
-              <div 
-                className="bg-gradient-to-r from-red-500 to-pink-500 h-full transition-all duration-100 flex items-center justify-end px-2"
-                style={{ width: `${Math.max(0, Math.min(100, ((decreasingPoints || 0) / (lifePoints || 1)) * 100))}%` }}
-              >
-                {decreasingPoints > 0 && (
-                  <span className="text-xs font-bold text-white">
-                    {hasAnswered ? 'LOCKED' : '↓ DECREASING'}
-                  </span>
-                )}
+            {/* Header with skull icon */}
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span className="text-2xl">💀</span>
+                <span className="text-lg font-black text-red-200 tracking-wider">FINAL COUNTDOWN</span>
+              </div>
+              <div className="bg-black/40 px-4 py-1 rounded-full">
+                <span className="text-xl font-black text-yellow-400">
+                  {Math.floor(decreasingPoints || 0)} HP
+                </span>
               </div>
             </div>
-            <div className="text-xs text-red-300 mt-1 text-center">
-              {isEliminated ? '💀 ELIMINATED' : `${alivePlayers} players remaining`}
+            
+            {/* Life points bar with animation */}
+            <div className="relative w-full bg-red-950/80 rounded-full h-8 overflow-hidden border-2 border-red-700">
+              {/* Background pulse for urgency */}
+              {!hasAnswered && decreasingPoints < lifePoints * 0.3 && (
+                <div className="absolute inset-0 bg-red-600/30 animate-pulse"></div>
+              )}
+              
+              {/* Life bar */}
+              <div 
+                className={`h-full transition-all duration-100 flex items-center relative ${
+                  hasAnswered 
+                    ? 'bg-gradient-to-r from-green-500 to-emerald-400' 
+                    : decreasingPoints > lifePoints * 0.5 
+                      ? 'bg-gradient-to-r from-yellow-500 to-orange-500'
+                      : decreasingPoints > lifePoints * 0.25
+                        ? 'bg-gradient-to-r from-orange-500 to-red-500'
+                        : 'bg-gradient-to-r from-red-600 to-red-800'
+                }`}
+                style={{ width: `${Math.max(2, Math.min(100, ((decreasingPoints || 0) / (lifePoints || 1)) * 100))}%` }}
+              >
+                {/* Shine effect */}
+                <div className="absolute inset-0 bg-gradient-to-b from-white/30 to-transparent"></div>
+              </div>
+              
+              {/* Status text overlay */}
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className={`text-sm font-black tracking-wider ${
+                  hasAnswered ? 'text-green-100' : 'text-white'
+                } drop-shadow-lg`}>
+                  {hasAnswered ? '🔒 LOCKED IN!' : '⏳ POINTS DECREASING...'}
+                </span>
+              </div>
+            </div>
+            
+            {/* Status footer */}
+            <div className="flex justify-between items-center mt-2 text-sm">
+              <span className="text-red-300">
+                {alivePlayers} players remaining
+              </span>
+              {hasAnswered ? (
+                <span className="text-green-400 font-bold animate-pulse">
+                  ✓ Answer locked - waiting for results
+                </span>
+              ) : (
+                <span className="text-yellow-400 font-bold">
+                  Answer quickly to stop the drain!
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -773,22 +826,38 @@ function Play() {
         </div>
       )}
 
-      {/* Decreasing Round Complete */}
+      {/* Final Countdown Complete */}
       {screen === 'decreasingComplete' && (
-        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-yellow-900 via-orange-900 to-gray-900 z-20">
+        <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-gray-900 via-red-900/50 to-gray-900 z-20">
           <div className="text-center">
-            <div className="text-9xl mb-6 animate-bounce">👑</div>
-            <h3 className="text-4xl font-bold mb-4">Final Countdown Complete!</h3>
-            <div className="space-y-3">
-              <p className="text-3xl font-bold text-yellow-400">
-                {isEliminated ? 'Better luck next time!' : 'You survived!'}
-              </p>
-              <p className="text-xl text-gray-300">Final Score: {score}</p>
-              {!isEliminated && lifePoints > 0 && (
-                <p className="text-lg text-green-400">Life Points Remaining: {Math.floor(lifePoints)}</p>
-              )}
-            </div>
-            <p className="text-gray-400 mt-6">Game Over!</p>
+            {!isEliminated ? (
+              <>
+                <div className="text-9xl mb-6 animate-bounce">👑</div>
+                <h3 className="text-5xl font-black mb-4 bg-gradient-to-r from-yellow-400 to-orange-400 bg-clip-text text-transparent">
+                  VICTORY!
+                </h3>
+                <div className="space-y-4">
+                  <p className="text-3xl font-bold text-green-400">
+                    🏆 You survived the Final Countdown! 🏆
+                  </p>
+                  <div className="p-4 bg-green-900/50 rounded-xl border-2 border-green-500">
+                    <p className="text-xl text-green-300">Life Points Remaining</p>
+                    <p className="text-4xl font-black text-green-400">{Math.floor(lifePoints)} HP</p>
+                  </div>
+                  <p className="text-2xl text-yellow-300">Final Score: {score}</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="text-9xl mb-6">💀</div>
+                <h3 className="text-4xl font-bold mb-4 text-red-400">Round Complete</h3>
+                <div className="space-y-3">
+                  <p className="text-2xl text-gray-300">You were eliminated, but you fought well!</p>
+                  <p className="text-xl text-gray-400">Final Score: {score}</p>
+                </div>
+              </>
+            )}
+            <p className="text-gray-500 mt-8 animate-pulse">Waiting for next round...</p>
           </div>
         </div>
       )}

@@ -31,6 +31,14 @@ function Display() {
   const [_memoryPhase, setMemoryPhase] = useState('memorize'); // 'memorize' | 'question'
   const roundIntroTimer = useRef(null);
   const categorySelectedTimer = useRef(null);
+  
+  // LifeStealer state
+  const [lifestealerWinner, setLifestealerWinner] = useState(null);
+  const [stealResult, setStealResult] = useState(null);
+  
+  // Final Countdown (Decreasing) state
+  const [teamLifePoints, setTeamLifePoints] = useState({});
+  const [eliminatedTeams, setEliminatedTeams] = useState(new Set());
 
   useEffect(() => {
     if (!socket) return;
@@ -106,6 +114,14 @@ function Display() {
       setAnsweredTeam(null); // Reset answered state for new question
       setCorrectOrder(data.correctOrder || null); // Store ordering round's correct order
       setMemoryPhase('memorize'); // Reset memory phase for new question
+      setLifestealerWinner(null); // Reset lifestealer winner for new question
+      setStealResult(null); // Reset steal result
+      
+      // For decreasing round, get initial life points
+      if (data.roundType === 'decreasing' && data.lifePoints) {
+        setTeamLifePoints(data.lifePoints);
+      }
+      
       setScreen('question');
     });
 
@@ -183,7 +199,7 @@ function Display() {
     });
 
     socket.on('game:reset', () => {
-       ('🔄 Game reset received');
+      console.log('🔄 Game reset received');
       setScreen('waiting');
       setCurrentQuestion(null);
       setCurrentRound(null);
@@ -192,6 +208,54 @@ function Display() {
       setShowAnswer(false);
       setCategoryChoice(null);
       setBuzzedTeam(null);
+      setLifestealerWinner(null);
+      setStealResult(null);
+      setTeamLifePoints({});
+      setEliminatedTeams(new Set());
+    });
+
+    // LifeStealer Events
+    socket.on('lifestealer:winner', (data) => {
+      console.log('🏆 LifeStealer winner:', data);
+      setLifestealerWinner(data);
+    });
+
+    socket.on('steal:complete', (data) => {
+      console.log('💰 Steal complete:', data);
+      setStealResult(data);
+      // Clear after 4 seconds
+      setTimeout(() => setStealResult(null), 4000);
+    });
+
+    // Final Countdown (Decreasing) Events
+    socket.on('decreasing:lifePointsUpdate', (data) => {
+      console.log('💀 Life points update:', data);
+      setTeamLifePoints(data.lifePoints || {});
+    });
+
+    socket.on('decreasing:results', (data) => {
+      console.log('💀 Decreasing results:', data);
+      // Update life points from results
+      const newLifePoints = {};
+      const newEliminated = new Set(eliminatedTeams);
+      data.results.forEach(result => {
+        newLifePoints[result.teamId] = result.newLife;
+        if (result.eliminated) {
+          newEliminated.add(result.teamId);
+        }
+      });
+      setTeamLifePoints(prev => ({ ...prev, ...newLifePoints }));
+      setEliminatedTeams(newEliminated);
+    });
+
+    socket.on('decreasing:eliminated', (data) => {
+      console.log('💀 Team eliminated:', data);
+      setEliminatedTeams(prev => new Set([...prev, data.teamId]));
+    });
+
+    socket.on('decreasing:winner', (data) => {
+      console.log('🏆 Decreasing round winner:', data);
+      setScreen('decreasingComplete');
     });
 
     return () => {
@@ -208,8 +272,14 @@ function Display() {
       socket.off('answer:result');
       socket.off('game:reset');
       socket.off('streak:progress');
+      socket.off('lifestealer:winner');
+      socket.off('steal:complete');
+      socket.off('decreasing:lifePointsUpdate');
+      socket.off('decreasing:results');
+      socket.off('decreasing:eliminated');
+      socket.off('decreasing:winner');
     };
-  }, [socket, currentRound]);
+  }, [socket, currentRound, eliminatedTeams]);
 
   useEffect(() => {
     console.log('📥 Display current question:', currentQuestion);
@@ -286,34 +356,86 @@ function Display() {
         </div>
       )}
 
-      {screen === 'question' && currentRound === 'decreasing' && (
-        <div className="min-h-screen p-12 bg-gradient-to-b from-red-900 to-gray-900">
-          <div className="text-center mb-12">
-            <h1 className="text-7xl font-black mb-4 bg-gradient-to-r from-red-400 to-orange-500 bg-clip-text text-transparent">
-              💀 FINAL COUNTDOWN
+      {screen === 'question' && currentRound === 'decreasing' && currentQuestion && (
+        <div className="min-h-screen p-8 bg-gradient-to-b from-gray-900 via-red-900/30 to-gray-900">
+          {/* Header */}
+          <div className="text-center mb-6">
+            <h1 className="text-5xl font-black mb-2 bg-gradient-to-r from-red-400 via-orange-400 to-red-400 bg-clip-text text-transparent">
+              💀 FINAL COUNTDOWN 💀
             </h1>
-            <p className="text-3xl text-red-300">Survival Mode - Last One Standing Wins!</p>
+            <p className="text-xl text-red-300">Last One Standing Wins! Points decrease while you think!</p>
           </div>
 
-          {/* Alive Players Display */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-7xl mx-auto">
+          {/* Question Timer */}
+          <div className="max-w-4xl mx-auto mb-6">
+            <QuestionTimer 
+              timeLimit={timeLimit}
+              serverTime={serverTime}
+            />
+          </div>
+
+          {/* Question Box */}
+          <div className="max-w-4xl mx-auto mb-8">
+            <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
+          </div>
+
+          {/* Answer Options */}
+          <div className="max-w-4xl mx-auto mb-8">
+            <QuestionDisplay
+              question={currentQuestion}
+              showAnswer={showAnswer}
+              variant="tv"
+              roundType={currentRound}
+            />
+          </div>
+
+          {/* Life Point Towers - Visual representation for each team */}
+          <div className="flex justify-center items-end gap-4 mt-8">
             {teams.map((team) => {
-              // You would need to track life points in Display state
-              // For now, just show team status
+              const lifePoints = teamLifePoints[team.id] || team.score;
+              const maxLife = Math.max(100, ...Object.values(teamLifePoints), ...teams.map(t => t.score));
+              const heightPercent = Math.max(5, (lifePoints / maxLife) * 100);
+              const isEliminated = eliminatedTeams.has(team.id) || lifePoints <= 0;
+              
               return (
-                <div
-                  key={team.id}
-                  className="bg-gradient-to-br from-red-900/50 to-gray-900/50 backdrop-blur-lg rounded-3xl p-6 border-2 border-red-500"
-                >
-                  <p className="text-2xl font-bold mb-3 truncate">{team.name}</p>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="text-red-300">Score:</span>
-                      <span className="text-3xl font-bold text-yellow-400">{team.score}</span>
+                <div key={team.id} className="flex flex-col items-center" style={{ minWidth: '120px' }}>
+                  {/* Tower */}
+                  <div className="relative w-20 h-64 bg-gray-800/80 rounded-t-xl overflow-hidden border-2 border-gray-600">
+                    {/* Life bar (fills from bottom) */}
+                    <div
+                      className={`absolute bottom-0 left-0 right-0 transition-all duration-300 ${
+                        isEliminated 
+                          ? 'bg-gray-600' 
+                          : heightPercent > 60 
+                            ? 'bg-gradient-to-t from-green-600 to-green-400' 
+                            : heightPercent > 30 
+                              ? 'bg-gradient-to-t from-yellow-600 to-yellow-400' 
+                              : 'bg-gradient-to-t from-red-700 to-red-500 animate-pulse'
+                      }`}
+                      style={{ height: `${heightPercent}%` }}
+                    >
+                      {/* Animated decreasing effect */}
+                      {!isEliminated && (
+                        <div className="absolute inset-0 bg-gradient-to-t from-transparent to-white/20"></div>
+                      )}
                     </div>
-                    <div className="text-center mt-2 py-2 bg-green-500/30 rounded-lg">
-                      <span className="text-xl font-bold">❤️ ALIVE</span>
+                    
+                    {/* Life points number overlay */}
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className={`text-2xl font-black ${isEliminated ? 'text-gray-400' : 'text-white'} drop-shadow-lg`}>
+                        {isEliminated ? '💀' : Math.floor(lifePoints)}
+                      </span>
                     </div>
+                  </div>
+                  
+                  {/* Team name */}
+                  <div className={`mt-2 px-3 py-2 rounded-xl text-center ${
+                    isEliminated 
+                      ? 'bg-gray-700/80 text-gray-400' 
+                      : 'bg-red-900/80 text-white'
+                  }`}>
+                    <p className="font-bold text-sm truncate max-w-24">{team.name}</p>
+                    {isEliminated && <p className="text-xs text-red-400">ELIMINATED</p>}
                   </div>
                 </div>
               );
@@ -376,6 +498,66 @@ function Display() {
         </div>
       )}
 
+      {/* LifeStealer Round - Show question, winner, and steal status */}
+      {screen === 'question' && currentRound === 'lifestealer' && currentQuestion && (
+        <div className="min-h-screen flex flex-col items-center justify-center gap-8 p-12">
+          {/* Round Header */}
+          <div className="text-center mb-4">
+            <h1 className="text-6xl font-black mb-2 bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
+              💀 LIFE STEALER
+            </h1>
+            <p className="text-2xl text-purple-300">First correct answer steals points!</p>
+          </div>
+
+          {/* Steal Result Notification */}
+          {stealResult && (
+            <div className="absolute top-1/4 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-50 animate-bounce">
+              <div className="bg-gradient-to-r from-red-600 via-purple-600 to-red-600 rounded-3xl p-8 text-center shadow-2xl border-4 border-yellow-400">
+                <div className="text-7xl mb-4">💰</div>
+                <p className="text-4xl font-black text-white mb-2">{stealResult.stealerTeam}</p>
+                <p className="text-3xl text-yellow-300">stole <span className="font-black">{stealResult.stolenPoints} points</span></p>
+                <p className="text-3xl text-red-300">from {stealResult.victimTeam}!</p>
+              </div>
+            </div>
+          )}
+
+          {/* Winner Announcement */}
+          {lifestealerWinner && !stealResult && (
+            <div className="bg-gradient-to-r from-green-600 to-emerald-600 rounded-3xl p-8 text-center shadow-2xl border-4 border-yellow-400 animate-pulse mb-4">
+              <div className="text-6xl mb-3">🏆</div>
+              <p className="text-4xl font-black text-white mb-2">{lifestealerWinner.teamName}</p>
+              <p className="text-2xl text-yellow-300">answered first and correctly!</p>
+              <p className="text-xl text-green-200 mt-2">Choosing who to steal from...</p>
+            </div>
+          )}
+
+          {/* Timer */}
+          <QuestionTimer 
+            timeLimit={timeLimit}
+            serverTime={serverTime}
+            isStopped={!!lifestealerWinner}
+          />
+          
+          {/* Question and Answers */}
+          <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
+          <QuestionDisplay
+            question={currentQuestion}
+            showAnswer={showAnswer}
+            variant="tv"
+            roundType={currentRound}
+          />
+          
+          {/* Waiting message */}
+          {showAnswer && (
+            <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
+              <p className="text-3xl font-bold text-yellow-300 animate-pulse">
+                ⏳ Waiting for admin to advance to next question...
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Memory Round - Special Display with phases */}
       {screen === 'question' && currentRound === 'memory' && currentQuestion && (
         <MemoryDisplay
@@ -392,8 +574,8 @@ function Display() {
         />
       )}
 
-      {/* Question Screen (non-memory rounds) */}
-      {screen === 'question' && currentRound !== 'memory' && currentQuestion && (
+      {/* Question Screen (non-memory, non-lifestealer, non-decreasing rounds) */}
+      {screen === 'question' && currentRound !== 'memory' && currentRound !== 'lifestealer' && currentRound !== 'decreasing' && currentQuestion && (
         <div className="min-h-screen flex flex-col items-center justify-center gap-16">
           {/* Red Button: Show buzz/answer status */}
           {currentRound === 'redButton' && (
@@ -454,6 +636,48 @@ function Display() {
       {screen === 'leaderboard' && (
         <div className="min-h-screen flex items-center justify-center p-12">
           <Leaderboard players={teams} variant="list" />
+        </div>
+      )}
+
+      {/* Final Countdown Winner Screen */}
+      {screen === 'decreasingComplete' && (
+        <div className="min-h-screen flex flex-col items-center justify-center p-12 bg-gradient-to-b from-gray-900 via-red-900/30 to-gray-900">
+          <div className="text-center mb-12">
+            <h1 className="text-9xl font-black mb-4 animate-bounce">👑</h1>
+            <h2 className="text-6xl font-black mb-4 bg-gradient-to-r from-yellow-400 via-orange-400 to-red-400 bg-clip-text text-transparent">
+              💀 FINAL COUNTDOWN COMPLETE 💀
+            </h2>
+            <p className="text-3xl text-purple-300">Last One Standing!</p>
+          </div>
+          
+          {/* Winner announcement - find the team with highest life points */}
+          {teams.length > 0 && (
+            <div className="text-center mb-8">
+              {(() => {
+                // Find the survivor (team not eliminated with life points > 0)
+                const survivor = teams.find(t => !eliminatedTeams.has(t.id) && (teamLifePoints[t.id] || 0) > 0);
+                if (survivor) {
+                  return (
+                    <div className="bg-gradient-to-r from-yellow-600 via-orange-500 to-yellow-600 rounded-3xl p-10 shadow-2xl border-4 border-yellow-400">
+                      <div className="text-7xl mb-4">🏆</div>
+                      <p className="text-5xl font-black text-white mb-2">{survivor.name}</p>
+                      <p className="text-3xl text-yellow-200">SURVIVED!</p>
+                      <div className="mt-4 text-2xl text-yellow-100">
+                        {Math.floor(teamLifePoints[survivor.id] || 0)} HP remaining
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="bg-gray-800 rounded-3xl p-10">
+                    <p className="text-4xl font-bold text-gray-400">Everyone eliminated!</p>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+          
+          <Leaderboard players={teams} variant="list" title="Final Standings" />
         </div>
       )}
 

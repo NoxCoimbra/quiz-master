@@ -15,6 +15,46 @@ module.exports = (socket, io) => {
     console.log(`📋 Teams list sent to ${socket.id}`);
   });
 
+  // Handle life-stealer answer - emits first correct winner to all clients
+  socket.on('player:lifestealerAnswer', (answerIndex) => {
+    const currentRound = RoundManager.getCurrentRound();
+    
+    if (!currentRound || gameState.currentRound !== 'lifestealer') {
+      socket.emit('error', { message: 'Not in life-stealer round' });
+      return;
+    }
+
+    const result = currentRound.processAnswer(socket.id, answerIndex);
+    
+    if (!result.success) {
+      socket.emit('error', { message: result.reason });
+      return;
+    }
+
+    // Send result back to the player who answered
+    socket.emit('answer:received', {
+      isCorrect: result.isCorrect,
+      isFirstCorrect: result.isFirstCorrect,
+      points: result.points,
+      canSteal: result.canSteal,
+      correctAnswer: result.correctAnswer
+    });
+
+    // If this is the first correct answer, notify ALL clients (including Display)
+    if (result.isFirstCorrect) {
+      const winnerTeam = gameState.getTeam(socket.id);
+      io.emit('lifestealer:winner', {
+        teamId: socket.id,
+        teamName: winnerTeam?.name || 'Unknown',
+        message: `${winnerTeam?.name} answered first and can steal points!`
+      });
+      console.log(`🏆 Life-Stealer: ${winnerTeam?.name} is the first correct answer!`);
+    }
+
+    // Update all clients with new scores
+    io.emit('teams:update', gameState.getAllTeams());
+  });
+
   // Handle life-stealer point stealing
   socket.on('player:stealPoints', (victimTeamId) => {
     const currentRound = RoundManager.getCurrentRound();
@@ -37,7 +77,7 @@ module.exports = (socket, io) => {
       stolenPoints: result.stolenPoints
     });
 
-    // Notify all clients about the steal
+    // Notify all clients about the steal (Display shows this)
     io.emit('steal:complete', {
       stealerTeam: result.stealerTeam,
       victimTeam: result.victimTeam,

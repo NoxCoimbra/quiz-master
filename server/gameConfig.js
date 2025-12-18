@@ -67,13 +67,14 @@ const gameConfig = {
     },
     {
       type: 'decreasing',
-      name: 'Final Countdown',
-      description: 'Points decrease over time - last one standing wins!',
-      minimumStartingLife: 50, // Minimum life points if player has low score
-      decreaseRate: 10, // points per second
-      correctReward: 20, // Points gained for correct answer
-      wrongPenalty: 20, // Additional penalty for wrong answer
-      timeLimit: 15 // seconds per question
+      name: '💀 Final Countdown 💀',
+      description: 'Life points decrease while you think - last one standing wins!',
+      minimumStartingLife: 100, // Minimum life points if player has low score
+      decreaseRate: 5, // points per second while thinking
+      correctReward: 30, // Points gained for correct answer
+      wrongPenalty: 25, // Additional penalty for wrong answer
+      timeLimit: 15, // seconds per question
+      intervalBetweenQuestions: 7 // seconds between questions (auto-play)
     }
   ],
 

@@ -67,11 +67,26 @@ module.exports = (socket, io) => {
       questionTimer = null;
     }
 
+    // For Final Countdown (decreasing) round, set up the auto-play timer
+    if (questionData.roundType === 'decreasing' && questionData.timeLimit) {
+      setupDecreasingTimer(questionData, io);
+      return; // Don't set up generic timer
+    }
+
+    // For Final Countdown (decreasing) round, include life points in the question data
+    if (questionData.roundType === 'decreasing') {
+      const currentRound = RoundManager.getCurrentRound();
+      if (currentRound && currentRound.playerLifePoints) {
+        questionData.lifePoints = Object.fromEntries(currentRound.playerLifePoints);
+      }
+    }
+
     // Set up auto-advance timer for all rounds with time limits
     // Note: Category round has its own timer management in categoryHandlers.js
     // Note: Memory round timer starts AFTER sequence is shown (handled by memory:sequenceComplete event)
-    // Only set up timer here for non-category, non-redButton, non-memory rounds
-    if (questionData.timeLimit && questionData.roundType !== 'redButton' && questionData.roundType !== 'category' && questionData.roundType !== 'memory') {
+    // Note: Decreasing round has its own timer with 7s auto-advance
+    // Only set up timer here for non-category, non-redButton, non-memory, non-decreasing rounds
+    if (questionData.timeLimit && questionData.roundType !== 'redButton' && questionData.roundType !== 'category' && questionData.roundType !== 'memory' && questionData.roundType !== 'decreasing') {
       console.log(`⏲️ Starting timer: ${questionData.timeLimit}s for round: ${questionData.roundType}`);
       
       questionTimer = setTimeout(() => {
@@ -79,9 +94,9 @@ module.exports = (socket, io) => {
         
         const currentRound = RoundManager.getCurrentRound();
         
-        // For Decreasing round, process answers and apply life point changes
+        // For Decreasing round (Final Countdown), process answers and apply life point changes
         if (gameState.currentRound === 'decreasing' && currentRound) {
-          console.log('💀 Decreasing round timeout - processing answers...');
+          console.log('💀 Final Countdown timeout - processing answers...');
           
           const results = currentRound.processAnswers();
           
@@ -94,9 +109,40 @@ module.exports = (socket, io) => {
               const summary = currentRound.getRoundSummary();
               io.emit('decreasing:winner', summary);
               io.emit('round:complete', summary);
-              console.log('🏆 Decreasing Round Complete!');
+              console.log('🏆 Final Countdown Complete!');
             }, 3000);
+            return;
           }
+          
+          // Auto-advance to next question after 7 seconds (show results for 5s, then 2s pause)
+          console.log('⏰ Final Countdown: Auto-advancing to next question in 7 seconds...');
+          setTimeout(() => {
+            const nextResult = RoundManager.getNextQuestion();
+            
+            if (!nextResult.success) {
+              if (nextResult.complete) {
+                const summary = currentRound.getRoundSummary();
+                io.emit('decreasing:winner', summary);
+                io.emit('round:complete', summary);
+                console.log('🏆 Final Countdown Complete!');
+              }
+              return;
+            }
+            
+            const nextData = {
+              ...nextResult.question,
+              serverTime: Date.now(),
+              lifePoints: Object.fromEntries(currentRound.playerLifePoints)
+            };
+            
+            io.emit('question:new', nextData);
+            console.log('➡️ Final Countdown: Auto-advanced to next question');
+            
+            // Set up timer for the new question
+            if (nextData.timeLimit) {
+              setupDecreasingTimer(nextData, io);
+            }
+          }, 7000); // 7 seconds between questions
           
           return;
         }
@@ -186,6 +232,62 @@ module.exports = (socket, io) => {
       }, (questionData.timeLimit * 1000));
     }
   });
+
+  // Helper function to set up timer for Final Countdown (Decreasing) round
+  function setupDecreasingTimer(questionData, io) {
+    if (questionTimer) {
+      clearTimeout(questionTimer);
+    }
+    
+    questionTimer = setTimeout(() => {
+      console.log('⏰ Final Countdown timer expired');
+      
+      const currentRound = RoundManager.getCurrentRound();
+      
+      if (gameState.currentRound === 'decreasing' && currentRound) {
+        const results = currentRound.processAnswers();
+        io.emit('decreasing:results', results);
+        
+        // Check if round is complete
+        if (currentRound.isComplete()) {
+          setTimeout(() => {
+            const summary = currentRound.getRoundSummary();
+            io.emit('decreasing:winner', summary);
+            io.emit('round:complete', summary);
+            console.log('🏆 Final Countdown Complete!');
+          }, 3000);
+          return;
+        }
+        
+        // Auto-advance after 7 seconds
+        setTimeout(() => {
+          const nextResult = RoundManager.getNextQuestion();
+          
+          if (!nextResult.success) {
+            if (nextResult.complete) {
+              const summary = currentRound.getRoundSummary();
+              io.emit('decreasing:winner', summary);
+              io.emit('round:complete', summary);
+            }
+            return;
+          }
+          
+          const nextData = {
+            ...nextResult.question,
+            serverTime: Date.now(),
+            lifePoints: Object.fromEntries(currentRound.playerLifePoints)
+          };
+          
+          io.emit('question:new', nextData);
+          console.log('➡️ Final Countdown: Auto-advanced');
+          
+          if (nextData.timeLimit) {
+            setupDecreasingTimer(nextData, io);
+          }
+        }, 7000);
+      }
+    }, (questionData.timeLimit * 1000));
+  }
 
   // Helper function to set up timer recursively (for Streak round)
   function setupTimer(questionData, io) {

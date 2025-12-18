@@ -148,6 +148,12 @@ class LifeStealerRound {
     return this.currentQuestionIndex >= this.config.questionCount - 1;
   }
 
+  getCurrentQuestion() {
+    if (this.currentQuestionIndex < 0) return null;
+    const questionIndex = this.currentQuestionIndex % this.questions.length;
+    return this.questions[questionIndex];
+  }
+
   getRoundSummary() {
     const teams = gameState.getActiveTeams();
     return {

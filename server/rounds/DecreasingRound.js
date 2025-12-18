@@ -1,4 +1,5 @@
-// Final Countdown Round - Points decrease over time, survival mode
+// Final Countdown Round - Life points decrease over time while answering, survival mode
+// Last team standing wins!
 const gameState = require('../gameState');
 
 class DecreasingRound {
@@ -6,7 +7,7 @@ class DecreasingRound {
     this.config = config;
     this.currentQuestionIndex = -1;
     this.playerLifePoints = new Map(); // teamId -> life points
-    this.playerAnswers = new Map(); // teamId -> { answerIndex, timeRemaining, timestamp }
+    this.playerAnswers = new Map(); // teamId -> { answerIndex, timeRemaining, timestamp, timeElapsed }
     this.questionStartTime = null;
     this.eliminatedPlayers = new Set();
     this.questions = [];
@@ -31,23 +32,29 @@ class DecreasingRound {
     this.eliminatedPlayers.clear();
     this.questionStartTime = null;
 
-    // Initialize life points - each player starts with their current score
+    // Initialize life points - each player starts with their current score (minimum guaranteed)
     const teams = gameState.getActiveTeams();
+    const minimumLife = this.config.minimumStartingLife || 100;
+    
     teams.forEach(team => {
-      // Ensure minimum starting life points
-      const lifePoints = Math.max(team.score, this.config.minimumStartingLife || 50);
+      // Use score as life points, but guarantee minimum so nobody starts dead
+      const lifePoints = Math.max(team.score, minimumLife);
       this.playerLifePoints.set(team.id, lifePoints);
-      console.log(`🎮 ${team.name} starts with ${lifePoints} life points`);
+      console.log(`💀 ${team.name} starts with ${lifePoints} life points`);
     });
 
-    console.log('💀 Final Countdown Round Started - Survival Mode!');
+    console.log('');
+    console.log('═══════════════════════════════════════════════');
+    console.log('💀 FINAL COUNTDOWN ROUND STARTED - SURVIVAL MODE!');
+    console.log('═══════════════════════════════════════════════');
+    console.log('');
   }
 
   getNextQuestion() {
     // Check if round should end (only 1 player left)
     const alivePlayers = this.getAlivePlayers();
     if (alivePlayers.length <= 1) {
-      console.log('🏆 Round complete - winner determined!');
+      console.log('🏆 Final Countdown complete - winner determined!');
       return null;
     }
 
@@ -64,13 +71,22 @@ class DecreasingRound {
     this.questionStartTime = Date.now();
 
     const question = this.questions[this.currentQuestionIndex];
+    
+    console.log(`💀 Question ${this.currentQuestionIndex + 1} - ${alivePlayers.length} players remaining`);
 
     return {
       roundType: 'decreasing',
       questionNumber: this.currentQuestionIndex + 1,
-      question: question,
+      totalQuestions: this.questions.length,
+      question: {
+        question: question.question,
+        answers: question.options || question.answers,
+        correctAnswer: question.correctAnswer
+      },
       timeLimit: this.config.timeLimit,
       decreaseRate: this.config.decreaseRate,
+      correctReward: this.config.correctReward,
+      wrongPenalty: this.config.wrongPenalty,
       alivePlayers: alivePlayers.length,
       lifePoints: Object.fromEntries(this.playerLifePoints)
     };
@@ -140,26 +156,27 @@ class DecreasingRound {
         
         if (isCorrect) {
           // Correct answer: lose time-based points but gain reward
-          const reward = this.config.correctReward || 20;
+          const reward = this.config.correctReward || 30;
           pointChange = reward - timeLoss;
           newLife = currentLife + pointChange;
-          reason = `Correct! +${reward} points, -${timeLoss} time penalty`;
-          console.log(`✅ ${team.name} - Correct! Life: ${currentLife} -> ${newLife}`);
+          reason = `Correct! +${reward} points, -${timeLoss} time drain`;
+          console.log(`  ✅ ${team.name} - Correct in ${answer.timeElapsed.toFixed(1)}s! Life: ${currentLife} → ${newLife}`);
         } else {
           // Wrong answer: lose time-based points AND penalty
-          const penalty = this.config.wrongPenalty || 20;
+          const penalty = this.config.wrongPenalty || 25;
           pointChange = -(timeLoss + penalty);
           newLife = currentLife + pointChange;
-          reason = `Wrong! -${penalty} penalty, -${timeLoss} time penalty`;
-          console.log(`❌ ${team.name} - Wrong! Life: ${currentLife} -> ${newLife}`);
+          reason = `Wrong! -${penalty} penalty, -${timeLoss} time drain`;
+          console.log(`  ❌ ${team.name} - Wrong in ${answer.timeElapsed.toFixed(1)}s! Life: ${currentLife} → ${newLife}`);
         }
       } else {
-        // Player didn't answer - lose maximum time penalty
+        // Player didn't answer - lose maximum time penalty (full drain)
         const timeLoss = Math.floor(this.config.timeLimit * this.config.decreaseRate);
-        pointChange = -timeLoss;
+        const penalty = this.config.wrongPenalty || 25; // Also apply wrong penalty for no answer
+        pointChange = -(timeLoss + penalty);
         newLife = currentLife + pointChange;
-        reason = `No answer! -${timeLoss} timeout penalty`;
-        console.log(`⏰ ${team.name} - Timeout! Life: ${currentLife} -> ${newLife}`);
+        reason = `No answer! -${timeLoss} timeout drain, -${penalty} penalty`;
+        console.log(`  ⏰ ${team.name} - No answer! Life: ${currentLife} → ${newLife}`);
       }
 
       // Update life points
@@ -169,7 +186,7 @@ class DecreasingRound {
       const eliminated = newLife <= 0;
       if (eliminated) {
         this.eliminatedPlayers.add(teamId);
-        console.log(`💀 ${team.name} has been ELIMINATED!`);
+        console.log(`  💀💀💀 ${team.name} has been ELIMINATED! 💀💀💀`);
       }
 
       results.push({
@@ -177,6 +194,8 @@ class DecreasingRound {
         teamName: team.name,
         answered: !!answer,
         correct: answer ? answer.answerIndex === correctAnswer : false,
+        answerIndex: answer ? answer.answerIndex : null,
+        timeElapsed: answer ? answer.timeElapsed : this.config.timeLimit,
         oldLife: currentLife,
         newLife: Math.max(0, newLife),
         pointChange,
@@ -185,11 +204,16 @@ class DecreasingRound {
       });
     });
 
+    console.log('─────────────────────────');
+    console.log(`  Remaining players: ${this.getAlivePlayers().length}`);
+    console.log('');
+
     return {
       correctAnswer,
       results,
       alivePlayers: this.getAlivePlayers().length,
-      eliminatedCount: this.eliminatedPlayers.size
+      eliminatedCount: this.eliminatedPlayers.size,
+      lifePoints: Object.fromEntries(this.playerLifePoints)
     };
   }
 
