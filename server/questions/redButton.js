@@ -51,7 +51,7 @@ module.exports = {
       correctAnswer: 0,
       media: {
         type: 'image',
-        url: '/media/images/portugal.png'
+        url: '/media/images/arrabida.png'
       }
     },
   ],
@@ -79,7 +79,7 @@ module.exports = {
     },
   ],
   
-  'Historia': [
+  'História': [
     {
       question: "Na Odisseia, aonde Ulisses queria voltar?",
       answers: ["Ilha dos Feácios", "Troia", "Ítaca", "Esparta"],

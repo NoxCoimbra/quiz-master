@@ -11,7 +11,7 @@ module.exports = {
       correctAnswer: 1,
       media: {
         type: 'image',
-        url: '/media/images/casa_mila_detail.jpg'
+        url: '/media/images/casa_mila_detail.png'
       }
     },
     {
@@ -25,7 +25,7 @@ module.exports = {
       correctAnswer: 2,
       media: {
         type: 'image',
-        url: '/media/images/deconstructivismo_building.jpg'
+        url: '/media/images/deconstructivismo_building.png'
       }
     },
     {
@@ -43,11 +43,11 @@ module.exports = {
   'Mais estranho só o oops': [
     {
       question: "Que animal é este?",
-      answers: ["Leopardo", "Chita", "Jaguar", "Chita"],
-      correctAnswer: 3,
+      answers: ["Leopardo", "Chita", "Jaguar", "Tigre"],
+      correctAnswer: 2,
       media: {
         type: 'image',
-        url: '/media/images/pokemon/guepardo.jpg'
+        url: '/media/images/jaguar.png'
       }
     },
     {
@@ -83,7 +83,7 @@ module.exports = {
       correctAnswer: 0,
       media: {
         type: 'image',
-        url: '/media/images/maçonaria_flag.png'
+        url: '/media/images/maconaria_flag.png'
       }
     },
     {
@@ -101,7 +101,7 @@ module.exports = {
       correctAnswer: 1,
       media: {
         type: 'image',
-        url: '/media/images/queer_flag.png'
+        url: '/media/images/queer.png'
       }
     },
     {
@@ -110,16 +110,16 @@ module.exports = {
       correctAnswer: 3,
       media: {
         type: 'image',
-        url: '/media/images/santiago_flag.png'
+        url: '/media/images/santiago_order.png'
       }
     },
     {
       question: "Esta bandeira foi usada por qual país durante a Primeira Guerra Mundial?",
-      answers: ["Império Austro-Húngaro", "Império Alemão", "Império Otomano", "Reino Unido"],
+      answers: ["Império Austro-Húngaro", "Império Bizantino", "Império Otomano", "Reino Unido"],
       correctAnswer: 2,
       media: {
         type: 'image',
-        url: '/media/images/ottoman_empire_flag.png'
+        url: '/media/images/ottoman.png'
       }
     },
   ],

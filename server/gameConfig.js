@@ -2,38 +2,38 @@ const gameConfig = {
   rounds: [
     {
       type: 'warmup',
-      name: 'Warm-up Round',
-      description: 'Multiple choice questions',
-      pointsPerCorrect: 10,
-      questionCount: 10,
-      timeLimit: 15
+      name: 'Aquecimento',
+      description: 'Responde às perguntas de escolha múltipla',
+      pointsPerCorrect: 20,
+      questionCount: 6,
+      timeLimit: 10
     },
     {
       type: 'category',
-      name: 'Category Choice',
-      description: 'Choose your category',
-      categories: ['Movies', 'Music', 'Sports', 'History', 'Science', 'Geography', 'Pop Culture'],
-      basePoints: 10,
-      maxTimeBonus: 10,
+      name: 'Escolhe a categoria',
+      description: 'Escolhe a categoria',
+      categories: ['O arquiteto bebado', 'Mais estranho só o oops', 'Que bandeira é esta?', 'A internet era um lugar melhor em 1990'],
+      basePoints: 5,
+      maxTimeBonus: 30,
       timeLimit: 10,
-      questionCount: 7
+      questionCount: 5
     },
     {
       type: 'redButton',
-      name: 'Red Button Round',
-      description: 'Buzz in first to answer',
-      categories: ['Movies', 'Music', 'Sports', 'History', 'Science', 'Geography', 'Pop Culture'],
-      correctPoints: 15,
+      name: 'Botão Vermelho',
+      description: 'Clica no botão vermelho primeiro para responder',
+      categories: ['Ciência', 'Geografia', 'Desporto', 'História'],
+      correctPoints: 30,
       wrongPenalty: 5,
-      timeLimit: 15,
-      questionCount: 10
+      timeLimit: 10,
+      questionCount: 4
     },
     {
       type: 'ordering',
       name: 'Ordering Challenge',
-      description: 'Put items in correct order - fastest gets bonus!',
-      categories: ['Animal Size', 'Historical Events', 'Geography Distance', 'Numbers'],
-      basePoints: 15,
+      description: 'Clica nas opções pela ordem correta',
+      categories: ['ordem', 'X', 'Y', 'Z'],
+      basePoints: 25,
       maxTimeBonus: 10,
       timeLimit: 20,
       questionCount: 5
@@ -42,9 +42,9 @@ const gameConfig = {
       type: 'lifestealer',
       name: 'Life-Stealer Round',
       description: 'First correct answer steals points from a chosen team!',
-      correctPoints: 15,
-      wrongPenalty: 5,
-      stealPoints: 10,
+      correctPoints: 0,
+      wrongPenalty: 0,
+      stealPoints: 20,
       timeLimit: 15,
       questionCount: 8
     },
@@ -63,7 +63,7 @@ const gameConfig = {
       description: 'True or False rapid-fire! Build streaks for multipliers!',
       questionCount: 15,
       timeLimit: 5, 
-      basePoints: 100
+      basePoints: 10
     },
     {
       type: 'decreasing',
@@ -79,14 +79,14 @@ const gameConfig = {
   ],
 
   scoring: {
-    warmup: { correct: 10 },
-    category: { correct: 10, firstBonus: 5 },
-    redButton: { correct: 15, wrong: 0 },
-    ordering: { perfect: 20, partial: 10 },
-    lifestealer: { correct: 15 },
-    memory: { first: 20, others: 10 },
+    warmup: { correct: 20 },
+    category: { correct: 15, firstBonus: 10 },
+    redButton: { correct: 20, wrong: -5 },
+    ordering: { perfect: 25, partial: 15 },
+    lifestealer: { correct: 0 },
+    memory: { first: 20, others: 15 },
     streak: { base: 5, multiplier: 2 },
-    decreasing: { starting: 100, decreaseRate: 10, penalty: 20 }
+    decreasing: { starting: 100, decreaseRate: 5, penalty: 25 }
   }
 };
 

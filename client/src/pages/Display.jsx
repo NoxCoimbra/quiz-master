@@ -10,6 +10,7 @@ import logo from '../assets/logo_family.png';
 import text_logo from '../assets/family_buzz.png';
 import { QRCodeSVG } from 'qrcode.react';
 import AnswerOption from '../components/AnswerOption';
+import MediaDisplay from '../components/MediaDisplay';
 
 
 function Display() {
@@ -566,22 +567,31 @@ function Display() {
             serverTime={serverTime}
             isStopped={currentRound === 'redButton' && !!answeredTeam}
           />
-
-          {currentQuestion?.media && (
-            <MediaDisplay 
-              media={currentQuestion?.media}
+          <QuestionBox question={currentQuestion?.question || currentQuestion || ''}/>
+          {currentQuestion?.media ?(
+            <div className="w-full flex gap-4">
+              <MediaDisplay 
+                media={currentQuestion?.media}
+                variant="tv"
+              />
+              <div className="w-1/2">
+                <QuestionDisplay
+                question={currentQuestion}
+                showAnswer={showAnswer}
+                variant="tv"
+                roundType={currentRound}
+                correctOrder={correctOrder}
+              />
+              </div>
+            </div>
+          ) : (
+            <QuestionDisplay
+              question={currentQuestion}
+              showAnswer={showAnswer}
               variant="tv"
+              roundType={currentRound}
             />
           )}
-          <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
-          <QuestionDisplay
-            question={currentQuestion}
-            showAnswer={showAnswer}
-            variant="tv"
-            roundType={currentRound}
-            correctOrder={correctOrder}
-          />
-          
           {/* Waiting for admin message - show after answer is revealed (except streak) */}
           {showAnswer && currentRound !== 'streak' && (
             <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
