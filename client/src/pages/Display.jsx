@@ -10,7 +10,6 @@ import logo from '../assets/logo_family.png';
 import text_logo from '../assets/family_buzz.png';
 import { QRCodeSVG } from 'qrcode.react';
 import AnswerOption from '../components/AnswerOption';
-import MediaDisplay from '../components/MediaDisplay';
 
 
 function Display() {
@@ -471,8 +470,7 @@ function Display() {
             <div className="bg-gradient-to-r from-green-600 to-emerald-600 rounded-3xl p-8 text-center shadow-2xl border-4 border-yellow-400 animate-pulse mb-4">
               <div className="text-6xl mb-3">🏆</div>
               <p className="text-4xl font-black text-white mb-2">{lifestealerWinner.teamName}</p>
-              <p className="text-2xl text-yellow-300">respondeu primeiro e corretamente!</p>
-              <p className="text-xl text-green-200 mt-2">Escolhendo quem roubar pontos...</p>
+              <p className="text-2xl text-yellow-300">Acertou primeiro e pode roubar pontos!</p>
             </div>
           )}
 
@@ -568,30 +566,14 @@ function Display() {
             isStopped={currentRound === 'redButton' && !!answeredTeam}
           />
           <QuestionBox question={currentQuestion?.question || currentQuestion || ''}/>
-          {currentQuestion?.media ?(
-            <div className="w-full flex gap-4">
-              <MediaDisplay 
-                media={currentQuestion?.media}
-                variant="tv"
-              />
-              <div className="w-1/2">
-                <QuestionDisplay
-                question={currentQuestion}
-                showAnswer={showAnswer}
-                variant="tv"
-                roundType={currentRound}
-                correctOrder={correctOrder}
-              />
-              </div>
-            </div>
-          ) : (
-            <QuestionDisplay
-              question={currentQuestion}
-              showAnswer={showAnswer}
-              variant="tv"
-              roundType={currentRound}
-            />
-          )}
+          
+          <QuestionDisplay
+            question={currentQuestion}
+            showAnswer={showAnswer}
+            variant="tv"
+            roundType={currentRound}
+          />
+          
           {/* Waiting for admin message - show after answer is revealed (except streak) */}
           {showAnswer && currentRound !== 'streak' && (
             <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
@@ -648,7 +630,7 @@ function Display() {
             </div>
           )}
           
-          <Leaderboard players={teams} variant="list" title="Final Standings" />
+          <Leaderboard players={teams} variant="list" title="Lugares Finais" />
         </div>
       )}
 
@@ -661,7 +643,7 @@ function Display() {
               Ronda Terminada!
             </h2>
           </div>
-          <Leaderboard players={teams} variant="list" title="Current Standings" />
+          <Leaderboard players={teams} variant="list" title="Lugares atuais" />
         </div>
       )}
 

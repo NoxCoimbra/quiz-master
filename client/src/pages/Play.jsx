@@ -791,7 +791,7 @@ function Play() {
           <div className="text-center">
             <div className="text-6xl mb-4">🏆</div>
             <h3 className="text-3xl font-bold mb-4">Ronda Terminada!</h3>
-            <p className="text-2xl font-bold text-yellow-400">Seu Pontuação: {score}</p>
+            <p className="text-2xl font-bold text-yellow-400">A tua Pontuação: {score}</p>
             <p className="text-gray-400 mt-4">Prepara-te para a próxima ronda!</p>
           </div>
         </div>

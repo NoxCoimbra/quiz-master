@@ -138,7 +138,7 @@ module.exports = {
         "Telepac", 
         "Vodafone"
       ],
-      correctAnswer: 0
+      correctAnswer: 2
     },
     {
       question: "Qual destes computadores pessoais foi lançado primeiro?",

@@ -61,7 +61,7 @@ function MediaDisplay({ media, variant = 'mobile', onVideoEnd, autoPlay }) {
   };
 
   return (
-    <div className={`${containerClass} mb-8`}>
+    <div className={`${containerClass} mb-8 object-contain w-fit max-h-96`}>
       <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-gray-900">
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-gray-800">
@@ -107,17 +107,6 @@ function MediaDisplay({ media, variant = 'mobile', onVideoEnd, autoPlay }) {
             Your browser does not support the video tag.
           </video>
         )}
-      </div>
-
-      {/* Media type indicator */}
-      <div className="text-center mt-3">
-        <span className={`inline-block px-4 py-1 rounded-full text-sm font-bold ${
-          media.type === 'video' 
-            ? 'bg-purple-600 text-white' 
-            : 'bg-blue-600 text-white'
-        }`}>
-          {media.type === 'video' ? '🎥 Video' : '📷 Image'}
-        </span>
       </div>
     </div>
   );

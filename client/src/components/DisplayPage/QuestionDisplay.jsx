@@ -23,12 +23,38 @@ function QuestionDisplay({
   const answers = question.answers || [];
 
   // For ordering round, determine if we should show the correct order
-  const isOrderingRound = roundType === 'ordering';
+  const isOrderingRound = roundType === 'ordering'; 
   
   return (
     <div className="w-full">
-      {/* Media Display (if question has media) */}
-      {/* Answer Options Grid */}
+      {question.media ? (
+        <div className="w-full flex gap-4"> 
+          <MediaDisplay 
+            media={question.media}
+            variant="tv"
+          />
+          <div className="flex flex-col gap-2 w-max">
+            {answers.length > 0 && answers.map((answer, index) => {
+              // For ordering round, show position number when revealing
+              const orderPosition = isOrderingRound && showAnswer && correctOrder 
+                ? correctOrder.indexOf(index) + 1 
+                : null;
+              
+              return (
+                <AnswerOption
+                  key={index}
+                  answer={answer}
+                  index={index}
+                  isCorrect={!isOrderingRound && index === question.correctAnswer}
+                  showCorrect={showAnswer && !isOrderingRound}
+                  variant={variant}
+                  orderPosition={orderPosition} // New prop for ordering round
+                />
+              );
+            })}
+          </div>
+        </div>
+      ) : (
       <div className="grid grid-cols-2 gap-12 w-full">
         {answers.length > 0 && answers.map((answer, index) => {
           // For ordering round, show position number when revealing
@@ -49,7 +75,7 @@ function QuestionDisplay({
           );
         })}
       </div>
-
+      )}
       {/* Ordering Round - Show correct order when revealed */}
       {isOrderingRound && showAnswer && correctOrder && (
         <div className="mt-8 p-6 bg-green-500/20 backdrop-blur-lg rounded-2xl border-2 border-green-400">
