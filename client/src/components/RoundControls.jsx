@@ -116,7 +116,8 @@ function RoundControls({
   if (currentRound === 'streak') {
     return (
       <div className="w-full max-w-md mx-auto space-y-4">
-        {/* Streak Progress Display */}
+        {/* 
+
         <div className="p-4 bg-gradient-to-r from-purple-600 to-pink-600 rounded-xl shadow-xl">
           <div className="flex items-center justify-center gap-4">
             <div>
@@ -135,6 +136,7 @@ function RoundControls({
             </div>
           </div>
         </div>
+        Streak Progress Display */}
 
         <TrueFalseButtons
           hasAnswered={hasAnswered}
