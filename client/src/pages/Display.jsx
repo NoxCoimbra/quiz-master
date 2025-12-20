@@ -313,7 +313,7 @@ function Display() {
             <h2 className="text-7xl font-black mb-4 bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
               {roundName}
             </h2>
-            <p className="text-4xl text-purple-300">Round Starting...</p>
+            <p className="text-4xl text-purple-300">A ronda está a começar...</p>
           </div>
         </div>
       )}
@@ -322,7 +322,7 @@ function Display() {
       {screen === 'categoryChoice' && (
         <div className="min-h-screen flex flex-col items-center justify-center p-12">
           <div className="text-center mb-12">
-            <h2 className="text-6xl font-black mb-6">📁 Choose Your Category</h2>
+            <h2 className="text-6xl font-black mb-6">📁 Escolhe a tua categoria</h2>
             <div className="bg-white/20 backdrop-blur-lg rounded-3xl p-8 mb-8">
               <p className="text-5xl font-bold text-yellow-300">
                 {categoryChoice?.choosingTeam?.name || 'Team'}
@@ -362,15 +362,13 @@ function Display() {
 
       {screen === 'question' && currentRound === 'decreasing' && currentQuestion && (
         <div className="min-h-screen p-8 bg-gradient-to-b from-gray-900 via-red-900/30 to-gray-900">
-          {/* Header */}
           <div className="text-center mb-6">
             <h1 className="text-5xl font-black mb-2 bg-gradient-to-r from-red-400 via-orange-400 to-red-400 bg-clip-text text-transparent">
               💀 FINAL COUNTDOWN 💀
             </h1>
-            <p className="text-xl text-red-300">Last One Standing Wins! Points decrease while you think!</p>
+            <p className="text-xl text-red-300">O último a sobreviver ganha! Os pontos diminuem enquanto pensas!</p>
           </div>
 
-          {/* Question Timer */}
           <div className="max-w-4xl mx-auto mb-6">
             <QuestionTimer 
               timeLimit={timeLimit}
@@ -378,12 +376,10 @@ function Display() {
             />
           </div>
 
-          {/* Question Box */}
           <div className="max-w-4xl mx-auto mb-8">
             <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
           </div>
 
-          {/* Answer Options */}
           <div className="max-w-4xl mx-auto mb-8">
             <QuestionDisplay
               question={currentQuestion}
@@ -393,7 +389,6 @@ function Display() {
             />
           </div>
 
-          {/* Life Point Towers - Visual representation for each team */}
           <div className="flex justify-center items-end gap-4 mt-8">
             {teams.map((team) => {
               const lifePoints = teamLifePoints[team.id] || team.score;
@@ -439,7 +434,7 @@ function Display() {
                       : 'bg-red-900/80 text-white'
                   }`}>
                     <p className="font-bold text-sm truncate max-w-24">{team.name}</p>
-                    {isEliminated && <p className="text-xs text-red-400">ELIMINATED</p>}
+                    {isEliminated && <p className="text-xs text-red-400">ELIMINADO</p>}
                   </div>
                 </div>
               );
@@ -447,70 +442,15 @@ function Display() {
           </div>
         </div>
       )}
-
-      {screen === 'question' && currentRound === 'streak' && (
-        <div className="min-h-screen p-12">
-          <div className="text-center mb-12">
-            <h1 className="text-7xl font-black mb-4 bg-gradient-to-r from-orange-400 to-red-500 bg-clip-text text-transparent">
-              🔥 STREAK MASTER
-            </h1>
-            <p className="text-3xl text-purple-300">Answer True or False as fast as you can!</p>
-          </div>
-
-          {/* Team Progress Grid */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-6 max-w-7xl mx-auto">
-            {teams.map((team) => {
-              // Safe access: streakProgress might be null initially
-              const progress = streakProgress?.find(p => p.teamId === team.id);
-              return (
-                <div
-                  key={team.id}
-                  className="bg-white/10 backdrop-blur-lg rounded-3xl p-6 border-2 border-purple-400"
-                >
-                  <p className="text-2xl font-bold mb-3 truncate">{team.name}</p>
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="text-purple-300">Score:</span>
-                      <span className="text-3xl font-bold text-yellow-400">{team.score}</span>
-                    </div>
-                    {progress && (
-                      <>
-                        <div className="flex justify-between items-center">
-                          <span className="text-purple-300">Streak:</span>
-                          <span className="text-3xl font-bold text-orange-400">
-                            🔥 {progress.streak}
-                          </span>
-                        </div>
-                        <div className="flex justify-between items-center">
-                          <span className="text-purple-300">Correct:</span>
-                          <span className="text-lg text-gray-300">
-                            {progress.correctAnswers || 0}/{totalQuestions}
-                          </span>
-                        </div>
-                        {progress.hasAnswered && (
-                          <div className="text-center mt-2 py-2 bg-blue-500/30 rounded-lg">
-                            <span className="text-sm font-bold">✓ Answered</span>
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* LifeStealer Round - Show question, winner, and steal status */}
       {screen === 'question' && currentRound === 'lifestealer' && currentQuestion && (
         <div className="min-h-screen flex flex-col items-center justify-center gap-8 p-12">
           {/* Round Header */}
           <div className="text-center mb-4">
             <h1 className="text-6xl font-black mb-2 bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
-              💀 LIFE STEALER
+              💀 Ladrão de Pontos
             </h1>
-            <p className="text-2xl text-purple-300">First correct answer steals points!</p>
+            <p className="text-2xl text-purple-300">A primeira resposta correta rouba pontos!</p>
           </div>
 
           {/* Steal Result Notification */}
@@ -530,8 +470,8 @@ function Display() {
             <div className="bg-gradient-to-r from-green-600 to-emerald-600 rounded-3xl p-8 text-center shadow-2xl border-4 border-yellow-400 animate-pulse mb-4">
               <div className="text-6xl mb-3">🏆</div>
               <p className="text-4xl font-black text-white mb-2">{lifestealerWinner.teamName}</p>
-              <p className="text-2xl text-yellow-300">answered first and correctly!</p>
-              <p className="text-xl text-green-200 mt-2">Choosing who to steal from...</p>
+              <p className="text-2xl text-yellow-300">respondeu primeiro e corretamente!</p>
+              <p className="text-xl text-green-200 mt-2">Escolhendo quem roubar pontos...</p>
             </div>
           )}
 
@@ -554,7 +494,7 @@ function Display() {
           {(lifestealerWinner || stealResult) && (
             <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
               <p className="text-3xl font-bold text-yellow-300 animate-pulse">
-                ⏳ Waiting for admin to advance to next question...
+                ⏳ À espera do admin perfeito para avançaro..
               </p>
             </div>
           )}
@@ -578,7 +518,7 @@ function Display() {
       )}
 
       {/* Question Screen (non-memory, non-lifestealer, non-decreasing, non-streak rounds) */}
-      {screen === 'question' && currentRound !== 'memory' && currentRound !== 'lifestealer' && currentRound !== 'decreasing' && currentRound !== 'streak' && currentQuestion && (
+      {screen === 'question' && currentRound !== 'memory' && currentRound !== 'lifestealer' && currentRound !== 'decreasing'  && currentQuestion && (
         <div className="min-h-screen flex flex-col items-center justify-center gap-16">
           {/* Red Button: Show buzz/answer status */}
           {currentRound === 'redButton' && (
@@ -588,26 +528,37 @@ function Display() {
                 <div className="mb-8 bg-gradient-to-r from-purple-600 to-blue-600 rounded-3xl p-8 text-center shadow-2xl">
                   <p className="text-5xl font-black mb-2">📝 {answeredTeam.teamName}</p>
                   <p className="text-3xl text-yellow-300 font-bold">answered {answeredTeam.answerLabel}!</p>
-                  <p className="text-xl mt-4 text-purple-200 animate-pulse">Revealing answer in a moment...</p>
+                  <p className="text-xl mt-4 text-purple-200 animate-pulse">À espera da resposta...</p>
                 </div>
               )}
               
               {/* Player buzzed but hasn't answered yet */}
               {buzzedTeam && !answeredTeam && (
                 <div className="mb-8 bg-red-600 rounded-3xl p-6 text-center animate-pulse">
-                  <p className="text-4xl font-black">🔴 {buzzedTeam.teamName} BUZZED IN!</p>
-                  <p className="text-2xl mt-2">Answering now...</p>
+                  <p className="text-4xl font-black">🔴 {buzzedTeam.teamName} BUZZED!</p>
+                  <p className="text-2xl mt-2">Responde agora...</p>
                 </div>
               )}
 
               {/* No one has buzzed yet */}
               {!buzzedTeam && !answeredTeam && (
                 <div className="mb-8 bg-yellow-600 rounded-3xl p-6 text-center animate-pulse">
-                  <p className="text-4xl font-black">⏰ WAITING FOR BUZZ...</p>
+                  <p className="text-4xl font-black">⏰ À espera de um BUZZ...</p>
                 </div>
               )}
             </>
           )}
+          {currentRound === 'streak' && (
+              <div className="p-12">
+                <div className="text-center mb-12">
+                  <h1 className="text-7xl font-black mb-4 bg-gradient-to-r from-orange-400 to-red-500 bg-clip-text text-transparent">
+                    🔥 STREAK MASTER
+                  </h1>
+                  <p className="text-3xl text-purple-300">Responde verdadeiro ou falso o mais rápido possível!</p>
+                </div>
+              </div>
+            )}
+
           
           {/* Timer - stop when player has answered in Red Button round */}
           <QuestionTimer 
@@ -615,6 +566,13 @@ function Display() {
             serverTime={serverTime}
             isStopped={currentRound === 'redButton' && !!answeredTeam}
           />
+
+          {currentQuestion?.media && (
+            <MediaDisplay 
+              media={currentQuestion?.media}
+              variant="tv"
+            />
+          )}
           <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
           <QuestionDisplay
             question={currentQuestion}
@@ -628,7 +586,7 @@ function Display() {
           {showAnswer && currentRound !== 'streak' && (
             <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
               <p className="text-3xl font-bold text-yellow-300 animate-pulse">
-                ⏳ Waiting for admin to advance to next question...
+                ⏳ À espera do admin perfeito para avançaro..
               </p>
             </div>
           )}
@@ -648,9 +606,9 @@ function Display() {
           <div className="text-center mb-12">
             <h1 className="text-9xl font-black mb-4 animate-bounce">👑</h1>
             <h2 className="text-6xl font-black mb-4 bg-gradient-to-r from-yellow-400 via-orange-400 to-red-400 bg-clip-text text-transparent">
-              💀 FINAL COUNTDOWN COMPLETE 💀
+              💀 FINAL COUNTDOWN TERMINADO 💀
             </h2>
-            <p className="text-3xl text-purple-300">Last One Standing!</p>
+            <p className="text-3xl text-purple-300">O último a sobreviver ganhou!</p>
           </div>
           
           {/* Winner announcement - find the team with highest life points */}
@@ -664,16 +622,16 @@ function Display() {
                     <div className="bg-gradient-to-r from-yellow-600 via-orange-500 to-yellow-600 rounded-3xl p-10 shadow-2xl border-4 border-yellow-400">
                       <div className="text-7xl mb-4">🏆</div>
                       <p className="text-5xl font-black text-white mb-2">{survivor.name}</p>
-                      <p className="text-3xl text-yellow-200">SURVIVED!</p>
+                      <p className="text-3xl text-yellow-200">SOBREVIVEU!</p>
                       <div className="mt-4 text-2xl text-yellow-100">
-                        {Math.floor(teamLifePoints[survivor.id] || 0)} HP remaining
+                        {Math.floor(teamLifePoints[survivor.id] || 0)} HP restantes
                       </div>
                     </div>
                   );
                 }
                 return (
                   <div className="bg-gray-800 rounded-3xl p-10">
-                    <p className="text-4xl font-bold text-gray-400">Everyone eliminated!</p>
+                    <p className="text-4xl font-bold text-gray-400">Todos foram eliminados!</p>
                   </div>
                 );
               })()}
@@ -690,7 +648,7 @@ function Display() {
           <div className="text-center mb-12">
             <h1 className="text-8xl font-black mb-8">🏆</h1>
             <h2 className="text-7xl font-black mb-4 bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
-              Round Complete!
+              Ronda Terminada!
             </h2>
           </div>
           <Leaderboard players={teams} variant="list" title="Current Standings" />
@@ -700,7 +658,7 @@ function Display() {
       {/* Debug: Show screen state if nothing else matches */}
       {!['waiting', 'roundIntro', 'categoryChoice', 'categorySelected', 'question', 'leaderboard', 'decreasingComplete', 'roundComplete'].includes(screen) && (
         <div className="min-h-screen flex items-center justify-center text-white">
-          <p className="text-2xl">Unknown screen state: {screen}</p>
+          <p className="text-2xl">Estado de ecrã desconhecido: {screen}</p>
         </div>
       )}
     </div>

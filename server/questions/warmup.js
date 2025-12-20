@@ -2,81 +2,50 @@ module.exports = [
   {
     id: 1,
     type: 'text',
-    question: "What color is Santa's suit?",
-    answers: ["Red", "Blue", "Green", "White"],
-    correctAnswer: 0,
-    timeLimit: 10
+    question: "Que pais tem mais fusos horários oficiais?",
+    answers: ["China", "França", "Russia", "Estados Unidos"],
+    correctAnswer: 1,
+    timeLimit: 8
   },
   {
     id: 2,
     type: 'text',
-    question: "How many reindeer pull Santa's sleigh (including Rudolph)?",
-    answers: ["7", "8", "9", "10"],
+    question: "Qual é que foi a ultima colónia portuguesa a tornar-se independente?",
+    answers: ["Moçambique", "Angola", "Timor-leste", "Cabo Verde"],
     correctAnswer: 2,
-    timeLimit: 10
+    timeLimit: 8
   },
   {
     id: 3,
     type: 'text',
-    question: "What do people traditionally kiss under at Christmas?",
-    answers: ["Holly", "Mistletoe", "Pine Tree", "Wreath"],
+    question: "Em que século viveu Da Vinci? (mais tempo)",
+    answers: ["XVI", "XV", "XIV", "XIII"],
     correctAnswer: 1,
-    timeLimit: 10
+    timeLimit: 8
   },
   {
     id: 4,
     type: 'text',
-    question: "In which country did the tradition of Christmas trees originate?",
-    answers: ["USA", "Germany", "England", "Finland"],
-    correctAnswer: 1,
-    timeLimit: 10
+    question: "Qual é que é a principal diferença entre vírus e bactérias?",
+    answers: ["Vírus são maiores", "Bactérias precisam de hospedeiros", "Vírus não se reproduzem sozinhos", "Vírus são células"],
+    correctAnswer: 2,
+    timeLimit: 8
   },
   {
     id: 5,
     type: 'text',
-    question: "What is traditionally hidden inside a Christmas pudding?",
-    answers: ["A coin", "A ring", "A candy", "A bell"],
-    correctAnswer: 0,
-    timeLimit: 10
+    question: "Quantas vezes se pode subtrair 1 de 100?",
+    answers: ["99", "100", "infinitas", "1"],
+    correctAnswer: 3,
+    timeLimit: 8
   },
+
   {
     id: 6,
     type: 'text',
-    question: "What are you supposed to do when you find yourself under the mistletoe?",
-    answers: ["Dance", "Kiss", "Sing", "Make a wish"],
-    correctAnswer: 1,
-    timeLimit: 10
+    question: "Quem foi o lider soviético durante a Crise dos misseis de Cuba",
+    answers: ["Gorbachev", "Brezhnev", "Khrushchev", "Stalin"],
+    correctAnswer: 2,
+    timeLimit: 8
   },
-  {
-    id: 7,
-    type: 'text',
-    question: "Which Christmas song contains 'Fa la la la la'?",
-    answers: ["Jingle Bells", "Deck the Halls", "Silent Night", "Joy to the World"],
-    correctAnswer: 1,
-    timeLimit: 10
-  },
-  {
-    id: 8,
-    type: 'text',
-    question: "What is the name of the Grinch's dog?",
-    answers: ["Max", "Buddy", "Rex", "Charlie"],
-    correctAnswer: 0,
-    timeLimit: 10
-  },
-  {
-    id: 9,
-    type: 'text',
-    question: "In 'Home Alone', where does Kevin's family go on vacation?",
-    answers: ["London", "Paris", "Rome", "Madrid"],
-    correctAnswer: 1,
-    timeLimit: 10
-  },
-  {
-    id: 10,
-    type: 'text',
-    question: "What is Frosty the Snowman's nose made of?",
-    answers: ["A carrot", "A button", "A coal", "A stick"],
-    correctAnswer: 1,
-    timeLimit: 10
-  }
 ];

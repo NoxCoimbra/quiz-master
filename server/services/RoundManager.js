@@ -123,7 +123,7 @@ class RoundManager {
   }
 
   selectCategory(teamId, categoryName) {
-    const validRounds = ['category', 'redButton', 'ordering'];
+    const validRounds = ['category', 'redButton'];
     if (!this.currentRound || !validRounds.includes(gameState.currentRound)) {
       return { success: false, reason: 'Not in a round with category selection' };
     }

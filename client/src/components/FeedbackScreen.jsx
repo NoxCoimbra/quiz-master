@@ -16,10 +16,10 @@ function FeedbackScreen({
   totalPositions,
 }) {
   const bgColor = selectedAnswer === 'skip' 
-    ? 'bg-yellow-600' 
+    ? 'bg-yellow-600/40' 
     : isCorrect 
-      ? 'bg-green-600' 
-      : 'bg-red-600';
+      ? 'bg-green-600/40' 
+      : 'bg-red-600/40';
 
   const icon = selectedAnswer === 'skip' ? '⏭️' : isCorrect ? '✅' : '❌';
   const title = selectedAnswer === 'skip' 
@@ -48,24 +48,24 @@ function FeedbackScreen({
             {/* Show time bonus breakdown for Category round */}
             {currentRound === 'category' && timeBonus > 0 && (
               <div className="mt-3 text-xl">
-                <p>⚡ Speed Bonus: +{timeBonus}</p>
+                <p>⚡ Bônus de Velocidade: +{timeBonus}</p>
                 {responseTime && (
-                  <p className="text-lg text-green-200">Time: {responseTime}s</p>
-                )}
+                  <p className="text-lg text-green-200">Tempo: {responseTime}s</p>
+                )}  
               </div>
             )}
             
             {/* Show fastest indicator for Category round */}
             {currentRound === 'category' && isFastest && (
-              <p className="text-2xl mt-2">🏃 Super Fast!</p>
+              <p className="text-2xl mt-2">🏃 Super Rápido!</p>
             )}
 
             {/* Show partial score for Ordering round */}
             {currentRound === 'ordering' && correctPositions !== undefined && (
               <div className="mt-3 text-xl">
-                <p className="text-green-200">📊 Correct Positions: {correctPositions}/{totalPositions}</p>
+                <p className="text-green-200">📊 Posições Corretas: {correctPositions}/{totalPositions}</p>
                 {correctPositions === totalPositions && (
-                  <p className="text-2xl mt-2">🎯 Perfect Order!</p>
+                  <p className="text-2xl mt-2">🎯 Ordem Perfeita!</p>
                 )}
               </div>
             )}

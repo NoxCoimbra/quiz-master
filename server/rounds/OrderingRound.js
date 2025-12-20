@@ -44,7 +44,7 @@ class OrderingRound {
 
   // Category selection phase
   getCategoryChoices() {
-     const allTeams = gameState.getActiveTeams();
+    const allTeams = gameState.getActiveTeams();
     
     
     if (allTeams.length === 0) {

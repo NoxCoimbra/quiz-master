@@ -1,73 +1,31 @@
 // Ordering Round Questions - Order items based on criteria
 
 module.exports = {
-  'Animal Size': [
+  'ordem': [
     {
-      question: "Order these animals from SMALLEST to LARGEST by average adult weight",
-      answers: ["Blue Whale", "African Elephant", "Human", "House Cat"],
-      correctOrder: [3, 2, 1, 0] // Indices: Cat(3), Human(2), Elephant(1), Whale(0)
+      question: "Ordena estas celebridades pela data da sua morte (mais antiga para mais recente)",
+      answers: ["David Bowie", "Chadwick Boseman", "Robin Williams", "Carrie Fisher"],
+      correctOrder: [2, 0, 1, 3] // Williams(2014), Bowie(2016), Fisher(2016), Boseman(2020)
     },
     {
-      question: "Order these birds from SMALLEST to LARGEST by wingspan",
-      answers: ["Albatross", "Hummingbird", "Eagle", "Sparrow"],
-      correctOrder: [1, 3, 2, 0] // Hummingbird, Sparrow, Eagle, Albatross
+      question: "Ordena estes países do mais próximo ao mais longe do Equador",
+      answers: ["Brasil", "Islândia", "Quênia", "Tailândia"],
+      correctOrder: [2, 3, 0, 1] // Quênia(0°), Tailândia(15°N), Brasil(10°S), Islândia(64°N)
     },
     {
-      question: "Order these insects from SMALLEST to LARGEST",
-      answers: ["Goliath Beetle", "Ant", "Dragonfly", "Butterfly"],
-      correctOrder: [1, 3, 2, 0] // Ant, Butterfly, Dragonfly, Goliath Beetle
-    }
-  ],
-  'Historical Events': [
-    {
-      question: "Order these events from EARLIEST to LATEST",
-      answers: ["Moon Landing", "World War II", "Fall of Berlin Wall", "First Airplane Flight"],
-      correctOrder: [3, 1, 0, 2] // Airplane(1903), WWII(1939-45), Moon(1969), Berlin Wall(1989)
+      question: "Ordena os resultados destas multiplicações do MENOR para o MAIOR",
+      answers: ["7 × 8", "5 × 12", "9 × 6", "4 + 23 × 3"],
+      correctOrder: [2, 0, 1, 3] // 7*8=56, 9*6=54, 5*12=60, 4+23*3=73
     },
     {
-      question: "Order these inventions from EARLIEST to LATEST",
-      answers: ["Smartphone", "Light Bulb", "Printing Press", "Telephone"],
-      correctOrder: [2, 1, 3, 0] // Printing Press(1440), Light Bulb(1879), Telephone(1876-wait reorder), Smartphone(2007)
+      question: "Order estes reis de Portugal pelo reinado (mais antigo primeiro)",
+      answers: ["Dom Filipe II", "Dom Manuel I", "Dom João V", "Dom Carlos I"],
+      correctOrder: [1, 0, 2, 3]
     },
     {
-      question: "Order these civilizations from EARLIEST to LATEST",
-      answers: ["Roman Empire", "Ancient Egypt", "Industrial Revolution", "Medieval Period"],
-      correctOrder: [1, 0, 3, 2] // Egypt(3000BC), Rome(27BC), Medieval(500AD), Industrial(1760)
-    }
-  ],
-  'Geography Distance': [
-    {
-      question: "Order these cities from CLOSEST to FARTHEST from the Equator",
-      answers: ["Reykjavik", "Singapore", "Sydney", "New York"],
-      correctOrder: [1, 2, 3, 0] // Singapore(1°N), Sydney(34°S), New York(40°N), Reykjavik(64°N)
-    },
-    {
-      question: "Order these mountains from SHORTEST to TALLEST",
-      answers: ["Mount Everest", "Table Mountain", "Mount Kilimanjaro", "Mount Fuji"],
-      correctOrder: [1, 3, 2, 0] // Table(1085m), Fuji(3776m), Kilimanjaro(5895m), Everest(8849m)
-    },
-    {
-      question: "Order these rivers from SHORTEST to LONGEST",
-      answers: ["Amazon", "Thames", "Mississippi", "Nile"],
-      correctOrder: [1, 2, 0, 3] // Thames(346km), Mississippi(3730km), Amazon(6400km), Nile(6650km)
-    }
-  ],
-  'Numbers': [
-    {
-      question: "Order these numbers from SMALLEST to LARGEST",
-      answers: ["π (Pi)", "√2 (Square root of 2)", "e (Euler's number)", "φ (Golden ratio)"],
-      correctOrder: [1, 3, 2, 0] // √2(1.41), φ(1.61), e(2.71), π(3.14)
-    },
-    {
-      question: "Order these planets by distance from the Sun (CLOSEST to FARTHEST)",
-      answers: ["Jupiter", "Mars", "Earth", "Saturn"],
-      correctOrder: [2, 1, 0, 3] // Earth, Mars, Jupiter, Saturn
-    },
-    {
-      question: "Order these countries by population (SMALLEST to LARGEST)",
-      answers: ["China", "Iceland", "Brazil", "Japan"],
-      correctOrder: [1, 3, 2, 0] // Iceland, Japan, Brazil, China
-    }
+      question: "Order estes álbuns pelo ano de lançamento (mais antigo primeiro)",
+      answers: ["Thriller - Michael Jackson", "Back in Black - AC/DC", "Rumours - Fleetwood Mac", "Honky Château - Elton John"],
+      correctOrder: [3, 2, 1, 0] // thriller 1982, back in black 1980, rumours 1977, honky château 1971
+    }, 
   ]
-};
-
+}

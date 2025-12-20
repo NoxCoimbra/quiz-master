@@ -1,127 +1,169 @@
 module.exports = {
-  'Movies': [
+  'O arquiteto bebado': [
     {
-      question: "What year was 'Home Alone' released?",
-      answers: ["1988", "1990", "1992", "1994"],
-      correctAnswer: 1
-    },
-    {
-      question: "Who played the Grinch in the 2000 movie?",
-      answers: ["Jim Carrey", "Bill Murray", "Steve Carell", "Robin Williams"],
+      question: "Quem é considerado o 'pai do estilo barroco' na arquitetura?",
+      answers: ["Gian Lorenzo Bernini", "Andrea Palladio", "Filippo Brunelleschi", "Le Corbusier"],
       correctAnswer: 0
     },
     {
-      question: "In 'Elf', what is Buddy's favorite food?",
-      answers: ["Candy canes", "Spaghetti", "Cookies", "Hot chocolate"],
-      correctAnswer: 1
-    }
-  ],
-  
-  'Music': [
+      question: "Qual arquiteto projetou este prédio colorido e torto?",
+      answers: ["Frank Gehry", "Gaudí", "Zaha Hadid", "Le Corbusier"],
+      correctAnswer: 1,
+      media: {
+        type: 'image',
+        url: '/media/images/casa_mila_detail.jpg'
+      }
+    },
     {
-      question: "Who sang 'All I Want for Christmas Is You'?",
-      answers: ["Whitney Houston", "Mariah Carey", "Celine Dion", "Ariana Grande"],
+      question: "Qual destes estilos arquitetónicos é caracterizado por formas curvas, exagero e ornamentos dramáticos?",
+      answers: ["Gótico", "Barroco", "Modernismo", "Renascentista"],
       correctAnswer: 1
     },
     {
-      question: "Which Christmas song was originally written for Thanksgiving?",
-      answers: ["Jingle Bells", "Silent Night", "White Christmas", "Rudolph"],
+      question: "Este estilo arquitetónico é conhecido como:",
+      answers: ["Modernismo", "Expressionismo", "Deconstructivismo", "Brutalismo"],
+      correctAnswer: 2,
+      media: {
+        type: 'image',
+        url: '/media/images/deconstructivismo_building.jpg'
+      }
+    },
+    {
+      question: "Qual destes edifícios **não** foi projetado por Gustave Eiffel?",
+      answers: [
+        "Torre Eiffel, Paris",
+        "Ponte Maria Pia, Portugal",
+        "Viaduto de Garabit, França",
+        "Museu Orsay, Paris"
+      ],
+      correctAnswer: 3
+    }
+  ],
+  
+  'Mais estranho só o oops': [
+    {
+      question: "Que animal é este?",
+      answers: ["Leopardo", "Chita", "Jaguar", "Chita"],
+      correctAnswer: 3,
+      media: {
+        type: 'image',
+        url: '/media/images/pokemon/guepardo.jpg'
+      }
+    },
+    {
+      question: "Qual destes animais é conhecido por se camuflar em galhos?",
+      answers: ["Camaleão", "Lagarto", "Cobra", "Salamandra"],
+      correctAnswer: 0,
+    },
+    {
+      question: "Qual destes animais é um marsupial?",
+      answers: ["Urso-pardo", "Coala", "Panda", "Lêmure"],
+      correctAnswer: 1,
+    },
+    {
+      question: "Que animal é este?",
+      answers: ["Salamandra gigante", "Axolotl", "Tritão", "Cecília"],
+      correctAnswer: 1,
+      media: {
+        type: 'image',
+        url: '/media/images/axolotl.png'
+      }
+    },
+    {
+      question: "Qual destes animais é quase cego?",
+      answers: ["Morcego", "Tatu-bola", "Peixe-dragão-do-fundo-do-mar", "Axolotl"],
+      correctAnswer: 1,
+    }
+  ],
+  
+  'Que bandeira é esta?': [
+    {
+      question: "Esta bandeira pertence a qual organização secreta?",
+      answers: ["Maçonaria", "Illuminati", "Ordem de Malta", "Cavaleiros Templários"],
+      correctAnswer: 0,
+      media: {
+        type: 'image',
+        url: '/media/images/maçonaria_flag.png'
+      }
+    },
+    {
+      question: "Como se chama esta bandeira?",
+      answers: ["Skull&Bones", "Death Man's Flag", "Jolly Roger", "Black Purge"],
+      correctAnswer: 2,
+      media: {
+        type: 'image',
+        url: '/media/images/jolly_roger.png'
+      }
+    },
+    {
+      question: "Que bandeira é esta?",
+      answers: ["Bandeira transexual", "Movimento Queer", "Bandeira da Hungria", "Bandeira Sierra Leone"],
+      correctAnswer: 1,
+      media: {
+        type: 'image',
+        url: '/media/images/queer_flag.png'
+      }
+    },
+    {
+      question: "Esta bandeira histórica pertence a qual ordem militar medieval?",
+      answers: ["Cavaleiros Templários", "Cavaleiros Hospitalários", "Cavaleiros Teutônicos", "Ordem de Santiago"],
+      correctAnswer: 3,
+      media: {
+        type: 'image',
+        url: '/media/images/santiago_flag.png'
+      }
+    },
+    {
+      question: "Esta bandeira foi usada por qual país durante a Primeira Guerra Mundial?",
+      answers: ["Império Austro-Húngaro", "Império Alemão", "Império Otomano", "Reino Unido"],
+      correctAnswer: 2,
+      media: {
+        type: 'image',
+        url: '/media/images/ottoman_empire_flag.png'
+      }
+    },
+  ],
+  
+  'A internet era um lugar melhor em 1990': [
+    {
+      question: "Qual destas saiu primeiro?",
+      answers: ["The Facebook", "Friendster", "MySpace", "SixDegrees"],
+      correctAnswer: 3
+    },
+    {
+      question: "Qual foi a primeira grande operadora de internet comercial em Portugal?",
+      answers: [
+        "PT", 
+        "NOS", 
+        "Telepac", 
+        "Vodafone"
+      ],
       correctAnswer: 0
     },
     {
-      question: "What is the best-selling Christmas song of all time?",
-      answers: ["Last Christmas", "All I Want for Christmas", "White Christmas", "Jingle Bell Rock"],
-      correctAnswer: 2
-    }
-  ],
-  
-  'Sports': [
-    {
-      question: "Which sport is traditionally played on Boxing Day in the UK?",
-      answers: ["Cricket", "Rugby", "Football", "Tennis"],
-      correctAnswer: 2
-    },
-    {
-      question: "When was the first Winter Olympics held?",
-      answers: ["1920", "1924", "1928", "1932"],
-      correctAnswer: 1
-    },
-    {
-      question: "Which NHL team plays on Christmas Day traditionally?",
-      answers: ["None - NHL doesn't play on Christmas", "Montreal Canadiens", "Toronto Maple Leafs", "Boston Bruins"],
-      correctAnswer: 0
-    }
-  ],
-  
-  'History': [
-    {
-      question: "In what year was Christmas declared a federal holiday in the US?",
-      answers: ["1776", "1836", "1870", "1920"],
-      correctAnswer: 2
-    },
-    {
-      question: "Which Roman emperor declared December 25 as Christmas?",
-      answers: ["Julius Caesar", "Constantine", "Augustus", "Nero"],
-      correctAnswer: 1
-    },
-    {
-      question: "When was the first Christmas card sent?",
-      answers: ["1743", "1843", "1893", "1943"],
-      correctAnswer: 1
-    }
-  ],
-  
-  'Science': [
-    {
-      question: "How fast would Santa have to travel to visit all children in one night?",
-      answers: ["Speed of sound", "Speed of light", "650 miles per second", "1000 miles per second"],
-      correctAnswer: 2
-    },
-    {
-      question: "What causes snow to be white?",
-      answers: ["Ice crystals reflect all colors", "Chemical composition", "Temperature", "Air pollution"],
+      question: "Qual destes computadores pessoais foi lançado primeiro?",
+      answers: ["Apple II", "IBM PC", "Commodore 64", "ZX Spectrum"],
       correctAnswer: 0
     },
     {
-      question: "At what temperature does water freeze?",
-      answers: ["0°C", "32°F", "Both A and B", "Depends on altitude"],
+      question: "Qual destes dispositivos históricos é mostrado na imagem?",
+      answers: [
+        "Telégrafo de Samuel Morse",
+        "Rádio AM portátil",
+        "Telefone de Alexander Graham Bell",
+        "Computador ENIAC"
+      ],
+      correctAnswer: 0,
+      media: {
+        type: 'image',
+        url: '/media/images/telegrafo_morse.png'
+      }
+    },
+    {
+      question: "O que era o enigma?",
+      answers: ["Primeiro jogo de computador", "O primeiro computador desenvolvido por Turing", "Um codificador de mensagens", "Um dispositivo para calcular a trajetória de projéteis"],
       correctAnswer: 2
-    }
+    },
+    
   ],
-  
-  'Geography': [
-    {
-      question: "In which country is it traditional to eat KFC on Christmas?",
-      answers: ["China", "Japan", "South Korea", "Thailand"],
-      correctAnswer: 1
-    },
-    {
-      question: "Where is Santa's Village located (according to Finland)?",
-      answers: ["Helsinki", "Rovaniemi", "Lapland", "Turku"],
-      correctAnswer: 1
-    },
-    {
-      question: "Which country started the Christmas tree tradition?",
-      answers: ["USA", "England", "Germany", "Norway"],
-      correctAnswer: 2
-    }
-  ],
-  
-  'Pop Culture': [
-    {
-      question: "What is the highest-grossing Christmas movie of all time?",
-      answers: ["Home Alone", "The Grinch (2018)", "Elf", "A Christmas Carol"],
-      correctAnswer: 1
-    },
-    {
-      question: "Which retail company popularized the modern image of Santa?",
-      answers: ["Walmart", "Coca-Cola", "Amazon", "Target"],
-      correctAnswer: 1
-    },
-    {
-      question: "What does 'Xmas' mean?",
-      answers: ["Nothing - it's slang", "X represents Christ in Greek", "Cross-mas", "Extreme Christmas"],
-      correctAnswer: 1
-    }
-  ]
 };

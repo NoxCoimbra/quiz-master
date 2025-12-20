@@ -28,13 +28,6 @@ function QuestionDisplay({
   return (
     <div className="w-full">
       {/* Media Display (if question has media) */}
-      {question.media && (
-        <MediaDisplay 
-          media={question.media}
-          variant={variant}
-        />
-      )}
-
       {/* Answer Options Grid */}
       <div className="grid grid-cols-2 gap-12 w-full">
         {answers.length > 0 && answers.map((answer, index) => {

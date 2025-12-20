@@ -298,8 +298,6 @@ function Play() {
     });
 
     socket.on('answer:received', (data) => {
-      console.log('📨 answer:received:', data, 'currentRound:', currentRound);
-      
       // Store the answer data but DON'T show feedback yet
       // Feedback will be shown when timer expires (answer:reveal event)
       setIsCorrect(data.isCorrect);
@@ -327,9 +325,8 @@ function Play() {
       // For other rounds: DON'T show feedback yet, wait for answer:reveal
 
       // Life Stealer: If this player can steal, show the steal screen
-      // Check both currentRound AND data.canSteal (canSteal is only sent for lifestealer)
-      if (data.canSteal) {
-        console.log('💰 Player can steal! canSteal=true, isCorrect:', data.isCorrect);
+      if (currentRound === 'lifestealer' && data.canSteal) {
+        console.log('💰 Player can steal! Requesting teams list...');
         setCanStealPoints(true);
         socket.emit('request:teams');
         // IMPORTANT: Switch to steal screen so player can choose a victim
@@ -655,15 +652,15 @@ function Play() {
             {/* Status footer */}
             <div className="flex justify-between items-center mt-2 text-sm">
               <span className="text-red-300">
-                {alivePlayers} players remaining
+                {alivePlayers} jogadores restantes
               </span>
               {hasAnswered ? (
                 <span className="text-green-400 font-bold animate-pulse">
-                  ✓ Answer locked - waiting for results
+                  ✓ Resposta bloqueada - à espera de resultados
                 </span>
               ) : (
                 <span className="text-yellow-400 font-bold">
-                  Answer quickly to stop the drain!
+                  Responde rapidamente para parar o dreno!
                 </span>
               )}
             </div>
@@ -675,8 +672,8 @@ function Play() {
         <div className="flex-1 flex items-center justify-center p-4 z-20">
           <div className="w-full max-w-md">
             <div className="text-center mb-6">
-              <h3 className="text-2xl font-bold mb-2">📁 Choose a Category</h3>
-              <p className="text-gray-400">You're in last place - pick wisely!</p>
+              <h3 className="text-2xl font-bold mb-2">📁 Escolhe uma categoria</h3>
+              <p className="text-gray-400">Estás na última posição - escolhe com sabedoria!</p>
             </div>
 
             <div className="grid grid-cols-1 gap-4">
@@ -793,9 +790,9 @@ function Play() {
         <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-purple-900 to-gray-900 z-20">
           <div className="text-center">
             <div className="text-6xl mb-4">🏆</div>
-            <h3 className="text-3xl font-bold mb-4">Round Complete!</h3>
-            <p className="text-2xl font-bold text-yellow-400">Your Score: {score}</p>
-            <p className="text-gray-400 mt-4">Get ready for the next round!</p>
+            <h3 className="text-3xl font-bold mb-4">Ronda Terminada!</h3>
+            <p className="text-2xl font-bold text-yellow-400">Seu Pontuação: {score}</p>
+            <p className="text-gray-400 mt-4">Prepara-te para a próxima ronda!</p>
           </div>
         </div>
       )}
@@ -803,13 +800,13 @@ function Play() {
         <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-purple-900 via-pink-900 to-gray-900 z-20">
           <div className="text-center">
             <div className="text-9xl mb-6 animate-bounce">🔥</div>
-            <h3 className="text-4xl font-bold mb-4">Streak Round Complete!</h3>
+            <h3 className="text-4xl font-bold mb-4">Ronda Streak Terminada!</h3>
             <div className="space-y-3">
-              <p className="text-3xl font-bold text-yellow-400">Total Score: {score}</p>
-              <p className="text-xl text-purple-300">Final Streak: {streakCount}</p>
-              <p className="text-lg text-gray-300">Correct Answers: {totalCorrect}</p>
+              <p className="text-3xl font-bold text-yellow-400">Pontuação Total: {score}</p>
+              <p className="text-xl text-purple-300">Streak Final: {streakCount}</p>
+              <p className="text-lg text-gray-300">Respostas Corretas: {totalCorrect}</p>
             </div>
-            <p className="text-gray-400 mt-6">Waiting for other players...</p>
+            <p className="text-gray-400 mt-6">À espera de outros jogadores...</p>
           </div>
         </div>
       )}
@@ -819,12 +816,12 @@ function Play() {
         <div className="flex-1 flex items-center justify-center p-8 bg-gradient-to-b from-gray-900 via-red-900 to-black z-20">
           <div className="text-center">
             <div className="text-9xl mb-6 animate-pulse">💀</div>
-            <h3 className="text-4xl font-bold mb-4 text-red-400">ELIMINATED!</h3>
+            <h3 className="text-4xl font-bold mb-4 text-red-400">ELIMINADO!</h3>
             <div className="space-y-3">
-              <p className="text-2xl text-gray-300">You ran out of life points</p>
-              <p className="text-xl text-gray-400">Final Score: {score}</p>
+              <p className="text-2xl text-gray-300">Perdeste todos os pontos de vida</p>
+              <p className="text-xl text-gray-400">Pontuação Final: {score}</p>
             </div>
-            <p className="text-gray-500 mt-6">Spectating remaining players...</p>
+            <p className="text-gray-500 mt-6">À espera de outros jogadores...</p>
           </div>
         </div>
       )}
@@ -837,30 +834,30 @@ function Play() {
               <>
                 <div className="text-9xl mb-6 animate-bounce">👑</div>
                 <h3 className="text-5xl font-black mb-4 bg-gradient-to-r from-yellow-400 to-orange-400 bg-clip-text text-transparent">
-                  VICTORY!
+                  VITÓRIA!
                 </h3>
                 <div className="space-y-4">
                   <p className="text-3xl font-bold text-green-400">
-                    🏆 You survived the Final Countdown! 🏆
+                    🏆 Sobreviveste ao Final Countdown! 🏆
                   </p>
                   <div className="p-4 bg-green-900/50 rounded-xl border-2 border-green-500">
-                    <p className="text-xl text-green-300">Life Points Remaining</p>
+                    <p className="text-xl text-green-300">Pontos de Vida Restantes</p>
                     <p className="text-4xl font-black text-green-400">{Math.floor(lifePoints)} HP</p>
                   </div>
-                  <p className="text-2xl text-yellow-300">Final Score: {score}</p>
+                  <p className="text-2xl text-yellow-300">Pontuação Final: {score}</p>
                 </div>
               </>
             ) : (
               <>
                 <div className="text-9xl mb-6">💀</div>
-                <h3 className="text-4xl font-bold mb-4 text-red-400">Round Complete</h3>
+                <h3 className="text-4xl font-bold mb-4 text-red-400">Ronda Terminada</h3>
                 <div className="space-y-3">
-                  <p className="text-2xl text-gray-300">You were eliminated, but you fought well!</p>
-                  <p className="text-xl text-gray-400">Final Score: {score}</p>
+                  <p className="text-2xl text-gray-300">Foste eliminado, mas até estiveste bem (apenas não o suficiente)!</p>
+                  <p className="text-xl text-gray-400">Pontuação Final: {score}</p>
                 </div>
               </>
             )}
-            <p className="text-gray-500 mt-8 animate-pulse">Waiting for next round...</p>
+            <p className="text-gray-500 mt-8 animate-pulse">À espera da próxima ronda...</p>
           </div>
         </div>
       )}

@@ -1,102 +1,62 @@
 module.exports = [
   {
-    question: "The Earth is flat",
+    question: "A Grande Muralha da China é visível do espaço a olho nu.",
     answer: false
   },
   {
-    question: "Water boils at 100°C at sea level",
+    question: "Tubarões são mais velhos que árvores (evolutivamente)",
     answer: true
   },
   {
-    question: "Humans only use 10% of their brain",
+    question: "Goldfish têm uma memória de 3 segundos",
     answer: false
   },
   {
-    question: "Lightning never strikes the same place twice",
-    answer: false
-  },
-  {
-    question: "The Great Wall of China is visible from space",
-    answer: false
-  },
-  {
-    question: "Sharks are older than trees (evolutionarily)",
+    question: "Baleias dormem com um olho aberto",
     answer: true
   },
   {
-    question: "Goldfish have a 3-second memory",
+    question: "O feminino de anão é anoa",
     answer: false
   },
   {
-    question: "Bats are blind",
-    answer: false
-  },
-  {
-    question: "Mount Everest is the tallest mountain on Earth",
+    question: "A Torre Eiffel pode ser 6 polegadas mais alta no verão",
     answer: true
   },
   {
-    question: "Chameleons change color to blend in with their environment",
-    answer: false
-  },
-  {
-    question: "The human body has four lungs",
-    answer: false
-  },
-  {
-    question: "Honey never spoils",
+    question: "Os humanos compartilham 50% de seu DNA com bananas",
     answer: true
   },
   {
-    question: "Dolphins sleep with one eye open",
+    question: "Um espirro pode viajar a 160 km/h",
     answer: true
   },
   {
-    question: "Tomatoes are vegetables",
+    question: "Os humanos só utilizam 10% do seu cérebro",
     answer: false
   },
   {
-    question: "A day on Venus is longer than a year on Venus",
-    answer: true
-  },
-  {
-    question: "Penguins can fly",
+    question: "Um relâmpago nunca atinge o mesmo lugar duas vezes",
     answer: false
   },
   {
-    question: "The sun is a planet",
+    question: "Um dia em Vénus é mais longo que um ano em Vénus",
+    answer: true
+  },
+  {
+    question: "Os polvos têm três corações",
+    answer: true
+  },
+  {
+    question: "As bactérias são mais velhas que os dinossauros",
+    answer: true
+  },
+  {
+    question: "O Japão é composto por 4000 ilhas",
     answer: false
   },
   {
-    question: "Octopuses have three hearts",
+    question: "O som propaga-se mais rápido na água do que no ar.",
     answer: true
   },
-  {
-    question: "Bulls are enraged by the color red",
-    answer: false
-  },
-  {
-    question: "Bananas are berries",
-    answer: true
-  },
-  {
-    question: "The Eiffel Tower can be 6 inches taller in summer",
-    answer: true
-  },
-  {
-    question: "Humans share 50% of their DNA with bananas",
-    answer: true
-  },
-  {
-    question: "Cracking your knuckles causes arthritis",
-    answer: false
-  },
-  {
-    question: "A sneeze travels at 100 mph",
-    answer: true
-  },
-  {
-    question: "Camels store water in their humps",
-    answer: false
-  }
 ];
