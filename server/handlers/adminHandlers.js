@@ -57,9 +57,10 @@ module.exports = (socket, io) => {
       serverTime: Date.now()
     };
 
-    console.log('📡 Sending question:new with data:', JSON.stringify(questionData, null, 2));
     // Send question to all clients
     io.emit('question:new', questionData);
+
+    io.emit('teams:update', gameState.getAllTeams());
 
     // Clear any existing timer
     if (questionTimer) {
@@ -136,8 +137,7 @@ module.exports = (socket, io) => {
             };
             
             io.emit('question:new', nextData);
-            console.log('➡️ Final Countdown: Auto-advanced to next question');
-            
+            io.emit('teams:update', gameState.getAllTeams());
             // Set up timer for the new question
             if (nextData.timeLimit) {
               setupDecreasingTimer(nextData, io);
@@ -218,7 +218,7 @@ module.exports = (socket, io) => {
             };
             
             io.emit('question:new', nextData);
-            console.log(`➡️ Auto-advanced to next question`);
+            io.emit('teams:update', gameState.getAllTeams());
             
             // Set up next timer (only for auto-advance rounds)
             if (nextData.timeLimit && autoAdvanceRounds.includes(currentRoundType)) {
@@ -279,6 +279,7 @@ module.exports = (socket, io) => {
           };
           
           io.emit('question:new', nextData);
+          io.emit('teams:update', gameState.getAllTeams());
           console.log('➡️ Final Countdown: Auto-advanced');
           
           if (nextData.timeLimit) {
@@ -348,6 +349,7 @@ module.exports = (socket, io) => {
           };
           
           io.emit('question:new', nextData);
+          io.emit('teams:update', gameState.getAllTeams());
           console.log(`➡️ Auto-advanced to next question (recursive)`);
           
           if (nextData.timeLimit) {
@@ -383,6 +385,11 @@ module.exports = (socket, io) => {
       clearTimeout(questionTimer);
       questionTimer = null;
     }
+    
+    // Clear shared buzz timer
+    const sharedBuzzTimer = require('./sharedBuzzTimer');
+    sharedBuzzTimer.clearTimer();
+    sharedBuzzTimer.clearBuzzedPlayer();
     
     gameState.reset();
     RoundManager.reset();

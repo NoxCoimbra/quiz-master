@@ -82,6 +82,15 @@ module.exports = (socket, io) => {
       correctAnswer: result.correctAnswer
     });
 
+    // Notify Display page that this team answered (for visual feedback)
+    io.emit('display:teamAnswered', {
+      teamId: socket.id,
+      teamName: team.name,
+      teamImage: team.image,
+      answerIndex: answerIndex,
+      points: result.points,
+      isCorrect: result.isCorrect
+    });
 
     // Update all clients with latest team data
     io.emit('teams:update', gameState.getAllTeams());

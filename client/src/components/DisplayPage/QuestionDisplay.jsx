@@ -15,6 +15,8 @@ function QuestionDisplay({
   variant = 'tv',
   roundType,
   correctOrder, // For ordering round - array of indices in correct order
+  teamAnswers, // Map of answerIndex -> Array of { teamId, teamName, teamImage, points, isCorrect }
+  correctAnswer, // Correct answer index
 }) {
   // Guard against null/undefined question
   if (!question) return null;
@@ -40,15 +42,20 @@ function QuestionDisplay({
                 ? correctOrder.indexOf(index) + 1 
                 : null;
               
+              // Get teams that selected this answer
+              const teamsForAnswer = teamAnswers?.get(index) || [];
+              
               return (
                 <AnswerOption
                   key={index}
                   answer={answer}
                   index={index}
-                  isCorrect={!isOrderingRound && index === question.correctAnswer}
+                  isCorrect={!isOrderingRound && index === (correctAnswer ?? question.correctAnswer)}
                   showCorrect={showAnswer && !isOrderingRound}
                   variant={variant}
-                  orderPosition={orderPosition} // New prop for ordering round
+                  orderPosition={orderPosition}
+                  teams={teamsForAnswer}
+                  showAnswer={showAnswer}
                 />
               );
             })}
@@ -62,15 +69,20 @@ function QuestionDisplay({
             ? correctOrder.indexOf(index) + 1 
             : null;
           
+          // Get teams that selected this answer
+          const teamsForAnswer = teamAnswers?.get(index) || [];
+          
           return (
             <AnswerOption
               key={index}
               answer={answer}
               index={index}
-              isCorrect={!isOrderingRound && index === question.correctAnswer}
+              isCorrect={!isOrderingRound && index === (correctAnswer ?? question.correctAnswer)}
               showCorrect={showAnswer && !isOrderingRound}
               variant={variant}
-              orderPosition={orderPosition} // New prop for ordering round
+              orderPosition={orderPosition}
+              teams={teamsForAnswer}
+              showAnswer={showAnswer}
             />
           );
         })}

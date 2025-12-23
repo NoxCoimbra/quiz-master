@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useSocket } from '../hooks/useSocket';
+import { useGamepad } from '../hooks/useGamepad';
 import Leaderboard from '../components/Leaderboard';
 import backgroundImage from '../assets/background.webp';
 import QuestionTimer from '../components/QuestionTimer';
@@ -40,6 +41,46 @@ function Display() {
   // Final Countdown (Decreasing) state
   const [teamLifePoints, setTeamLifePoints] = useState({});
   const [eliminatedTeams, setEliminatedTeams] = useState(new Set());
+  
+  // Team answers tracking: Map of answerIndex -> Array of { teamId, teamName, teamImage, points, isCorrect }
+  const [teamAnswers, setTeamAnswers] = useState(new Map());
+
+  // Use ref to track currentRound in gamepad callback (avoid stale closure)
+  const currentRoundRef = useRef(null);
+  useEffect(() => {
+    currentRoundRef.current = currentRound;
+  }, [currentRound]);
+
+  // Gamepad detection - Display page detects button presses and sends to server
+  // Works in ALL rounds, not just Red Button
+  useGamepad((buttonData) => {
+    if (!socket) {
+      console.log('⚠️ Display: Socket not available for gamepad');
+      return;
+    }
+    
+    if (!socket.connected) {
+      console.log('⚠️ Display: Socket not connected');
+      return;
+    }
+    
+    const round = currentRoundRef.current;
+    console.log('🎮 Display: Gamepad button pressed:', buttonData, 'Current round:', round, 'Socket connected:', socket.connected);
+    const { buttonIndex } = buttonData;
+    
+    // Send button presses in ALL rounds (not just Red Button)
+    if (round) {
+      console.log(`🎮 Display: Sending button press ${buttonIndex} to server via socket (round: ${round})`);
+      try {
+        socket.emit('gamepad:buttonPress', { buttonIndex });
+        console.log(`✅ Display: Socket emit called for button ${buttonIndex}`);
+      } catch (error) {
+        console.error('❌ Display: Error emitting gamepad:buttonPress:', error);
+      }
+    } else {
+      console.log(`⚠️ Display: Not sending button ${buttonIndex} - no active round`);
+    }
+  });
 
   useEffect(() => {
     if (!socket) return;
@@ -115,6 +156,7 @@ function Display() {
       setAnsweredTeam(null); // Reset answered state for new question
       setCorrectOrder(data.correctOrder || null); // Store ordering round's correct order
       setMemoryPhase('memorize'); // Reset memory phase for new question
+      setTeamAnswers(new Map()); 
       setLifestealerWinner(null); // Reset lifestealer winner for new question
       setStealResult(null); // Reset steal result
       
@@ -201,15 +243,25 @@ function Display() {
     });
 
     socket.on('game:reset', () => {
-      console.log('🔄 Game reset received');
       setScreen('waiting');
       setCurrentQuestion(null);
       setCurrentRound(null);
       setQuestionNumber(0);
+      setTotalQuestions(0);
       setTeams([]);
       setShowAnswer(false);
       setCategoryChoice(null);
       setBuzzedTeam(null);
+      setAnsweredTeam(null);
+      setTeamAnswers(new Map());
+      setCorrectOrder(null);
+      setMemoryPhase('memorize');
+      setLifestealerWinner(null);
+      setStealResult(null);
+      setTeamLifePoints({});
+      setEliminatedTeams(new Set());
+      setTimeLimit(null);
+      setServerTime(null);
       setLifestealerWinner(null);
       setStealResult(null);
       setTeamLifePoints({});
@@ -280,6 +332,7 @@ function Display() {
       socket.off('decreasing:results');
       socket.off('decreasing:eliminated');
       socket.off('decreasing:winner');
+      socket.off('display:teamAnswered');
     };
   }, [socket, currentRound, eliminatedTeams]);
 
@@ -381,7 +434,66 @@ function Display() {
               showAnswer={showAnswer}
               variant="tv"
               roundType={currentRound}
+              teamAnswers={teamAnswers}
+              correctAnswer={currentQuestion?.correctAnswer}
             />
+            
+            {/* Teams playing - Show all teams with avatars BELOW the answers */}
+            <div className="flex gap-4 justify-center flex-wrap mt-8">
+              {teams.map((team) => {
+                const hasAnswered = team.currentAnswer !== null && team.currentAnswer !== undefined;
+                const answerColors = {
+                  0: 'bg-blue-500/80 border-blue-400',
+                  1: 'bg-orange-500/80 border-orange-400',
+                  2: 'bg-green-500/80 border-green-400',
+                  3: 'bg-yellow-500/80 border-yellow-400'
+                };
+                
+                // Before reveal: Show black blur, but if answered add a subtle indicator
+                // After reveal: Show color based on their answer
+                let boxClasses = 'flex flex-col items-center rounded-xl p-3 border-2 transition-all duration-300';
+                if (showAnswer && hasAnswered) {
+                  // After reveal: Show color
+                  boxClasses += ` ${answerColors[team.currentAnswer] || 'bg-white/20 border-white/30'}`;
+                } else if (hasAnswered) {
+                  // Before reveal: Show black blur with subtle "answered" indicator
+                  boxClasses += ' bg-black/40 backdrop-blur-md border-green-400/50 border-2';
+                } else {
+                  // Not answered: Just black blur
+                  boxClasses += ' bg-black/40 backdrop-blur-md border-black/50';
+                }
+                
+                return (
+                  <div 
+                    key={team.id} 
+                    className={boxClasses}
+                  >
+                    {team.image ? (
+                      <img 
+                        src={team.image} 
+                        alt={team.name}
+                        className="w-16 h-16 rounded-full object-cover border-2 border-white mb-2"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-2xl font-bold mb-2">
+                        {team.name.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <p className="text-sm font-bold text-white text-center max-w-20 truncate">
+                      {team.name}
+                    </p>
+                    {hasAnswered && !showAnswer && (
+                      <p className="text-xs text-green-300 mt-1 font-semibold">✓ Answered</p>
+                    )}
+                    {hasAnswered && showAnswer && (
+                      <p className="text-xs text-white/80 mt-1">
+                        {['A', 'B', 'C', 'D'][team.currentAnswer]}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex justify-center items-end gap-4 mt-8">
@@ -483,7 +595,66 @@ function Display() {
             showAnswer={showAnswer}
             variant="tv"
             roundType={currentRound}
+            teamAnswers={teamAnswers}
+            correctAnswer={currentQuestion?.correctAnswer}
           />
+          
+          {/* Teams playing - Show all teams with avatars BELOW the answers */}
+          <div className="flex gap-4 justify-center flex-wrap mt-8">
+            {teams.map((team) => {
+              const hasAnswered = team.currentAnswer !== null && team.currentAnswer !== undefined;
+              const answerColors = {
+                0: 'bg-blue-500/80 border-blue-400',
+                1: 'bg-orange-500/80 border-orange-400',
+                2: 'bg-green-500/80 border-green-400',
+                3: 'bg-yellow-500/80 border-yellow-400'
+              };
+              
+              // Before reveal: Show black blur, but if answered add a subtle indicator
+              // After reveal: Show color based on their answer
+              let boxClasses = 'flex flex-col items-center rounded-xl p-3 border-2 transition-all duration-300';
+              if (showAnswer && hasAnswered) {
+                // After reveal: Show color
+                boxClasses += ` ${answerColors[team.currentAnswer] || 'bg-white/20 border-white/30'}`;
+              } else if (hasAnswered) {
+                // Before reveal: Show black blur with subtle "answered" indicator
+                boxClasses += ' bg-black/40 backdrop-blur-md border-green-400/50 border-2';
+              } else {
+                // Not answered: Just black blur
+                boxClasses += ' bg-black/40 backdrop-blur-md border-black/50';
+              }
+              
+              return (
+                <div 
+                  key={team.id} 
+                  className={boxClasses}
+                >
+                  {team.image ? (
+                    <img 
+                      src={team.image} 
+                      alt={team.name}
+                      className="w-16 h-16 rounded-full object-cover border-2 border-white mb-2"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-2xl font-bold mb-2">
+                      {team.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <p className="text-sm font-bold text-white text-center max-w-20 truncate">
+                    {team.name}
+                  </p>
+                  {hasAnswered && !showAnswer && (
+                    <p className="text-xs text-green-300 mt-1 font-semibold">✓ Answered</p>
+                  )}
+                  {hasAnswered && showAnswer && (
+                    <p className="text-xs text-white/80 mt-1">
+                      {['A', 'B', 'C', 'D'][team.currentAnswer]}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
           
           {(lifestealerWinner || stealResult) && (
             <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
@@ -567,7 +738,66 @@ function Display() {
             showAnswer={showAnswer}
             variant="tv"
             roundType={currentRound}
+            teamAnswers={teamAnswers}
+            correctAnswer={currentQuestion?.correctAnswer}
           />
+          
+          {/* Teams playing - Show all teams with avatars BELOW the answers */}
+          <div className="flex gap-4 justify-center flex-wrap mt-8">
+            {teams.map((team) => {
+              const hasAnswered = team.currentAnswer !== null && team.currentAnswer !== undefined;
+              const answerColors = {
+                0: 'bg-blue-500/80 border-blue-400',
+                1: 'bg-orange-500/80 border-orange-400',
+                2: 'bg-green-500/80 border-green-400',
+                3: 'bg-yellow-500/80 border-yellow-400'
+              };
+              
+              // Before reveal: Show black blur, but if answered add a subtle indicator
+              // After reveal: Show color based on their answer
+              let boxClasses = 'flex flex-col items-center rounded-xl p-3 border-2 transition-all duration-300';
+              if (showAnswer && hasAnswered) {
+                // After reveal: Show color
+                boxClasses += ` ${answerColors[team.currentAnswer] || 'bg-white/20 border-white/30'}`;
+              } else if (hasAnswered) {
+                // Before reveal: Show black blur with subtle "answered" indicator
+                boxClasses += ' bg-black/40 backdrop-blur-md border-green-400/50 border-2';
+              } else {
+                // Not answered: Just black blur
+                boxClasses += ' bg-black/40 backdrop-blur-md border-black/50';
+              }
+              
+              return (
+                <div 
+                  key={team.id} 
+                  className={boxClasses}
+                >
+                  {team.image ? (
+                    <img 
+                      src={team.image} 
+                      alt={team.name}
+                      className="w-16 h-16 rounded-full object-cover border-2 border-white mb-2"
+                    />
+                  ) : (
+                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-2xl font-bold mb-2">
+                      {team.name.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <p className="text-sm font-bold text-white text-center max-w-20 truncate">
+                    {team.name}
+                  </p>
+                  {hasAnswered && !showAnswer && (
+                    <p className="text-xs text-green-300 mt-1 font-semibold">✓ Answered</p>
+                  )}
+                  {hasAnswered && showAnswer && (
+                    <p className="text-xs text-white/80 mt-1">
+                      {['A', 'B', 'C', 'D'][team.currentAnswer]}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
           
           {/* Waiting for admin message - show after answer is revealed (except streak) */}
           {showAnswer && currentRound !== 'streak' && (

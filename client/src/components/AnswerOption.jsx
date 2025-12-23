@@ -7,6 +7,8 @@ function AnswerOption({
   isCorrect, 
   showCorrect, 
   players = [],
+  teams = [], // Array of { teamId, teamName, teamImage, points, isCorrect }
+  showAnswer = false, // Whether answer is revealed
   variant = 'tv', // 'tv' or 'admin'
   orderPosition = null, // For ordering round: 1, 2, 3, 4 indicating correct position
 }) {
@@ -14,15 +16,27 @@ function AnswerOption({
 
   // Determine if this is showing ordering result
   const showOrderPosition = orderPosition !== null;
+  
+  // Calculate brightness based on number of teams that selected this answer
+  const hasTeams = teams && teams.length > 0;
+  const brightnessClass = hasTeams && !showAnswer 
+    ? 'brightness-125 scale-105' // Brighter when teams answer (before reveal)
+    : '';
+  
+  // Calculate blur - less blur when teams have answered
+  const blurClass = hasTeams && !showAnswer
+    ? 'backdrop-blur-sm' // Less blur when teams answer
+    : 'backdrop-blur-lg';
 
   return (
     <div
       className={`
         ${showCorrect && isCorrect ? 'ring-8 ring-yellow-300 scale-105' : ''}
         ${showOrderPosition ? 'ring-4 ring-green-400' : ''}
+        ${brightnessClass}
         rounded-3xl p-${variant === 'tv' ? '8' : '4'} shadow-xl
         bg-[#FFFAFA] border-2 ${config.borderColor}
-        font-body w-full transition-all duration-300
+        font-body w-full transition-all duration-300 relative
       `}
     >
       
@@ -67,6 +81,43 @@ function AnswerOption({
           </div>
         )}
       </div>
+      
+      {/* Teams that selected this answer - Show with brightness before reveal, with points after */}
+      {variant === 'tv' && teams && teams.length > 0 && (
+        <div className={`mt-4 flex flex-wrap gap-2 ${showAnswer ? 'justify-between items-center' : 'justify-center'}`}>
+          {teams.map((team) => (
+            <div 
+              key={team.teamId}
+              className={`flex items-center gap-2 ${showAnswer ? 'bg-white/30 backdrop-blur-lg px-4 py-2 rounded-xl border-2' : 'bg-white/40 backdrop-blur-md px-3 py-1 rounded-full'} transition-all duration-300`}
+              style={{
+                borderColor: showAnswer 
+                  ? (team.isCorrect ? '#10b981' : '#ef4444')
+                  : 'rgba(255, 255, 255, 0.5)'
+              }}
+            >
+              {team.teamImage ? (
+                <img 
+                  src={team.teamImage} 
+                  alt={team.teamName}
+                  className="w-8 h-8 rounded-full object-cover border border-white"
+                />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-xs font-bold">
+                  {team.teamName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <span className={`font-bold ${showAnswer ? 'text-lg' : 'text-sm'} text-white`}>
+                {team.teamName}
+              </span>
+              {showAnswer && (
+                <span className={`text-lg font-black ${team.isCorrect ? 'text-green-300' : 'text-red-300'}`}>
+                  {team.points > 0 ? `+${team.points}` : team.points}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

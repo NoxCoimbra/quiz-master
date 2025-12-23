@@ -6,6 +6,11 @@ class GameState {
     this.currentQuestionIndex = -1;
     this.roundData = {}; // Round-specific data
     this.gameStarted = false;
+    
+    // Buzzer mappings - buttonIndex -> teamId
+    // First team to join gets buzzer 1 (buttons 0-4), second gets buzzer 2 (5-9), etc.
+    this.buzzerMappings = new Map(); // buttonIndex -> teamId
+    this.teamBuzzerNumbers = new Map(); // teamId -> buzzerNumber (1-4)
   }
 
   // Team management
@@ -22,6 +27,9 @@ class GameState {
       answerTime: null,
       connected: true
     });
+    
+    // Auto-assign buzzer to new team
+    this.assignBuzzerToTeam(teamId);
   }
 
   getTeam(teamId) {
@@ -47,6 +55,7 @@ class GameState {
     const team = this.teams.get(teamId);
     if (team) {
       this.teams.delete(teamId);
+      this.removeBuzzerMapping(teamId); // Remove buzzer mapping
       
       // Also clean up from roundData if they had an answer
       if (this.roundData.answers) {
@@ -140,6 +149,68 @@ class GameState {
     this.currentQuestionIndex = -1;
     this.roundData = {};
     this.gameStarted = false;
+    this.buzzerMappings.clear(); // Clear buzzer mappings
+    this.teamBuzzerNumbers.clear(); // Clear team buzzer numbers
+  }
+
+  // Buzzer management
+  // Get buzzer number for a team (1-4)
+  getBuzzerNumber(teamId) {
+    return this.teamBuzzerNumbers.get(teamId) || null;
+  }
+
+  // Get team ID from button index
+  getTeamByButton(buttonIndex) {
+    return this.buzzerMappings.get(buttonIndex) || null;
+  }
+
+  // Assign buzzer to team when they join
+  assignBuzzerToTeam(teamId) {
+    // Find next available buzzer number (1-4)
+    const existingBuzzerNumbers = Array.from(this.teamBuzzerNumbers.values());
+    let buzzerNumber = 1;
+    
+    while (existingBuzzerNumbers.includes(buzzerNumber) && buzzerNumber <= 4) {
+      buzzerNumber++;
+    }
+    
+    if (buzzerNumber > 4) {
+      console.log('⚠️ All buzzers assigned, cannot assign to team:', teamId);
+      return null;
+    }
+
+    // Map all 5 buttons for this buzzer to the team
+    // Buzzer 1: buttons 0-4, Buzzer 2: buttons 5-9, etc.
+    const startButtonIndex = (buzzerNumber - 1) * 5;
+    for (let i = 0; i < 5; i++) {
+      const buttonIndex = startButtonIndex + i;
+      this.buzzerMappings.set(buttonIndex, teamId);
+    }
+
+    this.teamBuzzerNumbers.set(teamId, buzzerNumber);
+    
+    const team = this.teams.get(teamId);
+    console.log(`🎮 Assigned Buzzer ${buzzerNumber} (buttons ${startButtonIndex}-${startButtonIndex + 4}) to team: ${team ? team.name : teamId}`);
+    
+    return buzzerNumber;
+  }
+
+  // Remove buzzer mapping when team leaves
+  removeBuzzerMapping(teamId) {
+    const buzzerNumber = this.teamBuzzerNumbers.get(teamId);
+    if (!buzzerNumber) return;
+
+    // Remove all button mappings for this buzzer
+    const startButtonIndex = (buzzerNumber - 1) * 5;
+    for (let i = 0; i < 5; i++) {
+      const buttonIndex = startButtonIndex + i;
+      this.buzzerMappings.delete(buttonIndex);
+    }
+
+    this.teamBuzzerNumbers.delete(teamId);
+    
+    const team = this.teams.get(teamId);
+    console.log(`🎮 Removed Buzzer ${buzzerNumber} mapping for team: ${team ? team.name : teamId}`);
   }
 
   // Get current state for persistence

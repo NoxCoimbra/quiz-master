@@ -1,9 +1,6 @@
 const gameState = require('../gameState');
 const RoundManager = require('../services/RoundManager');
-
-// Store buzz timer globally
-let buzzTimer = null;
-let buzzedPlayerId = null;
+const sharedBuzzTimer = require('./sharedBuzzTimer');
 
 module.exports = (socket, io) => {
   
@@ -22,8 +19,8 @@ module.exports = (socket, io) => {
       return;
     }
 
-    // Store the buzzed player ID
-    buzzedPlayerId = socket.id;
+    // Store the buzzed player ID (shared state)
+    sharedBuzzTimer.setBuzzedPlayer(socket.id);
 
     // Notify all clients who buzzed in
     io.emit('player:buzzed', {
@@ -33,20 +30,16 @@ module.exports = (socket, io) => {
 
     console.log(`🔴 ${result.teamName} buzzed in! - Starting 5s timer`);
     
-    // Clear any existing buzz timer
-    if (buzzTimer) {
-      clearTimeout(buzzTimer);
-    }
-    
-    // Set 5-second timer for answer
-    buzzTimer = setTimeout(() => {
+    // Set 5-second timer for answer (shared timer)
+    sharedBuzzTimer.setTimer(() => {
       console.log(`⏰ Buzz timer expired - ${result.teamName} didn't answer in time`);
       
       // Get correct answer
       const correctAnswer = RoundManager.revealAnswer();
       
       // Player didn't answer - send them "no answer" feedback
-      const buzzedSocket = io.sockets.sockets.get(buzzedPlayerId);
+      const buzzedId = sharedBuzzTimer.getBuzzedPlayer();
+      const buzzedSocket = io.sockets.sockets.get(buzzedId);
       if (buzzedSocket) {
         buzzedSocket.emit('answer:received', {
           isCorrect: false,
@@ -65,7 +58,7 @@ module.exports = (socket, io) => {
       console.log('👁 Answer revealed (buzz timeout)');
       
       // Reset buzzed player
-      buzzedPlayerId = null;
+      sharedBuzzTimer.clearBuzzedPlayer();
     }, 5000);
   });
 
@@ -77,10 +70,7 @@ module.exports = (socket, io) => {
     }
     
     // Clear the buzz timer since they answered
-    if (buzzTimer) {
-      clearTimeout(buzzTimer);
-      buzzTimer = null;
-    }
+    sharedBuzzTimer.clearTimer();
 
     const result = RoundManager.processAnswer(socket.id, answerIndex);
 
@@ -133,8 +123,8 @@ module.exports = (socket, io) => {
       // Update all clients with latest team data
       io.emit('teams:update', gameState.getAllTeams());
       
-      // Reset buzzed player
-      buzzedPlayerId = null;
+      // Reset buzzed player (shared state)
+      sharedBuzzTimer.clearBuzzedPlayer();
 
       console.log('👁 Answer revealed - waiting for admin to advance');
       // NOTE: No auto-advance - admin controls when to go to next question

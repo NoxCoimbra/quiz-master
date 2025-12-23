@@ -39,6 +39,7 @@ function Admin() {
   const [serverTime, setServerTime] = useState(null);
   const [timerStopped, setTimerStopped] = useState(false); // For Red Button and LifeStealer rounds
   const [lifestealerWinner, setLifestealerWinner] = useState(null); // Track LifeStealer winner
+  const [showResetConfirm, setShowResetConfirm] = useState(false); // For reset confirmation modal
 
   const joinUrl = `http://192.168.1.163:5173/`;
 
@@ -193,9 +194,16 @@ function Admin() {
   };
 
   const handleResetGame = () => {
-    if (confirm('Are you sure you want to reset the entire game? This will clear all scores and progress.')) {
-      if (socket) socket.emit('admin:resetGame');
-    }
+    setShowResetConfirm(true);
+  };
+
+  const confirmResetGame = () => {
+    if (socket) socket.emit('admin:resetGame');
+    setShowResetConfirm(false);
+  };
+
+  const cancelResetGame = () => {
+    setShowResetConfirm(false);
   };
 
   const handleRemoveTeam = (teamId) => {
@@ -215,6 +223,32 @@ function Admin() {
 
   return (
     <div className="bg-gray-100 min-h-screen font-body">
+      {/* Reset Confirmation Modal */}
+      {showResetConfirm && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
+          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
+            <h2 className="text-2xl font-bold text-gray-800 mb-4">Reset Game?</h2>
+            <p className="text-gray-600 mb-6">
+              Are you sure you want to reset the entire game? This will clear all scores and progress.
+            </p>
+            <div className="flex gap-4 justify-end">
+              <button
+                onClick={cancelResetGame}
+                className="px-6 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold rounded-lg transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmResetGame}
+                className="px-6 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition"
+              >
+                Reset Game
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      
       {/* Header */}
       <header className="bg-gradient-to-r from-purple-600 via-blue-600 to-indigo-600 text-white p-6 shadow-lg">
         <div className="container mx-auto flex justify-between items-center">

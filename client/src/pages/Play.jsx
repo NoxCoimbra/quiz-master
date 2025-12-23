@@ -311,6 +311,16 @@ function Play() {
     });
 
     socket.on('answer:received', (data) => {
+      // If we haven't manually answered yet, this must be from gamepad
+      // Mark as answered so buttons get disabled
+      if (!hasAnsweredRef.current) {
+        console.log('📱 Play: Received answer:received but havent manually answered - must be from gamepad');
+        setHasAnswered(true);
+        hasAnsweredRef.current = true;
+        // Set a placeholder selected answer so UI shows we answered
+        setSelectedAnswer(data.correctAnswer !== undefined ? 'gamepad' : null);
+      }
+      
       // Store the answer data but DON'T show feedback yet
       // Feedback will be shown when timer expires (answer:reveal event)
       setIsCorrect(data.isCorrect);
@@ -428,11 +438,21 @@ function Play() {
 
     // Red Button Round Events
     socket.on('player:buzzed', (data) => {
+      console.log('📢 Play: Received player:buzzed event:', data, 'My teamId:', myTeamId);
       setBuzzedTeam(data);
       if (data.teamId === myTeamId) {
+        console.log('✅ Play: I buzzed in! Setting hasBuzzed to true');
         setHasBuzzed(true);
         setScreen('textAnswer');
+      } else {
+        console.log('ℹ️ Play: Someone else buzzed in:', data.teamName);
       }
+    });
+
+    socket.on('buzz:rejected', (data) => {
+      console.log('🚫 Play: Buzz rejected:', data);
+      // Reset buzz state if rejected
+      setHasBuzzed(false);
     });
 
     socket.on('game:reset', () => {
