@@ -283,11 +283,6 @@ function Display() {
     };
   }, [socket, currentRound, eliminatedTeams]);
 
-  useEffect(() => {
-    console.log('📥 Display current question:', currentQuestion);
-  }, [currentQuestion]);
-
-
   return (
     <div className="h-screen-dynamic flex flex-col items-center justify-center gap-8 w-full" style={{backgroundImage: `url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center'}} >
       {screen === 'waiting' && (
@@ -295,7 +290,7 @@ function Display() {
           <div className="flex flex-col gap-2 items-center justify-center w-fit">
             <div className="w-full relative h-40">
               <img src={text_logo} alt="Quiz Master" className="max-w-[1200px] w-full absolute top-1/3 right-1/2 transform translate-y-1/3 -rotate-26" />
-              <div className="p-4 rounded-xl bg-white/20 backdrop-blur-lg w-fit absolute -right-1/2 -translate-x-1/2 top-1/3 -translate-y-1/3"><QRCodeSVG value={`http://192.168.1.135:5173/`} size={180} level="H" fgColor="#E40A29" bgColor="#FFFAFA" /></div>
+              <div className="p-4 rounded-xl bg-white/20 backdrop-blur-lg w-fit absolute -right-1/2 -translate-x-1/2 top-1/3 -translate-y-1/3"><QRCodeSVG value={`http://192.168.1.152:5173/`} size={180} level="H" fgColor="#E40A29" bgColor="#FFFAFA" /></div>
             </div>
             <img src={logo} alt="Quiz Master" className="max-w-[1200px]" />
           </div>

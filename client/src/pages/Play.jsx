@@ -49,8 +49,10 @@ function Play() {
   });
   const [screen, setScreen] = useState('waiting');
   const [currentRound, setCurrentRound] = useState(null);
+  const currentRoundRef = useRef(null); // Track in ref to avoid closure issues
   const [hasAnswered, setHasAnswered] = useState(false);
   const hasAnsweredRef = useRef(false); // Track in ref to avoid closure issues
+  const canStealPointsRef = useRef(false); // Track in ref to avoid closure issues
   const [selectedAnswer, setSelectedAnswer] = useState(null);
   const [isCorrect, setIsCorrect] = useState(false);
   const [isFastest, setIsFastest] = useState(false);
@@ -95,6 +97,7 @@ function Play() {
   // Life-Stealer Round state
   const [canStealPoints, setCanStealPoints] = useState(false);
   const [availableTeams, setAvailableTeams] = useState([]);
+  const [hasSelectedSteal, setHasSelectedSteal] = useState(false);
 
   // Decreasing Round state
   const [lifePoints, setLifePoints] = useState(null);
@@ -171,6 +174,7 @@ function Play() {
   
     socket.on('round:started', (data) => {
       setCurrentRound(data.roundType);
+      currentRoundRef.current = data.roundType; // Update ref too
       setScreen('waiting');
     });
 
@@ -181,6 +185,7 @@ function Play() {
     socket.on('question:new', (data) => {
       // SET CURRENT ROUND FIRST!
       setCurrentRound(data.roundType);
+      currentRoundRef.current = data.roundType; // Update ref too
       
       setHasAnswered(false);
       hasAnsweredRef.current = false; // Reset ref too
@@ -194,6 +199,13 @@ function Play() {
       setCorrectPositions(null);
       setTotalPositions(null);
       setQuestionMedia(data.media || null);
+      
+      // Life-Stealer round: Reset steal state for new question
+      if (data.roundType === 'lifestealer') {
+        setCanStealPoints(false);
+        setAvailableTeams([]);
+        setHasSelectedSteal(false);
+      }
       
       // Ordering round specific
       // Data structure: { originalItems: [...], question: { answers: [...] } }
@@ -258,6 +270,7 @@ function Play() {
       // If we were the stealer, go back to waiting
       if (canStealPoints) {
         setCanStealPoints(false);
+        setHasSelectedSteal(false);
         setScreen('feedback');
         // Show success feedback briefly then go to waiting
         setTimeout(() => setScreen('waiting'), 3000);
@@ -307,12 +320,12 @@ function Play() {
       setResponseTime(data.responseTime || null);
 
       // Ordering round specific - store partial score data
-      if (currentRound === 'ordering') {
+      if (currentRoundRef.current === 'ordering') {
         setCorrectPositions(data.correctPositions || null);
         setTotalPositions(data.totalPositions || null);
       }
 
-      if (currentRound === 'streak') {
+      if (currentRoundRef.current === 'streak') {
         setStreakCount(data.streak || 0);
         setStreakBroken(data.streakBroken || false);
         setTotalCorrect(data.correctAnswers || 0);
@@ -325,9 +338,10 @@ function Play() {
       // For other rounds: DON'T show feedback yet, wait for answer:reveal
 
       // Life Stealer: If this player can steal, show the steal screen
-      if (currentRound === 'lifestealer' && data.canSteal) {
+      if (currentRoundRef.current === 'lifestealer' && data.canSteal) {
         console.log('💰 Player can steal! Requesting teams list...');
         setCanStealPoints(true);
+        canStealPointsRef.current = true; // Update ref too
         socket.emit('request:teams');
         // IMPORTANT: Switch to steal screen so player can choose a victim
         setScreen('steal');
@@ -342,10 +356,10 @@ function Play() {
     });
 
     socket.on('answer:reveal', () => {
-      console.log('👁 Answer revealed - hasAnsweredRef:', hasAnsweredRef.current);
+      console.log('👁 Answer revealed - hasAnsweredRef:', hasAnsweredRef.current, 'currentRoundRef:', currentRoundRef.current);
       
       // Streak round: handle auto-skip
-      if (currentRound === 'streak') {
+      if (currentRoundRef.current === 'streak') {
         if (!hasAnsweredRef.current) {
           setSelectedAnswer('skip');
           setIsCorrect(false);
@@ -354,6 +368,12 @@ function Play() {
         setScreen('feedback');
         // Don't set timeout - let server send next question (question:new event)
         return;
+      }
+      
+      // Life Stealer: If player can steal, keep them on steal screen - don't show feedback yet
+      if (currentRoundRef.current === 'lifestealer' && canStealPointsRef.current) {
+        console.log('💰 Player can steal - staying on steal screen, waiting for team selection');
+        return; // Don't change screen - let them choose a team first
       }
       
       // For ALL other rounds: Show feedback now that timer expired
@@ -421,6 +441,7 @@ function Play() {
       setHasAnswered(false);
       setSelectedAnswer(null);
       setCurrentRound(null);
+      currentRoundRef.current = null; // Reset ref too
       setMyTeamId(null);
       localStorage.removeItem('playerGameState');
       localStorage.removeItem('playerName');
@@ -538,8 +559,9 @@ function Play() {
   };
 
   const handleStealPoints = (victimTeamId) => {
-    if (!socket || !canStealPoints) return;
+    if (!socket || !canStealPoints || hasSelectedSteal) return;
     console.log('💰 Stealing points from:', victimTeamId);
+    setHasSelectedSteal(true); // Mark that selection was made
     socket.emit('player:stealPoints', victimTeamId);
     // Don't immediately set canStealPoints to false - wait for steal:complete
     // This keeps the UI showing while the server processes
@@ -779,7 +801,7 @@ function Play() {
           <TeamSelectButtons
             teams={availableTeams}
             onSelectTeam={handleStealPoints}
-            hasSelected={!canStealPoints}
+            hasSelected={hasSelectedSteal}
             stealPoints={10} // From gameConfig lifestealer.stealPoints
           />
         </div>

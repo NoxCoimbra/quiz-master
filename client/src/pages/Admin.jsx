@@ -37,9 +37,10 @@ function Admin() {
   const [categoryChoices, setCategoryChoices] = useState(null);
   const [timeLimit, setTimeLimit] = useState(null);
   const [serverTime, setServerTime] = useState(null);
-  const [timerStopped, setTimerStopped] = useState(false); // For Red Button round
+  const [timerStopped, setTimerStopped] = useState(false); // For Red Button and LifeStealer rounds
+  const [lifestealerWinner, setLifestealerWinner] = useState(null); // Track LifeStealer winner
 
-  const joinUrl = `http://172.20.10.2:5173/`;
+  const joinUrl = `http://192.168.1.163:5173/`;
 
   const availableRounds = [
     { type: 'warmup', name: 'Warm-up Round', emoji: '🎯' },
@@ -78,6 +79,7 @@ function Admin() {
       setTimeLimit(data.timeLimit || null);
       setServerTime(data.serverTime || null);
       setTimerStopped(false); // Reset timer stopped state for new question
+      setLifestealerWinner(null); // Reset lifestealer winner for new question
     });
 
     socket.on('teams:update', (updatedTeams) => {
@@ -108,6 +110,20 @@ function Admin() {
       }
     });
 
+    // LifeStealer Round: Stop timer when someone wins (first correct answer)
+    socket.on('lifestealer:winner', (data) => {
+      if (currentRound === 'lifestealer') {
+        setTimerStopped(true);
+        setLifestealerWinner(data);
+        console.log(`🏆 LifeStealer: ${data.teamName} answered first - timer stopped`);
+      }
+    });
+
+    // LifeStealer Round: Someone stole points
+    socket.on('steal:complete', (data) => {
+      console.log(`💰 Steal complete: ${data.stealerTeam} stole ${data.stolenPoints} from ${data.victimTeam}`);
+    });
+
     // Red Button Round: Allow advance after answer is revealed
     socket.on('answer:reveal', () => {
       setAnswerRevealed(true);
@@ -124,6 +140,8 @@ function Admin() {
       setQuestionNumber(0);
       setTeams([]);
       setCategoryChoiceActive(false);
+      setLifestealerWinner(null);
+      setTimerStopped(false);
       localStorage.removeItem('adminGameState');
     });
 
@@ -137,6 +155,8 @@ function Admin() {
       socket.off('player:answered');
       socket.off('answer:reveal');
       socket.off('game:reset');
+      socket.off('lifestealer:winner');
+      socket.off('steal:complete');
     };
   }, [socket, currentRound]);
 
@@ -371,6 +391,18 @@ function Admin() {
                     </p>
                     <p className="text-sm text-gray-600">
                       Each team progresses at their own pace. Watch the Display screen for live progress!
+                    </p>
+                  </div>
+                )}
+                
+                {/* LifeStealer winner notification */}
+                {currentRound === 'lifestealer' && lifestealerWinner && (
+                  <div className="mb-6 p-4 bg-gradient-to-r from-green-100 to-emerald-100 border-2 border-green-400 rounded-xl">
+                    <p className="text-lg font-semibold text-green-700 mb-2">
+                      🏆 {lifestealerWinner.teamName} answered first!
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      ROUBA OTARIO!
                     </p>
                   </div>
                 )}
