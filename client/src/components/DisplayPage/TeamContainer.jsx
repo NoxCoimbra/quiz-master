@@ -7,8 +7,13 @@ const TeamContainer = ({team, showAnswer, startScreen = false, awaitScreen = fal
   const [displayedPoints, setDisplayedPoints] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   
+  console.log(currentRound)
   console.log(team)
-  // For ordering round: check if currentAnswer is a valid array
+  console.log(showAnswer)
+  console.log(team.currentAnswer)
+  console.log(correctAnswer)
+  console.log(questionPoints)
+    // For ordering round: check if currentAnswer is a valid array
   const hasAnswered = currentRound === 'ordering' 
     ? (Array.isArray(team.currentAnswer) && team.currentAnswer.length > 0)
     : (team.currentAnswer !== null && team.currentAnswer !== undefined);
@@ -116,7 +121,9 @@ const TeamContainer = ({team, showAnswer, startScreen = false, awaitScreen = fal
     
   // Determine if we should show points
   const shouldShowPoints = isInRound && showAnswer && hasAnswered && (
-    currentRound === 'redButton' ? questionPoints !== 0 : questionPoints > 0
+    currentRound === 'redButton' ? questionPoints !== 0 : 
+    currentRound === 'lifestealer' ? questionPoints !== 0 : // Show both positive and negative for lifestealer
+    questionPoints > 0
   );
     
   return (
@@ -142,7 +149,7 @@ const TeamContainer = ({team, showAnswer, startScreen = false, awaitScreen = fal
       {!startScreen && (
         <div className="mt-2">
           {shouldShowPoints ? (
-            <p className={`text-2xl font-black ${isAnimating ? 'scale-125' : ''} ${questionPoints > 0 ? 'text-green-600' : 'text-red-600'} transition-all duration-150`}>
+            <p className={`text-2xl font-black ${isAnimating ? 'scale-125' : ''} ${questionPoints > 0 ? 'text-green-600' : questionPoints < 0 ? 'text-red-600' : ''} transition-all duration-150`}>
               {questionPoints > 0 ? '+' : ''}{displayedPoints}
             </p>
           ) : !isInRound ? (

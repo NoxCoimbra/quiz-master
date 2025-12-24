@@ -32,13 +32,13 @@ module.exports = (socket, io) => {
       socket.emit('error', { message: 'Not in life-stealer round' });
       return;
     }
-
+  
     // Get current question for debugging
     const currentQuestion = currentRound.getCurrentQuestion();
     console.log(`   Current Question: "${currentQuestion?.question}"`);
     console.log(`   Correct Answer Index: ${currentQuestion?.correctAnswer}`);
     console.log(`   Answer Options: ${JSON.stringify(currentQuestion?.answers)}`);
-
+  
     const result = currentRound.processAnswer(socket.id, answerIndexNum);
     
     console.log(`   Result: isCorrect=${result.isCorrect}, isFirstCorrect=${result.isFirstCorrect}, canSteal=${result.canSteal}`);
@@ -48,7 +48,7 @@ module.exports = (socket, io) => {
       socket.emit('error', { message: result.reason });
       return;
     }
-
+  
     // Send result back to the player who answered
     socket.emit('answer:received', {
       isCorrect: result.isCorrect,
@@ -57,7 +57,17 @@ module.exports = (socket, io) => {
       canSteal: result.canSteal,
       correctAnswer: result.correctAnswer
     });
-
+  
+    // Notify Display page that this team answered (for visual feedback)
+    io.emit('display:teamAnswered', {
+      teamId: socket.id,
+      teamName: team.name,
+      teamImage: team.image,
+      answerIndex: answerIndexNum,
+      points: result.points,
+      isCorrect: result.isCorrect
+    });
+  
     // If this is the first correct answer, notify ALL clients (including Display)
     if (result.isFirstCorrect) {
       const winnerTeam = gameState.getTeam(socket.id);
@@ -68,12 +78,11 @@ module.exports = (socket, io) => {
       });
       console.log(`   🏆 FIRST CORRECT! ${winnerTeam?.name} can steal points!`);
     }
-
+  
     // Update all clients with new scores
     io.emit('teams:update', gameState.getAllTeams());
   });
 
-  // Handle life-stealer point stealing
   socket.on('player:stealPoints', (victimTeamId) => {
     const currentRound = RoundManager.getCurrentRound();
     
@@ -81,31 +90,67 @@ module.exports = (socket, io) => {
       socket.emit('error', { message: 'Not in life-stealer round' });
       return;
     }
-
+  
     const result = currentRound.stealPoints(socket.id, victimTeamId);
     
     if (!result.success) {
       socket.emit('error', { message: result.reason });
       return;
     }
-
+  
     // Notify the stealer
     socket.emit('steal:success', {
       victimTeam: result.victimTeam,
       stolenPoints: result.stolenPoints
     });
-
+  
+    // Get updated teams for point display
+    const stealerTeam = gameState.getTeam(socket.id);
+    const victimTeam = gameState.getTeam(victimTeamId);
+  
+    // Get the correct answer to reveal
+    const currentQuestion = currentRound.getCurrentQuestion();
+    const correctAnswer = currentQuestion ? currentQuestion.correctAnswer : null;
+  
     // Notify all clients about the steal (Display shows this)
     io.emit('steal:complete', {
       stealerTeam: result.stealerTeam,
+      stealerTeamId: socket.id,
       victimTeam: result.victimTeam,
+      victimTeamId: victimTeamId,
       stolenPoints: result.stolenPoints
     });
-
-    // Update all clients with new scores
+  
+    // Reveal the answer after steal (so TeamContainer shows correct/wrong)
+    // IMPORTANT: Do NOT include autoAdvance - admin must manually advance
+    if (correctAnswer !== null) {
+      io.emit('answer:reveal', { correctAnswer, autoAdvance: false });
+    }
+  
+    // Emit point changes for display animation
+    io.emit('display:teamAnswered', {
+      teamId: socket.id,
+      teamName: stealerTeam.name,
+      teamImage: stealerTeam.image,
+      answerIndex: null,
+      points: result.stolenPoints,
+      isCorrect: true,
+      isSteal: true
+    });
+  
+    io.emit('display:teamAnswered', {
+      teamId: victimTeamId,
+      teamName: victimTeam.name,
+      teamImage: victimTeam.image,
+      answerIndex: null,
+      points: -result.stolenPoints,
+      isCorrect: false,
+      isSteal: true
+    });
+  
+    // Update all clients with new scores (this includes currentAnswer)
     io.emit('teams:update', gameState.getAllTeams());
-
+  
     console.log(`💰 ${result.stealerTeam} stole ${result.stolenPoints} from ${result.victimTeam}`);
   });
-};
-
+}

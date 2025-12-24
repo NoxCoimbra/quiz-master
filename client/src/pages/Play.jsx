@@ -245,7 +245,6 @@ function Play() {
 
       // Final Countdown (Decreasing) round specific
       if (data.roundType === 'decreasing') {
-        console.log('💀 Final Countdown question received');
         const myLife = data.lifePoints?.[myTeamId] || 0;
         setLifePoints(myLife);
         setDecreasingPoints(myLife);
@@ -662,7 +661,6 @@ function Play() {
             {/* Header with skull icon */}
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
-                <span className="text-2xl">💀</span>
                 <span className="text-lg font-black text-red-200 tracking-wider">FINAL COUNTDOWN</span>
               </div>
               <div className="bg-black/40 px-4 py-1 rounded-full">
@@ -701,25 +699,23 @@ function Play() {
                 <span className={`text-sm font-black tracking-wider ${
                   hasAnswered ? 'text-green-100' : 'text-white'
                 } drop-shadow-lg`}>
-                  {hasAnswered ? '🔒 LOCKED IN!' : '⏳ POINTS DECREASING...'}
+                  {hasAnswered ? 'Resposta bloqueada' : '⏳ Responde rápido...'}
                 </span>
               </div>
             </div>
             
             {/* Status footer */}
             <div className="flex justify-between items-center mt-2 text-sm">
-              <span className="text-red-300">
-                {alivePlayers} jogadores restantes
-              </span>
               {hasAnswered ? (
                 <span className="text-green-400 font-bold animate-pulse">
                   ✓ Resposta bloqueada - à espera de resultados
                 </span>
               ) : (
-                <span className="text-yellow-400 font-bold">
-                  Responde rapidamente para parar o dreno!
-                </span>
+                <span className="w-2"></span>
               )}
+              <span className="text-red-300">
+                {alivePlayers} jogadores restantes
+              </span>
             </div>
           </div>
         </div>

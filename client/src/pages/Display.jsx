@@ -59,24 +59,19 @@ function Display() {
   // Works in ALL rounds, not just Red Button
   useGamepad((buttonData) => {
     if (!socket) {
-      console.log('⚠️ Display: Socket not available for gamepad');
       return;
     }
     
     if (!socket.connected) {
-      console.log('⚠️ Display: Socket not connected');
       return;
     }
     
     const round = currentRoundRef.current;
-    console.log('🎮 Display: Gamepad button pressed:', buttonData, 'Current round:', round, 'Socket connected:', socket.connected);
     const { buttonIndex } = buttonData;
     
     if (round) {
-      console.log(`🎮 Display: Sending button press ${buttonIndex} to server via socket (round: ${round})`);
       try {
         socket.emit('gamepad:buttonPress', { buttonIndex });
-        console.log(`✅ Display: Socket emit called for button ${buttonIndex}`);
       } catch (error) {
         console.error('❌ Display: Error emitting gamepad:buttonPress:', error);
       }
@@ -108,7 +103,6 @@ function Display() {
       if (currentRound === 'memory') {
         setServerTime(data.serverTime);
         setTimeLimit(data.timeLimit);
-        console.log('⏲️ Memory timer started:', data);
       }
     });
 
@@ -125,8 +119,6 @@ function Display() {
         categorySelectedTimer.current = null;
       }
 
-      console.log('📥 Display received question:new:', data);
-      console.log("data.question", data.question);
       
       // Handle different data structures based on round type:
       // - Memory round: data itself contains sequence, options, question (text), etc. - flat structure
@@ -180,12 +172,24 @@ function Display() {
     });
 
     socket.on('display:teamAnswered', (data) => {
-      console.log('📊 Display: Team answered:', data);
-      // Track points won this question
-      if (data.points && data.points > 0) {
+
+      // Track points won/lost this question (including negative for steals)
+      if (data.points !== undefined && data.points !== 0) {
         setQuestionPoints(prev => {
           const newMap = new Map(prev);
-          newMap.set(data.teamId, data.points);
+          // For lifestealer steals, we want to show the actual point change
+          if (data.isSteal) {
+            // Steal: show the actual points (positive for stealer, negative for victim)
+            newMap.set(data.teamId, data.points);
+          } else {
+            // Regular answer: only show positive points
+            if (data.points > 0) {
+              newMap.set(data.teamId, data.points);
+            } else {
+              // For negative points (wrong answers), we might want to show them too
+              newMap.set(data.teamId, data.points);
+            }
+          }
           return newMap;
         });
       }
@@ -214,7 +218,6 @@ function Display() {
     });
 
     socket.on('category:choose', (data) => {
-      console.log(data)
       // Clear round intro timer if it's still running
       if (roundIntroTimer.current) {
         clearTimeout(roundIntroTimer.current);
@@ -279,7 +282,6 @@ function Display() {
       setEliminatedTeams(new Set());
       setTimeLimit(null);
       setServerTime(null);
-      setLifestealerWinner(null);
       setStealResult(null);
       setTeamLifePoints({});
       setEliminatedTeams(new Set());
@@ -287,12 +289,10 @@ function Display() {
 
     // LifeStealer Events
     socket.on('lifestealer:winner', (data) => {
-      console.log('🏆 LifeStealer winner:', data);
       setLifestealerWinner(data);
     });
 
     socket.on('steal:complete', (data) => {
-      console.log('💰 Steal complete:', data);
       setStealResult(data);
       // Clear after 4 seconds
       setTimeout(() => setStealResult(null), 4000);
@@ -300,12 +300,10 @@ function Display() {
 
     // Final Countdown (Decreasing) Events
     socket.on('decreasing:lifePointsUpdate', (data) => {
-      console.log('💀 Life points update:', data);
       setTeamLifePoints(data.lifePoints || {});
     });
 
     socket.on('decreasing:results', (data) => {
-      console.log('💀 Decreasing results:', data);
       // Update life points from results
       const newLifePoints = {};
       const newEliminated = new Set(eliminatedTeams);
@@ -320,7 +318,6 @@ function Display() {
     });
 
     socket.on('decreasing:eliminated', (data) => {
-      console.log('💀 Team eliminated:', data);
       setEliminatedTeams(prev => new Set([...prev, data.teamId]));
     });
 
@@ -353,7 +350,6 @@ function Display() {
     };
   }, [socket, currentRound, eliminatedTeams]);
 
-  console.log("answeredTeam", answeredTeam);
   return (
     <div className="h-screen-dynamic flex flex-col items-center justify-center gap-8 w-full font-display" style={{backgroundImage: `url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center'}} >
       {screen === 'waiting' && (
@@ -451,6 +447,7 @@ function Display() {
             <QuestionTimer 
               timeLimit={timeLimit}
               serverTime={serverTime}
+              isStopped={!!lifestealerWinner || !!stealResult}
             />
           </div>
 
@@ -566,8 +563,9 @@ function Display() {
             isStopped={!!lifestealerWinner || !!stealResult}
           />
           
-          <div className="min-w-[30rem] ">
-            <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
+          <div className="min-w-[50rem] flex flex-col gap-16">
+            <QuestionBox question={currentQuestion?.question || currentQuestion || ''}/>
+          
             <QuestionDisplay
               question={currentQuestion}
               showAnswer={showAnswer}
@@ -575,7 +573,7 @@ function Display() {
               roundType={currentRound}
               teamAnswers={teamAnswers}
               correctAnswer={currentQuestion?.correctAnswer}
-            />
+          />
           </div>
 
           {/* Teams playing - Show all teams with avatars BELOW the answers */}
@@ -613,7 +611,6 @@ function Display() {
             // When Display finishes showing sequence, notify server to tell all players
             if (newPhase === 'question' && socket) {
               socket.emit('memory:sequenceComplete');
-              console.log('📢 Memory sequence complete - notifying players');
             }
           }}
         />

@@ -57,12 +57,15 @@ class LifeStealerRound {
     if (!team) {
       return { success: false, reason: 'Team not found' };
     }
-
+  
     // Check if already answered
     if (this.answeredTeams.has(teamId)) {
       return { success: false, reason: 'Already answered' };
     }
-
+  
+    // Record the answer (so TeamContainer can display it)
+    gameState.recordAnswer(teamId, answerIndex);
+  
     // Get current question
     const questionIndex = this.currentQuestionIndex % this.questions.length;
     const question = this.questions[questionIndex];
@@ -74,7 +77,7 @@ class LifeStealerRound {
     const isCorrect = playerAnswer === correctAnswer;
     let points = 0;
     let canSteal = false;
-
+  
     if (isCorrect) {
       // Check if this is the first correct answer
       if (!this.firstCorrectTeam) {
@@ -95,9 +98,9 @@ class LifeStealerRound {
       gameState.updateTeamScore(teamId, points);
       console.log(`❌ ${team.name} - Wrong! ${points} pts`);
     }
-
+  
     this.answeredTeams.add(teamId);
-
+  
     return {
       success: true,
       isCorrect,
