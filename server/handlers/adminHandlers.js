@@ -426,6 +426,15 @@ module.exports = (socket, io) => {
       
       console.log(`⏲️ Starting memory answer timer: ${timeLimit}s`);
       
+      // Update question start time to NOW (when sequence completes)
+      gameState.roundData.questionStartTime = Date.now();
+      
+      // Emit updated serverTime so clients start timer from now
+      io.emit('memory:timerStart', {
+        serverTime: Date.now(),
+        timeLimit: timeLimit
+      });
+      
       // Clear any existing timer
       if (questionTimer) {
         clearTimeout(questionTimer);

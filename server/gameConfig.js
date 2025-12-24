@@ -6,7 +6,7 @@ const gameConfig = {
       description: 'Responde às perguntas de escolha múltipla',
       pointsPerCorrect: 20,
       questionCount: 6,
-      timeLimit: 10
+      timeLimit: 20
     },
     {
       type: 'category',
@@ -15,7 +15,7 @@ const gameConfig = {
       categories: ['O arquiteto bebado', 'Mais estranho só o oops', 'Que bandeira é esta?', 'A internet era um lugar melhor em 1990'],
       basePoints: 5,
       maxTimeBonus: 30,
-      timeLimit: 10,
+      timeLimit: 20,
       questionCount: 5
     },
     {
@@ -25,7 +25,7 @@ const gameConfig = {
       categories: ['Ciência', 'Geografia', 'Desporto', 'História'],
       correctPoints: 30,
       wrongPenalty: 5,
-      timeLimit: 10,
+      timeLimit: 20,
       questionCount: 4
     },
     {
@@ -35,7 +35,7 @@ const gameConfig = {
       categories: ['ordem', 'X', 'Y', 'Z'],
       basePoints: 25,
       maxTimeBonus: 10,
-      timeLimit: 20,
+      timeLimit: 40,
       questionCount: 5
     },
     {
@@ -54,7 +54,7 @@ const gameConfig = {
       description: 'Watch the sequence and remember!',
       pointsPerCorrect: 20,
       sequenceDisplayTime: 5000, // 5 seconds to show sequence
-      timeLimit: 10, // 10 seconds to answer after sequence
+      timeLimit: 40, // 10 seconds to answer after sequence
       questionCount: 6
     },
     {

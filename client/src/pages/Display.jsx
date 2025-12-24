@@ -104,6 +104,14 @@ function Display() {
       
     });
 
+    socket.on('memory:timerStart', (data) => {
+      if (currentRound === 'memory') {
+        setServerTime(data.serverTime);
+        setTimeLimit(data.timeLimit);
+        console.log('⏲️ Memory timer started:', data);
+      }
+    });
+
     socket.on('question:new', (data) => {
       // Clear round intro timer if it's still running
       if (roundIntroTimer.current) {
@@ -602,6 +610,11 @@ function Display() {
         <MemoryDisplay
           question={currentQuestion}
           showAnswer={showAnswer}
+          timeLimit={timeLimit}
+          serverTime={serverTime}
+          teams={teams}
+          questionPoints={questionPoints}
+          currentRound={currentRound}
           onPhaseChange={(newPhase) => {
             setMemoryPhase(newPhase);
             // When Display finishes showing sequence, notify server to tell all players

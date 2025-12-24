@@ -15,14 +15,6 @@ function QuestionDisplay({
   const answers = question.answers || [];
   const isOrderingRound = roundType === 'ordering'; 
   
-  // Color mapping for ordering round (blue, orange, green, yellow)
-  const orderingColors = [
-    'bg-blue-500 text-white border-blue-400',
-    'bg-orange-500 text-white border-orange-400',
-    'bg-green-500 text-white border-green-400',
-    'bg-yellow-500 text-white border-yellow-400'
-  ];
-  
   return (
     <div className="w-full flex flex-col items-center">
       <div className="w-full flex items-center">

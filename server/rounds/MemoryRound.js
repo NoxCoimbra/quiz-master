@@ -106,6 +106,9 @@ class MemoryRound {
     // Validate the answer
     const isCorrect = answerIndex === currentQuestion.correctOption;
 
+    gameState.recordAnswer(teamId, answerIndex);
+    team.answerTime = Date.now();
+
     // Calculate points
     let points = 0;
     if (isCorrect) {

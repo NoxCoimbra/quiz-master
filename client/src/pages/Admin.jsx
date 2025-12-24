@@ -92,6 +92,14 @@ function Admin() {
       setRoundComplete(true);
       setTeams(data.leaderboard);
     });
+    
+    socket.on('memory:timerStart', (data) => {
+      if (currentRound === 'memory') {
+        setServerTime(data.serverTime);
+        setTimeLimit(data.timeLimit);
+        console.log('⏲️ Memory timer started in admin:', data);
+      }
+    });
 
     socket.on('category:choose', (data) => {
       setCategoryChoiceActive(true);
@@ -496,6 +504,16 @@ function Admin() {
                 {/* Show sequence for memory round */}
                 {currentQuestion.sequence && currentRound === 'memory' && (
                   <div className="mt-6 p-6 bg-gray-50 rounded-xl">
+                    {/* Timer for memory round - only show after sequence completes */}
+                    {timeLimit && serverTime && (
+                      <div className="mb-4">
+                        <QuestionTimer 
+                          timeLimit={timeLimit} 
+                          serverTime={serverTime}
+                        />
+                      </div>
+                    )}
+                    
                     <p className="text-lg font-semibold text-gray-700 mb-4">Sequence:</p>
                     <div className="flex gap-2 justify-center flex-wrap">
                       {currentQuestion.sequence.map((item, index) => (

@@ -7,15 +7,12 @@ const TeamContainer = ({team, showAnswer, startScreen = false, awaitScreen = fal
   const [displayedPoints, setDisplayedPoints] = useState(0);
   const [isAnimating, setIsAnimating] = useState(false);
   
-  console.log(currentRound)
-  console.log(showAnswer)
-  console.log(!startScreen)
+  console.log(team)
   // For ordering round: check if currentAnswer is a valid array
   const hasAnswered = currentRound === 'ordering' 
     ? (Array.isArray(team.currentAnswer) && team.currentAnswer.length > 0)
     : (team.currentAnswer !== null && team.currentAnswer !== undefined);
 
-    console.log(hasAnswered)
 
   
   // Animate points when they change (positive or negative)
