@@ -412,7 +412,7 @@ function Play() {
     });
 
     socket.on('category:choose', (data) => {
-      console.log(currentRound)
+      setHasAnswered(false);
       setCategoryChoice(data);
       // Check if this player is the one who should choose
       if (data.choosingTeam && data.choosingTeam.id === myTeamId) {
@@ -547,12 +547,12 @@ function Play() {
   };
 
   const handleCategorySelect = (categoryIndex) => {
-    console.log(categoryIndex)
     if (!socket || !canChooseCategory) return;
     const categoryName = categoryChoice.categories[categoryIndex];
-    console.log(categoryName)
     socket.emit('category:select', categoryName);
     setScreen('waiting');
+    
+    
   };
 
   const handleOrderingSubmit = (orderIndices) => {

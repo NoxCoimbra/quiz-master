@@ -361,7 +361,7 @@ function Display() {
           <div className="flex flex-col gap-2 items-center justify-center w-fit">
             <div className="w-full relative h-40">
               <img src={text_logo} alt="Quiz Master" className="max-w-[1200px] w-full absolute top-1/3 right-1/2 transform translate-y-1/3 -rotate-26" />
-              <div className="p-4 rounded-xl bg-white/20 backdrop-blur-lg w-fit absolute -right-1/2 -translate-x-1/2 top-1/3 -translate-y-1/3"><QRCodeSVG value={`http://192.168.1.152:5173/`} size={180} level="H" fgColor="#E40A29" bgColor="#FFFAFA" /></div>
+              <div className="p-4 rounded-xl bg-white/20 backdrop-blur-lg w-fit absolute -right-1/2 -translate-x-1/2 top-1/3 -translate-y-1/3"><QRCodeSVG value={`http://172.20.10.2:5173/`} size={180} level="H" fgColor="#E40A29" bgColor="#FFFAFA" /></div>
             </div>
             <img src={logo} alt="Quiz Master" className="max-w-[1200px]" />
           </div>
@@ -538,12 +538,6 @@ function Display() {
       {screen === 'question' && currentRound === 'lifestealer' && currentQuestion && (
         <div className="min-h-screen flex flex-col items-center justify-center gap-8 p-12">
           {/* Round Header */}
-          <div className="text-center mb-4">
-            <h1 className="text-6xl font-black mb-2 bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent">
-              💀 Ladrão de Pontos
-            </h1>
-            <p className="text-2xl text-purple-300">A primeira resposta correta rouba pontos!</p>
-          </div>
 
           {/* Steal Result Notification */}
           {stealResult && (
@@ -551,8 +545,8 @@ function Display() {
               <div className="bg-gradient-to-r from-red-600 via-purple-600 to-red-600 rounded-3xl p-8 text-center shadow-2xl border-4 border-yellow-400">
                 <div className="text-7xl mb-4">💰</div>
                 <p className="text-4xl font-black text-white mb-2">{stealResult.stealerTeam}</p>
-                <p className="text-3xl text-yellow-300">stole <span className="font-black">{stealResult.stolenPoints} points</span></p>
-                <p className="text-3xl text-red-300">from {stealResult.victimTeam}!</p>
+                <p className="text-3xl text-yellow-300">roubou <span className="font-black">{stealResult.stolenPoints} pontos</span></p>
+                <p className="text-3xl text-red-300">da equipa {stealResult.victimTeam}!</p>
               </div>
             </div>
           )}
@@ -560,7 +554,6 @@ function Display() {
           {/* Winner Announcement */}
           {lifestealerWinner && !stealResult && (
             <div className="bg-gradient-to-r from-green-600 to-emerald-600 rounded-3xl p-8 text-center shadow-2xl border-4 border-yellow-400 animate-pulse mb-4">
-              <div className="text-6xl mb-3">🏆</div>
               <p className="text-4xl font-black text-white mb-2">{lifestealerWinner.teamName}</p>
               <p className="text-2xl text-yellow-300">Acertou primeiro e pode roubar pontos!</p>
             </div>

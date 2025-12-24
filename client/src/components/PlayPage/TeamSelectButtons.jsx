@@ -18,9 +18,7 @@ function TeamSelectButtons({ teams, onSelectTeam, hasSelected, stealPoints = 10 
     <div className="w-full max-w-md mx-auto space-y-4">
       {/* Header */}
       <div className="text-center p-6 bg-gradient-to-r from-purple-900 to-red-900 rounded-2xl border-2 border-purple-500 shadow-lg">
-        <div className="text-5xl mb-3 animate-bounce">💀</div>
-        <h2 className="text-2xl font-black text-white mb-2">STEAL TIME!</h2>
-        <p className="text-purple-200">Choose a team to steal <span className="text-yellow-400 font-bold">{stealPoints} points</span> from</p>
+        <p className="text-purple-200">Escolhe uma equipa para roubar <span className="text-yellow-400 font-bold">{stealPoints} pontos</span></p>
       </div>
 
       {/* Team Buttons */}
@@ -62,7 +60,7 @@ function TeamSelectButtons({ teams, onSelectTeam, hasSelected, stealPoints = 10 
         <div className="text-center p-4 bg-green-900/50 rounded-xl border-2 border-green-500">
           <div className="text-4xl mb-2">✅</div>
           <p className="text-lg text-green-400 font-bold">
-            Points stolen! 💰
+            Pontos roubados!
           </p>
         </div>
       )}

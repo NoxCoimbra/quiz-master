@@ -23,6 +23,18 @@ module.exports = {
       options: ["Parar", "Atenção", "Siga", "Siga em frente"],
       correctOption: 2 // Index in options
     },
+    {
+      question: "Jorge Jesus profere a seguinte frase, completa o espaço em branco: Apanhei fãs, homens, ______, a dizer I love you Jesus.",
+      media: {
+        type: 'video',
+        url: '/media/videos/jorge_jesus.mp4',
+        autoplay: true
+      },
+      correctAnswer: 2, // Index in sequence (Yellow)
+      options: ["A volta de mim", "Na roda de mim", "Na perto de mim", "Na cerca de mim"],
+      correctOption: 2 // Index in options
+    },
+
   ]
 };
 

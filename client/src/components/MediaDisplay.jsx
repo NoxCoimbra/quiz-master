@@ -117,9 +117,8 @@ function MediaDisplay({ media, variant = 'mobile', onVideoEnd, autoPlay }) {
             ref={videoRef}
             src={media.url}
             className={`w-full h-auto ${isLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300`}
-            controls={variant === 'mobile'} // Show controls on mobile, not on TV
+            controls={true} // Show controls on mobile, not on TV
             playsInline
-            muted={shouldAutoPlay} // Muted is often required for autoplay
             onLoadedData={handleLoad}
             onError={handleError}
             preload="auto"

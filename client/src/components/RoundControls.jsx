@@ -223,10 +223,6 @@ function RoundControls({
   if (currentRound === 'lifestealer') {
     return (
       <div className="w-full max-w-md mx-auto">
-        <div className="text-center mb-4 p-3 bg-purple-600 rounded-xl">
-          <p className="text-sm font-bold">💀 Answer correctly to steal points!</p>
-        </div>
-        
         <StandardOptions
           hasAnswered={hasAnswered}
           selectedAnswer={selectedAnswer}
