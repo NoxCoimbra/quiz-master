@@ -13,15 +13,15 @@
 module.exports = {
   'Traffic Signals': [
     {
-      question: "What was the 3rd traffic signal shown?",
+      question: "Qual destes sinais não apareceu?",
       media: {
         type: 'video',
         url: '/media/videos/sinais.mov',
         autoplay: true
       },
-      correctAnswer: 2, // Index in sequence (Yellow)
-      options: ["Parar", "Atenção", "Siga", "Siga em frente"],
-      correctOption: 2 // Index in options
+      correctAnswer: 1, // Index in sequence (Yellow)
+      options: ["Via com prioridade", " Fim de via com prioridade", "Prioridade nos estreitamentos da faixa de rodagem", "Passagem estreita"],
+      correctOption: 1 // Index in options
     },
     {
       question: "Jorge Jesus profere a seguinte frase, completa o espaço em branco: Apanhei fãs, homens, ______, a dizer I love you Jesus.",
@@ -30,11 +30,22 @@ module.exports = {
         url: '/media/videos/jorge_jesus.mp4',
         autoplay: true
       },
-      correctAnswer: 2, // Index in sequence (Yellow)
+      correctAnswer: 1, // Index in sequence (Yellow)
       options: ["A volta de mim", "Na roda de mim", "Na perto de mim", "Na cerca de mim"],
-      correctOption: 2 // Index in options
+      correctOption: 1 // Index in options
     },
-
+    {
+      question: "Quantos destes atores já fizeram o papel de astronauta?",
+      media: {
+        type: 'video',
+        url: '/media/videos/atores.mov',
+        autoplay: true
+      },
+      correctAnswer: 0, // Index in sequence (Yellow)
+      options: ["5", "6", "3", "4"],
+      correctOption: 0 // Index in options
+    },
+    
   ]
 };
 

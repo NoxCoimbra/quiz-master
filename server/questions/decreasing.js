@@ -52,6 +52,16 @@ const decreasingQuestions = [
     answers: ["Samba", "Tango", "Flamenco", "Salsa"],
     correctAnswer: 1
   },
+  {
+    question: "Qual é que é o principal ingrediente da vaselina?",
+    answers: ["Resina", "Glicerina", "Petroleo", "Sabão"],
+    correctAnswer: 2
+  },
+  {
+    question: "Por quanto é que foi vendida a patente da insulina?",
+    answers: ["1 dólar", "100 dólares", "gratis", "Nunca foi vendida"],
+    correctAnswer: 0
+  },
   
 ];
 

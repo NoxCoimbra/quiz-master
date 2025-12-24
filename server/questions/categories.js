@@ -114,13 +114,9 @@ module.exports = {
       }
     },
     {
-      question: "Esta bandeira foi usada por qual país durante a Primeira Guerra Mundial?",
-      answers: ["Império Austro-Húngaro", "Império Bizantino", "Império Otomano", "Reino Unido"],
-      correctAnswer: 2,
-      media: {
-        type: 'image',
-        url: '/media/images/ottoman.png'
-      }
+      question: "Quantas riscas tem a bandeira dos Estados Unidos?",
+      answers: ["13", "14", "15", "16"],
+      correctAnswer: 0,
     },
   ],
   
