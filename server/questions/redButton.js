@@ -47,7 +47,7 @@ module.exports = {
     },
     {
       question: "Onde fica isto?",
-      answers: ["Portugal", "Espanha", "França", "Itália"],
+      answers: ["Arrábida", "Mira", "Sines", "Costa Vicentina"],
       correctAnswer: 0,
       media: {
         type: 'image',
@@ -58,9 +58,14 @@ module.exports = {
   
   'Desporto': [
     {
-      question: "Qual destes atletas ganhou mais títulos de Fórmula 1 até 2022?",
-      answers: ["Michael Schumacher", "Lewis Hamilton", "Ayrton Senna", "Sebastian Vettel"],
-      correctAnswer: 1
+      question: "Em que consiste o desporto Buzkashi, praticado pelos povos nómadas da Ásia Central nos chamados “Jogos Olímpicos Nómadas”?",
+      answers: [
+        "Competição de arco e flecha entre cavalos",
+        "Corrida de cavalos em que os jogadores carregam uma bandeira até matarem o adversário",
+        "Jogo em que os jogadores tentam colocar um cabrito morto numa meta",
+        "Luta corpo a corpo, em lama, o que perder é sacrificado"
+      ],
+      correctAnswer: 2
     },
     {
       question: "Qual é o maior estádio de futebol do mundo por capacidade?",

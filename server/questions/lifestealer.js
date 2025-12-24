@@ -3,23 +3,22 @@
 
 module.exports = [
   {
-    question: "Qual é considerado o império mais antigo de que há registros históricos?",
+    question: "Qual destes impérios é considerado o mais antigo de que há registos históricos?",
     answers: [
       "Império Babilónico", 
-      "Império Sumério", 
+      "Império Acádio", 
       "Império Egípcio", 
       "Império Hurrita"
     ],
     correctAnswer: 1
   },
   {
-    question: "Qual autor escreveu 'O Nome da Rosa'?",
-    answers: ["Umberto Eco", "Italo Calvino", "Jorge Luis Borges", "Gabriel García Márquez"],
-    correctAnswer: 0
-  },
-  {
-    question: "Qual destes filmes é considerado o primeiro filme longo de animação?",
-    answers: ["Fantasia", "Branca de Neve e os Sete Anões", "O Gato Félix", "Steamboat Willie"],
+    question: "Quando é que este album foi lançado?",
+    media: {
+      type: 'image',
+      url: '/media/images/dark_side.png',
+    },
+    answers: ["1978", "1973", "1980", "1969"],
     correctAnswer: 1
   },
   {
@@ -28,14 +27,28 @@ module.exports = [
     correctAnswer: 2
   },
   {
+    question: "Que filme é este?",
+    media: {
+      type: 'video',
+      url: '/media/videos/inception.mp4',
+      autoplay: true
+    },
+    answers: ["Dark Knight", "Shutter Island", "Inception", "One Battle After Another"],
+    correctAnswer: 2
+  },
+  {
     question: "Qual é mais antigo?",
     answers: ["Relógio de sol", "Calendário Maia", "Ampulheta", "Astrolábio"],
     correctAnswer: 0
   },
   {
-    question: "Quem completou a primeira volta ao mundo oficialmente?",
-    answers: ["Cristóvão Colombo", "Fernão de Magalhães", "Juan Sebastián Elcano", "Vasco da Gama"],
-    correctAnswer: 2
+    question: "Que árvore é esta?",
+    media: {
+      type: 'image',
+      url: '/media/images/baobab.png',
+    },
+    answers: ["Acácia", "Sequoia", "Banyan", "Baobab"],
+    correctAnswer: 3
   }
 ];
 

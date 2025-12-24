@@ -3,6 +3,11 @@
 
 const decreasingQuestions = [
   {
+    question: "Qual destes não faz parte da União Europeia?",
+    answers: ["Irlanda", "Roménia", "Noruega", "Chipre"],
+    correctAnswer: 2
+  },
+  {
     question: "Porque é que o céu é azul?",
     options: ["Reflexo do mar", "Por causa do hidrogénio na atmosfera", "Dispersão da luz solar", "Radiação UV"],
     correctAnswer: 2,
@@ -62,7 +67,42 @@ const decreasingQuestions = [
     answers: ["1 dólar", "100 dólares", "gratis", "Nunca foi vendida"],
     correctAnswer: 0
   },
-  
+  {
+    question: "Quem completou a primeira volta ao mundo oficialmente?",
+    answers: ["Cristóvão Colombo", "Fernão de Magalhães", "Juan Sebastián Elcano", "Vasco da Gama"],
+    correctAnswer: 2
+  },
+  {
+    question: "Qual é o símbolo químico do Potássio?",
+    answers: ["K", "P", "Po", "Pt"],
+    correctAnswer: 0
+  },
+  {
+    question: "Qual destes filmes é considerado o primeiro filme longo de animação?",
+    answers: ["Fantasia", "Branca de Neve e os Sete Anões", "O Gato Félix", "Steamboat Willie"],
+    correctAnswer: 1
+  },
+  {
+    
+    question: "Qual autor escreveu 'O Nome da Rosa'?",
+    answers: ["Umberto Eco", "Italo Calvino", "Jorge Luis Borges", "Gabriel García Márquez"],
+    correctAnswer: 0
+  },
+  {
+    question: "Em que ano caiu o Muro de Berlim?",
+    answers: ["1987", "1989", "1991", "1993"],
+    correctAnswer: 1
+  },
+  {
+    question: "Qual é o rio mais longo do mundo?",
+    answers: ["Amazonas", "Nilo", "Yangtzé", "Mississippi"],
+    correctAnswer: 1
+  },
+  {
+    question: "Qual é o animal nacional da Escócia?",
+    answers: ["Unicórnio", "Leão", "Águia", "Cão"],
+    correctAnswer: 0
+  },
 ];
 
 module.exports = decreasingQuestions;

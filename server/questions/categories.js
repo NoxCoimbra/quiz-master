@@ -25,7 +25,7 @@ module.exports = {
       correctAnswer: 2,
       media: {
         type: 'image',
-        url: '/media/images/deconstructivismo_building.png'
+        url: '/media/images/deconstructivismo_buildingx.png'
       }
     },
     {
@@ -127,14 +127,14 @@ module.exports = {
       correctAnswer: 3
     },
     {
-      question: "Qual foi a primeira grande operadora de internet comercial em Portugal?",
+      question: "Como é que surgiu o termo bug?",
       answers: [
-        "PT", 
-        "NOS", 
-        "Telepac", 
-        "Vodafone"
+        "Um inseto foi encontrado dentro de um computador antigo", 
+        "Era uma expressão militar para falhas de equipamento", 
+        "Derivou de “debugging” usado na eletrônica", 
+        "Turing foi morto por uma picada de inseto"
       ],
-      correctAnswer: 2
+      correctAnswer: 0
     },
     {
       question: "Qual destes computadores pessoais foi lançado primeiro?",

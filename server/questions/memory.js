@@ -38,14 +38,24 @@ module.exports = {
       question: "Quantos destes atores já fizeram o papel de astronauta?",
       media: {
         type: 'video',
-        url: '/media/videos/atores.mov',
+        url: '/media/videos/actors.mov',
         autoplay: true
       },
       correctAnswer: 0, // Index in sequence (Yellow)
       options: ["5", "6", "3", "4"],
       correctOption: 0 // Index in options
     },
-    
+    {
+      question: "Quantas destas marcas têm setas nos seus logos?",
+      media: {
+        type: 'video',
+        url: '/media/videos/marcas.mov',
+        autoplay: true
+      },
+      correctAnswer: 3,
+      options: ["5", "4", "1", "3"],
+      correctOption: 3
+    }
   ]
 };
 
