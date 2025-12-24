@@ -43,11 +43,14 @@ function Display() {
   // Final Countdown (Decreasing) state
   const [teamLifePoints, setTeamLifePoints] = useState({});
   const [eliminatedTeams, setEliminatedTeams] = useState(new Set());
+  const [decreasingLifePoints, setDecreasingLifePoints] = useState({}); // Add this line
+  const [answeredTeams, setAnsweredTeams] = useState(new Set()); // Track which teams have answered
   
   // Team answers tracking: Map of answerIndex -> Array of { teamId, teamName, teamImage, points, isCorrect }
   const [teamAnswers, setTeamAnswers] = useState(new Map());
   
   const [questionPoints, setQuestionPoints] = useState(new Map());
+  const [teamAnswerStatus, setTeamAnswerStatus] = useState(new Map()); // Map<teamId, { answered: boolean, isCorrect: boolean | null }>
 
   // Use ref to track currentRound in gamepad callback (avoid stale closure)
   const currentRoundRef = useRef(null);
@@ -161,6 +164,9 @@ function Display() {
       // For decreasing round, get initial life points
       if (data.roundType === 'decreasing' && data.lifePoints) {
         setTeamLifePoints(data.lifePoints);
+        setDecreasingLifePoints(data.lifePoints); // Initialize decreasing points
+        setAnsweredTeams(new Set()); // Reset answered teams for new question
+        setTeamAnswerStatus(new Map()); // Reset answer status
       }
       
       setScreen('question');
@@ -307,14 +313,33 @@ function Display() {
       // Update life points from results
       const newLifePoints = {};
       const newEliminated = new Set(eliminatedTeams);
+      const newAnswerStatus = new Map(teamAnswerStatus);
+      
       data.results.forEach(result => {
+        // Use the actual newLife from server - this is the true life points after processing
         newLifePoints[result.teamId] = result.newLife;
         if (result.eliminated) {
           newEliminated.add(result.teamId);
         }
+        // Update answer status with correctness
+        newAnswerStatus.set(result.teamId, { 
+          answered: result.answered, 
+          isCorrect: result.correct 
+        });
       });
+      
       setTeamLifePoints(prev => ({ ...prev, ...newLifePoints }));
+      setDecreasingLifePoints(prev => {
+        // Update with final life points from results - these are the actual life points
+        const updated = { ...prev };
+        Object.keys(newLifePoints).forEach(teamId => {
+          // Set to the actual new life points from server
+          updated[teamId] = newLifePoints[teamId];
+        });
+        return updated;
+      });
       setEliminatedTeams(newEliminated);
+      setTeamAnswerStatus(newAnswerStatus);
     });
 
     socket.on('decreasing:eliminated', (data) => {
@@ -324,6 +349,22 @@ function Display() {
     socket.on('decreasing:winner', (data) => {
       console.log('🏆 Decreasing round winner:', data);
       setScreen('decreasingComplete');
+    });
+
+    // Track when teams answer in decreasing round
+    socket.on('decreasing:answerUpdate', (data) => {
+      if (currentRound === 'decreasing') {
+        setAnsweredTeams(prev => new Set([...prev, data.teamId]));
+        // Mark team as answered but correctness not yet known
+        setTeamAnswerStatus(prev => {
+          const newMap = new Map(prev);
+          newMap.set(data.teamId, { answered: true, isCorrect: null });
+          return newMap;
+        });
+        // Freeze the current decreasingLifePoints value for this team
+        // Don't update it - just stop decreasing (which already happens in the interval)
+        // The value will be updated when decreasing:results comes in
+      }
     });
 
     return () => {
@@ -349,6 +390,57 @@ function Display() {
       socket.off('display:teamAnswered');
     };
   }, [socket, currentRound, eliminatedTeams]);
+
+  // Real-time decreasing effect - sync with mobile phones
+  useEffect(() => {
+    if (currentRound !== 'decreasing' || screen !== 'question' || showAnswer) {
+      return;
+    }
+
+    const decreaseRate = 10; // points per second (same as Play.jsx)
+    const interval = setInterval(() => {
+      setDecreasingLifePoints(prev => {
+        const updated = { ...prev };
+        let hasChanges = false;
+
+        Object.keys(updated).forEach(teamId => {
+          // Only decrease if team hasn't answered and isn't eliminated
+          if (!answeredTeams.has(teamId) && !eliminatedTeams.has(teamId)) {
+            const current = updated[teamId] || 0;
+            const newValue = Math.max(0, current - (decreaseRate / 10));
+            if (newValue !== current) {
+              updated[teamId] = newValue;
+              hasChanges = true;
+            }
+          }
+        });
+
+        return hasChanges ? updated : prev;
+      });
+    }, 100); // Update every 100ms for smooth animation
+
+    return () => clearInterval(interval);
+  }, [currentRound, screen, showAnswer, answeredTeams, eliminatedTeams]);
+
+  // Update decreasing points when life points update from server
+  // BUT only for unanswered teams - answered teams should stay frozen until results
+  useEffect(() => {
+    if (currentRound === 'decreasing') {
+      setDecreasingLifePoints(prev => {
+        // Only update for teams that haven't answered yet
+        // Answered teams should keep their frozen value until decreasing:results
+        const merged = { ...prev };
+        Object.keys(teamLifePoints).forEach(teamId => {
+          // Only update if team hasn't answered - answered teams stay frozen
+          if (!answeredTeams.has(teamId) && !(teamId in merged)) {
+            merged[teamId] = teamLifePoints[teamId];
+          }
+          // Don't update answered teams - they're frozen until results come in
+        });
+        return merged;
+      });
+    }
+  }, [teamLifePoints, currentRound, answeredTeams]);
 
   return (
     <div className="h-screen-dynamic flex flex-col items-center justify-center gap-8 w-full font-display" style={{backgroundImage: `url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center'}} >
@@ -435,15 +527,9 @@ function Display() {
       )}
 
       {screen === 'question' && currentRound === 'decreasing' && currentQuestion && (
-        <div className="min-h-screen p-8 bg-gradient-to-b from-gray-900 via-red-900/30 to-gray-900">
-          <div className="text-center mb-6">
-            <h1 className="text-5xl font-black mb-2 bg-gradient-to-r from-red-400 via-orange-400 to-red-400 bg-clip-text text-transparent">
-              💀 FINAL COUNTDOWN 💀
-            </h1>
-            <p className="text-xl text-red-300">O último a sobreviver ganha! Os pontos diminuem enquanto pensas!</p>
-          </div>
-
-          <div className="max-w-4xl mx-auto mb-6">
+        <div className="min-h-screen flex flex-col items-center justify-center gap-8 p-12 bg-gradient-to-b from-gray-900 via-red-900/30 to-gray-900 relative w-full">
+          {/* Timer */}
+          <div className="mb-4">
             <QuestionTimer 
               timeLimit={timeLimit}
               serverTime={serverTime}
@@ -451,83 +537,265 @@ function Display() {
             />
           </div>
 
-          <div className="max-w-4xl mx-auto mb-8 min-w-[30rem]">
+          {/* Question and Options - Centered */}
+          <div className="min-w-[50rem] flex flex-col gap-16 z-10">
             <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
-          </div>
-
-          <div className="max-w-4xl mx-auto mb-8 min-w-[30rem]">
-            <QuestionDisplay
-              question={currentQuestion}
-              showAnswer={showAnswer}
-              variant="tv"
-              roundType={currentRound}
-              teamAnswers={teamAnswers}
-              correctAnswer={currentQuestion?.correctAnswer}
-            />
             
-            {/* Teams playing - Show all teams with avatars BELOW the answers */}
-            <div className="flex gap-4 justify-center flex-col absolute right-20 top-1/2 transform -translate-y-1/2">
-              {teams.map((team) => {
-                return <TeamContainer team={team} showAnswer={showAnswer} correctAnswer={currentQuestion?.correctAnswer} questionPoints={questionPoints.get(team.id) || 0}  questionItems={currentRound === 'ordering' ? currentQuestion?.answers : null}
-                correctOrder={currentRound === 'ordering' ? correctOrder : null}
-                isInRound={screen === 'question'}
-                currentRound={currentRound}
-                />
-
-              })}
+            <div className="w-full">
+              <QuestionDisplay
+                question={currentQuestion}
+                showAnswer={showAnswer}
+                variant="tv"
+                roundType={currentRound}
+                teamAnswers={teamAnswers}
+                correctAnswer={currentQuestion?.correctAnswer}
+              />
             </div>
           </div>
 
-          <div className="flex justify-center items-end gap-4 mt-8">
-            {teams.map((team) => {
-              const lifePoints = teamLifePoints[team.id] || team.score;
-              const maxLife = Math.max(100, ...Object.values(teamLifePoints), ...teams.map(t => t.score));
-              const heightPercent = Math.max(5, (lifePoints / maxLife) * 100);
-              const isEliminated = eliminatedTeams.has(team.id) || lifePoints <= 0;
-              
-              return (
-                <div key={team.id} className="flex flex-col items-center" style={{ minWidth: '120px' }}>
-                  {/* Tower */}
-                  <div className="relative w-20 h-64 bg-gray-800/80 rounded-t-xl overflow-hidden border-2 border-gray-600">
-                    {/* Life bar (fills from bottom) */}
-                    <div
-                      className={`absolute bottom-0 left-0 right-0 transition-all duration-300 ${
-                        isEliminated 
-                          ? 'bg-gray-600' 
-                          : heightPercent > 60 
-                            ? 'bg-gradient-to-t from-green-600 to-green-400' 
-                            : heightPercent > 30 
-                              ? 'bg-gradient-to-t from-yellow-600 to-yellow-400' 
-                              : 'bg-gradient-to-t from-red-700 to-red-500 animate-pulse'
-                      }`}
-                      style={{ height: `${heightPercent}%` }}
-                    >
-                      {/* Animated decreasing effect */}
-                      {!isEliminated && (
-                        <div className="absolute inset-0 bg-gradient-to-t from-transparent to-white/20"></div>
+          {/* Decreasing Towers - 2 on left, 2 on right */}
+          <div className="absolute inset-0 flex items-end justify-between px-12 pb-12 pointer-events-none">
+            {/* Left side towers */}
+            <div className="flex gap-8 items-end">
+              {teams.slice(0, 2).map((team) => {
+                // Use actual current life points - this reflects the true game state
+                const lifePoints = decreasingLifePoints[team.id] || 0;
+                // Calculate maxLife based on actual current life points, not team scores
+                const allCurrentLifePoints = Object.values(decreasingLifePoints);
+                const maxLife = Math.max(100, ...allCurrentLifePoints, lifePoints);
+                const heightPercent = Math.max(5, (lifePoints / maxLife) * 100);
+                const isEliminated = eliminatedTeams.has(team.id) || lifePoints <= 0;
+                const answerStatus = teamAnswerStatus.get(team.id) || { answered: false, isCorrect: null };
+                const hasAnswered = answerStatus.answered;
+                const isCorrect = answerStatus.isCorrect;
+                
+                // Determine tower color based on state
+                let towerColorClass = '';
+                let towerBorderClass = 'border-4 border-gray-600';
+                
+                if (isEliminated) {
+                  towerColorClass = 'bg-gray-600';
+                  towerBorderClass = 'border-4 border-gray-500';
+                } else if (showAnswer && hasAnswered) {
+                  // Answer revealed - show green for correct, red for wrong
+                  if (isCorrect === true) {
+                    towerColorClass = 'bg-gradient-to-t from-green-600 to-green-400';
+                    towerBorderClass = 'border-4 border-green-400';
+                  } else if (isCorrect === false) {
+                    towerColorClass = 'bg-gradient-to-t from-red-700 to-red-500';
+                    towerBorderClass = 'border-4 border-red-500';
+                  } else {
+                    // Answered but result not yet known (shouldn't happen, but fallback)
+                    towerColorClass = heightPercent > 60 
+                      ? 'bg-gradient-to-t from-green-600 to-green-400' 
+                      : heightPercent > 30 
+                        ? 'bg-gradient-to-t from-yellow-600 to-yellow-400' 
+                        : 'bg-gradient-to-t from-red-700 to-red-500';
+                  }
+                } else if (hasAnswered) {
+                  // Answered but not revealed - blocked state (keep current color but stop decreasing)
+                  towerColorClass = heightPercent > 60 
+                    ? 'bg-gradient-to-t from-green-600 to-green-400' 
+                    : heightPercent > 30 
+                      ? 'bg-gradient-to-t from-yellow-600 to-yellow-400' 
+                      : 'bg-gradient-to-t from-red-700 to-red-500';
+                  towerBorderClass = 'border-4 border-blue-400'; // Blue border to indicate blocked
+                } else {
+                  // Not answered - normal decreasing state
+                  towerColorClass = heightPercent > 60 
+                    ? 'bg-gradient-to-t from-green-600 to-green-400' 
+                    : heightPercent > 30 
+                      ? 'bg-gradient-to-t from-yellow-600 to-yellow-400' 
+                      : 'bg-gradient-to-t from-red-700 to-red-500 animate-pulse';
+                }
+                
+                return (
+                  <div key={team.id} className="flex flex-col items-center" style={{ minWidth: '140px' }}>
+                    {/* Player image on top */}
+                    <div className="mb-4">
+                      {team.image ? (
+                        <img 
+                          src={team.image} 
+                          alt={team.name}
+                          className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-xl"
+                        />
+                      ) : (
+                        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 border-4 border-white shadow-xl flex items-center justify-center text-white text-3xl font-bold">
+                          {team.name.charAt(0).toUpperCase()}
+                        </div>
                       )}
                     </div>
                     
-                    {/* Life points number overlay */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <span className={`text-2xl font-black ${isEliminated ? 'text-gray-400' : 'text-white'} drop-shadow-lg`}>
-                        {isEliminated ? '💀' : Math.floor(lifePoints)}
-                      </span>
+                    {/* Tower - Much taller */}
+                    <div className={`relative w-24 h-[75vh] bg-gray-800/80 rounded-t-xl overflow-hidden ${towerBorderClass} shadow-2xl`}>
+                      {/* Life bar (fills from bottom) */}
+                      <div
+                        className={`absolute bottom-0 left-0 right-0 transition-all duration-300 ${towerColorClass}`}
+                        style={{ height: `${heightPercent}%` }}
+                      >
+                        {/* Animated decreasing effect - only show if not answered */}
+                        {!hasAnswered && !isEliminated && (
+                          <div className="absolute inset-0 bg-gradient-to-t from-transparent to-white/20"></div>
+                        )}
+                        {/* Blocked indicator - show when answered but not revealed */}
+                        {hasAnswered && !showAnswer && (
+                          <div className="absolute inset-0 bg-blue-500/30 flex items-center justify-center">
+                            <span className="text-2xl">🔒</span>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Life points number overlay */}
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className={`text-4xl font-black ${isEliminated ? 'text-gray-400' : 'text-white'} drop-shadow-lg`}>
+                          {isEliminated ? '💀' : Math.floor(lifePoints)}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {/* Team name */}
+                    <div className={`mt-4 px-4 py-2 rounded-xl text-center ${
+                      isEliminated 
+                        ? 'bg-gray-700/80 text-gray-400' 
+                        : hasAnswered && !showAnswer
+                          ? 'bg-blue-900/80 text-white'
+                          : showAnswer && isCorrect === true
+                            ? 'bg-green-900/80 text-white'
+                            : showAnswer && isCorrect === false
+                              ? 'bg-red-900/80 text-white'
+                              : 'bg-red-900/80 text-white'
+                    }`}>
+                      <p className="font-bold text-base truncate max-w-32">{team.name}</p>
+                      {isEliminated && <p className="text-xs text-red-400">ELIMINADO</p>}
+                      {hasAnswered && !showAnswer && <p className="text-xs text-blue-300">BLOQUEADO</p>}
+                      {showAnswer && isCorrect === true && <p className="text-xs text-green-300">✓ CORRETO</p>}
+                      {showAnswer && isCorrect === false && <p className="text-xs text-red-300">✗ ERRADO</p>}
                     </div>
                   </div>
-                  
-                  {/* Team name */}
-                  <div className={`mt-2 px-3 py-2 rounded-xl text-center ${
-                    isEliminated 
-                      ? 'bg-gray-700/80 text-gray-400' 
-                      : 'bg-red-900/80 text-white'
-                  }`}>
-                    <p className="font-bold text-sm truncate max-w-24">{team.name}</p>
-                    {isEliminated && <p className="text-xs text-red-400">ELIMINADO</p>}
+                );
+              })}
+            </div>
+
+            {/* Right side towers */}
+            <div className="flex gap-8 items-end">
+              {teams.slice(2, 4).map((team) => {
+                // Use actual current life points - this reflects the true game state
+                const lifePoints = decreasingLifePoints[team.id] || 0;
+                // Calculate maxLife based on actual current life points, not team scores
+                const allCurrentLifePoints = Object.values(decreasingLifePoints);
+                const maxLife = Math.max(100, ...allCurrentLifePoints, lifePoints);
+                const heightPercent = Math.max(5, (lifePoints / maxLife) * 100);
+                const isEliminated = eliminatedTeams.has(team.id) || lifePoints <= 0;
+                const answerStatus = teamAnswerStatus.get(team.id) || { answered: false, isCorrect: null };
+                const hasAnswered = answerStatus.answered;
+                const isCorrect = answerStatus.isCorrect;
+                
+                // Determine tower color based on state
+                let towerColorClass = '';
+                let towerBorderClass = 'border-4 border-gray-600';
+                
+                if (isEliminated) {
+                  towerColorClass = 'bg-gray-600';
+                  towerBorderClass = 'border-4 border-gray-500';
+                } else if (showAnswer && hasAnswered) {
+                  // Answer revealed - show green for correct, red for wrong
+                  if (isCorrect === true) {
+                    towerColorClass = 'bg-gradient-to-t from-green-600 to-green-400';
+                    towerBorderClass = 'border-4 border-green-400';
+                  } else if (isCorrect === false) {
+                    towerColorClass = 'bg-gradient-to-t from-red-700 to-red-500';
+                    towerBorderClass = 'border-4 border-red-500';
+                  } else {
+                    // Answered but result not yet known (shouldn't happen, but fallback)
+                    towerColorClass = heightPercent > 60 
+                      ? 'bg-gradient-to-t from-green-600 to-green-400' 
+                      : heightPercent > 30 
+                        ? 'bg-gradient-to-t from-yellow-600 to-yellow-400' 
+                        : 'bg-gradient-to-t from-red-700 to-red-500';
+                  }
+                } else if (hasAnswered) {
+                  // Answered but not revealed - blocked state (keep current color but stop decreasing)
+                  towerColorClass = heightPercent > 60 
+                    ? 'bg-gradient-to-t from-green-600 to-green-400' 
+                    : heightPercent > 30 
+                      ? 'bg-gradient-to-t from-yellow-600 to-yellow-400' 
+                      : 'bg-gradient-to-t from-red-700 to-red-500';
+                  towerBorderClass = 'border-4 border-blue-400'; // Blue border to indicate blocked
+                } else {
+                  // Not answered - normal decreasing state
+                  towerColorClass = heightPercent > 60 
+                    ? 'bg-gradient-to-t from-green-600 to-green-400' 
+                    : heightPercent > 30 
+                      ? 'bg-gradient-to-t from-yellow-600 to-yellow-400' 
+                      : 'bg-gradient-to-t from-red-700 to-red-500 animate-pulse';
+                }
+                
+                return (
+                  <div key={team.id} className="flex flex-col items-center" style={{ minWidth: '140px' }}>
+                    {/* Player image on top */}
+                    <div className="mb-4">
+                      {team.image ? (
+                        <img 
+                          src={team.image} 
+                          alt={team.name}
+                          className="w-24 h-24 rounded-full object-cover border-4 border-white shadow-xl"
+                        />
+                      ) : (
+                        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 border-4 border-white shadow-xl flex items-center justify-center text-white text-3xl font-bold">
+                          {team.name.charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Tower - Much taller */}
+                    <div className={`relative w-24 h-[75vh] bg-gray-800/80 rounded-t-xl overflow-hidden ${towerBorderClass} shadow-2xl`}>
+                      {/* Life bar (fills from bottom) */}
+                      <div
+                        className={`absolute bottom-0 left-0 right-0 transition-all duration-300 ${towerColorClass}`}
+                        style={{ height: `${heightPercent}%` }}
+                      >
+                        {/* Animated decreasing effect - only show if not answered */}
+                        {!hasAnswered && !isEliminated && (
+                          <div className="absolute inset-0 bg-gradient-to-t from-transparent to-white/20"></div>
+                        )}
+                        {/* Blocked indicator - show when answered but not revealed */}
+                        {hasAnswered && !showAnswer && (
+                          <div className="absolute inset-0 bg-blue-500/30 flex items-center justify-center">
+                            <span className="text-2xl">🔒</span>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {/* Life points number overlay */}
+                      <div className="absolute inset-0 flex items-center justify-center">
+                        <span className={`text-4xl font-black ${isEliminated ? 'text-gray-400' : 'text-white'} drop-shadow-lg`}>
+                          {isEliminated ? '💀' : Math.floor(lifePoints)}
+                        </span>
+                      </div>
+                    </div>
+                    
+                    {/* Team name */}
+                    <div className={`mt-4 px-4 py-2 rounded-xl text-center ${
+                      isEliminated 
+                        ? 'bg-gray-700/80 text-gray-400' 
+                        : hasAnswered && !showAnswer
+                          ? 'bg-blue-900/80 text-white'
+                          : showAnswer && isCorrect === true
+                            ? 'bg-green-900/80 text-white'
+                            : showAnswer && isCorrect === false
+                              ? 'bg-red-900/80 text-white'
+                              : 'bg-red-900/80 text-white'
+                    }`}>
+                      <p className="font-bold text-base truncate max-w-32">{team.name}</p>
+                      {isEliminated && <p className="text-xs text-red-400">ELIMINADO</p>}
+                      {hasAnswered && !showAnswer && <p className="text-xs text-blue-300">BLOQUEADO</p>}
+                      {showAnswer && isCorrect === true && <p className="text-xs text-green-300">✓ CORRETO</p>}
+                      {showAnswer && isCorrect === false && <p className="text-xs text-red-300">✗ ERRADO</p>}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

@@ -49,7 +49,7 @@ function QuestionDisplay({
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-12 w-full">
+          <div className={`grid grid-cols-2 ${roundType === 'decreasing' ? 'gap-16' : 'gap-12'} w-full`}>
             {answers.length > 0 && answers.map((answer, index) => {
               const orderPosition = isOrderingRound && showAnswer && correctOrder 
                 ? correctOrder.indexOf(index) + 1 
