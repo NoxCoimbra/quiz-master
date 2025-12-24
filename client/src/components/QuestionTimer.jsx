@@ -101,7 +101,7 @@ function QuestionTimer({ timeLimit, serverTime, onTimeUp, isStopped = false }) {
                 animation: 'animate-pulse 2s ease-in-out infinite'
               }}
             >
-              TIME&nbsp;UP!
+              FINITO!
             </span>
           ) : isStopped ? (
             <>
@@ -109,7 +109,7 @@ function QuestionTimer({ timeLimit, serverTime, onTimeUp, isStopped = false }) {
                 {displayTime}
               </span>
               <span className="text-lg font-bold text-gray-400 px-3 py-1 rounded-full mt-1">
-                STOPPED
+                PAROU!
               </span>
             </>
           ) : (

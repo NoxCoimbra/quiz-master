@@ -11,6 +11,8 @@ import logo from '../assets/logo_family.png';
 import text_logo from '../assets/family_buzz.png';
 import { QRCodeSVG } from 'qrcode.react';
 import AnswerOption from '../components/AnswerOption';
+import TeamContainer from '../components/DisplayPage/TeamContainer';
+import { BUZZER_CONFIG } from '../utils/constants';
 
 
 function Display() {
@@ -44,6 +46,8 @@ function Display() {
   
   // Team answers tracking: Map of answerIndex -> Array of { teamId, teamName, teamImage, points, isCorrect }
   const [teamAnswers, setTeamAnswers] = useState(new Map());
+  
+  const [questionPoints, setQuestionPoints] = useState(new Map());
 
   // Use ref to track currentRound in gamepad callback (avoid stale closure)
   const currentRoundRef = useRef(null);
@@ -68,7 +72,6 @@ function Display() {
     console.log('🎮 Display: Gamepad button pressed:', buttonData, 'Current round:', round, 'Socket connected:', socket.connected);
     const { buttonIndex } = buttonData;
     
-    // Send button presses in ALL rounds (not just Red Button)
     if (round) {
       console.log(`🎮 Display: Sending button press ${buttonIndex} to server via socket (round: ${round})`);
       try {
@@ -90,7 +93,6 @@ function Display() {
       setRoundName(data.roundName);
       setScreen('roundIntro');
       
-      // Clear any existing timers
       if (roundIntroTimer.current) {
         clearTimeout(roundIntroTimer.current);
         roundIntroTimer.current = null;
@@ -100,12 +102,6 @@ function Display() {
         categorySelectedTimer.current = null;
       }
       
-      // Show round intro for 3 seconds, but question:new will override this
-      roundIntroTimer.current = setTimeout(() => {
-        // Only change to waiting if we're still on roundIntro screen
-        // (question:new might have already changed it)
-        setScreen((prev) => prev === 'roundIntro' ? 'waiting' : prev);
-      }, 3000);
     });
 
     socket.on('question:new', (data) => {
@@ -157,6 +153,8 @@ function Display() {
       setCorrectOrder(data.correctOrder || null); // Store ordering round's correct order
       setMemoryPhase('memorize'); // Reset memory phase for new question
       setTeamAnswers(new Map()); 
+      setQuestionPoints(new Map());
+      setTeamAnswers(new Map());
       setLifestealerWinner(null); // Reset lifestealer winner for new question
       setStealResult(null); // Reset steal result
       
@@ -171,6 +169,18 @@ function Display() {
     socket.on('teams:update', (updatedTeams) => {
       const sorted = [...updatedTeams].sort((a, b) => b.score - a.score);
       setTeams(sorted);
+    });
+
+    socket.on('display:teamAnswered', (data) => {
+      console.log('📊 Display: Team answered:', data);
+      // Track points won this question
+      if (data.points && data.points > 0) {
+        setQuestionPoints(prev => {
+          const newMap = new Map(prev);
+          newMap.set(data.teamId, data.points);
+          return newMap;
+        });
+      }
     });
 
     socket.on('streak:progress', (data) => {
@@ -235,7 +245,6 @@ function Display() {
         answerLabel: data.answerLabel,
         answerIndex: data.answerIndex
       });
-      console.log(`📢 ${data.teamName} answered ${data.answerLabel}`);
     });
 
     socket.on('answer:result', () => {
@@ -336,8 +345,9 @@ function Display() {
     };
   }, [socket, currentRound, eliminatedTeams]);
 
+  console.log("answeredTeam", answeredTeam);
   return (
-    <div className="h-screen-dynamic flex flex-col items-center justify-center gap-8 w-full" style={{backgroundImage: `url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center'}} >
+    <div className="h-screen-dynamic flex flex-col items-center justify-center gap-8 w-full font-display" style={{backgroundImage: `url(${backgroundImage})`, backgroundSize: 'cover', backgroundPosition: 'center'}} >
       {screen === 'waiting' && (
         <div className="min-h-screen flex flex-col items-center justify-center gap-16 w-full">
           <div className="flex flex-col gap-2 items-center justify-center w-fit">
@@ -350,18 +360,30 @@ function Display() {
           <p className="text-6xl text-white font-display">
             {currentRound ? 'Get Ready for Next Question!' : 'Get Ready to Play!'}
           </p>
+          <div className="flex gap-4 justify-center flex-wrap mt-8 absolute bottom-20 left-1/2 transform -translate-x-1/2">
+            {teams.map((team) => {
+              return <TeamContainer team={team} showAnswer={showAnswer} startScreen={true} showPoints={team.score > 0 ? true : false} questionPoints={questionPoints.get(team.id) || 0}
+              isInRound={screen === 'question'}/>
+            })}
+          </div>
         </div>
       )}
 
       {/* Round Introduction */}
       {screen === 'roundIntro' && (
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="text-center animate-pulse">
+        <div className="min-h-screen flex flex-col items-center justify-center">
+          <div className="text-center ">
             <h1 className="text-8xl font-black mb-8">🎯</h1>
-            <h2 className="text-7xl font-black mb-4 bg-gradient-to-r from-yellow-400 to-orange-500 bg-clip-text text-transparent">
+            <h2 className="text-7xl font-black mb-4 text-yellow-400 p-4 rounded-xl">
               {roundName}
             </h2>
-            <p className="text-4xl text-purple-300">A ronda está a começar...</p>
+            <p className="text-4xl text-white">A ronda está a começar...</p>
+          </div>
+          <div className="flex gap-4 justify-center flex-wrap mt-8 absolute bottom-20 left-1/2 transform -translate-x-1/2">
+            {teams.map((team) => {
+                return <TeamContainer team={team} showAnswer={showAnswer} awaitScreen={true} showPoints={team.score > 0 ? true : false} questionPoints={questionPoints.get(team.id) || 0}
+                isInRound={screen === 'question'}/>
+              })}
           </div>
         </div>
       )}
@@ -370,7 +392,7 @@ function Display() {
       {screen === 'categoryChoice' && (
         <div className="min-h-screen flex flex-col items-center justify-center p-12">
           <div className="text-center mb-12">
-            <h2 className="text-6xl font-black mb-6">📁 Escolhe a tua categoria</h2>
+            <h2 className="text-6xl font-black mb-6"> Escolhe a categoria</h2>
             <div className="bg-white/20 backdrop-blur-lg rounded-3xl p-8 mb-8">
               <p className="text-5xl font-bold text-yellow-300">
                 {categoryChoice?.choosingTeam?.name || 'Team'}
@@ -403,7 +425,7 @@ function Display() {
             <h2 className="text-7xl font-black mb-4 text-yellow-300">
               {categoryChoice?.category || 'Loading...'}
             </h2>
-            <p className="text-4xl text-purple-300">Category Selected!</p>
+            <p className="text-4xl text-purple-300">Categoria Selecionada!</p>
           </div>
         </div>
       )}
@@ -424,11 +446,11 @@ function Display() {
             />
           </div>
 
-          <div className="max-w-4xl mx-auto mb-8">
+          <div className="max-w-4xl mx-auto mb-8 min-w-[30rem]">
             <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
           </div>
 
-          <div className="max-w-4xl mx-auto mb-8">
+          <div className="max-w-4xl mx-auto mb-8 min-w-[30rem]">
             <QuestionDisplay
               question={currentQuestion}
               showAnswer={showAnswer}
@@ -439,59 +461,14 @@ function Display() {
             />
             
             {/* Teams playing - Show all teams with avatars BELOW the answers */}
-            <div className="flex gap-4 justify-center flex-wrap mt-8">
+            <div className="flex gap-4 justify-center flex-col absolute right-20 top-1/2 transform -translate-y-1/2">
               {teams.map((team) => {
-                const hasAnswered = team.currentAnswer !== null && team.currentAnswer !== undefined;
-                const answerColors = {
-                  0: 'bg-blue-500/80 border-blue-400',
-                  1: 'bg-orange-500/80 border-orange-400',
-                  2: 'bg-green-500/80 border-green-400',
-                  3: 'bg-yellow-500/80 border-yellow-400'
-                };
-                
-                // Before reveal: Show black blur, but if answered add a subtle indicator
-                // After reveal: Show color based on their answer
-                let boxClasses = 'flex flex-col items-center rounded-xl p-3 border-2 transition-all duration-300';
-                if (showAnswer && hasAnswered) {
-                  // After reveal: Show color
-                  boxClasses += ` ${answerColors[team.currentAnswer] || 'bg-white/20 border-white/30'}`;
-                } else if (hasAnswered) {
-                  // Before reveal: Show black blur with subtle "answered" indicator
-                  boxClasses += ' bg-black/40 backdrop-blur-md border-green-400/50 border-2';
-                } else {
-                  // Not answered: Just black blur
-                  boxClasses += ' bg-black/40 backdrop-blur-md border-black/50';
-                }
-                
-                return (
-                  <div 
-                    key={team.id} 
-                    className={boxClasses}
-                  >
-                    {team.image ? (
-                      <img 
-                        src={team.image} 
-                        alt={team.name}
-                        className="w-16 h-16 rounded-full object-cover border-2 border-white mb-2"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-2xl font-bold mb-2">
-                        {team.name.charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <p className="text-sm font-bold text-white text-center max-w-20 truncate">
-                      {team.name}
-                    </p>
-                    {hasAnswered && !showAnswer && (
-                      <p className="text-xs text-green-300 mt-1 font-semibold">✓ Answered</p>
-                    )}
-                    {hasAnswered && showAnswer && (
-                      <p className="text-xs text-white/80 mt-1">
-                        {['A', 'B', 'C', 'D'][team.currentAnswer]}
-                      </p>
-                    )}
-                  </div>
-                );
+                return <TeamContainer team={team} showAnswer={showAnswer} correctAnswer={currentQuestion?.correctAnswer} questionPoints={questionPoints.get(team.id) || 0}  questionItems={currentRound === 'ordering' ? currentQuestion?.answers : null}
+                correctOrder={currentRound === 'ordering' ? correctOrder : null}
+                isInRound={screen === 'question'}
+                currentRound={currentRound}
+                />
+
               })}
             </div>
           </div>
@@ -588,78 +565,32 @@ function Display() {
             isStopped={!!lifestealerWinner || !!stealResult}
           />
           
-          {/* Question and Answers */}
-          <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
-          <QuestionDisplay
-            question={currentQuestion}
-            showAnswer={showAnswer}
-            variant="tv"
-            roundType={currentRound}
-            teamAnswers={teamAnswers}
-            correctAnswer={currentQuestion?.correctAnswer}
-          />
-          
+          <div className="min-w-[30rem] ">
+            <QuestionBox question={currentQuestion?.question?.question || currentQuestion?.question || currentQuestion || ''}/>
+            <QuestionDisplay
+              question={currentQuestion}
+              showAnswer={showAnswer}
+              variant="tv"
+              roundType={currentRound}
+              teamAnswers={teamAnswers}
+              correctAnswer={currentQuestion?.correctAnswer}
+            />
+          </div>
+
           {/* Teams playing - Show all teams with avatars BELOW the answers */}
-          <div className="flex gap-4 justify-center flex-wrap mt-8">
+          <div className="flex gap-4 justify-center flex-col absolute right-20 top-1/2 transform -translate-y-1/2">
             {teams.map((team) => {
-              const hasAnswered = team.currentAnswer !== null && team.currentAnswer !== undefined;
-              const answerColors = {
-                0: 'bg-blue-500/80 border-blue-400',
-                1: 'bg-orange-500/80 border-orange-400',
-                2: 'bg-green-500/80 border-green-400',
-                3: 'bg-yellow-500/80 border-yellow-400'
-              };
-              
-              // Before reveal: Show black blur, but if answered add a subtle indicator
-              // After reveal: Show color based on their answer
-              let boxClasses = 'flex flex-col items-center rounded-xl p-3 border-2 transition-all duration-300';
-              if (showAnswer && hasAnswered) {
-                // After reveal: Show color
-                boxClasses += ` ${answerColors[team.currentAnswer] || 'bg-white/20 border-white/30'}`;
-              } else if (hasAnswered) {
-                // Before reveal: Show black blur with subtle "answered" indicator
-                boxClasses += ' bg-black/40 backdrop-blur-md border-green-400/50 border-2';
-              } else {
-                // Not answered: Just black blur
-                boxClasses += ' bg-black/40 backdrop-blur-md border-black/50';
-              }
-              
-              return (
-                <div 
-                  key={team.id} 
-                  className={boxClasses}
-                >
-                  {team.image ? (
-                    <img 
-                      src={team.image} 
-                      alt={team.name}
-                      className="w-16 h-16 rounded-full object-cover border-2 border-white mb-2"
-                    />
-                  ) : (
-                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-2xl font-bold mb-2">
-                      {team.name.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <p className="text-sm font-bold text-white text-center max-w-20 truncate">
-                    {team.name}
-                  </p>
-                  {hasAnswered && !showAnswer && (
-                    <p className="text-xs text-green-300 mt-1 font-semibold">✓ Answered</p>
-                  )}
-                  {hasAnswered && showAnswer && (
-                    <p className="text-xs text-white/80 mt-1">
-                      {['A', 'B', 'C', 'D'][team.currentAnswer]}
-                    </p>
-                  )}
-                </div>
-              );
+              return <TeamContainer team={team} showAnswer={showAnswer} correctAnswer={currentQuestion?.correctAnswer} questionPoints={questionPoints.get(team.id) || 0}  questionItems={currentQuestion?.answers}
+              currentRound={currentRound}
+              correctOrder={currentRound === 'ordering' ? correctOrder : null}
+              isInRound={screen === 'question'}/>
             })}
           </div>
           
           {(lifestealerWinner || stealResult) && (
             <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
               <p className="text-3xl font-bold text-yellow-300 animate-pulse">
-                ⏳ À espera do admin perfeito para avançaro..
+                ⏳ À espera do admin perfeito para avançar..
               </p>
             </div>
           )}
@@ -691,16 +622,16 @@ function Display() {
               {/* Player has answered - show their answer color */}
               {answeredTeam && (
                 <div className="mb-8 bg-gradient-to-r from-purple-600 to-blue-600 rounded-3xl p-8 text-center shadow-2xl">
-                  <p className="text-5xl font-black mb-2">📝 {answeredTeam.teamName}</p>
-                  <p className="text-3xl text-yellow-300 font-bold">answered {answeredTeam.answerLabel}!</p>
-                  <p className="text-xl mt-4 text-purple-200 animate-pulse">À espera da resposta...</p>
+                  <p className="text-5xl font-black mb-2">{answeredTeam.teamName}</p>
+                  <p className="text-3xl text-yellow-300 font-bold">Respondeu: {answeredTeam.answerLabel}!</p>
+                  <p className="text-xl mt-4 text-purple-200 animate-pulse">Será que está correto?</p>
                 </div>
               )}
               
               {/* Player buzzed but hasn't answered yet */}
               {buzzedTeam && !answeredTeam && (
                 <div className="mb-8 bg-red-600 rounded-3xl p-6 text-center animate-pulse">
-                  <p className="text-4xl font-black">🔴 {buzzedTeam.teamName} BUZZED!</p>
+                  <p className="text-4xl font-black">🔴 {buzzedTeam.teamName} CLICOU NO BOTÃO!</p>
                   <p className="text-2xl mt-2">Responde agora...</p>
                 </div>
               )}
@@ -731,71 +662,43 @@ function Display() {
             serverTime={serverTime}
             isStopped={currentRound === 'redButton' && !!answeredTeam}
           />
-          <QuestionBox question={currentQuestion?.question || currentQuestion || ''}/>
+          <div className="min-w-[50rem] flex flex-col gap-16">
+            <QuestionBox question={currentQuestion?.question || currentQuestion || ''}/>
           
-          <QuestionDisplay
-            question={currentQuestion}
-            showAnswer={showAnswer}
-            variant="tv"
-            roundType={currentRound}
-            teamAnswers={teamAnswers}
-            correctAnswer={currentQuestion?.correctAnswer}
+            <QuestionDisplay
+              question={currentQuestion}
+              showAnswer={showAnswer}
+              variant="tv"
+              roundType={currentRound}
+              teamAnswers={teamAnswers}
+              correctAnswer={currentQuestion?.correctAnswer}
           />
+          </div>
           
-          {/* Teams playing - Show all teams with avatars BELOW the answers */}
-          <div className="flex gap-4 justify-center flex-wrap mt-8">
-            {teams.map((team) => {
-              const hasAnswered = team.currentAnswer !== null && team.currentAnswer !== undefined;
-              const answerColors = {
-                0: 'bg-blue-500/80 border-blue-400',
-                1: 'bg-orange-500/80 border-orange-400',
-                2: 'bg-green-500/80 border-green-400',
-                3: 'bg-yellow-500/80 border-yellow-400'
-              };
-              
-              // Before reveal: Show black blur, but if answered add a subtle indicator
-              // After reveal: Show color based on their answer
-              let boxClasses = 'flex flex-col items-center rounded-xl p-3 border-2 transition-all duration-300';
-              if (showAnswer && hasAnswered) {
-                // After reveal: Show color
-                boxClasses += ` ${answerColors[team.currentAnswer] || 'bg-white/20 border-white/30'}`;
-              } else if (hasAnswered) {
-                // Before reveal: Show black blur with subtle "answered" indicator
-                boxClasses += ' bg-black/40 backdrop-blur-md border-green-400/50 border-2';
-              } else {
-                // Not answered: Just black blur
-                boxClasses += ' bg-black/40 backdrop-blur-md border-black/50';
-              }
-              
-              return (
-                <div 
-                  key={team.id} 
-                  className={boxClasses}
-                >
-                  {team.image ? (
-                    <img 
-                      src={team.image} 
-                      alt={team.name}
-                      className="w-16 h-16 rounded-full object-cover border-2 border-white mb-2"
-                    />
-                  ) : (
-                    <div className="w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-2xl font-bold mb-2">
-                      {team.name.charAt(0).toUpperCase()}
+
+          {currentRound === 'ordering' && showAnswer && correctOrder && (
+            <div className="min-w-[30rem]">
+              <p className="text-3xl font-bold text-green-300 mb-6 text-center">✅ Ordem Correta:</p>
+              <div className="flex gap-4 justify-center flex-wrap">
+                {correctOrder.map((itemIndex) => {
+                  const colorClass = BUZZER_CONFIG[itemIndex % BUZZER_CONFIG.length].backgroundColor;
+                  return (
+                    <div key={itemIndex} className={`${colorClass} rounded-xl p-6 min-w-[150px] text-center shadow-xl`}>
+                      <span className="text-2xl font-black block mb-2">{BUZZER_CONFIG[itemIndex % BUZZER_CONFIG.length].label}</span>
                     </div>
-                  )}
-                  <p className="text-sm font-bold text-white text-center max-w-20 truncate">
-                    {team.name}
-                  </p>
-                  {hasAnswered && !showAnswer && (
-                    <p className="text-xs text-green-300 mt-1 font-semibold">✓ Answered</p>
-                  )}
-                  {hasAnswered && showAnswer && (
-                    <p className="text-xs text-white/80 mt-1">
-                      {['A', 'B', 'C', 'D'][team.currentAnswer]}
-                    </p>
-                  )}
-                </div>
-              );
+                  );
+                })}
+              </div>
+            </div>
+          )}
+          
+          {/* Teams playing - Show all teams with avatars BELOW the answers */} 
+          <div className="flex gap-4 justify-center flex-col absolute right-20 top-1/2 transform -translate-y-1/2">
+            {teams.map((team) => {
+              return <TeamContainer team={team} showAnswer={showAnswer} correctAnswer={currentQuestion?.correctAnswer} questionPoints={questionPoints.get(team.id) || 0}   questionItems={currentQuestion?.answers}
+              currentRound={currentRound}
+              correctOrder={currentRound === 'ordering' ? correctOrder : null}
+              isInRound={screen === 'question'}/>
             })}
           </div>
           
@@ -803,7 +706,7 @@ function Display() {
           {showAnswer && currentRound !== 'streak' && (
             <div className="mt-8 p-6 bg-yellow-500/20 backdrop-blur-lg rounded-3xl border-2 border-yellow-400 text-center">
               <p className="text-3xl font-bold text-yellow-300 animate-pulse">
-                ⏳ À espera do admin perfeito para avançaro..
+                ⏳ À espera do admin perfeito para avançar..
               </p>
             </div>
           )}

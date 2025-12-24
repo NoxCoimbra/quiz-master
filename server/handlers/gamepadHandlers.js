@@ -39,13 +39,85 @@ module.exports = (socket, io) => {
       console.log(`⚠️ Button ${buttonIndex} pressed but team ${team.name} is not connected (socket ${teamId} not found)`);
       return;
     }
-    
-    console.log(`✅ Team ${team.name} is connected`);
-    console.log(`✅ Current round: ${gameState.currentRound} - processing button ${buttonIndex}`);
 
     // Determine if it's a red button (buzz) or color button (answer)
     // Red buttons: 0, 5, 10, 15 (buttonIndex % 5 === 0)
     const isRed = buttonIndex % 5 === 0;
+
+    const currentRound = gameState.currentRound;
+    const roundInstance = RoundManager.getCurrentRound();
+    const isCategorySelectionMode = currentRound === 'category' && 
+      roundInstance && 
+      !roundInstance.currentCategory;
+
+    console.log('isCategorySelectionMode', isCategorySelectionMode);
+    console.log('isRed', isRed);
+    // If in category selection mode, handle category selection instead of answer
+    if (isCategorySelectionMode && !isRed) {
+      // Map color buttons to category index: Blue=0, Orange=1, Green=2, Yellow=3
+      const colorIndex = buttonIndex % 5;
+      let categoryIndex;
+      console.log(colorIndex)
+      if (colorIndex === 4) categoryIndex = 0; // Blue -> Category A (index 0)
+      else if (colorIndex === 3) categoryIndex = 1; // Orange -> Category B (index 1)
+      else if (colorIndex === 2) categoryIndex = 2; // Green -> Category C (index 2)
+      else if (colorIndex === 1) categoryIndex = 3; // Yellow -> Category D (index 3)
+      else {
+        console.log(`⚠️ Invalid color button for category selection: ${colorIndex}`);
+        return;
+      }
+
+      console.log('categoryIndex', categoryIndex);
+      // Get the category choices
+      const categoryChoices = roundInstance.getCategoryChoices();
+      console.log("category choices")
+      if (!categoryChoices || !categoryChoices.categories || categoryIndex >= categoryChoices.categories.length) {
+        console.log(`⚠️ Invalid category index: ${categoryIndex}`);
+        return;
+      }
+
+      console.log("category choices", categoryChoices);
+      console.log("category choices categories", categoryChoices.categories);
+      console.log("categoryIndex", categoryIndex);
+      const categoryName = categoryChoices.categories[categoryIndex];
+      console.log(`📁 Gamepad category selection from team ${team.name}: button ${buttonIndex} -> category ${categoryIndex} (${categoryName})`);
+
+      const result = RoundManager.selectCategory(teamId, categoryName);
+
+      if (!result.success) {
+        teamSocket.emit('error', { message: result.reason });
+        console.log(`❌ Category selection failed: ${result.reason}`);
+        return;
+      }
+
+      // Notify all clients of selected category
+      io.emit('category:selected', {
+        category: categoryName,
+        choosingTeam: result.choosingTeam
+      });
+
+      // Get next question after category selection (same logic as categoryHandlers.js)
+      setTimeout(() => {
+        const questionResult = RoundManager.getNextQuestion();
+        
+        if (questionResult.success && questionResult.question) {
+          const questionData = {
+            ...questionResult.question,
+            serverTime: Date.now()
+          };
+          
+          console.log('📡 Emitting question:new after category selection');
+          io.emit('question:new', questionData);
+          io.emit('teams:update', gameState.getAllTeams()); // Reset currentAnswer
+          
+          // Set up timer for category round
+          // Note: Timer setup is handled in categoryHandlers.js, but we can set it up here too
+          // Or you can let categoryHandlers.js handle it when it receives the category:select event
+        }
+      }, 2000);
+
+      return; // Don't process as answer 
+    }
     
     // Red button only works in Red Button round (for buzz-in)
     if (isRed) {

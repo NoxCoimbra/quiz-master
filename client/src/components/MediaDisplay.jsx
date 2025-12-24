@@ -61,8 +61,8 @@ function MediaDisplay({ media, variant = 'mobile', onVideoEnd, autoPlay }) {
   };
 
   return (
-    <div className={`${containerClass} mb-8 object-contain w-fit max-h-96`}>
-      <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-gray-900">
+    <div className={`${containerClass} mb-8 object-contain w-fit w-full h-full `}>
+      <div className="relative rounded-2xl overflow-hidden shadow-2xl bg-gray-900 w-full h-full">
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-gray-800">
             <div className="text-center">
@@ -85,7 +85,7 @@ function MediaDisplay({ media, variant = 'mobile', onVideoEnd, autoPlay }) {
           <img 
             src={media.url}
             alt="Question media"
-            className={`w-full h-auto ${isLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300`}
+            className={`w-full max-h-[30rem] ${isLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-300 my-auto`}
             onLoad={handleLoad}
             onError={handleError}
             loading="eager"

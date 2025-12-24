@@ -31,9 +31,8 @@ module.exports = (socket, io) => {
           serverTime: Date.now()
         };
         
-        console.log('📡 Emitting question:new with data:', JSON.stringify(questionData, null, 2));
         io.emit('question:new', questionData);
-        
+        io.emit('teams:update', gameState.getAllTeams());
         // Clear any existing timer
         if (questionTimer) {
           clearTimeout(questionTimer);
@@ -91,7 +90,7 @@ module.exports = (socket, io) => {
               };
               
               io.emit('question:new', nextData);
-              console.log(`➡️ Auto-advanced to next question`);
+              io.emit('teams:update', gameState.getAllTeams());
               
               // Recursively set up timer for next question
               if (nextData.timeLimit) {
@@ -158,6 +157,7 @@ module.exports = (socket, io) => {
         };
         
         io.emit('question:new', nextData);
+        io.emit('teams:update', gameState.getAllTeams());
         console.log(`➡️ Auto-advanced to next question (recursive)`);
         
         if (nextData.timeLimit) {

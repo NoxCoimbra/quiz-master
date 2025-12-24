@@ -23,11 +23,11 @@ function FeedbackScreen({
 
   const icon = selectedAnswer === 'skip' ? '⏭️' : isCorrect ? '✅' : '❌';
   const title = selectedAnswer === 'skip' 
-    ? (currentRound === 'streak' ? 'Skipped!' : 'No Answer!') 
-    : isCorrect ? 'Correct!' : 'Wrong!';
+    ? (currentRound === 'streak' ? 'Malandrooo!' : 'Esqueceste-te?!') 
+    : isCorrect ? 'Correto!' : 'Errado!';
 
   return (
-    <div className={`flex-1 flex items-center justify-center ${bgColor}`}>
+    <div className={`h-full w-full z-20 absolute inset-0 flex items-center justify-center ${bgColor}`}>
       <div className="text-center p-8 animate-bounce">
         <div className="text-9xl mb-4">{icon}</div>
         <h3 className="text-4xl font-bold">{title}</h3>
@@ -40,7 +40,7 @@ function FeedbackScreen({
               <div className="mt-4">
                 <p className="text-3xl">🔥 Streak: {streakCount}</p>
                 {streakCount > 3 && (
-                  <p className="text-xl text-yellow-200 mt-2">On Fire! 🚀</p>
+                  <p className="text-xl text-yellow-200 mt-2">NÃO FALHAS UMA! 🚀</p>
                 )}
               </div>
             )}
@@ -76,30 +76,29 @@ function FeedbackScreen({
         {!isCorrect && currentRound === 'ordering' && correctPositions !== undefined && correctPositions > 0 && (
           <div className="mt-4">
             <p className="text-3xl font-bold text-yellow-300">+{points} pts</p>
-            <p className="text-xl text-yellow-200 mt-2">📊 {correctPositions}/{totalPositions} correct positions</p>
+            <p className="text-xl text-yellow-200 mt-2">📊 {correctPositions}/{totalPositions} posições correctas</p>
           </div>
         )}
 
         {/* Skip feedback */}
         {selectedAnswer === 'skip' && currentRound === 'streak' && (
           <div className="mt-4">
-            <p className="text-3xl text-yellow-100">Streak Preserved: 🔥 {streakCount}</p>
-            <p className="text-xl text-yellow-200 mt-2">No points, but streak safe!</p>
+            <p className="text-3xl text-yellow-100">Streak Preservada: 🔥 {streakCount}</p>
+            <p className="text-xl text-yellow-200 mt-2">Sem pontos, mas streak seguro!</p>
           </div>
         )}
         
         {/* No answer feedback for non-streak rounds */}
         {selectedAnswer === 'skip' && currentRound !== 'streak' && (
           <div className="mt-4">
-            <p className="text-2xl text-yellow-100">Time ran out!</p>
-            <p className="text-xl text-yellow-200 mt-2">Answer faster next time!</p>
+            <p className="text-2xl text-yellow-100">Tempo esgotado!</p>
+            <p className="text-4xl mt-2">🐢💨!</p>
           </div>
         )}
 
         {currentRound === 'streak' && streakBroken && (
           <div className="mt-4">
-            <p className="text-2xl text-orange-200">💔 Streak Broken!</p>
-            <p className="text-lg">Starting over...</p>
+            <p className="text-2xl text-orange-200">💔 Streak Quebrada, tal como o meu coração!</p>
           </div>
         )}
               

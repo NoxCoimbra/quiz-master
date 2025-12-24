@@ -608,7 +608,22 @@ function Play() {
   }
 
   return (
-    <div className="relative min-h-screen bg-[#2a1515] text-white flex flex-col overflow-hidden">
+    <div className="relative h-screen bg-[#2a1515] text-white flex flex-col overflow-hidden">
+       {screen === 'feedback' && (
+        <FeedbackScreen
+          isCorrect={isCorrect}
+          points={points}
+          selectedAnswer={selectedAnswer}
+          currentRound={currentRound}
+          streakCount={streakCount}
+          streakBroken={streakBroken}
+          timeBonus={timeBonus}
+          responseTime={responseTime}
+          isFastest={isFastest}
+          correctPositions={correctPositions}
+          totalPositions={totalPositions}
+        />
+      )}
       <div className="absolute inset-0 pointer-events-none z-0">
         {/* Randomly positioned snowflakes with varied sizes */}
         <Snowflake className="absolute top-[8%] left-[12%] w-5 h-5 text-white/30 animate-pulse" style={{ animationDelay: '0s' }} />
@@ -796,23 +811,6 @@ function Play() {
             onBuzzAnswer={handleBuzzAnswer}
           />
         </div>
-      )}
-
-      {/* Feedback Screen */}
-      {screen === 'feedback' && (
-        <FeedbackScreen
-          isCorrect={isCorrect}
-          points={points}
-          selectedAnswer={selectedAnswer}
-          currentRound={currentRound}
-          streakCount={streakCount}
-          streakBroken={streakBroken}
-          timeBonus={timeBonus}
-          responseTime={responseTime}
-          isFastest={isFastest}
-          correctPositions={correctPositions}
-          totalPositions={totalPositions}
-        />
       )}
 
       {/* Life Stealer - Steal Screen */}

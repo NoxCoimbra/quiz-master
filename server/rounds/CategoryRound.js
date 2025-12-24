@@ -118,6 +118,10 @@ class CategoryRound {
       return { success: false, reason: 'Already answered' };
     }
 
+    if (!this.currentCategory || this.currentQuestionIndex < 0) {
+      return { success: false, reason: 'Question not loaded yet' };
+    }
+
     const categoryQuestionsList = categoryQuestions[this.currentCategory];
     const question = categoryQuestionsList[this.currentQuestionIndex];
     
