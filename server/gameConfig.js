@@ -23,7 +23,7 @@ const gameConfig = {
       name: 'Botão Vermelho',
       description: 'Clica no botão vermelho primeiro para responder',
       categories: ['Ciência', 'Geografia', 'Desporto', 'História'],
-      correctPoints: 35,
+      pointsPerCorrect: 35,
       wrongPenalty: 20,
       timeLimit: 20,
       questionCount: 4
@@ -42,7 +42,7 @@ const gameConfig = {
       type: 'lifestealer',
       name: 'Life-Stealer Round',
       description: 'First correct answer steals points from a chosen team!',
-      correctPoints: 0,
+      pointsPerCorrect: 0,
       wrongPenalty: 0,
       stealPoints: 25,
       timeLimit: 25,
@@ -71,23 +71,12 @@ const gameConfig = {
       description: 'Life points decrease while you think - last one standing wins!',
       minimumStartingLife: 50, // Minimum life points if player has low score
       decreaseRate: 4, // points per second while thinking
-      correctReward: 30, // Points gained for correct answer
+      pointsPerCorrect: 30, // Points gained for correct answer
       wrongPenalty: 25, // Additional penalty for wrong answer
       timeLimit: 15, // seconds per question
       intervalBetweenQuestions: 7 // seconds between questions (auto-play)
     }
-  ],
-
-  scoring: {
-    warmup: { correct: 25 },
-    category: { correct: 20, firstBonus: 15 },
-    redButton: { correct: 35, wrong: -20 },
-    ordering: { perfect: 50, partial: 30 },
-    lifestealer: { correct: 0 },
-    memory: { first: 35, others: 20 },
-    streak: { base: 10, multiplier: 3 },
-    decreasing: { starting: 50, decreaseRate: 4, penalty: 30 }
-  }
+  ]
 };
 
 module.exports = gameConfig;

@@ -9,8 +9,8 @@ import OrderingOptions from './PlayPage/OrderingOptions';
  * Component Logic:
  * - Red Button Round: Show BuzzButton only (big red circular button)
  * - Streak Round: Show TrueFalseButtons (True/False)
- * - Memory Round: Show MemorySequence, then SequenceButtons (order 1-4)
- * - Ordering Round: Show OrderingQuestion (drag & drop)
+ * - Memory Round: Show MemorySequence (on Display), then SequenceButtons (order 1-4)
+ * - Ordering Round: Show OrderingOptions (click buttons in order)
  * - Life Stealer Round: Show StandardOptions for question, then TeamSelectButtons to steal
  * - All Other Rounds: Show StandardOptions (4 buttons A-D in column)
  */
@@ -33,31 +33,14 @@ function RoundControls({
   
   // Round-specific data
   orderingItems,
-  memorySequence, // eslint-disable-line no-unused-vars
   memorySequenceComplete,
-  memoryOptions, // eslint-disable-line no-unused-vars
   memoryQuestion,
   memoryMedia,
-  sequenceDisplayTime, // eslint-disable-line no-unused-vars
   streakCount,
   totalCorrect,
   questionsRemaining,
   isEliminated,
-  lifePoints, // eslint-disable-line no-unused-vars
 }) {
-  console.log('🎮 RoundControls rendered:', { 
-    currentRound, 
-    orderingItems, 
-    hasAnswered,
-    orderingItemsLength: orderingItems?.length
-  });
-
-  // Log which condition will be hit
-  if (currentRound === 'ordering') {
-    console.log('✅ Will render ORDERING round controls');
-  } else if (currentRound === null || currentRound === undefined) {
-    console.log('⚠️ WARNING: currentRound is', currentRound);
-  }
   
   // ==========================================
   // RED BUTTON ROUND - Buzz in to answer
@@ -202,7 +185,6 @@ function RoundControls({
   // ORDERING ROUND - Click buttons in order
   // ==========================================
   if (currentRound === 'ordering') {
-    console.log('orderingItems', orderingItems);
     return (
       <div className="w-full max-w-md mx-auto">
         <div className="text-center mb-4 p-3 bg-blue-600 rounded-xl">

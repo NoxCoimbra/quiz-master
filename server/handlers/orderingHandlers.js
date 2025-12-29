@@ -3,7 +3,6 @@ const gameState = require('../gameState');
 
 module.exports = (socket, io) => {
   socket.on('player:orderingAnswer', (orderIndices) => {
-    console.log("orderIndices", orderIndices);
     const result = RoundManager.processOrderingAnswer(socket.id, orderIndices);
     
     if (!result.success) {
@@ -23,7 +22,6 @@ module.exports = (socket, io) => {
       correctAnswer: result.correctOrder
     });
 
-    console.log(`${team.name} submitted ordering: ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (+${result.points} pts)`);
 
     // Notify Display page that this team answered (for visual feedback)
     io.emit('display:teamAnswered', {

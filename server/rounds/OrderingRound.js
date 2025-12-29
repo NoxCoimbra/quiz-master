@@ -1,6 +1,7 @@
 // Ordering Round - Players must order items correctly
 const gameState = require('../gameState');
 const orderingQuestions = require('../questions/ordering');
+const { shuffleArray } = require('../utils/arrayUtils');
 
 class OrderingRound {
   constructor(config) {
@@ -25,16 +26,7 @@ class OrderingRound {
     });
     
     // Shuffle questions
-    this.questions = this.shuffleArray(this.questions);
-  }
-
-  shuffleArray(array) {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
+    this.questions = shuffleArray(this.questions);
   }
 
   start() {

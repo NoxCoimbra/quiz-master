@@ -1,23 +1,15 @@
 // Life-Stealer Round - First correct answer wins and steals points from chosen team
 const gameState = require('../gameState');
 const lifestealerQuestions = require('../questions/lifestealer');
+const { shuffleArray } = require('../utils/arrayUtils');
 
 class LifeStealerRound {
   constructor(config) {
     this.config = config;
-    this.questions = this.shuffleArray([...lifestealerQuestions]);
+    this.questions = shuffleArray([...lifestealerQuestions]);
     this.currentQuestionIndex = -1;
     this.firstCorrectTeam = null; // Team that answered first and correct
     this.answeredTeams = new Set(); // Teams that already answered this question
-  }
-
-  shuffleArray(array) {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
   }
 
   start() {
@@ -82,7 +74,7 @@ class LifeStealerRound {
       // Check if this is the first correct answer
       if (!this.firstCorrectTeam) {
         this.firstCorrectTeam = teamId;
-        points = this.config.correctPoints;
+        points = this.config.pointsPerCorrect;
         canSteal = true;
         gameState.updateTeamScore(teamId, points);
         

@@ -1,5 +1,6 @@
 const gameState = require('../gameState');
 const categoryQuestions = require('../questions/categories');
+const CategorySelectionMixin = require('./CategorySelectionMixin');
 
 class CategoryRound {
   constructor(config) {
@@ -10,64 +11,15 @@ class CategoryRound {
     this.currentQuestionIndex = -1;
     this.questionsAnswered = 0;
     this.fastestTeamBonus = {}; // Track who clicked first per question
+    
+    // Apply category selection mixin methods
+    this.getCategoryChoices = CategorySelectionMixin.prototype.getCategoryChoices.bind(this);
+    this.selectCategory = CategorySelectionMixin.prototype.selectCategory.bind(this);
   }
 
   start() {
     this.availableCategories = [...this.allCategories];
     this.questionsAnswered = 0;
-  }
-
-  // Get 4 random categories for last place team to choose from
-  getCategoryChoices() {
-    const allTeams = gameState.getActiveTeams();
-    
-    
-    if (allTeams.length === 0) {
-      return null;
-    }
-    
-    const lastPlaceTeam = gameState.getLastPlaceTeam();
-    
-    if (!lastPlaceTeam) {
-      return null;
-    }
-
-    // Shuffle and pick 4 random categories
-    const shuffled = [...this.availableCategories].sort(() => Math.random() - 0.5);
-    const choices = shuffled.slice(0, Math.min(4, shuffled.length));
-
-
-    return {
-      choosingTeam: lastPlaceTeam,
-      categories: choices,
-      message: `${lastPlaceTeam.name} - Choose a category!`
-    };
-  }
-
-  // Last place team selects a category
-  selectCategory(teamId, categoryName) {
-    const lastPlaceTeam = gameState.getLastPlaceTeam();
-    
-    if (!lastPlaceTeam || lastPlaceTeam.id !== teamId) {
-      return { success: false, reason: 'Not your turn to choose' };
-    }
-
-    if (!this.availableCategories.includes(categoryName)) {
-      return { success: false, reason: 'Category not available' };
-    }
-
-    this.currentCategory = categoryName;
-    this.currentQuestionIndex = -1;
-    
-    // Remove category from available list
-    this.availableCategories = this.availableCategories.filter(c => c !== categoryName);
-
-
-    return {
-      success: true,
-      category: categoryName,
-      choosingTeam: lastPlaceTeam
-    };
   }
 
   getNextQuestion() {

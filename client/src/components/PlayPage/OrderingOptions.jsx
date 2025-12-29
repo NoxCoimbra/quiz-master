@@ -6,7 +6,6 @@ import { BUZZER_CONFIG } from '../../utils/constants';
  * Shows 1/2/3/4 indicators as user clicks them in sequence
  */
 function OrderingOptions({ items, hasAnswered, onSubmit }) {
-  console.log('📊 OrderingOptions rendered:', { items, hasAnswered });
   const [clickOrder, setClickOrder] = useState([]); // Array of indices in order clicked
 
   const handleClick = (index) => {

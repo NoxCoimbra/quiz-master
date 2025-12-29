@@ -1,25 +1,17 @@
 const gameState = require('../gameState');
 const streakQuestions = require('../questions/streak');
+const { shuffleArray } = require('../utils/arrayUtils');
 
 class StreakRound {
   constructor(config) {
     this.config = config;
-    this.questions = this.shuffleArray([...streakQuestions]);
+    this.questions = shuffleArray([...streakQuestions]);
     
     // Track global question index (synchronous)
     this.currentQuestionIndex = -1;
     
     // Track each team's streak and progress
     this.teamProgress = new Map(); // teamId -> { streak, score, correctAnswers, hasAnswered }
-  }
-
-  shuffleArray(array) {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
   }
 
   start() {

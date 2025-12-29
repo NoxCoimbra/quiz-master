@@ -1,5 +1,6 @@
 const gameState = require('../gameState');
 const redButtonQuestions = require('../questions/redButton');
+const CategorySelectionMixin = require('./CategorySelectionMixin');
 
 class RedButtonRound {
   constructor(config) {
@@ -11,64 +12,16 @@ class RedButtonRound {
     this.questionsAnswered = 0;
     this.buzzedInTeam = null; // Track which team buzzed in
     this.buzzStartTime = null; // When the buzz happened
+    
+    // Apply category selection mixin methods
+    this.getCategoryChoices = CategorySelectionMixin.prototype.getCategoryChoices.bind(this);
+    this.selectCategory = CategorySelectionMixin.prototype.selectCategory.bind(this);
   }
 
   start() {
     this.availableCategories = [...this.allCategories];
     this.questionsAnswered = 0;
     this.buzzedInTeam = null;
-  }
-
-  // Get 4 random categories for last place team to choose from
-  getCategoryChoices() {
-    const allTeams = gameState.getActiveTeams();
-    
-    
-    if (allTeams.length === 0) {
-      return null;
-    }
-    
-    const lastPlaceTeam = gameState.getLastPlaceTeam();
-    
-    if (!lastPlaceTeam) {
-      return null;
-    }
-
-    // Shuffle and pick 4 random categories
-    const shuffled = [...this.availableCategories].sort(() => Math.random() - 0.5);
-    const choices = shuffled.slice(0, Math.min(4, shuffled.length));
-
-
-    return {
-      choosingTeam: lastPlaceTeam,
-      categories: choices,
-      message: `${lastPlaceTeam.name} - Choose a category!`
-    };
-  }
-
-  // Last place team selects a category
-  selectCategory(teamId, categoryName) {
-    const lastPlaceTeam = gameState.getLastPlaceTeam();
-    
-    if (!lastPlaceTeam || lastPlaceTeam.id !== teamId) {
-      return { success: false, reason: 'Not your turn to choose' };
-    }
-
-    if (!this.availableCategories.includes(categoryName)) {
-      return { success: false, reason: 'Category not available' };
-    }
-
-    this.currentCategory = categoryName;
-    this.currentQuestionIndex = -1;
-    
-    // Remove category from available list
-    this.availableCategories = this.availableCategories.filter(c => c !== categoryName);
-
-    return {
-      success: true,
-      category: categoryName,
-      choosingTeam: lastPlaceTeam
-    };
   }
 
   getNextQuestion() {
@@ -178,7 +131,7 @@ class RedButtonRound {
     // Award points or apply penalty
     let points = 0;
     if (isCorrect) {
-      points = this.config.correctPoints;
+      points = this.config.pointsPerCorrect;
       gameState.updateTeamScore(teamId, points);
     } else {
       points = -this.config.wrongPenalty;

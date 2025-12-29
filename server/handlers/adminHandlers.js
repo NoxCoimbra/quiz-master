@@ -7,10 +7,7 @@ let questionTimer = null;
 
 module.exports = (socket, io) => {
   
-  // Start a specific round
   socket.on('admin:startRound', (roundType) => {
-    console.log(`\n🎯 Starting Round: ${roundType}`);
-    
     const result = RoundManager.startRound(roundType);
     
     if (!result.success) {
@@ -45,8 +42,6 @@ module.exports = (socket, io) => {
       return;
     }
 
-    console.log('📦 RoundManager result:', JSON.stringify(result, null, 2));
-    
     // Normalize the question data structure
     // Result from RoundManager contains: { success: true, question: {...} }
     // The question object contains: { roundType, questionNumber, totalQuestions, question: {...}, timeLimit }
@@ -97,7 +92,6 @@ module.exports = (socket, io) => {
         
         // For Decreasing round (Final Countdown), process answers and apply life point changes
         if (gameState.currentRound === 'decreasing' && currentRound) {
-          console.log('💀 Final Countdown timeout - processing answers...');
           
           const results = currentRound.processAnswers();
           
@@ -363,7 +357,6 @@ module.exports = (socket, io) => {
   // Show leaderboard on display
   socket.on('admin:showLeaderboard', () => {
     io.emit('display:leaderboard');
-    console.log('📊 Leaderboard shown on display');
   });
 
   // Reveal answer

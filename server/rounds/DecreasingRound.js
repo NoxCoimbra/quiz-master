@@ -1,6 +1,7 @@
 // Final Countdown Round - Life points decrease over time while answering, survival mode
 // Last team standing wins!
 const gameState = require('../gameState');
+const { shuffleArray } = require('../utils/arrayUtils');
 
 class DecreasingRound {
   constructor(config) {
@@ -14,16 +15,7 @@ class DecreasingRound {
   }
 
   setQuestions(questions) {
-    this.questions = this.shuffleArray([...questions]);
-  }
-
-  shuffleArray(array) {
-    const shuffled = [...array];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-    }
-    return shuffled;
+    this.questions = shuffleArray([...questions]);
   }
 
   start() {
@@ -42,12 +34,6 @@ class DecreasingRound {
       this.playerLifePoints.set(team.id, lifePoints);
       console.log(`💀 ${team.name} starts with ${lifePoints} life points`);
     });
-
-    console.log('');
-    console.log('═══════════════════════════════════════════════');
-    console.log('💀 FINAL COUNTDOWN ROUND STARTED - SURVIVAL MODE!');
-    console.log('═══════════════════════════════════════════════');
-    console.log('');
   }
 
   getNextQuestion() {
@@ -62,7 +48,7 @@ class DecreasingRound {
     
     if (this.currentQuestionIndex >= this.questions.length) {
       // If we run out of questions, shuffle and start over
-      this.questions = this.shuffleArray([...this.questions]);
+      this.questions = shuffleArray([...this.questions]);
       this.currentQuestionIndex = 0;
     }
 
@@ -85,7 +71,7 @@ class DecreasingRound {
       },
       timeLimit: this.config.timeLimit,
       decreaseRate: this.config.decreaseRate,
-      correctReward: this.config.correctReward,
+      pointsPerCorrect: this.config.pointsPerCorrect,
       wrongPenalty: this.config.wrongPenalty,
       alivePlayers: alivePlayers.length,
       lifePoints: Object.fromEntries(this.playerLifePoints)
@@ -168,8 +154,7 @@ class DecreasingRound {
         const timeLoss = Math.floor(answer.timeElapsed * this.config.decreaseRate);
         
         if (isCorrect) {
-          // Correct answer: lose time-based points but gain reward
-          const reward = this.config.correctReward || 30;
+          const reward = this.config.pointsPerCorrect 
           pointChange = reward - timeLoss;
           newLife = currentLife + pointChange;
           reason = `Correct! +${reward} points, -${timeLoss} time drain`;

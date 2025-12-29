@@ -13,9 +13,6 @@ module.exports = (socket, io) => {
     const existingTeam = gameState.getAllTeams().find(t => t.name === teamName);
     
     if (existingTeam) {
-      // Team reconnecting - update socket ID
-      console.log(`🔄 Team reconnecting: ${teamName} (old: ${existingTeam.id}, new: ${socket.id})`);
-      
       // Get the old team data
       const teamData = gameState.getTeam(existingTeam.id);
       
@@ -43,9 +40,7 @@ module.exports = (socket, io) => {
         score: teamData.score
       });
     } else {
-      // New team joining
       gameState.addTeam(socket.id, teamName, image);
-      console.log(`🎮 Team joined: ${teamName}`);
       
       // Send current game state to new player
       socket.emit('game:joined', {
@@ -96,11 +91,9 @@ module.exports = (socket, io) => {
     io.emit('teams:update', gameState.getAllTeams());
   });
 
-  // Handle disconnect
   socket.on('disconnect', () => {
     const team = gameState.getTeam(socket.id);
     if (team) {
-      console.log(`👋 Team disconnected: ${team.name}`);
       team.connected = false;
       io.emit('teams:update', gameState.getAllTeams());
     }

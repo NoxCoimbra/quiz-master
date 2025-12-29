@@ -35,12 +35,6 @@ module.exports = (socket, io) => {
       correctAnswers: result.correctAnswers
     });
 
-    // Log the action
-    if (result.isSkip) {
-      console.log(`${team.name}: ⏭️ SKIPPED (Streak preserved: ${result.streak})`);
-    } else {
-      console.log(`${team.name}: ${result.isCorrect ? '✅' : '❌'} Streak: ${result.streak} (+${result.points} pts)`);
-    }
 
     // Update all clients with latest scores
     io.emit('teams:update', gameState.getAllTeams());

@@ -3,7 +3,6 @@ import { CircularProgressbarWithChildren, buildStyles } from 'react-circular-pro
 import 'react-circular-progressbar/dist/styles.css';
 
 function QuestionTimer({ timeLimit, serverTime, onTimeUp, isStopped = false }) {
-  console.log(isStopped)
   const [timeRemaining, setTimeRemaining] = useState(timeLimit);
   const [isExpired, setIsExpired] = useState(false);
   const intervalRef = useRef(null);

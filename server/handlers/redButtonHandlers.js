@@ -15,7 +15,6 @@ module.exports = (socket, io) => {
     
     if (!result.success) {
       socket.emit('buzz:rejected', { reason: result.reason });
-      console.log(`🚫 Buzz rejected from ${socket.id}: ${result.reason}`);
       return;
     }
 
@@ -28,11 +27,8 @@ module.exports = (socket, io) => {
       teamName: result.teamName
     });
 
-    console.log(`🔴 ${result.teamName} buzzed in! - Starting 5s timer`);
-    
     // Set 5-second timer for answer (shared timer)
     sharedBuzzTimer.setTimer(() => {
-      console.log(`⏰ Buzz timer expired - ${result.teamName} didn't answer in time`);
       
       // Get correct answer
       const correctAnswer = RoundManager.revealAnswer();
@@ -50,12 +46,9 @@ module.exports = (socket, io) => {
         });
       }
       
-      // Reveal answer to all clients
       io.emit('answer:reveal', {
         correctAnswer: correctAnswer
       });
-      
-      console.log('👁 Answer revealed (buzz timeout)');
       
       // Reset buzzed player
       sharedBuzzTimer.clearBuzzedPlayer();
@@ -85,7 +78,6 @@ module.exports = (socket, io) => {
     const answerLabels = ['Blue (A)', 'Orange (B)', 'Green (C)', 'Yellow (D)'];
     const answerLabel = answerLabels[answerIndex] || `Option ${answerIndex}`;
 
-    console.log(`${team.name} submitted answer: ${answerLabel} - ${result.isCorrect ? '✅ Correct' : '❌ Wrong'} (${result.points} pts)`);
 
     // IMMEDIATELY notify all clients that player has answered (with color)
     // This updates the Display to show "{player} answered {color}"
