@@ -1,0 +1,282 @@
+const { S2C } = require('./protocol');
+const { Phase } = require('./Round');
+const GameState = require('./GameState');
+const TimerService = require('./TimerService');
+const { createScoring } = require('./scoring');
+const { createDrawPool, categoryInfo } = require('../questions');
+
+const FastFingerRound = require('../rounds/FastFingerRound');
+const OrderingRound = require('../rounds/OrderingRound');
+const MemoryRound = require('../rounds/MemoryRound');
+const StreakRound = require('../rounds/StreakRound');
+const PointThiefRound = require('../rounds/PointThiefRound');
+const BuzzQueueRound = require('../rounds/BuzzQueueRound');
+const HighStakesRound = require('../rounds/HighStakesRound');
+const BombRound = require('../rounds/BombRound');
+const ReflexRound = require('../rounds/ReflexRound');
+const WheelRound = require('../rounds/WheelRound');
+const DartRound = require('../rounds/DartRound');
+const FinalCountdownRound = require('../rounds/FinalCountdownRound');
+
+// Registo de rondas — completo (12 rondas).
+const ROUND_CLASSES = {
+  fastFinger: FastFingerRound,
+  ordering: OrderingRound,
+  memory: MemoryRound,
+  streak: StreakRound,
+  pointThief: PointThiefRound,
+  buzzQueue: BuzzQueueRound,
+  highStakes: HighStakesRound,
+  dart: DartRound,
+  bomb: BombRound,
+  reflex: ReflexRound,
+  wheel: WheelRound,
+  finalCountdown: FinalCountdownRound,
+};
+
+// O orquestrador: um jogo por processo. Dono do estado, da ronda ativa e dos
+// timers. Todos os inputs dos sockets passam por aqui já resolvidos para teamId.
+class Game {
+  constructor(io, gameConfig, { random = Math.random, timers = null } = {}) {
+    this.io = io;
+    this.config = gameConfig;
+    this.random = random;
+    this.state = new GameState({ maxTeams: gameConfig.maxTeams });
+    this.timers = timers || new TimerService();
+    this.scoring = createScoring(this.state, io);
+    this.draw = createDrawPool(this.state.usedQuestionIds);
+    this.round = null;
+    this.phase = 'lobby'; // lobby | round | intermission | ended
+    this.paused = false;
+    this.playedRounds = [];
+    this.gameResult = null;
+    this.enabledCategories = null; // null = todas; Set<nome> = só estas nas escolhas de tema
+  }
+
+  setEnabledCategories(categories) {
+    this.enabledCategories =
+      Array.isArray(categories) && categories.length > 0 ? new Set(categories.map(String)) : null;
+    this.syncAll();
+  }
+
+  // temas para o painel do admin: todas as categorias escolhíveis + estado
+  themes() {
+    return categoryInfo().map((info) => ({
+      ...info,
+      enabled: !this.enabledCategories || this.enabledCategories.has(info.category),
+    }));
+  }
+
+  catalog() {
+    return this.config.rounds.map((r) => ({
+      type: r.type,
+      name: r.name,
+      tagline: r.tagline,
+      rules: r.rules,
+      pointsInfo: r.pointsInfo || [],
+      implemented: !!ROUND_CLASSES[r.type],
+      played: this.playedRounds.includes(r.type),
+    }));
+  }
+
+  _roundCtx() {
+    return {
+      config: this.config,
+      state: this.state,
+      timers: this.timers,
+      scoring: this.scoring,
+      draw: this.draw,
+      random: this.random,
+      now: () => Date.now(),
+      enabledCategories: () => this.enabledCategories,
+      emit: (event, payload) => this.io.emit(event, payload),
+      emitToTeam: (teamId, event, payload) => {
+        const team = this.state.getTeam(teamId);
+        if (team && team.socketId) this.io.to(team.socketId).emit(event, payload);
+      },
+      endRound: (summary) => this.onRoundEnded(summary),
+      endGame: (result) => this.endGame(result),
+    };
+  }
+
+  // ── controlo de rondas ─────────────────────────────────────────────
+  startRound(roundType) {
+    const roundCfg = this.config.rounds.find((r) => r.type === roundType);
+    const RoundClass = ROUND_CLASSES[roundType];
+    if (!roundCfg || !RoundClass) return { ok: false, code: 'ronda_invalida' };
+    if (this.state.teams.size === 0) return { ok: false, code: 'sem_equipas' };
+
+    if (this.round) this._teardownRound();
+    this.phase = 'round';
+    this.gameResult = null;
+    this.round = new RoundClass(this._roundCtx(), roundCfg);
+    this.io.emit(S2C.ROUND_STARTED, {
+      type: roundType,
+      name: roundCfg.name,
+      tagline: roundCfg.tagline,
+      rules: roundCfg.rules,
+    });
+    this.round.onStart();
+    this.syncAll();
+    return { ok: true };
+  }
+
+  _teardownRound() {
+    if (!this.round) return;
+    this.playedRounds.push(this.round.type);
+    this.round.onEnd();
+    this.timers.clearPrefix('round:');
+    this.round = null;
+  }
+
+  onRoundEnded(summary) {
+    this._teardownRound();
+    this.phase = 'intermission';
+    this.io.emit(S2C.ROUND_ENDED, { summary });
+    this.syncAll();
+  }
+
+  endGame(result) {
+    this._teardownRound();
+    this.phase = 'ended';
+    this.gameResult = result;
+    this.io.emit(S2C.GAME_ENDED, result);
+    this.syncAll();
+  }
+
+  // ── comandos de admin ──────────────────────────────────────────────
+  adminNext() {
+    if (!this.round) return;
+    if (this.round.phase === Phase.SCOREBOARD) {
+      this.onRoundEnded(this.round.getSummary());
+      return;
+    }
+    this.round.onAdminNext();
+  }
+
+  adminReveal() {
+    if (this.round) this.round.onAdminReveal();
+  }
+
+  adminSkip() {
+    if (this.round) this.round.onAdminSkip();
+  }
+
+  adminEndRound() {
+    if (this.round) this.onRoundEnded(this.round.getSummary());
+  }
+
+  pause() {
+    if (this.paused) return;
+    this.paused = true;
+    this.timers.pause();
+    this.io.emit(S2C.GAME_PAUSED, { paused: true });
+  }
+
+  resume() {
+    if (!this.paused) return;
+    this.paused = false;
+    this.timers.resume();
+    this.io.emit(S2C.GAME_PAUSED, { paused: false });
+    this.syncAll(); // deadlines mudaram com o resume
+  }
+
+  resetGame() {
+    this.timers.clearAll();
+    this.round = null;
+    this.state.reset();
+    this.phase = 'lobby';
+    this.paused = false;
+    this.playedRounds = [];
+    this.gameResult = null;
+    this.enabledCategories = null;
+    this.io.emit(S2C.GAME_RESET, {});
+    this.syncAll();
+  }
+
+  adjustScore(teamId, delta) {
+    this.scoring.apply({ teamId, delta, reason: 'admin:ajuste' });
+    this.broadcastTeams();
+  }
+
+  removeTeam(teamId) {
+    if (this.round) this.round.onTeamRemoved(teamId);
+    const team = this.state.getTeam(teamId);
+    if (team && team.socketId) this.io.to(team.socketId).emit(S2C.SESSION_REPLACED, {});
+    this.state.removeTeam(teamId);
+    this.broadcastTeams();
+  }
+
+  // ── inputs de jogadores ────────────────────────────────────────────
+  handleJoin(payload, socket) {
+    const result = this.state.joinOrResume(payload, socket.id);
+    if (!result.ok) return result;
+    if (result.replacedSocketId) {
+      this.io.to(result.replacedSocketId).emit(S2C.SESSION_REPLACED, {});
+    }
+    this.broadcastTeams();
+    return result;
+  }
+
+  handleAnswer(teamId, value) {
+    return this.round ? this.round.onAnswer(teamId, value) : { accepted: false, reason: 'sem_ronda' };
+  }
+
+  handleBuzz(teamId) {
+    return this.round ? this.round.onBuzz(teamId) : { accepted: false, reason: 'sem_ronda' };
+  }
+
+  handlePick(teamId, pick) {
+    return this.round ? this.round.onPick(teamId, pick) : { accepted: false, reason: 'sem_ronda' };
+  }
+
+  handleDisplayEvent(name, payload) {
+    if (this.round) this.round.onDisplayEvent(name, payload);
+  }
+
+  handleDisconnect(socketId) {
+    const teamId = this.state.markDisconnected(socketId);
+    if (teamId) this.broadcastTeams();
+  }
+
+  // ── snapshots / broadcast ──────────────────────────────────────────
+  broadcastTeams() {
+    this.io.emit(S2C.TEAMS, { teams: this.state.publicTeams() });
+  }
+
+  snapshotFor(role, teamId = null) {
+    const snapshot = {
+      serverTime: Date.now(),
+      game: {
+        phase: this.phase,
+        paused: this.paused,
+        maxTeams: this.config.maxTeams,
+        playedRounds: this.playedRounds,
+        result: this.gameResult,
+      },
+      teams: this.state.publicTeams(),
+      round: this.round ? this.round.getSnapshot() : null,
+      you: teamId
+        ? { teamId, ...(this.round ? this.round.getPrivateFor(teamId) : {}) }
+        : null,
+    };
+    if (role === 'admin' || role === 'display') snapshot.catalog = this.catalog();
+    if (role === 'admin') snapshot.themes = this.themes();
+    return snapshot;
+  }
+
+  syncSocket(socket) {
+    const role = socket.data.role || 'player';
+    const teamId = this.state.resolveSocket(socket.id);
+    socket.emit(S2C.SYNC, this.snapshotFor(role, teamId));
+  }
+
+  syncAll() {
+    for (const [, socket] of this.io.sockets.sockets) {
+      this.syncSocket(socket);
+    }
+  }
+}
+
+module.exports = Game;
+module.exports.ROUND_CLASSES = ROUND_CLASSES;

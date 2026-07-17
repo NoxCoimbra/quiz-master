@@ -1,0 +1,226 @@
+const fs = require('fs');
+const path = require('path');
+const { shuffle } = require('../utils/shuffle');
+
+// Camada de AUTORIA: lê a pasta perguntas/ (raiz do repo) — ficheiros simples,
+// um por categoria — e normaliza para o schema interno dos bancos.
+//
+// Formato de autoria (ver perguntas/README.md):
+//   escolha/*.js           { categoria, perguntas: [{ pergunta, opcoes: ['certa *', ...], imagem?, video?, som? }] }
+//   verdadeiro-falso/*.js  { categoria, perguntas: [{ pergunta, resposta: true|false }] }
+//   ordenar/*.js           { categoria, perguntas: [{ pergunta, opcoes: [JÁ NA ORDEM CERTA], imagem? }] }
+//   video/*.js             { categoria, perguntas: [{ pergunta, video: 'x.mp4', opcoes: ['certa *', ...] }] }
+//   pares/*.js             { categoria, perguntas: [{ esquerda, direita }] }
+//
+// Regras: a resposta certa marca-se com * no fim da opção; media indica-se só
+// pelo nome do ficheiro (resolvido para /media/images|videos|sons/); na
+// ordenação escreve-se pela ordem certa e o jogo baralha sozinho.
+
+const TYPE_DIRS = {
+  escolha: 'choice',
+  'verdadeiro-falso': 'boolean',
+  ordenar: 'ordering',
+  video: 'memory',
+  pares: 'pairs',
+};
+
+const PERGUNTAS_DIR = path.join(__dirname, '../../../perguntas');
+
+function resolveMedia(item, where, errors) {
+  const present = ['imagem', 'video', 'som'].filter((k) => item[k]);
+  if (present.length > 1) {
+    errors.push(`${where}: tem ${present.join(' E ')} — escolhe um só`);
+    return null;
+  }
+  if (item.imagem) {
+    const url = item.imagem.startsWith('/') ? item.imagem : `/media/images/${item.imagem}`;
+    return { type: 'image', url };
+  }
+  if (item.video) {
+    const url = item.video.startsWith('/') ? item.video : `/media/videos/${item.video}`;
+    return { type: 'video', url, autoplay: true };
+  }
+  if (item.som) {
+    const url = item.som.startsWith('/') ? item.som : `/media/sons/${item.som}`;
+    return { type: 'audio', url, autoplay: true };
+  }
+  return null;
+}
+
+// opções com '*' no fim de exatamente uma → { options, correct }
+// As opções são BARALHADAS ao carregar: o autor pode escrever a certa em
+// qualquer posição (até sempre em primeiro) sem que "o A" denuncie a resposta.
+function parseStarredOptions(item, where, errors) {
+  const raw = item.opcoes;
+  if (!Array.isArray(raw) || raw.length !== 4) {
+    errors.push(`${where}: precisa de exatamente 4 opções (tem ${Array.isArray(raw) ? raw.length : 0})`);
+    return null;
+  }
+  const options = [];
+  const starred = [];
+  raw.forEach((option, i) => {
+    const text = String(option);
+    if (/\s*\*\s*$/.test(text)) {
+      starred.push(i);
+      options.push(text.replace(/\s*\*\s*$/, '').trim());
+    } else {
+      options.push(text.trim());
+    }
+  });
+  if (starred.length === 0) {
+    errors.push(`${where}: nenhuma opção tem * (marca a certa com * no fim)`);
+    return null;
+  }
+  if (starred.length > 1) {
+    errors.push(`${where}: ${starred.length} opções têm * — só pode haver uma certa`);
+    return null;
+  }
+  const correctText = options[starred[0]];
+  const display = shuffle(options);
+  return { options: display, correct: display.indexOf(correctText) };
+}
+
+// pergunta curta sem media = candidata da ronda A Bomba
+function autoTags(text, media) {
+  return !media && text.length <= 75 ? ['quick'] : undefined;
+}
+
+const NORMALIZERS = {
+  choice(item, ctx) {
+    const media = resolveMedia(item, ctx.where, ctx.errors);
+    const parsed = parseStarredOptions(item, ctx.where, ctx.errors);
+    if (!parsed) return null;
+    return {
+      id: ctx.id,
+      type: 'choice',
+      category: ctx.category,
+      text: item.pergunta,
+      options: parsed.options,
+      correct: parsed.correct,
+      ...(media ? { media } : {}),
+      ...(autoTags(item.pergunta, media) ? { tags: autoTags(item.pergunta, media) } : {}),
+    };
+  },
+
+  boolean(item, ctx) {
+    if (typeof item.resposta !== 'boolean') {
+      ctx.errors.push(`${ctx.where}: falta "resposta: true" ou "resposta: false"`);
+      return null;
+    }
+    return {
+      id: ctx.id,
+      type: 'boolean',
+      category: ctx.category,
+      text: item.pergunta,
+      correct: item.resposta,
+    };
+  },
+
+  ordering(item, ctx) {
+    const media = resolveMedia(item, ctx.where, ctx.errors);
+    const raw = item.opcoes;
+    if (!Array.isArray(raw) || raw.length !== 4) {
+      ctx.errors.push(`${ctx.where}: precisa de exatamente 4 opções pela ordem certa`);
+      return null;
+    }
+    // autor escreve pela ordem certa; baralhamos a apresentação aqui
+    const inOrder = raw.map((o) => String(o).trim());
+    let display = shuffle(inOrder);
+    if (display.every((v, i) => v === inOrder[i])) {
+      // saiu igual à ordem certa — roda uma posição para não denunciar
+      display = [...display.slice(1), display[0]];
+    }
+    const correct = inOrder.map((item2) => display.indexOf(item2));
+    return {
+      id: ctx.id,
+      type: 'ordering',
+      category: ctx.category,
+      text: item.pergunta,
+      options: display,
+      correct,
+      ...(media ? { media } : {}),
+    };
+  },
+
+  memory(item, ctx) {
+    const media = resolveMedia(item, ctx.where, ctx.errors);
+    if (!media) {
+      ctx.errors.push(`${ctx.where}: pergunta de vídeo precisa de "video: 'ficheiro.mp4'"`);
+      return null;
+    }
+    const parsed = parseStarredOptions(item, ctx.where, ctx.errors);
+    if (!parsed) return null;
+    return {
+      id: ctx.id,
+      type: 'memory',
+      category: ctx.category,
+      text: item.pergunta,
+      media,
+      options: parsed.options,
+      correct: parsed.correct,
+    };
+  },
+
+  pairs(item, ctx) {
+    if (!item.esquerda || !item.direita) {
+      ctx.errors.push(`${ctx.where}: par precisa de "esquerda" e "direita"`);
+      return null;
+    }
+    return {
+      id: ctx.id,
+      category: ctx.category,
+      left: String(item.esquerda),
+      right: String(item.direita),
+    };
+  },
+};
+
+function loadAuthoredBanks(rootDir = PERGUNTAS_DIR) {
+  const banks = { choice: [], boolean: [], ordering: [], memory: [], pairs: [] };
+  const errors = [];
+
+  if (!fs.existsSync(rootDir)) {
+    errors.push(`pasta de perguntas não encontrada: ${rootDir}`);
+    return { banks, errors };
+  }
+
+  for (const [dirName, type] of Object.entries(TYPE_DIRS)) {
+    const dir = path.join(rootDir, dirName);
+    if (!fs.existsSync(dir)) continue;
+
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort();
+    for (const file of files) {
+      const relative = `perguntas/${dirName}/${file}`;
+      const slug = path.basename(file, '.js');
+      let mod;
+      try {
+        mod = require(path.join(dir, file));
+      } catch (err) {
+        errors.push(`${relative}: erro de sintaxe — ${err.message.split('\n')[0]}`);
+        continue;
+      }
+
+      const category = mod.categoria || slug;
+      const items = mod.perguntas;
+      if (!Array.isArray(items)) {
+        errors.push(`${relative}: falta "perguntas: [...]"`);
+        continue;
+      }
+
+      items.forEach((item, i) => {
+        const where = `${relative}, pergunta ${i + 1}`;
+        if (type !== 'pairs' && !item.pergunta) {
+          errors.push(`${where}: falta o texto em "pergunta"`);
+          return;
+        }
+        const ctx = { where, category, errors, id: `${dirName}-${slug}-${i + 1}` };
+        const normalized = NORMALIZERS[type](item, ctx);
+        if (normalized) banks[type].push(normalized);
+      });
+    }
+  }
+
+  return { banks, errors };
+}
+
+module.exports = { loadAuthoredBanks, PERGUNTAS_DIR };

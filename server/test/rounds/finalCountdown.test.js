@@ -1,0 +1,128 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const FinalCountdownRound = require('../../src/rounds/FinalCountdownRound');
+const { Phase } = require('../../src/core/Round');
+const { createRoundHarness } = require('../helpers');
+const { banks } = require('../../src/questions');
+
+function correctOf(h) {
+  const q = h.lastEvent('round:phase').phaseData.question;
+  return banks.choice.find((item) => item.id === q.id).correct;
+}
+
+test('contagem: chão de partida aplicado a todos no início', () => {
+  const h = createRoundHarness(FinalCountdownRound, 'finalCountdown', { teams: 3 });
+  h.state.getTeam(h.teamIds[0]).score = 5;
+  h.state.getTeam(h.teamIds[1]).score = 200;
+  h.round.onStart();
+  assert.equal(h.state.getTeam(h.teamIds[0]).score, 30, 'sobe ao chão (30)');
+  assert.equal(h.state.getTeam(h.teamIds[1]).score, 200, 'quem está acima não desce');
+});
+
+test('contagem: a pontuação real escoa continuamente', () => {
+  const h = createRoundHarness(FinalCountdownRound, 'finalCountdown', { teams: 2 });
+  for (const id of h.teamIds) h.state.getTeam(id).score = 100;
+  h.round.onStart();
+  h.round.onAdminNext(); // começa o dreno + primeira pergunta
+  h.clock.advance(3000); // 3s × 4/s = 12 pontos drenados
+  assert.equal(h.state.getTeam(h.teamIds[0]).score, 88);
+  assert.ok(h.lastEvent('drain:tick'));
+});
+
+test('contagem: quem respondeu congela — não drena até à próxima pergunta', () => {
+  const h = createRoundHarness(FinalCountdownRound, 'finalCountdown', { teams: 2 });
+  for (const id of h.teamIds) h.state.getTeam(id).score = 100;
+  h.round.onStart();
+  h.round.onAdminNext();
+  const [t1, t2] = h.teamIds;
+
+  h.clock.advance(1000); // 1 tick: ambos drenam → 96
+  h.round.onAnswer(t1, correctOf(h)); // t1 responde certo: 96+25=121 e CONGELA
+  h.clock.advance(3000); // 3 ticks dentro da mesma pergunta
+  assert.equal(h.state.getTeam(t1).score, 121, 'congelado: não drenou depois de responder');
+  assert.equal(h.state.getTeam(t2).score, 84, 'quem não respondeu continua a drenar (96−12)');
+  const tick = h.lastEvent('drain:tick');
+  assert.deepEqual(tick.frozen, [t1], 'o payload diz quem está congelado');
+
+  // pergunta fecha (12s) + intervalo (4s) → próxima pergunta: t1 volta a drenar
+  h.clock.advance(12000);
+  assert.equal(h.round.phase, Phase.QUESTION, 'nova pergunta em curso');
+  const before = h.state.getTeam(t1).score;
+  h.clock.advance(2000);
+  assert.equal(h.state.getTeam(t1).score, before - 8, 'na pergunta seguinte volta a drenar');
+});
+
+test('contagem: acertar soma, errar tira mais', () => {
+  const h = createRoundHarness(FinalCountdownRound, 'finalCountdown', { teams: 2 });
+  for (const id of h.teamIds) h.state.getTeam(id).score = 100;
+  h.round.onStart();
+  h.round.onAdminNext();
+  const [t1, t2] = h.teamIds;
+  const correct = correctOf(h);
+  h.round.onAnswer(t1, correct); // +25
+  h.round.onAnswer(t2, (correct + 1) % 4); // -15
+  assert.equal(h.state.getTeam(t1).score, 125);
+  assert.equal(h.state.getTeam(t2).score, 85);
+});
+
+test('contagem: dreno leva à eliminação e o último vivo ganha o jogo', () => {
+  const h = createRoundHarness(FinalCountdownRound, 'finalCountdown', { teams: 2 });
+  const [t1, t2] = h.teamIds;
+  h.state.getTeam(t1).score = 20;
+  h.state.getTeam(t2).score = 400;
+  h.round.onStart(); // t1 sobe a 30 (chão)
+  h.round.onAdminNext();
+  // t1 mantém-se calado → dreno leva-o a 0 (~8s). t2 vai respondendo certo
+  for (let i = 0; i < 12; i++) {
+    if (h.round.phase === Phase.QUESTION && !h.round.eliminated.has(t2)) {
+      h.round.onAnswer(t2, correctOf(h));
+    }
+    h.clock.advance(1000);
+  }
+  assert.ok(h.gameEnds.length > 0, 'jogo terminou');
+  assert.equal(h.gameEnds[0].winner.teamId, t2);
+  assert.ok(h.state.getTeam(t1).score <= 0);
+});
+
+test('contagem: errar até 0 elimina imediatamente', () => {
+  const h = createRoundHarness(FinalCountdownRound, 'finalCountdown', { teams: 2 });
+  const [t1, t2] = h.teamIds;
+  h.state.getTeam(t1).score = 400;
+  h.state.getTeam(t2).score = 400;
+  h.round.onStart();
+  h.round.onAdminNext();
+  // força t2 a ~10 e depois erra
+  h.state.getTeam(t2).score = 10;
+  const correct = correctOf(h);
+  h.round.onAnswer(t2, (correct + 1) % 4); // -15 → clamp 0 → eliminado
+  assert.ok(h.round.eliminated.has(t2));
+  assert.equal(h.state.getTeam(t2).score, 0);
+});
+
+test('contagem: eliminado não pode responder', () => {
+  const h = createRoundHarness(FinalCountdownRound, 'finalCountdown', { teams: 3 });
+  for (const id of h.teamIds) h.state.getTeam(id).score = 100;
+  h.round.onStart();
+  h.round.onAdminNext();
+  const [t1] = h.teamIds;
+  h.round.eliminate(t1);
+  assert.equal(h.round.onAnswer(t1, 0).accepted, false);
+});
+
+test('contagem: vencedor fica com o que sobrou (não é zerado)', () => {
+  const h = createRoundHarness(FinalCountdownRound, 'finalCountdown', { teams: 2 });
+  const [t1, t2] = h.teamIds;
+  h.state.getTeam(t1).score = 500;
+  h.state.getTeam(t2).score = 30;
+  h.round.onStart();
+  h.round.onAdminNext();
+  for (let i = 0; i < 12; i++) {
+    if (h.round.phase === Phase.QUESTION && !h.round.eliminated.has(t1)) {
+      h.round.onAnswer(t1, correctOf(h));
+    }
+    h.clock.advance(1000);
+  }
+  assert.ok(h.gameEnds.length > 0);
+  assert.equal(h.gameEnds[0].winner.teamId, t1);
+  assert.ok(h.state.getTeam(t1).score > 0, 'o vencedor mantém os pontos');
+});

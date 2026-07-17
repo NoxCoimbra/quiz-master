@@ -1,0 +1,150 @@
+const { newTeamId, normalizeName } = require('../utils/ids');
+
+// Estado do jogo. Equipas SEMPRE indexadas por teamId (uuid) — nunca por socket.id.
+// O socket é um detalhe de transporte: cai, volta, é substituído; a equipa sobrevive.
+
+const MAX_AVATAR_BYTES = 512 * 1024;
+
+class GameState {
+  constructor({ maxTeams = 8 } = {}) {
+    this.maxTeams = maxTeams;
+    this.teams = new Map(); // teamId -> team
+    this.socketToTeam = new Map(); // socket.id -> teamId
+    this.avatars = new Map(); // teamId -> { buffer, mime, version }
+    this.scoreLog = []; // trilho append-only de todas as mudanças de pontos
+    this.usedQuestionIds = new Set();
+    this.usedCategories = new Set();
+  }
+
+  // team: { teamId, name, colorId, score, connected, socketId, avatarVersion, joinedAt }
+  joinOrResume({ name, teamId, avatar }, socketId) {
+    const cleanName = String(name || '').trim().slice(0, 20);
+
+    // 1) resume por teamId (telemóvel guardou a identidade)
+    let team = teamId ? this.teams.get(teamId) : null;
+
+    // 2) resume por nome normalizado (telemóvel novo, mesmo nome de equipa)
+    if (!team && cleanName) {
+      const norm = normalizeName(cleanName);
+      team = [...this.teams.values()].find((t) => normalizeName(t.name) === norm) || null;
+    }
+
+    if (team) {
+      const replacedSocketId = team.socketId && team.socketId !== socketId ? team.socketId : null;
+      if (replacedSocketId) this.socketToTeam.delete(replacedSocketId);
+      team.socketId = socketId;
+      team.connected = true;
+      this.socketToTeam.set(socketId, team.teamId);
+      if (avatar) this.setAvatar(team.teamId, avatar);
+      return { ok: true, team, resumed: true, replacedSocketId };
+    }
+
+    // 3) criar equipa nova
+    if (!cleanName) return { ok: false, code: 'nome_vazio' };
+    if (this.teams.size >= this.maxTeams) return { ok: false, code: 'sala_cheia' };
+
+    const id = newTeamId();
+    team = {
+      teamId: id,
+      name: cleanName,
+      colorId: this._nextColorId(),
+      score: 0,
+      connected: true,
+      socketId,
+      avatarVersion: 0,
+      joinedAt: Date.now(),
+    };
+    this.teams.set(id, team);
+    this.socketToTeam.set(socketId, id);
+    if (avatar) this.setAvatar(id, avatar);
+    return { ok: true, team, resumed: false, replacedSocketId: null };
+  }
+
+  _nextColorId() {
+    const used = new Set([...this.teams.values()].map((t) => t.colorId));
+    for (let c = 0; c < this.maxTeams; c++) {
+      if (!used.has(c)) return c;
+    }
+    return 0;
+  }
+
+  // avatar: data URL "data:image/jpeg;base64,..."
+  setAvatar(teamId, dataUrl) {
+    const team = this.teams.get(teamId);
+    if (!team || typeof dataUrl !== 'string') return false;
+    const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+    if (!match) return false;
+    const buffer = Buffer.from(match[2], 'base64');
+    if (buffer.length > MAX_AVATAR_BYTES) return false;
+    team.avatarVersion += 1;
+    this.avatars.set(teamId, { buffer, mime: match[1], version: team.avatarVersion });
+    return true;
+  }
+
+  getAvatar(teamId) {
+    return this.avatars.get(teamId) || null;
+  }
+
+  resolveSocket(socketId) {
+    return this.socketToTeam.get(socketId) || null;
+  }
+
+  getTeam(teamId) {
+    return this.teams.get(teamId) || null;
+  }
+
+  markDisconnected(socketId) {
+    const teamId = this.socketToTeam.get(socketId);
+    if (!teamId) return null;
+    this.socketToTeam.delete(socketId);
+    const team = this.teams.get(teamId);
+    if (team && team.socketId === socketId) {
+      team.connected = false;
+      team.socketId = null;
+    }
+    return teamId;
+  }
+
+  removeTeam(teamId) {
+    const team = this.teams.get(teamId);
+    if (!team) return false;
+    if (team.socketId) this.socketToTeam.delete(team.socketId);
+    this.teams.delete(teamId);
+    this.avatars.delete(teamId);
+    return true;
+  }
+
+  activeTeams() {
+    return [...this.teams.values()];
+  }
+
+  publicTeams() {
+    return [...this.teams.values()]
+      .sort((a, b) => a.joinedAt - b.joinedAt)
+      .map((t) => ({
+        teamId: t.teamId,
+        name: t.name,
+        colorId: t.colorId,
+        score: t.score,
+        connected: t.connected,
+        avatarUrl: this.avatars.has(t.teamId)
+          ? `/api/avatars/${t.teamId}?v=${t.avatarVersion}`
+          : null,
+      }));
+  }
+
+  leaderboard() {
+    return this.publicTeams().sort((a, b) => b.score - a.score);
+  }
+
+  reset() {
+    this.teams.clear();
+    this.socketToTeam.clear();
+    this.avatars.clear();
+    this.scoreLog = [];
+    this.usedQuestionIds.clear();
+    this.usedCategories.clear();
+  }
+}
+
+module.exports = GameState;

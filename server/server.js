@@ -1,55 +1,65 @@
 const express = require('express');
 const http = require('http');
-const { Server } = require('socket.io');
+const path = require('path');
+const fs = require('fs');
 const cors = require('cors');
-const setupHandlers = require('./handlers');
+const { Server } = require('socket.io');
+
+const gameConfig = require('./src/config/gameConfig');
+const { validateAll } = require('./src/questions');
+const Game = require('./src/core/Game');
+const setupSockets = require('./src/sockets');
+const { getServerInfo } = require('./src/services/lanInfo');
+
+const PORT = Number(process.env.PORT) || 3000;
+const ADMIN_PIN = process.env.ADMIN_PIN || String(Math.floor(1000 + Math.random() * 9000));
+
+// Validação fail-fast: o servidor não arranca com perguntas inválidas.
+const errors = validateAll(gameConfig);
+if (errors.length > 0) {
+  console.error('❌ Perguntas/config inválidas:');
+  errors.forEach((e) => console.error('   -', e));
+  process.exit(1);
+}
 
 const app = express();
-const server = http.createServer(app);
-
-// Enable CORS for Socket.IO - allow all origins on local network
-const io = new Server(server, {
-  cors: {
-    origin: true, // Allow all origins (for local network access)
-    methods: ["GET", "POST"],
-    credentials: true
-  }
-});
-
 app.use(cors());
 
-// Socket.IO connection handling
-io.on('connection', (socket) => {
-   ('New connection:', socket.id);
-  
-  // Setup all event handlers
-  setupHandlers(socket, io);
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: { origin: true, methods: ['GET', 'POST'] },
 });
 
-const PORT = process.env.PORT || 3000;
+const game = new Game(io, gameConfig);
+setupSockets(io, game, { adminPin: ADMIN_PIN });
+
+// API antes do static/catch-all
+app.get('/api/server-info', (_req, res) => {
+  res.json(getServerInfo(PORT));
+});
+
+app.get('/api/avatars/:teamId', (req, res) => {
+  const avatar = game.state.getAvatar(req.params.teamId);
+  if (!avatar) return res.status(404).end();
+  res.set('Content-Type', avatar.mime);
+  res.set('Cache-Control', 'public, max-age=86400, immutable');
+  res.send(avatar.buffer);
+});
+
+// Produção: serve o build do cliente numa origem única (QR = http://<ip>:3000)
+const dist = path.join(__dirname, '../client/dist');
+const hasDist = fs.existsSync(path.join(dist, 'index.html'));
+if (hasDist) {
+  app.use(express.static(dist));
+  app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+}
 
 server.listen(PORT, '0.0.0.0', () => {
-   ('\n🎄 ========================================');
-   ('   Quiz Master Server Running');
-   ('========================================== 🎄\n');
-   (`Server: http://localhost:${PORT}`);
-  
-  // Try to get local IP for network access
-  const os = require('os');
-  const interfaces = os.networkInterfaces();
-  
-   ('\n📱 Network Access:');
-  for (const name of Object.keys(interfaces)) {
-    for (const iface of interfaces[name]) {
-      if (iface.family === 'IPv4' && !iface.internal) {
-         (`   http://${iface.address}:${PORT}`);
-      }
-    }
+  const info = getServerInfo(PORT);
+  console.log('🎮 Quiz Master');
+  console.log(`   Servidor: ${info.joinUrl}`);
+  console.log(`   PIN de admin: ${ADMIN_PIN}`);
+  if (!hasDist) {
+    console.log('   ℹ️  Sem build do cliente (client/dist) — em dev abre o Vite em :5173');
   }
-  
-   ('\n🎮 Frontend URLs:');
-   (`   Admin Panel: http://localhost:5173/admin`);
-   (`   TV Display:  http://localhost:5173/display`);
-   (`   Players:     http://localhost:5173/join`);
-   ('\n🎄 ========================================\n');
 });

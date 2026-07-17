@@ -1,604 +1,343 @@
-import { useState, useEffect } from 'react';
-import { useSocket } from '../hooks/useSocket';
-import QRCodeCard from '../components/QRCodeCard';
-import AnswerOption from '../components/AnswerOption';
-import PlayerCard from '../components/PlayerCard';
-import QuestionTimer from '../components/QuestionTimer';
+import { useEffect, useState } from 'react';
+import { Trash2, Play, Eye, SkipForward, Pause, Square, RotateCcw, Info } from 'lucide-react';
+import { useStore, useGame, useRound, useCatalog } from '../state/store';
+import { Phase } from '../net/protocol';
+import { admin } from '../net/socket';
+import { useHello } from '../hooks/useHello';
+import { ROUND_META } from '../config';
+import { ConnectionBanner } from '../ui/ConnectionBanner';
+import { Button, Card, Modal } from '../ui/primitives';
+import { TeamAvatar } from '../ui/TeamAvatar';
+import { ScoreNumber } from '../ui/ScoreNumber';
 
-function Admin() {
-  const { socket } = useSocket();
-  
-  // Lazy initialization from localStorage
-  const [currentRound, setCurrentRound] = useState(() => {
-    try {
-      const saved = localStorage.getItem('adminGameState');
-      return saved ? JSON.parse(saved).currentRound : null;
-    } catch { return null; }
-  });
-  const [gameStarted, setGameStarted] = useState(() => {
-    try {
-      const saved = localStorage.getItem('adminGameState');
-      return saved ? JSON.parse(saved).gameStarted : false;
-    } catch { return false; }
-  });
-  const [questionNumber, setQuestionNumber] = useState(() => {
-    try {
-      const saved = localStorage.getItem('adminGameState');
-      return saved ? JSON.parse(saved).questionNumber || 0 : 0;
-    } catch { return 0; }
-  });
-  
-  const [currentQuestion, setCurrentQuestion] = useState(null);
-  const [totalQuestions, setTotalQuestions] = useState(10);
-  const [teams, setTeams] = useState([]);
-  const [roundComplete, setRoundComplete] = useState(false);
-  const [answerRevealed, setAnswerRevealed] = useState(false);
-  const [categoryChoiceActive, setCategoryChoiceActive] = useState(false);
-  const [categoryChoices, setCategoryChoices] = useState(null);
-  const [timeLimit, setTimeLimit] = useState(null);
-  const [serverTime, setServerTime] = useState(null);
-  const [timerStopped, setTimerStopped] = useState(false); // For Red Button and LifeStealer rounds
-  const [lifestealerWinner, setLifestealerWinner] = useState(null); // Track LifeStealer winner
-  const [showResetConfirm, setShowResetConfirm] = useState(false); // For reset confirmation modal
+const PHASE_LABELS = {
+  [Phase.INTRO]: 'Intro da ronda',
+  [Phase.CATEGORY_PICK]: 'Escolha de categoria',
+  [Phase.STAKE_PICK]: 'Apostas',
+  [Phase.MEDIA]: 'Media a passar',
+  [Phase.QUESTION]: 'Pergunta aberta',
+  [Phase.STEAL_PICK]: 'Escolha de vítima',
+  [Phase.PASS_PICK]: 'Passagem da bomba',
+  [Phase.WHEEL]: 'Roleta a girar',
+  [Phase.DART]: 'Dardo em jogo',
+  [Phase.REVEAL]: 'Resposta revelada',
+  [Phase.SCOREBOARD]: 'Classificação da ronda',
+};
 
-  const joinUrl = `http://192.168.1.163:5173/`;
-
-  const availableRounds = [
-    { type: 'warmup', name: 'Warm-up Round', emoji: '🎯' },
-    { type: 'category', name: 'Category Choice', emoji: '📁' },
-    { type: 'redButton', name: 'Red Button Round', emoji: '🔴' },
-    { type: 'ordering', name: 'Ordering Challenge', emoji: '📊' },
-    { type: 'memory', name: 'Memory Round', emoji: '🧠' },
-    { type: 'lifestealer', name: 'Life-Stealer Round', emoji: '💀' },
-    { type: 'streak', name: 'Streak Master', emoji: '🔥' },
-    { type: 'decreasing', name: 'Final Countdown', emoji: '⏰' }
-  ];
-
-  useEffect(() => {
-    if (!socket) return;
-
-    socket.on('round:started', (data) => {
-      setCurrentRound(data.roundType);
-      setGameStarted(true);
-      setRoundComplete(false);
-      setCurrentQuestion(null);
-    });
-
-    socket.on('question:new', (data) => {
-      if (data.success === false && data.reason === "No more questions available") {
-        setRoundComplete(true);
-        return;
-      }
-
-      
-      setCurrentQuestion(data.question);
-      setCurrentRound(data.roundType);
-      setQuestionNumber(data.questionNumber);
-      setTotalQuestions(data.totalQuestions);
-      setAnswerRevealed(false);
-      setCategoryChoiceActive(false);
-      setTimeLimit(data.timeLimit || null);
-      setServerTime(data.serverTime || null);
-      setTimerStopped(false); // Reset timer stopped state for new question
-      setLifestealerWinner(null); // Reset lifestealer winner for new question
-    });
-
-    socket.on('teams:update', (updatedTeams) => {
-      const sorted = [...updatedTeams].sort((a, b) => b.score - a.score);
-      setTeams(sorted);
-    });
-
-    socket.on('round:complete', (data) => {
-      setRoundComplete(true);
-      setTeams(data.leaderboard);
-    });
-    
-    socket.on('memory:timerStart', (data) => {
-      if (currentRound === 'memory') {
-        setServerTime(data.serverTime);
-        setTimeLimit(data.timeLimit);
-        console.log('⏲️ Memory timer started in admin:', data);
-      }
-    });
-
-    socket.on('category:choose', (data) => {
-      setCategoryChoiceActive(true);
-      setCategoryChoices(data);
-      setCurrentQuestion(null);
-    });
-
-    socket.on('category:selected', () => {
-      setCategoryChoiceActive(false);
-    });
-
-    // Red Button Round: Stop timer when player answers
-    socket.on('player:answered', () => {
-      if (currentRound === 'redButton') {
-        setTimerStopped(true);
-        console.log('⏸️ Red Button: Timer stopped - player answered');
-      }
-    });
-
-    // LifeStealer Round: Stop timer when someone wins (first correct answer)
-    socket.on('lifestealer:winner', (data) => {
-      if (currentRound === 'lifestealer') {
-        setTimerStopped(true);
-        setLifestealerWinner(data);
-        console.log(`🏆 LifeStealer: ${data.teamName} answered first - timer stopped`);
-      }
-    });
-
-    // LifeStealer Round: Someone stole points
-    socket.on('steal:complete', (data) => {
-      console.log(`💰 Steal complete: ${data.stealerTeam} stole ${data.stolenPoints} from ${data.victimTeam}`);
-    });
-
-    // Red Button Round: Allow advance after answer is revealed
-    socket.on('answer:reveal', () => {
-      setAnswerRevealed(true);
-      if (currentRound === 'redButton') {
-        console.log('✅ Red Button: Answer revealed - admin can advance');
-      }
-    });
-
-    socket.on('game:reset', () => {
-      setCurrentRound(null);
-      setGameStarted(false);
-      setRoundComplete(false);
-      setCurrentQuestion(null);
-      setQuestionNumber(0);
-      setTeams([]);
-      setCategoryChoiceActive(false);
-      setLifestealerWinner(null);
-      setTimerStopped(false);
-      localStorage.removeItem('adminGameState');
-    });
-
-    return () => {
-      socket.off('round:started');
-      socket.off('question:new');
-      socket.off('teams:update');
-      socket.off('round:complete');
-      socket.off('category:choose');
-      socket.off('category:selected');
-      socket.off('player:answered');
-      socket.off('answer:reveal');
-      socket.off('game:reset');
-      socket.off('lifestealer:winner');
-      socket.off('steal:complete');
-    };
-  }, [socket, currentRound]);
-
-  // Save state to localStorage whenever it changes
-  useEffect(() => {
-    const state = {
-      currentRound,
-      gameStarted,
-      questionNumber
-    };
-    localStorage.setItem('adminGameState', JSON.stringify(state));
-  }, [currentRound, gameStarted, questionNumber]);
-
-  const handleStartRound = (roundType) => {
-    if (socket) {
-      console.log('starting round', roundType);
-      socket.emit('admin:startRound', roundType);
-      setRoundComplete(false);
-      setQuestionNumber(0);
-    }
-  };
-
-  const handleNextQuestion = () => {
-    if (socket) socket.emit('admin:nextQuestion');
-  };
-
-  const handleRevealAnswer = () => {
-    setAnswerRevealed(true);
-    if (socket) socket.emit('admin:revealAnswer');
-  };
-
-  const handleShowLeaderboard = () => {
-    if (socket) socket.emit('admin:showLeaderboard');
-  };
-
-  const handleResetGame = () => {
-    setShowResetConfirm(true);
-  };
-
-  const confirmResetGame = () => {
-    if (socket) socket.emit('admin:resetGame');
-    setShowResetConfirm(false);
-  };
-
-  const cancelResetGame = () => {
-    setShowResetConfirm(false);
-  };
-
-  const handleRemoveTeam = (teamId) => {
-    if (socket) socket.emit('admin:removeTeam', teamId);
-    setTeams(teams.filter(t => t.id !== teamId));
-  };
-
-  useEffect(() => {
-    console.log('🎮 Current round:', currentRound);
-  }, [currentRound]);
-
-  const getTeamsByAnswer = (answerIndex) => {
-    return teams.filter(t => t.currentAnswer === answerIndex);
-  };
-
-  const answeredCount = teams.filter(t => t.currentAnswer !== null).length;
-
+function PinGate({ onSubmit, failed }) {
+  const [pin, setPin] = useState('');
   return (
-    <div className="bg-gray-100 min-h-screen font-body">
-      {/* Reset Confirmation Modal */}
-      {showResetConfirm && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
-          <div className="bg-white rounded-2xl p-8 max-w-md w-full mx-4 shadow-2xl">
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">Reset Game?</h2>
-            <p className="text-gray-600 mb-6">
-              Are you sure you want to reset the entire game? This will clear all scores and progress.
-            </p>
-            <div className="flex gap-4 justify-end">
-              <button
-                onClick={cancelResetGame}
-                className="px-6 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold rounded-lg transition"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmResetGame}
-                className="px-6 py-2 bg-red-500 hover:bg-red-600 text-white font-semibold rounded-lg transition"
-              >
-                Reset Game
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      
-      {/* Header */}
-      <header className="bg-gradient-to-r from-purple-600 via-blue-600 to-indigo-600 text-white p-6 shadow-lg">
-        <div className="container mx-auto flex justify-between items-center">
-          <div>
-            <h1 className="text-4xl font-bold">🎮 Quiz Master - Admin</h1>
-            <p className="text-purple-100 mt-1">
-              {currentRound ? `Round: ${currentRound}` : 'Control Panel'}
-            </p>
-          </div>
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={handleResetGame}
-              className="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg transition shadow-lg"
-              title="Reset entire game"
-            >
-              🔄 Reset Game
-            </button>
-            <div className="text-right bg-white/20 px-6 py-3 rounded-xl backdrop-blur">
-              <p className="text-sm opacity-90">Question</p>
-              <p className="text-2xl font-bold">{questionNumber} / {totalQuestions}</p>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="container mx-auto p-6">
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Sidebar */}
-          <div className="lg:col-span-1 space-y-6">
-            <QRCodeCard url={joinUrl} />
-            {!gameStarted && (
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <h2 className="text-xl font-bold mb-4 text-gray-800">🎯 Start Round</h2>
-                <div className="space-y-2">
-                  {availableRounds.map((round) => (
-                    <button
-                      key={round.type}
-                      onClick={() => handleStartRound(round.type)}
-                      className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg text-left"
-                    >
-                      {round.emoji} {round.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Game Controls */}
-            {gameStarted && !roundComplete && (
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <h2 className="text-xl font-bold mb-4 text-gray-800">🎮 Controls</h2>
-                <div className="space-y-3">
-                  <button onClick={() => setGameStarted(false)} className="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg text-left">Go Back To Round Selection</button>
-
-                  <button
-                    onClick={handleNextQuestion}
-                    disabled={categoryChoiceActive}
-                    className={`w-full ${
-                      categoryChoiceActive 
-                        ? 'bg-gray-400' 
-                        : 'bg-green-600 hover:bg-green-700'
-                    } text-white font-bold py-3 px-4 rounded-xl transition shadow-lg`}
-                  >
-                    {questionNumber === 0 ? '▶ First Question' : '⏭ Next Question'}
-                  </button>
-                
-                  {/* Streak round info */}
-                  {currentRound === 'streak' && (
-                    <div className="p-4 bg-purple-50 border-2 border-purple-300 rounded-xl">
-                      <p className="text-sm font-semibold text-purple-700">
-                        🔥 Streak Round - All teams see same question
-                      </p>
-                      <p className="text-xs text-gray-600 mt-1">
-                        Auto-advances when all teams answer
-                      </p>
-                    </div>
-                  )}
-
-                    {currentQuestion && !answerRevealed && currentRound !== 'streak' && (
-                    <button
-                      onClick={handleRevealAnswer}
-                      className="w-full bg-yellow-600 hover:bg-yellow-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg"
-                    >
-                      👁 Reveal Answer
-                    </button>
-                  )}
-
-                  <button
-                    onClick={handleShowLeaderboard}
-                    className="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg"
-                  >
-                    🏆 Show Leaderboard
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Round Complete - Start Next Round */}
-            {roundComplete && (
-              <div className="bg-white rounded-xl shadow-lg p-6">
-                <h2 className="text-xl font-bold mb-4 text-gray-800">✅ Round Complete</h2>
-                <div className="space-y-2">
-                  {availableRounds.map((round) => (
-                    <button
-                      key={round.type}
-                      onClick={() => handleStartRound(round.type)}
-                      className="w-full bg-gradient-to-r from-green-600 to-blue-600 hover:from-green-700 hover:to-blue-700 text-white font-bold py-3 px-4 rounded-xl transition shadow-lg text-left"
-                    >
-                      {round.emoji} Start {round.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Stats */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <h2 className="text-xl font-bold mb-4 text-gray-800">📊 Stats</h2>
-              <div className="space-y-3">
-                <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
-                  <span className="text-gray-600">Teams:</span>
-                  <span className="font-bold text-2xl text-green-600">{teams.length}</span>
-                </div>
-                {currentQuestion && (
-                  <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
-                    <span className="text-gray-600">Answered:</span>
-                    <span className="font-bold text-2xl text-blue-600">
-                      {answeredCount}/{teams.length}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Main Content */}
-          <div className="lg:col-span-3 space-y-6">
-            {/* Category Choice Screen */}
-            {categoryChoiceActive && categoryChoices && (
-              <div className="bg-white rounded-xl shadow-lg p-8">
-                <h2 className="text-2xl font-bold mb-6 text-gray-800">📁 Category Selection</h2>
-                <div className="text-center p-8 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl mb-6">
-                  <p className="text-3xl font-bold text-purple-600 mb-2">
-                    {categoryChoices.choosingTeam.name}
-                  </p>
-                  <p className="text-xl text-gray-600">Choose a category!</p>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  {categoryChoices.categories.map((cat, index) => (
-                    <AnswerOption
-                      key={cat}
-                      answer={cat}
-                      index={index}
-                      isCorrect={false}
-                      showCorrect={false}
-                      variant="admin"
-                    />
-                  ))}
-                </div>
-                <p className="text-center text-black mt-4">
-                  Waiting for {categoryChoices.choosingTeam.name} to choose...
-                </p>
-              </div>
-            )}
-
-            {/* Current Question */}
-            {currentQuestion && !categoryChoiceActive && (
-              <div className="bg-white rounded-xl shadow-lg p-8">
-                <h2 className="text-2xl font-bold mb-6 text-gray-800">📝 Current Question</h2>
-                {currentRound === 'streak' && (
-                  <div className="mb-6 p-4 bg-purple-50 border-2 border-purple-300 rounded-xl">
-                    <p className="text-lg font-semibold text-purple-700 mb-2">
-                      🔥 Streak Round - Independent Progress
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      Each team progresses at their own pace. Watch the Display screen for live progress!
-                    </p>
-                  </div>
-                )}
-                
-                {/* LifeStealer winner notification */}
-                {currentRound === 'lifestealer' && lifestealerWinner && (
-                  <div className="mb-6 p-4 bg-gradient-to-r from-green-100 to-emerald-100 border-2 border-green-400 rounded-xl">
-                    <p className="text-lg font-semibold text-green-700 mb-2">
-                      🏆 {lifestealerWinner.teamName} answered first!
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      ROUBA OTARIO!
-                    </p>
-                  </div>
-                )}
-                {/* Timer */}
-                {timeLimit && (
-                  <div className="mb-6">
-                    <QuestionTimer 
-                      timeLimit={timeLimit} 
-                      serverTime={serverTime}
-                      isStopped={timerStopped}
-                      onTimeUp={() =>  ('⏰ Time expired!')}
-                    />
-                  </div>
-                )}
-                
-                {/* Waiting for admin message */}
-                {answerRevealed && currentRound !== 'streak' && (
-                  <div className="mb-6 p-4 bg-yellow-100 border-2 border-yellow-400 rounded-xl text-center">
-                    <p className="text-xl font-bold text-yellow-800">
-                      ⏳ Waiting for admin to advance to next question...
-                    </p>
-                  </div>
-                )}
-                
-                <h3 className="text-3xl font-bold mb-8 text-center p-6 bg-gradient-to-r from-purple-50 to-blue-50 rounded-xl">
-                  {currentQuestion.question || currentQuestion}
-                </h3>
-
-                {currentRound === 'streak' && (
-                  <div className="grid grid-cols-2 gap-6 max-w-2xl mx-auto">
-                    <div className="p-8 bg-green-100 border-4 border-green-500 rounded-2xl text-center">
-                      <p className="text-4xl font-bold text-green-700">✓ TRUE</p>
-                    </div>
-                    <div className="p-8 bg-red-100 border-4 border-red-500 rounded-2xl text-center">
-                      <p className="text-4xl font-bold text-red-700">✗ FALSE</p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Show answers for multiple choice rounds */}
-                {currentQuestion.answers && (
-                  <div className="space-y-4">
-                    {currentQuestion.answers.map((answer, index) => (
-                      <AnswerOption
-                        key={index}
-                        answer={answer}
-                        index={index}
-                        isCorrect={index === currentQuestion.correctAnswer}
-                        showCorrect={answerRevealed}
-                        teams={getTeamsByAnswer(index)}
-                        variant="admin"
-                      />
-                    ))}
-                  </div>
-                )}
-
-                {/* Show sequence for memory round */}
-                {currentQuestion.sequence && currentRound === 'memory' && (
-                  <div className="mt-6 p-6 bg-gray-50 rounded-xl">
-                    {/* Timer for memory round - only show after sequence completes */}
-                    {timeLimit && serverTime && (
-                      <div className="mb-4">
-                        <QuestionTimer 
-                          timeLimit={timeLimit} 
-                          serverTime={serverTime}
-                        />
-                      </div>
-                    )}
-                    
-                    <p className="text-lg font-semibold text-gray-700 mb-4">Sequence:</p>
-                    <div className="flex gap-2 justify-center flex-wrap">
-                      {currentQuestion.sequence.map((item, index) => (
-                        <div key={index} className="p-3 bg-white rounded-lg border-2 border-purple-200 min-w-[80px] text-center">
-                          <span className="text-2xl">{typeof item === 'object' ? item.value : item}</span>
-                        </div>
-                      ))}
-                    </div>
-                    {currentQuestion.options && (
-                      <div className="mt-4">
-                        <p className="text-sm text-gray-600 mb-2">Options:</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          {currentQuestion.options.map((opt, index) => (
-                            <div key={index} className="p-2 bg-white rounded border border-gray-300 text-sm">
-                              {opt}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Waiting State */}
-            {!gameStarted && !currentQuestion && (
-              <div className="bg-white rounded-xl shadow-lg p-8">
-                <div className="text-center py-12">
-                  <div className="text-6xl mb-4">🎯</div>
-                  <p className="text-gray-400 text-xl">Select a round to begin</p>
-                </div>
-              </div>
-            )}
-
-            {/* Round Complete State */}
-            {roundComplete && (
-              <div className="bg-white rounded-xl shadow-lg p-8">
-                <div className="text-center py-8">
-                  <div className="text-6xl mb-4">🏆</div>
-                  <h3 className="text-4xl font-bold mb-6">Round Complete!</h3>
-                  <p className="text-xl text-gray-600 mb-8">Current Standings:</p>
-                  <div className="space-y-3 max-w-2xl mx-auto">
-                    {teams.slice(0, 5).map((team, index) => (
-                      <PlayerCard
-                        key={team.id}
-                        player={team}
-                        rank={index + 1}
-                        variant="podium"
-                      />
-                    ))}
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* All Teams */}
-            <div className="bg-white rounded-xl shadow-lg p-6">
-              <h2 className="text-2xl font-bold mb-4 text-gray-800">
-                👥 All Teams ({teams.length})
-              </h2>
-              
-              {teams.length === 0 ? (
-                <p className="text-gray-400 text-center py-8">
-                  No teams yet. Share the QR code!
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  {teams.map((team, index) => (
-                    <PlayerCard
-                      key={team.id}
-                      player={team}
-                      rank={index + 1}
-                      variant="default"
-                      onRemove={() => handleRemoveTeam(team.id)}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-6">
+      <h1 className="font-display text-3xl text-accent">Painel do Anfitrião</h1>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onSubmit(pin);
+        }}
+        className="flex flex-col items-center gap-4"
+      >
+        <input
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+          inputMode="numeric"
+          placeholder="PIN"
+          className="w-44 rounded-2xl border border-stage-line bg-stage-800 px-5 py-4 text-center font-display text-3xl tracking-[0.4em] text-white outline-none focus:border-accent"
+        />
+        {failed && <p className="font-bold text-danger">PIN errado</p>}
+        <p className="max-w-xs text-center text-sm text-white/40">
+          O PIN aparece na consola do servidor ao arrancar
+        </p>
+        <Button type="submit" disabled={pin.length < 4}>Entrar</Button>
+      </form>
     </div>
   );
 }
 
-export default Admin;
+// Modal com as regras e a pontuação de uma ronda — para o anfitrião explicar.
+function RoundInfoModal({ round, onClose }) {
+  if (!round) return null;
+  return (
+    <Modal open title={`${ROUND_META[round.type]?.icon || '🎲'} ${round.name}`} onClose={onClose}>
+      <p className="mb-4 italic text-white/60">{round.tagline}</p>
+
+      <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">Como se joga</h3>
+      <ul className="mb-4 flex flex-col gap-1.5">
+        {(round.rules || []).map((rule, i) => (
+          <li key={i} className="flex gap-2 text-sm text-white/90">
+            <span className="text-accent">▸</span>
+            {rule}
+          </li>
+        ))}
+      </ul>
+
+      <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-success">Pontos</h3>
+      <ul className="mb-4 flex flex-col gap-1.5">
+        {(round.pointsInfo || []).map((line, i) => (
+          <li key={i} className="flex gap-2 text-sm text-white/90">
+            <span className="text-success">●</span>
+            {line}
+          </li>
+        ))}
+      </ul>
+
+      <div className="flex justify-end gap-2">
+        <Button variant="ghost" onClick={onClose}>Fechar</Button>
+        {round.implemented && (
+          <Button
+            onClick={() => {
+              admin.startRound(round.type);
+              onClose();
+            }}
+          >
+            Começar esta ronda
+          </Button>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+function RoundLauncher({ catalog }) {
+  const [infoRound, setInfoRound] = useState(null);
+  return (
+    <Card>
+      <h2 className="mb-4 font-display text-lg text-accent">Rondas</h2>
+      <div className="grid grid-cols-1 gap-2">
+        {catalog.map((r) => (
+          <div
+            key={r.type}
+            className={`flex items-center gap-2 rounded-xl border pr-2 transition-colors ${
+              r.implemented
+                ? 'border-stage-line bg-stage-800 hover:border-accent'
+                : 'border-stage-line/50 bg-stage-900 opacity-40'
+            }`}
+          >
+            <button
+              disabled={!r.implemented}
+              onClick={() => admin.startRound(r.type)}
+              className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
+              title="Começar ronda"
+            >
+              <span className="text-2xl">{ROUND_META[r.type]?.icon || '🎲'}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold leading-tight">
+                  {r.name} {r.played && <span className="text-xs text-success">✓ jogada</span>}
+                </span>
+                <span className="block truncate text-xs text-white/50">{r.tagline}</span>
+              </span>
+            </button>
+            <button
+              onClick={() => setInfoRound(r)}
+              className="shrink-0 rounded-lg p-2 text-white/40 transition-colors hover:bg-stage-700 hover:text-accent"
+              title="Regras e pontos"
+            >
+              <Info className="size-5" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <RoundInfoModal round={infoRound} onClose={() => setInfoRound(null)} />
+    </Card>
+  );
+}
+
+function GameControls({ round, paused }) {
+  const inQuestion = round?.phase === Phase.QUESTION;
+  return (
+    <Card>
+      <h2 className="mb-1 font-display text-lg text-accent">Controlo</h2>
+      <p className="mb-4 text-sm text-white/50">
+        {round ? PHASE_LABELS[round.phase] || round.phase : 'Sem ronda ativa'}
+        {round && ` · pergunta ${round.questionNumber}/${round.totalQuestions}`}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button onClick={() => admin.next()} disabled={!round} className="flex items-center justify-center gap-2">
+          <Play className="size-4" /> Avançar
+        </Button>
+        <Button variant="ghost" onClick={() => admin.reveal()} disabled={!inQuestion} className="flex items-center justify-center gap-2">
+          <Eye className="size-4" /> Revelar
+        </Button>
+        <Button variant="ghost" onClick={() => admin.skipQuestion()} disabled={!inQuestion} className="flex items-center justify-center gap-2">
+          <SkipForward className="size-4" /> Saltar
+        </Button>
+        <Button
+          variant="ghost"
+          onClick={() => (paused ? admin.resume() : admin.pause())}
+          className="flex items-center justify-center gap-2"
+        >
+          <Pause className="size-4" /> {paused ? 'Retomar' : 'Pausar'}
+        </Button>
+        <Button variant="danger" onClick={() => admin.endRound()} disabled={!round} className="col-span-2 flex items-center justify-center gap-2">
+          <Square className="size-4" /> Terminar ronda
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+// Seletor de temas: o Pedro escolhe que categorias aparecem aos jogadores
+// nas escolhas de tema. Rondas de mistura (V/F, Reflexo, Dardo…) não são afetadas.
+function ThemesPanel({ themes }) {
+  if (!themes || themes.length === 0) return null;
+
+  function toggle(category) {
+    const next = themes.map((t) => (t.category === category ? { ...t, enabled: !t.enabled } : t));
+    const enabled = next.filter((t) => t.enabled).map((t) => t.category);
+    // todos ativos → null (sem filtro)
+    admin.setCategories(enabled.length === next.length ? null : enabled);
+  }
+
+  const disabled = themes.filter((t) => !t.enabled).length;
+
+  return (
+    <Card>
+      <h2 className="mb-1 font-display text-lg text-accent">Temas nas escolhas</h2>
+      <p className="mb-3 text-xs text-white/50">
+        O que os jogadores podem escolher{disabled > 0 ? ` · ${disabled} desligado${disabled > 1 ? 's' : ''}` : ''}
+      </p>
+      <div className="flex flex-col gap-1.5">
+        {themes.map((theme) => (
+          <button
+            key={`${theme.type}-${theme.category}`}
+            onClick={() => toggle(theme.category)}
+            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm transition-colors ${
+              theme.enabled ? 'bg-stage-800 hover:bg-stage-700' : 'bg-stage-900 opacity-50 hover:opacity-80'
+            }`}
+          >
+            <span className={`size-3 shrink-0 rounded-full ${theme.enabled ? 'bg-success' : 'bg-stage-line'}`} />
+            <span className="min-w-0 flex-1 truncate font-bold">{theme.category}</span>
+            <span className="shrink-0 text-xs text-white/40">
+              {theme.type === 'ordering' ? 'ordenação · ' : ''}{theme.count}
+            </span>
+          </button>
+        ))}
+      </div>
+    </Card>
+  );
+}
+
+function TeamsTable({ teams }) {
+  const [kicking, setKicking] = useState(null);
+  return (
+    <Card>
+      <h2 className="mb-4 font-display text-lg text-accent">Equipas ({teams.length}/8)</h2>
+      {teams.length === 0 && <p className="text-white/40">Ninguém entrou ainda — QR na TV</p>}
+      <div className="flex flex-col gap-2">
+        {teams.map((team) => (
+          <div key={team.teamId} className="flex items-center gap-3 rounded-xl bg-stage-800 px-3 py-2">
+            <TeamAvatar team={team} size="sm" showConnection />
+            <span className="min-w-0 flex-1 truncate font-bold">{team.name}</span>
+            <button onClick={() => admin.adjustScore(team.teamId, -5)} className="rounded-lg bg-stage-700 px-2 py-1 text-sm font-bold hover:bg-danger">−5</button>
+            <ScoreNumber value={team.score} className="w-14 text-center font-display text-lg text-accent" />
+            <button onClick={() => admin.adjustScore(team.teamId, 5)} className="rounded-lg bg-stage-700 px-2 py-1 text-sm font-bold hover:bg-success">+5</button>
+            <button onClick={() => setKicking(team)} className="ml-1 text-white/40 hover:text-danger">
+              <Trash2 className="size-4" />
+            </button>
+          </div>
+        ))}
+      </div>
+      <Modal open={!!kicking} title={`Expulsar ${kicking?.name}?`} onClose={() => setKicking(null)}>
+        <p className="mb-4 text-white/70">A equipa perde os pontos e sai do jogo.</p>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setKicking(null)}>Cancelar</Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              admin.removeTeam(kicking.teamId);
+              setKicking(null);
+            }}
+          >
+            Expulsar
+          </Button>
+        </div>
+      </Modal>
+    </Card>
+  );
+}
+
+export default function Admin() {
+  const [pin, setPin] = useState(() => sessionStorage.getItem('qm.adminPin'));
+  const [failed, setFailed] = useState(false);
+  useHello('admin', pin ? { pin } : {});
+
+  const helloAck = useStore((s) => s.helloAck);
+  const game = useGame();
+  const round = useRound();
+  const catalog = useCatalog();
+  const teams = useStore((s) => s.teams);
+  const themes = useStore((s) => s.themes);
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const authed = helloAck?.ok && helloAck.role === 'admin';
+
+  useEffect(() => {
+    if (helloAck && helloAck.role === 'admin' && !helloAck.ok) {
+      setFailed(true);
+      sessionStorage.removeItem('qm.adminPin');
+    }
+  }, [helloAck]);
+
+  if (!authed) {
+    return (
+      <>
+        <ConnectionBanner />
+        <PinGate
+          failed={failed}
+          onSubmit={(value) => {
+            setFailed(false);
+            sessionStorage.setItem('qm.adminPin', value);
+            setPin(value);
+          }}
+        />
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-dvh p-4 md:p-6">
+      <ConnectionBanner />
+      <header className="mb-4 flex items-center justify-between">
+        <div>
+          <h1 className="font-display text-2xl text-white">
+            Quiz <span className="text-accent">Master</span> · Anfitrião
+          </h1>
+          <p className="text-sm text-white/50">
+            {game?.phase === 'lobby' && 'Sala aberta — à espera de equipas'}
+            {game?.phase === 'round' && `Ronda: ${round?.phaseData?.name || round?.roundType || ''}`}
+            {game?.phase === 'intermission' && 'Intervalo entre rondas'}
+            {game?.phase === 'ended' && 'Jogo terminado'}
+            {game?.paused && ' · ⏸ EM PAUSA'}
+          </p>
+        </div>
+        <Button variant="danger" onClick={() => setConfirmReset(true)} className="flex items-center gap-2">
+          <RotateCcw className="size-4" /> Reiniciar
+        </Button>
+      </header>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <RoundLauncher catalog={catalog} />
+        <div className="flex flex-col gap-4">
+          <GameControls round={round} paused={game?.paused} />
+          <TeamsTable teams={teams} />
+        </div>
+        <ThemesPanel themes={themes} />
+      </div>
+
+      <Modal open={confirmReset} title="Reiniciar o jogo?" onClose={() => setConfirmReset(false)}>
+        <p className="mb-4 text-white/70">Apaga equipas, pontos e progresso. Não há volta atrás.</p>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirmReset(false)}>Cancelar</Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              admin.reset();
+              setConfirmReset(false);
+            }}
+          >
+            Reiniciar tudo
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
+}

@@ -1,0 +1,269 @@
+// Configuração das 12 rondas, na ordem de jogo sugerida.
+// Tudo o que é afinável vive aqui — as classes das rondas não têm números mágicos.
+// `rules` = como se joga · `pointsInfo` = como se ganham/perdem pontos (mostrado ao anfitrião).
+
+module.exports = {
+  maxTeams: 8,
+  pickTimeoutSec: 12, // tempo para escolher categoria/vítima/passe antes do auto-pick
+  feedbackSec: 4, // tempo de exibição do REVEAL antes do admin poder avançar confortavelmente
+
+  rounds: [
+    {
+      type: 'fastFinger',
+      name: 'O Dedo Mais Rapidinho',
+      tagline: 'Quanto mais rápido respondes, mais pontos ganhas',
+      rules: [
+        'Todas as equipas respondem a cada pergunta',
+        'Quem escolhe a categoria é sorteado (os últimos têm mais sorte)',
+        'Responder depressa vale mais — o ranking de velocidade aparece na TV',
+      ],
+      pointsInfo: [
+        'Certa: 20 pontos + bónus de velocidade até 30 (máx. 50 por pergunta)',
+        'Errada ou sem resposta: 0',
+        'Máximo da ronda: 8 × 50 = 400',
+      ],
+      blocks: 2,
+      questionsPerBlock: 4,
+      timeLimit: 15,
+      basePoints: 20,
+      speedBonus: 30,
+    },
+    {
+      type: 'ordering',
+      name: 'Ordena Lá Isso',
+      tagline: 'Toca nas 4 opções pela ordem certa',
+      rules: [
+        'Toca nas opções pela ordem pedida — podes corrigir antes do 4.º toque',
+        'Ao 4.º toque a resposta é submetida automaticamente',
+      ],
+      pointsInfo: [
+        'Cada posição certa: 10 pontos (as 4 certas = 40)',
+        'Ordem perfeita: bónus de velocidade até 20',
+        'Máximo da ronda: 3 × 60 = 180',
+      ],
+      questionCount: 3,
+      timeLimit: 40,
+      basePoints: 40,
+      maxTimeBonus: 20,
+    },
+    {
+      type: 'buzzQueue',
+      name: 'Botão Vermelho',
+      tagline: 'Carrega primeiro para responder — mas errar custa caro',
+      rules: [
+        'Carrega no botão vermelho para entrar na fila',
+        'O primeiro da fila responde sozinho (8 segundos)',
+        'Se errar ou deixar passar o tempo, a vez passa ao seguinte',
+      ],
+      pointsInfo: [
+        'Certa: 40 pontos − 5 por cada equipa que falhou antes (mín. 10)',
+        'Errada ou tempo esgotado: −15',
+        'Ninguém carrega: ninguém pontua',
+      ],
+      questionCount: 6,
+      timeLimit: 20, // janela para carregar no botão
+      correctPoints: 40,
+      wrongPenalty: 15,
+      decreasePerHop: 5,
+      minPoints: 10,
+      answerTimeoutSec: 8,
+    },
+    {
+      type: 'memory',
+      name: 'Memória',
+      tagline: 'Vê com atenção... e depois responde',
+      rules: [
+        'Vai passar um vídeo ou imagem na TV — olhos no ecrã!',
+        'A pergunta só aparece depois de o vídeo acabar',
+      ],
+      pointsInfo: ['Certa: 35 pontos', 'Errada ou sem resposta: 0', 'Máximo da ronda: 4 × 35 = 140'],
+      questionCount: 4,
+      pointsPerCorrect: 35,
+      timeLimit: 20,
+      maxMediaWaitSec: 90, // failsafe se a TV não reportar o fim do vídeo
+    },
+    {
+      type: 'streak',
+      name: 'Sequência V/F',
+      tagline: 'Verdadeiro ou falso a alta velocidade — acumula sequências',
+      rules: [
+        'Perguntas rápidas de verdadeiro ou falso (5 segundos cada)',
+        'A ronda avança sozinha — não adormeçam',
+        'Errar zera a sequência; não responder mantém-na (mas não pontua)',
+      ],
+      pointsInfo: [
+        'Base 10 × velocidade (até ×2) × sequência (+20% por acerto seguido, no máximo ×2)',
+        'Máximo por pergunta: 40',
+        'Errada ou sem resposta: 0',
+      ],
+      questionCount: 15,
+      timeLimit: 5,
+      basePoints: 10,
+      streakStep: 0.2, // multiplicador: 1 + streak * step
+      maxStreakMultiplier: 2, // teto do multiplicador de sequência
+      interQuestionMs: 2000,
+    },
+    {
+      type: 'wheel',
+      name: 'Roleta da Sorte',
+      tagline: 'Gira a roleta e deixa o caos decidir',
+      rules: [
+        'Uma equipa sorteada gira a roleta de efeitos',
+        'Fatias ROXAS: o efeito é só para quem girou · AMARELAS: vale para todas as equipas',
+        'Depois vem uma pergunta — quem acertar ganha SEMPRE os pontos base (10)',
+      ],
+      pointsInfo: [
+        'Base (todos os giros): certa +10, para qualquer equipa',
+        'AMARELOS — Pontos a dobrar e Relâmpago (só 5 s): certas valem 20 · Chuva: certas valem 15, errar não castiga · Acerta ou perde: certos +10, errados −10 · Oferta ao último: +25 garantidos',
+        'ROXOS — Rouba ao líder: quem girou saca 20 se acertar · Troca para cima: troca de pontos com uma equipa ACIMA (líder: +10 extra) · Escolhe o tema e Duas chances: +10 extra se acertar · Imposto: cada equipa paga 10 a quem girou',
+      ],
+      spins: 4,
+      timeLimit: 20,
+      baseline: 10, // pontos base por certa, em todos os giros
+      effects: [
+        // color: 'amarelo' = aplica a todas as equipas · 'roxo' = só a quem girou
+        { id: 'x2', label: 'Pontos a dobrar', color: 'amarelo', weight: 2 },
+        { id: 'stealFromLeader', label: 'Rouba ao líder', color: 'roxo', amount: 20, weight: 1 },
+        { id: 'lightning', label: 'Relâmpago', color: 'amarelo', timeLimit: 5, weight: 1 },
+        { id: 'swapRandom', label: 'Troca para cima', color: 'roxo', weight: 1 },
+        { id: 'rain', label: 'Chuva de pontos', color: 'amarelo', amount: 15, weight: 1 },
+        { id: 'chooseCategory', label: 'Escolhe o tema', color: 'roxo', bonus: 10, weight: 1 },
+        { id: 'allLoseUnlessCorrect', label: 'Acerta ou perde', color: 'amarelo', amount: 10, weight: 1 },
+        { id: 'secondChance', label: 'Duas chances', color: 'roxo', bonus: 10, weight: 1 },
+        { id: 'giftToLast', label: 'Oferta ao último', color: 'amarelo', amount: 25, weight: 1 },
+        { id: 'tax', label: 'Imposto', color: 'roxo', amount: 10, weight: 1 },
+      ],
+    },
+    {
+      type: 'highStakes',
+      name: 'Apostas Altas',
+      tagline: 'Vês a categoria, apostas às escuras',
+      rules: [
+        'A categoria é revelada ANTES da pergunta',
+        'Cada equipa aposta em segredo no telemóvel',
+        'Quem não apostar entra com a aposta mínima (10)',
+      ],
+      pointsInfo: [
+        'Apostas possíveis: 10, 25, 50 ou 100',
+        'Certa: ganha a aposta · Errada ou sem resposta: perde a aposta',
+        'Nunca se fica abaixo de 0',
+      ],
+      questionCount: 4,
+      stakes: [10, 25, 50, 100],
+      betTimeoutSec: 12,
+      timeLimit: 20,
+    },
+    {
+      type: 'dart',
+      name: 'Lança o Dardo',
+      tagline: 'Acerta primeiro, aponta o dardo e elimina quem quiseres',
+      rules: [
+        'Todas as equipas têm 2 vidas — é preciso ser atingido duas vezes',
+        'O primeiro a acertar na pergunta ganha o dardo',
+        'O alvo salta de equipa em equipa na TV: carrega no VERMELHO no momento certo para atingir quem queres',
+        'A ronda acaba às 10 perguntas ou quando só restar uma equipa',
+      ],
+      pointsInfo: [
+        'Não há pontos por pergunta — o prémio é o dardo',
+        'Sobreviver até ao fim: 2 vidas = +60 · 1 vida = +30',
+        'Eliminados perdem: 1.º −40, 2.º −30, 3.º −20, 4.º −10, depois 0',
+        'Nunca se fica abaixo de 0',
+      ],
+      questionCount: 10,
+      timeLimit: 15,
+      lives: 2,
+      dartHopMs: 500, // velocidade do alvo a saltar entre equipas
+      dartTimeoutSec: 10, // se o atirador não lançar, o dardo perde-se
+      survivePoints: 60,
+      elimPenaltyStart: 40,
+      elimPenaltyStep: 10,
+    },
+    {
+      type: 'bomb',
+      name: 'A Bomba',
+      tagline: 'Responde certo para passar a bomba — não fiques com ela na mão',
+      rules: [
+        'Uma equipa começa com a bomba (rastilho escondido!)',
+        'Acerta na pergunta para a passar a quem escolheres',
+        'Errar ou demorar deixa-te com ela na mão',
+      ],
+      pointsInfo: [
+        'Só há castigo: explodir com a bomba na mão = −40',
+        'Quem passa a bomba não ganha nada — só alívio',
+        'Nunca se fica abaixo de 0',
+      ],
+      bombs: 3,
+      fuseMinMs: 45000,
+      fuseMaxMs: 60000,
+      questionTimeLimit: 10,
+      passPickTimeoutSec: 8,
+      explosionPenalty: 40,
+    },
+    {
+      type: 'reflex',
+      name: 'Reflexo',
+      tagline: 'Combina? Esmaga o botão vermelho!',
+      rules: [
+        'Vão aparecer pares no ecrã (ex: capital + país)',
+        'Se COMBINAREM, o primeiro a carregar no vermelho ganha',
+        'Carregar num par errado custa pontos — controlem os dedos',
+        'No fim, a TV mostra a lista de todos os pares e quais combinavam',
+      ],
+      pointsInfo: [
+        'Par combina + primeiro no vermelho: +15',
+        'Carregar num par que NÃO combina: −10',
+        'Não carregar: 0',
+      ],
+      flashes: 20,
+      flashIntervalMs: 3000,
+      matchRatio: 0.4,
+      winPoints: 15,
+      penaltyPoints: 10,
+    },
+    {
+      type: 'pointThief',
+      name: 'O Ladrão de Pontos',
+      tagline: 'O primeiro a acertar rouba pontos a quem quiser',
+      rules: [
+        'Todas as equipas respondem',
+        'A PRIMEIRA a acertar escolhe uma vítima no telemóvel',
+        'Se não escolher a tempo, rouba automaticamente ao líder',
+      ],
+      pointsInfo: [
+        'Cada equipa certa: +15',
+        'A primeira a acertar rouba 25 pontos à vítima',
+        'A vítima nunca fica abaixo de 0',
+      ],
+      questionCount: 6,
+      timeLimit: 20,
+      basePoints: 15,
+      stealPoints: 25,
+      stealTimeoutSec: 15,
+      autoStealOnTimeout: 'leader', // 'leader' | 'none'
+    },
+    {
+      type: 'finalCountdown',
+      name: 'A Contagem Final',
+      tagline: 'Os teus pontos estão a escoar — sobrevive até ao fim',
+      rules: [
+        'A pontuação REAL de cada equipa desce sem parar',
+        'As perguntas seguem-se automaticamente — respondam sempre',
+        'Chegar a 0 é eliminação definitiva',
+        'É a última ronda: ganha o jogo quem sobreviver',
+      ],
+      pointsInfo: [
+        'A pontuação desce 4 pontos por segundo, sempre',
+        'Certa: +25 · Errada: −15 · Não responder: só o dreno',
+        'Ninguém começa com menos de 30',
+        'A última equipa viva ganha o JOGO e fica com o que restar',
+      ],
+      drainPerSecond: 4,
+      drainTickMs: 1000,
+      correctPoints: 25,
+      wrongPenalty: 15,
+      timeLimit: 12,
+      interQuestionMs: 4000,
+      startFloor: 30, // ninguém começa a contagem com menos de 30 pontos
+    },
+  ],
+};

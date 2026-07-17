@@ -1,0 +1,34 @@
+import { io } from 'socket.io-client';
+import { SOCKET_URL } from '../config';
+import { C2S } from './protocol';
+
+// Ligação única por separador. bindSocket.js regista os listeners → store.
+export const socket = io(SOCKET_URL, {
+  transports: ['websocket', 'polling'],
+  reconnectionDelay: 500,
+  reconnectionDelayMax: 3000,
+});
+
+// ── emissores (única forma de falar com o servidor) ──────────────────
+export const hello = (role, extras = {}) => socket.emit(C2S.HELLO, { role, ...extras });
+export const requestSync = () => socket.emit(C2S.REQUEST_SYNC);
+export const join = ({ name, teamId, avatar }) => socket.emit(C2S.JOIN, { name, teamId, avatar });
+export const sendAnswer = (value) => socket.emit(C2S.ANSWER, { value });
+export const sendBuzz = () => socket.emit(C2S.BUZZ);
+export const sendPick = (kind, value) => socket.emit(C2S.PICK, { kind, value });
+export const displayEvent = (name, payload) => socket.emit(C2S.DISPLAY_EVENT, { name, payload });
+
+export const admin = {
+  startRound: (roundType) => socket.emit(C2S.ADMIN_START_ROUND, { roundType }),
+  next: () => socket.emit(C2S.ADMIN_NEXT),
+  reveal: () => socket.emit(C2S.ADMIN_REVEAL),
+  skipQuestion: () => socket.emit(C2S.ADMIN_SKIP_QUESTION),
+  endRound: () => socket.emit(C2S.ADMIN_END_ROUND),
+  pause: () => socket.emit(C2S.ADMIN_PAUSE),
+  resume: () => socket.emit(C2S.ADMIN_RESUME),
+  adjustScore: (teamId, delta) => socket.emit(C2S.ADMIN_ADJUST_SCORE, { teamId, delta }),
+  removeTeam: (teamId) => socket.emit(C2S.ADMIN_REMOVE_TEAM, { teamId }),
+  reset: () => socket.emit(C2S.ADMIN_RESET),
+  // null = todos os temas ativos; lista = só estes aparecem nas escolhas de tema
+  setCategories: (categories) => socket.emit(C2S.ADMIN_SET_CATEGORIES, { categories }),
+};

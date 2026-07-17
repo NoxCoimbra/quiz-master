@@ -1,0 +1,56 @@
+// Contrato de eventos socket.io — referência única do protocolo.
+// O cliente espelha estes nomes em client/src/net/protocol.js.
+
+module.exports = {
+  // cliente -> servidor
+  C2S: {
+    HELLO: 'client:hello', // { role: 'player'|'display'|'admin', pin?, teamId? }
+    REQUEST_SYNC: 'client:requestSync',
+    JOIN: 'player:join', // { name, avatar? (data URL) }
+    ANSWER: 'player:answer', // { value: number | boolean | number[] }
+    BUZZ: 'player:buzz',
+    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin', value }
+    DISPLAY_EVENT: 'display:event', // { name: 'mediaEnded'|'wheelDone' }
+    ADMIN_START_ROUND: 'admin:startRound', // { roundType }
+    ADMIN_NEXT: 'admin:next',
+    ADMIN_REVEAL: 'admin:reveal',
+    ADMIN_SKIP_QUESTION: 'admin:skipQuestion',
+    ADMIN_END_ROUND: 'admin:endRound',
+    ADMIN_PAUSE: 'admin:pause',
+    ADMIN_RESUME: 'admin:resume',
+    ADMIN_ADJUST_SCORE: 'admin:adjustScore', // { teamId, delta }
+    ADMIN_REMOVE_TEAM: 'admin:removeTeam', // { teamId }
+    ADMIN_RESET: 'admin:resetGame',
+    ADMIN_SET_CATEGORIES: 'admin:setCategories', // { categories: [nome] | null (=todas) }
+  },
+
+  // servidor -> cliente
+  S2C: {
+    HELLO_ACK: 'hello:ack', // { ok, role, reason? }
+    SYNC: 'state:sync', // snapshot completo personalizado
+    JOINED: 'player:joined', // { teamId, resumed, team }
+    SESSION_REPLACED: 'session:replaced',
+    TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl)
+    ROUND_STARTED: 'round:started', // { type, name, tagline, rules }
+    PHASE: 'round:phase', // { roundType, phase, phaseData, deadline, serverTime, questionNumber, totalQuestions }
+    ANSWERED: 'question:answered', // { teamId, answeredCount, eligibleCount }
+    ANSWER_ACK: 'answer:ack', // { accepted, reason? }
+    SCORE: 'score:applied', // { teamId, delta, reason, balance }
+    ROUND_ENDED: 'round:ended', // { summary }
+    GAME_ENDED: 'game:ended', // { finalLeaderboard, winner }
+    GAME_RESET: 'game:reset',
+    GAME_PAUSED: 'game:paused', // { paused: bool }
+    ERROR: 'error', // { code, message }
+    // específicos de rondas
+    BUZZ_QUEUE: 'buzz:queue', // { queue: [teamId], activeTeamId, deadline }
+    STEAL_DONE: 'steal:done', // { thiefId, victimId, amount }
+    BOMB_PASSED: 'bomb:passed', // { fromId, toId }
+    BOMB_EXPLODED: 'bomb:exploded', // { holderId, penalty }
+    WHEEL_SPIN: 'wheel:spin', // { effectId, targetTeamId }
+    REFLEX_FLASH: 'reflex:flash', // { left, right, flashNo, of, deadline }
+    REFLEX_RESULT: 'reflex:result', // { isMatch, winnerId?, penalizedIds }
+    DRAIN_TICK: 'drain:tick', // { scores: {teamId: n}, eliminated: [teamId] }
+    DART_TARGET: 'dart:target', // { targetTeamId } — alvo atual a saltar
+    DART_HIT: 'dart:hit', // { throwerTeamId, targetTeamId, livesLeft, eliminated, penalty }
+  },
+};

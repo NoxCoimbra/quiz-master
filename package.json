@@ -1,17 +1,18 @@
 {
   "name": "quiz-master",
-  "version": "1.0.0",
-  "description": "Local multiplayer quiz game for Christmas",
+  "version": "2.0.0",
+  "description": "BUZZ-style local multiplayer party quiz",
   "scripts": {
     "server": "cd server && npm start",
     "client": "cd client && npm run dev",
     "dev": "concurrently \"npm run server\" \"npm run client\"",
-    "install-all": "cd server && npm install && cd ../client && npm install"
+    "build": "cd client && npm run build",
+    "start": "npm run build && npm run server",
+    "test": "cd server && npm test",
+    "install-all": "npm install && cd server && npm install && cd ../client && npm install",
+    "postinstall": "cd server && npm install && cd ../client && npm install"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
-  },
-  "dependencies": {
-    "react-circular-progressbar": "^2.2.0"
   }
 }

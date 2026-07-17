@@ -1,0 +1,52 @@
+import { create } from 'zustand';
+
+// Store única. Escrita FORA do React por bindSocket.js (sem closures obsoletas);
+// leitura por seletores. O cliente é um renderer do estado do servidor.
+export const useStore = create(() => ({
+  connection: 'connecting', // connecting | online | reconnecting
+  clockOffset: 0, // serverTime - Date.now()
+  helloAck: null, // { ok, role, reason? }
+  identity: null, // { teamId, name }
+  joinResult: null, // último player:joined { ok, code?, teamId? }
+
+  game: null, // { phase, paused, maxTeams, playedRounds, result }
+  teams: [],
+  round: null, // { roundType, phase, phaseData, deadline, serverTime, questionNumber, totalQuestions }
+  you: null, // { teamId, answered, answer, eligible, ... }
+  catalog: [],
+  themes: [], // [{type, category, count, enabled}] — só para o admin
+  lastRoundSummary: null,
+  gameResult: null,
+
+  answeredCount: 0,
+  eligibleCount: 0,
+  answeredTeamIds: [],
+  lastQuestion: null,
+  lastScoreCue: null, // { seq, teamId, delta, reason, balance }
+  answerRetryCue: null, // { seq } — roleta "Duas chances": 1.ª errada perdoada
+  lastError: null,
+
+  // extras por ronda (M3+): fila de buzz, drenagem, reflexo, dardo...
+  buzzQueue: null,
+  drain: null,
+  reflexFlash: null,
+  reflexResult: null,
+  dartTarget: null, // teamId onde o alvo está agora
+}));
+
+// ── seletores ─────────────────────────────────────────────────────────
+export const useConnection = () => useStore((s) => s.connection);
+export const useGame = () => useStore((s) => s.game);
+export const useTeams = () => useStore((s) => s.teams);
+export const useRound = () => useStore((s) => s.round);
+export const useYou = () => useStore((s) => s.you);
+export const useCatalog = () => useStore((s) => s.catalog);
+
+export const useMyTeam = () =>
+  useStore((s) => {
+    const teamId = s.identity?.teamId;
+    return teamId ? s.teams.find((t) => t.teamId === teamId) || null : null;
+  });
+
+// Tempo do servidor "agora" (para countdowns)
+export const serverNow = () => Date.now() + useStore.getState().clockOffset;

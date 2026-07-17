@@ -1,0 +1,83 @@
+import { useEffect } from 'react';
+import { sendBuzz } from '../../net/socket';
+import { haptics } from '../../lib/haptics';
+import { useStore } from '../../state/store';
+import { BigRedButton } from '../../ui/BigRedButton';
+import { FourAnswerButtons } from './FourAnswerButtons';
+import { TimerRing } from '../../ui/TimerRing';
+
+// Botão Vermelho: buzz → fila → quando és o ativo, respondes com os 4 botões.
+export function BuzzControls({ round }) {
+  const identity = useStore((s) => s.identity);
+  const teams = useStore((s) => s.teams);
+  const liveQueue = useStore((s) => s.buzzQueue);
+  const queueState = liveQueue || round.phaseData?.queueState || {};
+
+  const myId = identity?.teamId;
+  const isActive = queueState.activeTeamId === myId;
+  const queueEntry = (queueState.queue || []).find((e) => e.teamId === myId);
+  const lockedOut = (queueState.lockedOut || []).includes(myId);
+  const activeTeam = teams.find((t) => t.teamId === queueState.activeTeamId);
+
+  useEffect(() => {
+    if (isActive) haptics.yourTurn();
+  }, [isActive]);
+
+  if (isActive) {
+    // é a tua vez: responde dentro do tempo
+    const answerRound = {
+      ...round,
+      deadline: queueState.answerDeadline,
+      durationMs: 8000,
+    };
+    return (
+      <div className="flex flex-1 flex-col animate-scene-in">
+        <div className="bg-accent px-4 py-3 text-center font-display text-xl text-stage-950 animate-pulse">
+          É A VOSSA VEZ! Vale {queueState.currentValue} pontos
+        </div>
+        <FourAnswerButtons round={answerRound} />
+      </div>
+    );
+  }
+
+  if (lockedOut) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
+        <div className="text-6xl">🚫</div>
+        <h2 className="font-display text-2xl text-danger">Já foi…</h2>
+        <p className="text-white/60">Erraram esta — sem segunda tentativa</p>
+      </div>
+    );
+  }
+
+  if (queueEntry) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
+        <div className="font-display text-7xl text-accent animate-pop-in">{queueEntry.position}º</div>
+        <h2 className="font-display text-2xl text-white">na fila</h2>
+        <p className="text-white/60">
+          {activeTeam ? `${activeTeam.name} está a responder…` : 'Aguarda a tua vez'}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-6 animate-scene-in">
+      {round.deadline && (
+        <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={64} />
+      )}
+      <BigRedButton
+        onPress={() => {
+          haptics.lockIn();
+          sendBuzz();
+        }}
+        sublabel={
+          activeTeam
+            ? `${activeTeam.name} está a responder — buzza para ficares na fila`
+            : 'Carrega primeiro para responder!'
+        }
+      />
+    </div>
+  );
+}
