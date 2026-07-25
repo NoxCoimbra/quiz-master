@@ -1,5 +1,8 @@
 // Imagem, vídeo ou som de uma pergunta. onEnded só é relevante na TV (ronda Memória).
-export function MediaFrame({ media, onEnded, className = '', muted = false }) {
+// `sizing` são as classes de limite (altura E largura) — por omissão enche a caixa;
+// as cenas passam limites em unidades de viewport (vh/vw) para imagens largas (ex:
+// mapas) não transbordarem em ecrãs pequenos — object-contain preserva o rácio.
+export function MediaFrame({ media, onEnded, className = '', sizing = 'max-h-full max-w-full', muted = false }) {
   if (!media) return null;
   if (media.type === 'audio') {
     // nos telemóveis (muted) só o ícone — o som toca na TV
@@ -18,7 +21,7 @@ export function MediaFrame({ media, onEnded, className = '', muted = false }) {
         muted={muted}
         playsInline
         onEnded={onEnded}
-        className={`max-h-full max-w-full rounded-2xl object-contain ${className}`}
+        className={`rounded-2xl object-contain ${sizing} ${className}`}
       />
     );
   }
@@ -26,7 +29,7 @@ export function MediaFrame({ media, onEnded, className = '', muted = false }) {
     <img
       src={media.url}
       alt=""
-      className={`max-h-full max-w-full rounded-2xl object-contain ${className}`}
+      className={`rounded-2xl object-contain ${sizing} ${className}`}
     />
   );
 }

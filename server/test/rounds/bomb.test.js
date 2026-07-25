@@ -20,7 +20,7 @@ function correctOf(h) {
   return banks.choice.find((item) => item.id === q.id).correct;
 }
 
-test('bomba: certa → passa à escolha; errada → fica com ela; timeout idem', () => {
+test('bomba: certa → salta sozinha p/ outra equipa; errada → fica com ela; timeout idem', () => {
   const h = createRoundHarness(BombRound, 'bomb', { teams: 3 });
   const holder = startBomb(h);
   assert.ok(h.round.getPrivateFor(holder).isHolder);
@@ -39,17 +39,47 @@ test('bomba: certa → passa à escolha; errada → fica com ela; timeout idem',
   assert.equal(h.round.phase, Phase.QUESTION);
   assert.equal(h.round.holderTeamId, holder);
 
-  // certa: abre a escolha do passe
+  // certa: a bomba SALTA SOZINHA — ninguém escolhe
   h.round.onAnswer(holder, correctOf(h));
   assert.equal(h.round.phase, Phase.PASS_PICK);
-  assert.ok(h.round.getPrivateFor(holder).canPass);
+  const pass = h.lastEvent('round:phase').phaseData;
+  assert.equal(pass.autoPassed, true);
+  assert.notEqual(h.round.holderTeamId, holder, 'a bomba mudou de mãos automaticamente');
+  assert.equal(pass.toId, h.round.holderTeamId);
+  const passed = h.lastEvent('bomb:passed');
+  assert.equal(passed.fromId, holder);
+  assert.equal(passed.toId, h.round.holderTeamId);
 
-  // passa à outra equipa
-  const target = h.teamIds.find((id) => id !== holder);
-  assert.ok(h.round.onPick(holder, { kind: 'pass', value: target }).accepted);
-  assert.equal(h.round.holderTeamId, target);
+  // jogadores NÃO conseguem forçar o passe (já não há escolha)
+  assert.equal(h.round.getPrivateFor(holder).canPass, undefined);
+
+  // após o beat de suspense → próxima pergunta com o novo portador
+  const newHolder = h.round.holderTeamId;
+  h.clock.advance(h.roundCfg.passRevealMs + 10);
   assert.equal(h.round.phase, Phase.QUESTION);
-  assert.ok(h.lastEvent('bomb:passed'));
+  assert.equal(h.round.holderTeamId, newHolder);
+});
+
+test('bomba: sorteio ponderado — quem já teve a bomba mais vezes recebe menos', () => {
+  const h = createRoundHarness(BombRound, 'bomb', { teams: 4, configOverrides: { bombs: 1 } });
+  const holder = startBomb(h);
+  // simula que uma das outras equipas já segurou a bomba 5x → peso baixíssimo
+  const others = h.teamIds.filter((id) => id !== holder);
+  const saturated = others[0];
+  h.round.holdCount.set(saturated, 5);
+
+  // 200 saltos: conta para quem vai a bomba na 1ª passagem de cada tentativa
+  const counts = {};
+  for (let i = 0; i < 200; i++) {
+    const candidates = others.map((id) => ({ teamId: id, name: id }));
+    const picked = h.round.weightedPick(candidates).teamId;
+    counts[picked] = (counts[picked] || 0) + 1;
+  }
+  const fresh = others.filter((id) => id !== saturated);
+  // as equipas "frescas" (peso 1) recebem muito mais que a saturada (peso 1/6)
+  for (const f of fresh) {
+    assert.ok(counts[f] > (counts[saturated] || 0) * 2, `${f} devia receber muito mais que a saturada`);
+  }
 });
 
 test('bomba: explode e penaliza o portador (clamp 0); admin avança para a próxima', () => {
@@ -69,29 +99,21 @@ test('bomba: explode e penaliza o portador (clamp 0); admin avança para a próx
   assert.equal(h.round.phase, Phase.CATEGORY_PICK);
 });
 
-test('bomba: explosão a meio da escolha do passe apanha o portador na mesma', () => {
+test('bomba: rastilho durante o salto apanha quem TEM a bomba nesse instante', () => {
   const h = createRoundHarness(BombRound, 'bomb', {
     teams: 2,
-    configOverrides: { fuseMinMs: 5000, fuseMaxMs: 5001, passPickTimeoutSec: 60 },
+    configOverrides: { fuseMinMs: 5000, fuseMaxMs: 5001, passRevealMs: 60000 },
   });
   const holder = startBomb(h);
-  h.state.getTeam(holder).score = 100;
+  const other = h.teamIds.find((id) => id !== holder);
+  h.state.getTeam(other).score = 100; // o alvo do salto (única outra equipa)
   h.round.onAnswer(holder, correctOf(h));
   assert.equal(h.round.phase, Phase.PASS_PICK);
+  assert.equal(h.round.holderTeamId, other, 'com 2 equipas, salta para a outra');
 
-  h.clock.advance(5001); // o rastilho não pára durante a escolha
+  h.clock.advance(5001); // o rastilho não pára durante o salto
   assert.equal(h.round.phase, Phase.REVEAL);
-  assert.equal(h.state.getTeam(holder).score, 60);
-});
-
-test('bomba: timeout do passe passa aleatoriamente', () => {
-  const h = createRoundHarness(BombRound, 'bomb', { teams: 3 });
-  const holder = startBomb(h);
-  h.round.onAnswer(holder, correctOf(h));
-  assert.equal(h.round.phase, Phase.PASS_PICK);
-  h.clock.advance(8000);
-  assert.notEqual(h.round.holderTeamId, holder, 'bomba mudou de mãos');
-  assert.equal(h.round.phase, Phase.QUESTION);
+  assert.equal(h.state.getTeam(other).score, 60, 'quem segura no momento da explosão leva o castigo');
 });
 
 test('bomba: última bomba explode → admin termina a ronda', () => {

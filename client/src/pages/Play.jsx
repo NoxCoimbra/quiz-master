@@ -136,22 +136,15 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       return <StakePicker key={`stake-${round.questionNumber}`} round={round} />;
 
     case Phase.PASS_PICK: {
-      if (you?.canPass || round.phaseData?.holderTeamId === identity?.teamId) {
-        return (
-          <TargetPicker
-            kind="pass"
-            title="Certa! Passa a bomba 💣"
-            subtitle="Escolhe depressa — o rastilho não pára"
-            deadline={round.deadline}
-            totalMs={round.durationMs}
-          />
-        );
+      // a bomba salta SOZINHA (sorteio) — ninguém escolhe; só se mostra para onde foi
+      const { toId, toName } = round.phaseData || {};
+      if (toId === identity?.teamId) {
+        return <WaitingScreen title="💣 Caiu-te no colo!" subtitle="Prepara-te para a próxima pergunta…" />;
       }
-      const holderName = teams.find((t) => t.teamId === round.phaseData?.holderTeamId)?.name;
       return (
         <WaitingScreen
-          title={`${holderName || 'Alguém'} vai passar a bomba…`}
-          subtitle="Que não vos calhe a vocês 🙏"
+          title="Certa! 💣"
+          subtitle={`A bomba saltou para ${toName || 'outra equipa'}`}
         />
       );
     }

@@ -27,11 +27,19 @@ function forceEffect(effectId, extra = {}) {
   return { effects: [map[effectId]], spins: 1, baseline: 10, ...extra };
 }
 
+// Fluxo novo: a equipa sorteada gira (beginSpin) → a TV reporta o fim (wheelDone)
+// → mostra as regras uns segundos → só depois abre a pergunta/escolha de tema.
+function landWheel(h) {
+  assert.equal(h.round.phase, Phase.WHEEL);
+  h.round.beginSpin();
+  h.round.onDisplayEvent('wheelDone');
+  h.clock.advance(h.roundCfg.effectRevealSec * 1000 + 10);
+}
+
 function spinToQuestion(h) {
   h.round.onStart();
   h.round.onAdminNext();
-  assert.equal(h.round.phase, Phase.WHEEL);
-  h.round.onDisplayEvent('wheelDone');
+  landWheel(h);
   assert.equal(h.round.phase, Phase.QUESTION);
 }
 
@@ -55,7 +63,7 @@ test('roleta: stealFromLeader tira ao líder e dá ao girador (se acerta), além
   // garante que o líder não é o girador
   const leader = h.teamIds.find((id) => id !== spinner);
   h.state.getTeam(leader).score = 200;
-  h.round.onDisplayEvent('wheelDone');
+  landWheel(h);
   h.round.onAnswer(spinner, correctOf(h));
   h.clock.advance(20000);
   assert.equal(h.state.getTeam(leader).score, 180);
@@ -70,7 +78,7 @@ test('roleta: troca para cima — girador certo troca com uma equipa acima dele'
   h.state.getTeam(spinner).score = 10;
   h.state.getTeam(a).score = 100;
   h.state.getTeam(b).score = 5; // abaixo do girador — nunca pode ser o alvo
-  h.round.onDisplayEvent('wheelDone');
+  landWheel(h);
   h.round.onAnswer(spinner, correctOf(h));
   h.clock.advance(20000);
   // base primeiro (10+10=20), depois troca de totais com quem está acima
@@ -86,7 +94,7 @@ test('roleta: troca para cima com o líder a girar → base + bónus (não há p
   const other = h.teamIds.find((id) => id !== spinner);
   h.state.getTeam(spinner).score = 200; // líder
   h.state.getTeam(other).score = 50;
-  h.round.onDisplayEvent('wheelDone');
+  landWheel(h);
   h.round.onAnswer(spinner, correctOf(h));
   h.clock.advance(20000);
   assert.equal(h.state.getTeam(spinner).score, 220, 'líder sem alvo acima: base 10 + bónus 10');
@@ -100,7 +108,7 @@ test('roleta: imposto (roxo) — girador certo cobra 10 a cada equipa', () => {
   const [a, b] = h.teamIds.filter((id) => id !== spinner);
   h.state.getTeam(a).score = 50;
   h.state.getTeam(b).score = 4; // só tem 4 para dar
-  h.round.onDisplayEvent('wheelDone');
+  landWheel(h);
   h.round.onAnswer(spinner, correctOf(h));
   h.clock.advance(20000);
   assert.equal(h.state.getTeam(a).score, 40);
@@ -167,7 +175,7 @@ test('roleta: escolhe o tema (roxo) — quem girou escolhe a categoria da pergun
   const h = createRoundHarness(WheelRound, 'wheel', { teams: 3, configOverrides: forceEffect('chooseCategory') });
   h.round.onStart();
   const spinner = pickAndGetSpinner(h);
-  h.round.onDisplayEvent('wheelDone');
+  landWheel(h);
   assert.equal(h.round.phase, Phase.CATEGORY_PICK, 'depois da roda vem a escolha');
   const pick = h.lastEvent('round:phase').phaseData;
   assert.equal(pick.chooserTeamId, spinner, 'o escolhedor é quem girou, sem sorteio');
@@ -215,8 +223,7 @@ test('roleta: 4 giros e termina', () => {
   h.round.onStart();
   h.round.onAdminNext();
   for (let s = 0; s < 4; s++) {
-    assert.equal(h.round.phase, Phase.WHEEL);
-    h.round.onDisplayEvent('wheelDone');
+    landWheel(h);
     assert.equal(h.round.phase, Phase.QUESTION);
     h.clock.advance(20000);
     assert.equal(h.round.phase, Phase.REVEAL);

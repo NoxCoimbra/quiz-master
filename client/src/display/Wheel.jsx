@@ -9,13 +9,15 @@ const COLOR_FILLS = { roxo: '#8E44AD', amarelo: '#F9CA24' };
 const COLOR_TEXT = { roxo: '#ffffff', amarelo: '#0b0e2a' };
 
 // Roleta SVG que desacelera até parar no índice do efeito escolhido pelo servidor.
-export function Wheel({ effects, resultEffectId, onDone }) {
+// Só arranca quando `spinning` fica true (a equipa sorteada carregou para girar).
+export function Wheel({ effects, resultEffectId, onDone, spinning = true }) {
   const [rotation, setRotation] = useState(0);
   const n = effects.length;
   const seg = 360 / n;
   const resultIndex = Math.max(0, effects.findIndex((e) => e.id === resultEffectId));
 
   useEffect(() => {
+    if (!spinning) return undefined; // parada, à espera do toque de quem gira
     // alvo: 5 voltas + parar com o segmento do resultado no topo (ponteiro a 0°)
     const target = 360 * 5 + (360 - (resultIndex * seg + seg / 2));
     const raf = requestAnimationFrame(() => setRotation(target));
@@ -24,7 +26,7 @@ export function Wheel({ effects, resultEffectId, onDone }) {
       cancelAnimationFrame(raf);
       clearTimeout(timer);
     };
-  }, [resultIndex, seg, onDone]);
+  }, [spinning, resultIndex, seg, onDone]);
 
   return (
     <div className="relative" style={{ width: 420, height: 420 }}>

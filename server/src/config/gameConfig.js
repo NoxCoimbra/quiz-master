@@ -120,18 +120,31 @@ module.exports = {
       spins: 4,
       timeLimit: 20,
       baseline: 10, // pontos base por certa, em todos os giros
+      spinTriggerTimeoutSec: 12, // se a equipa sorteada não girar, a roleta gira sozinha
+      effectRevealSec: 12, // tempo a mostrar na TV o que saiu + as regras, antes da pergunta
       effects: [
         // color: 'amarelo' = aplica a todas as equipas · 'roxo' = só a quem girou
-        { id: 'x2', label: 'Pontos a dobrar', color: 'amarelo', weight: 2 },
-        { id: 'stealFromLeader', label: 'Rouba ao líder', color: 'roxo', amount: 20, weight: 1 },
-        { id: 'lightning', label: 'Relâmpago', color: 'amarelo', timeLimit: 5, weight: 1 },
-        { id: 'swapRandom', label: 'Troca para cima', color: 'roxo', weight: 1 },
-        { id: 'rain', label: 'Chuva de pontos', color: 'amarelo', amount: 15, weight: 1 },
-        { id: 'chooseCategory', label: 'Escolhe o tema', color: 'roxo', bonus: 10, weight: 1 },
-        { id: 'allLoseUnlessCorrect', label: 'Acerta ou perde', color: 'amarelo', amount: 10, weight: 1 },
-        { id: 'secondChance', label: 'Duas chances', color: 'roxo', bonus: 10, weight: 1 },
-        { id: 'giftToLast', label: 'Oferta ao último', color: 'amarelo', amount: 25, weight: 1 },
-        { id: 'tax', label: 'Imposto', color: 'roxo', amount: 10, weight: 1 },
+        // desc: explicação mostrada em GRANDE na TV quando a roleta pára (o anfitrião lê)
+        { id: 'x2', label: 'Pontos a dobrar', color: 'amarelo', weight: 2,
+          desc: 'Quem acertar leva o DOBRO dos pontos (20 em vez de 10).' },
+        { id: 'stealFromLeader', label: 'Rouba ao líder', color: 'roxo', amount: 20, weight: 1,
+          desc: 'Se quem girou acertar, ROUBA 20 pontos à equipa que está em 1.º lugar.' },
+        { id: 'lightning', label: 'Relâmpago', color: 'amarelo', timeLimit: 5, weight: 1,
+          desc: 'Só 5 SEGUNDOS para responder! Quem acertar leva o dobro (20).' },
+        { id: 'swapRandom', label: 'Troca para cima', color: 'roxo', weight: 1,
+          desc: 'Se quem girou acertar, TROCA a pontuação com uma equipa acima na tabela.' },
+        { id: 'rain', label: 'Chuva de pontos', color: 'amarelo', amount: 15, weight: 1,
+          desc: 'Quem acertar leva 15 pontos — e errar NÃO custa nada.' },
+        { id: 'chooseCategory', label: 'Escolhe o tema', color: 'roxo', bonus: 10, weight: 1,
+          desc: 'Quem girou escolhe o tema da pergunta — e ganha +10 extra se acertar.' },
+        { id: 'allLoseUnlessCorrect', label: 'Acerta ou perde', color: 'amarelo', amount: 10, weight: 1,
+          desc: 'Todos respondem: certos ganham 10, ERRADOS perdem 10.' },
+        { id: 'secondChance', label: 'Duas chances', color: 'roxo', bonus: 10, weight: 1,
+          desc: 'A 1.ª resposta errada de quem girou é perdoada. +10 extra se acertar.' },
+        { id: 'giftToLast', label: 'Oferta ao último', color: 'amarelo', amount: 25, weight: 1,
+          desc: 'A equipa em ÚLTIMO recebe +25 pontos, aconteça o que acontecer.' },
+        { id: 'tax', label: 'Imposto', color: 'roxo', amount: 10, weight: 1,
+          desc: 'Se quem girou acertar, cada uma das outras equipas paga-lhe 10 pontos.' },
       ],
     },
     {
@@ -184,19 +197,20 @@ module.exports = {
       tagline: 'Responde certo para passar a bomba — não fiques com ela na mão',
       rules: [
         'Uma equipa começa com a bomba (rastilho escondido!)',
-        'Acerta na pergunta para a passar a quem escolheres',
+        'Acerta na pergunta e a bomba salta SOZINHA para outra equipa',
         'Errar ou demorar deixa-te com ela na mão',
+        'Quem já teve a bomba mais vezes tem menos hipóteses de a receber',
       ],
       pointsInfo: [
         'Só há castigo: explodir com a bomba na mão = −40',
-        'Quem passa a bomba não ganha nada — só alívio',
+        'Passar a bomba não dá pontos — só alívio',
         'Nunca se fica abaixo de 0',
       ],
       bombs: 3,
-      fuseMinMs: 45000,
-      fuseMaxMs: 60000,
+      fuseMinMs: 45000, // rastilho ~45-55s → ~5-6 perguntas por bomba (10s cada)
+      fuseMaxMs: 55000,
       questionTimeLimit: 10,
-      passPickTimeoutSec: 8,
+      passRevealMs: 1800, // beat de suspense a mostrar para quem saltou a bomba
       explosionPenalty: 40,
     },
     {
@@ -257,7 +271,8 @@ module.exports = {
         'Ninguém começa com menos de 30',
         'A última equipa viva ganha o JOGO e fica com o que restar',
       ],
-      drainPerSecond: 4,
+      drainPerSecond: 6, // dreno inicial por segundo (só durante a pergunta) — hesitar custa
+      drainRampPerQuestion: 3, // +3/s a cada pergunta → demorar fica cada vez mais caro
       drainTickMs: 1000,
       correctPoints: 25,
       wrongPenalty: 15,

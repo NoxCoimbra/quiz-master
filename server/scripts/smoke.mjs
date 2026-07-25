@@ -171,6 +171,10 @@ adminSocket.on('round:phase', (payload) => {
         setTimeout(() => player.socket.emit('player:buzz'), 200 + Math.random() * 1200);
       }
     } else {
+      // a Contagem Final tem dreno durante a pergunta — humanos demoram uns segundos
+      // a responder (senão nunca drenariam); simulamos isso com um atraso realista
+      const delayBase = ROUND === 'finalCountdown' ? 1500 : 100;
+      const delaySpread = ROUND === 'finalCountdown' ? 2000 : 600;
       for (const player of players) {
         setTimeout(() => {
           let value;
@@ -183,7 +187,7 @@ adminSocket.on('round:phase', (payload) => {
           }
           player.socket.emit('player:answer', { value });
           player.answers++;
-        }, 100 + Math.random() * 600);
+        }, delayBase + Math.random() * delaySpread);
       }
     }
   }

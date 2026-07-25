@@ -35,8 +35,9 @@ export function QuestionScene({ round, extraReveal = null, extraContent = null }
         </h1>
 
         {question?.media && (
-          <div className="flex max-h-[38vh] justify-center animate-pop-in">
-            <MediaFrame media={question.media} />
+          <div className="flex w-full justify-center animate-pop-in">
+            {/* limites em vh/vw: imagens largas (mapas) nunca transbordam à largura */}
+            <MediaFrame media={question.media} sizing="max-h-[38vh] max-w-[85vw]" />
           </div>
         )}
 

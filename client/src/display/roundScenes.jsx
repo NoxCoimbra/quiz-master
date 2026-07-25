@@ -86,9 +86,10 @@ function MemoryScene({ round }) {
         <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent animate-pulse">
           👀 Atenção ao ecrã…
         </div>
-        <div className="flex max-h-[75vh] w-full justify-center">
+        <div className="flex w-full justify-center">
           <MediaFrame
             media={round.phaseData?.media}
+            sizing="max-h-[75vh] max-w-[92vw]"
             onEnded={() => displayEvent('mediaEnded')}
           />
         </div>
@@ -422,7 +423,9 @@ function BombScene({ round }) {
         {isPassing ? (
           <div className="text-center animate-slide-up">
             <h1 className="font-display text-4xl text-success">Certa! ✅</h1>
-            <p className="mt-2 text-xl text-white/70">{holder?.name} está a escolher a quem passar…</p>
+            <p className="mt-2 text-xl text-white/70">
+              💣 A bomba salta para <span className="font-display text-danger">{round.phaseData?.toName || holder?.name}</span>!
+            </p>
           </div>
         ) : question ? (
           <>
@@ -507,22 +510,58 @@ const WHEEL_CHIP = {
 
 function WheelScene({ round }) {
   if (round.phase === Phase.WHEEL) {
-    const { spinnerName, effects, resultEffectId } = round.phaseData || {};
+    const { spinnerName, effects, resultEffectId, spun, landed, effect } = round.phaseData || {};
+
+    // roleta parou → cartão grande com o que saiu + as regras (o anfitrião lê)
+    if (landed && effect) {
+      const chipStyle = WHEEL_CHIP[effect.color] || WHEEL_CHIP.amarelo;
+      const scope = effect.color === 'roxo' ? 'Só para quem girou' : 'Para TODAS as equipas';
+      return (
+        <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-10">
+          <div className="text-sm font-bold uppercase tracking-[0.3em] text-white/50 animate-slide-up">A roleta parou em…</div>
+          <div className="rounded-3xl px-12 py-6 font-display text-6xl shadow-2xl animate-pop-in" style={chipStyle}>
+            🎡 {effect.label}
+          </div>
+          <div
+            className="rounded-full px-5 py-1.5 text-sm font-bold uppercase tracking-widest"
+            style={{ background: chipStyle.background, color: chipStyle.color }}
+          >
+            {scope}
+          </div>
+          <p className="max-w-3xl text-center font-display text-3xl leading-snug text-white animate-slide-up">
+            {effect.desc}
+          </p>
+          {round.deadline && (
+            <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={72} />
+          )}
+        </div>
+      );
+    }
+
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-10">
         <div className="text-center animate-slide-up">
-          <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">A roleta gira para</div>
+          <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">
+            {spun ? 'A roleta gira para' : 'Vez de girar:'}
+          </div>
           <h1 className="font-display text-5xl text-white">{spinnerName}</h1>
         </div>
         <Wheel
           effects={effects || []}
           resultEffectId={resultEffectId}
+          spinning={!!spun}
           onDone={() => displayEvent('wheelDone')}
         />
-        <div className="flex gap-6 text-sm font-bold uppercase tracking-widest text-white/60 animate-slide-up">
-          <span><span className="mr-2 inline-block size-3 rounded-full" style={{ background: '#8E44AD' }} />Roxo: só para quem girou</span>
-          <span><span className="mr-2 inline-block size-3 rounded-full" style={{ background: '#F9CA24' }} />Amarelo: para todas as equipas</span>
-        </div>
+        {!spun ? (
+          <p className="font-display text-2xl text-accent animate-pulse">
+            {spinnerName} — carrega no telemóvel para GIRAR! 🎡
+          </p>
+        ) : (
+          <div className="flex gap-6 text-sm font-bold uppercase tracking-widest text-white/60 animate-slide-up">
+            <span><span className="mr-2 inline-block size-3 rounded-full" style={{ background: '#8E44AD' }} />Roxo: só para quem girou</span>
+            <span><span className="mr-2 inline-block size-3 rounded-full" style={{ background: '#F9CA24' }} />Amarelo: para todas as equipas</span>
+          </div>
+        )}
       </div>
     );
   }

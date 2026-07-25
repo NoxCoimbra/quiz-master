@@ -27,7 +27,8 @@ export function useSoundCues() {
     const onExploded = () => soundManager.play('explosion');
     const onSteal = () => soundManager.play('steal');
     const onGameEnded = () => soundManager.play('victory');
-    const onDrain = ({ eliminated }) => {
+    const onDrain = ({ eliminated, silent }) => {
+      if (silent) return; // emit só para bloquear a torre (jogador respondeu) — sem som
       if (eliminated && eliminated.length) soundManager.play('eliminated');
       else soundManager.play('drain'); // pulso discreto do dreno (1×/s)
     };

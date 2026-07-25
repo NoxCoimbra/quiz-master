@@ -39,16 +39,21 @@ class FinalCountdownRound extends Round {
   }
 
   drainTick() {
-    if (this.ended) return;
-    const perSecond = this.config.drainPerSecond;
+    // a pontuação só escoa DURANTE a pergunta — na revelação da resposta (e nos
+    // intervalos) a contagem congela para toda a gente
+    if (this.ended || this.phase !== Phase.QUESTION) return;
+    // o dreno ACELERA a cada pergunta — como já não drena na revelação nem em quem
+    // bloqueou, é isto que garante que a ronda acaba (tarde, hesitar custa caríssimo)
+    const perSecond =
+      this.config.drainPerSecond + (this.config.drainRampPerQuestion || 0) * Math.max(0, this.qIndex);
     const perTick = perSecond * (this.config.drainTickMs / 1000);
     const newlyEliminated = [];
     const scores = {};
     const frozen = [];
 
     for (const team of this.aliveTeams()) {
-      // quem já respondeu à pergunta atual está "congelado" — não drena até à próxima
-      if (this.phase === Phase.QUESTION && this.answers.has(team.teamId)) {
+      // quem já respondeu à pergunta atual está "bloqueado" — não drena até à próxima
+      if (this.answers.has(team.teamId)) {
         frozen.push(team.teamId);
         scores[team.teamId] = team.score;
         continue;
@@ -62,6 +67,17 @@ class FinalCountdownRound extends Round {
     this.ctx.emit(S2C.DRAIN_TICK, { scores, eliminated: newlyEliminated.map((t) => t.teamId), frozen });
 
     this.checkEnd();
+  }
+
+  // bloqueia já a torre de quem respondeu (sem esperar pelo próximo tick de dreno)
+  emitFreeze() {
+    const scores = {};
+    const frozen = [];
+    for (const team of this.aliveTeams()) {
+      scores[team.teamId] = team.score;
+      if (this.answers.has(team.teamId)) frozen.push(team.teamId);
+    }
+    this.ctx.emit(S2C.DRAIN_TICK, { scores, eliminated: [], frozen, silent: true });
   }
 
   eliminate(teamId, scores) {
@@ -110,6 +126,8 @@ class FinalCountdownRound extends Round {
     }
 
     if (this.checkEnd()) return result;
+    // bloqueia já a torre desta equipa na TV (não espera pelo próximo tick)
+    this.emitFreeze();
     if (this.allAnswered()) this.resolveQuestion();
     return result;
   }
@@ -119,11 +137,24 @@ class FinalCountdownRound extends Round {
     // sem reveal dramático por pergunta — a contagem é o espetáculo;
     // segue direto para a próxima ao fim de um curto intervalo
     this.ctx.timers.set('round:next', this.config.interQuestionMs, () => this.nextQuestion());
-    // fase REVEAL curta só para a TV mostrar a resposta certa
+    // fase REVEAL curta: a TV mostra a resposta certa e o telemóvel mostra o
+    // resultado pessoal (certa/errada) — daí o perTeam, senão dava "não respondeste"
     const q = this.currentQuestion;
+    const perTeam = this.ctx.state.activeTeams().map((team) => {
+      const answer = this.answers.get(team.teamId);
+      const isCorrect = !!answer && Number(answer.value) === q.correct;
+      return {
+        teamId: team.teamId,
+        answered: !!answer,
+        value: answer ? answer.value : null,
+        correct: isCorrect,
+        delta: isCorrect ? this.config.correctPoints : answer ? -this.config.wrongPenalty : 0,
+      };
+    });
     this.setPhaseNoDeadline(Phase.REVEAL, {
       questionId: q.id,
       correct: q.correct,
+      perTeam,
       alive: this.aliveTeams().map((t) => t.teamId),
       eliminated: [...this.eliminated],
     });

@@ -53,8 +53,8 @@ export function Towers() {
               )}
             </div>
             <div
-              className={`relative flex h-[60vh] w-full items-end justify-center overflow-hidden rounded-t-2xl bg-stage-800 transition-shadow duration-300 ${
-                isFrozen ? 'ring-2 ring-white/70 shadow-[0_0_24px_rgba(255,255,255,0.25)]' : ''
+              className={`relative flex h-[60vh] w-full items-end justify-center overflow-hidden rounded-t-2xl bg-stage-800 transition-all duration-300 ${
+                isFrozen ? 'ring-4 ring-white/80 shadow-[0_0_28px_rgba(255,255,255,0.35)]' : ''
               }`}
             >
               <div
@@ -62,7 +62,9 @@ export function Towers() {
                 style={{
                   height: `${heightPct}%`,
                   background: dead ? '#374151' : `linear-gradient(to top, ${color}, ${color}cc)`,
-                  filter: isFrozen ? 'brightness(1.25)' : undefined,
+                  // bloqueada = a descer parou: esbate a torre (opacity) para se ler "trancada"
+                  opacity: isFrozen ? 0.45 : 1,
+                  filter: isFrozen ? 'grayscale(0.4)' : undefined,
                 }}
               />
               {/* flash verde/vermelho ao acertar/errar (desvanece sozinho) */}
@@ -73,10 +75,10 @@ export function Towers() {
                   style={{ background: cueCorrect ? 'rgba(46,213,115,0.75)' : 'rgba(255,71,87,0.75)' }}
                 />
               )}
-              {/* congelada: já respondeu, o dreno parou até à próxima pergunta */}
+              {/* bloqueada: já respondeu, o dreno parou até à próxima pergunta */}
               {isFrozen && (
-                <div className="absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-2 py-0.5 text-xs font-bold text-stage-950 animate-pop-in">
-                  ✔
+                <div className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-sm font-bold text-stage-950 animate-pop-in">
+                  🔒 Bloqueada
                 </div>
               )}
               {dead && (

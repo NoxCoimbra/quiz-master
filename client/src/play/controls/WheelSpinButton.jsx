@@ -10,8 +10,19 @@ export function WheelSpinButton({ round }) {
   const teams = useStore((s) => s.teams);
   const spinnerName = teams.find((t) => t.teamId === round.phaseData?.spinnerTeamId)?.name;
   const isSpinner = you?.isSpinner || round.phaseData?.spinnerTeamId === identity?.teamId;
+  const spun = !!round.phaseData?.spun;
 
   if (isSpinner) {
+    // já girou (ou a roleta arrancou) → deixa de poder carregar; olha para a TV
+    if (spun) {
+      return (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
+          <div className="text-7xl animate-bounce">🎡</div>
+          <h2 className="font-display text-2xl text-accent">A roleta está a girar!</h2>
+          <p className="text-white/60">Olha para a TV…</p>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center animate-scene-in">
         <div className="text-7xl animate-bounce">🎡</div>

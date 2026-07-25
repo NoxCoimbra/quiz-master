@@ -14,6 +14,19 @@ const { getServerInfo } = require('./src/services/lanInfo');
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PIN = process.env.ADMIN_PIN || String(Math.floor(1000 + Math.random() * 9000));
 
+// Um jogo à festa não pode morrer por causa de UMA exceção perdida (um bug numa
+// ronda deixava o servidor a meio → todos os ecrãs congelavam sem pista nenhuma).
+// Registamos o erro em destaque e MANTEMOS o processo vivo: dá para reiniciar a
+// ronda / o jogo e, sobretudo, vê-se no terminal o que rebentou.
+process.on('uncaughtException', (err) => {
+  console.error('\n🛑 EXCEÇÃO NÃO APANHADA (servidor continua vivo):');
+  console.error(err && err.stack ? err.stack : err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('\n🛑 PROMESSA REJEITADA SEM CATCH (servidor continua vivo):');
+  console.error(reason && reason.stack ? reason.stack : reason);
+});
+
 // Validação fail-fast: o servidor não arranca com perguntas inválidas.
 const errors = validateAll(gameConfig);
 if (errors.length > 0) {
@@ -53,6 +66,18 @@ if (hasDist) {
   app.use(express.static(dist));
   app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
+
+// Porta ocupada = quase sempre um servidor ANTERIOR ainda vivo (zombie). Isso
+// dava o stack feio do EADDRINUSE — e, pior, se o velho continuasse a servir,
+// os telemóveis falavam com o servidor errado (ronda "encravada" no 3…2…1).
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n🛑 A porta ${PORT} já está ocupada — já há um Quiz Master a correr?`);
+    console.error(`   Fecha o outro servidor (ou corre:  lsof -ti:${PORT} | xargs kill -9 ) e tenta de novo.\n`);
+    process.exit(1);
+  }
+  throw err;
+});
 
 server.listen(PORT, '0.0.0.0', () => {
   const info = getServerInfo(PORT);

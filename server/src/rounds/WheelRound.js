@@ -15,6 +15,8 @@ class WheelRound extends Round {
     this.effect = null;
     this.currentQuestion = null;
     this.retryUsed = false; // "Duas chances": 1.ª errada do girador é perdoada
+    this.spun = false; // a equipa sorteada já carregou para girar?
+    this.landed = false; // a roleta já parou e estamos a mostrar as regras?
     this.totalQuestions = config.spins;
   }
 
@@ -27,7 +29,11 @@ class WheelRound extends Round {
   }
 
   onAdminSkip() {
-    if (this.guard(Phase.WHEEL)) return this.openQuestion();
+    // saltar da roleta salta a espera/animação/regras e vai direto à pergunta
+    if (this.guard(Phase.WHEEL)) {
+      this.ctx.timers.clearPrefix('round:wheel');
+      return this.openQuestion();
+    }
     if (this.guard(Phase.QUESTION)) return this.reveal();
   }
 
@@ -42,20 +48,64 @@ class WheelRound extends Round {
     if (!spinner) return this.finish();
     this.spinnerTeamId = spinner.teamId;
     this.effect = this.pickEffect();
+    this.spun = false;
+    this.landed = false;
 
+    // fase WHEEL, à espera que a equipa sorteada gire (a TV só anima quando spun=true).
+    // Se não girar a tempo, a roleta gira sozinha — o jogo nunca encrava.
+    this.setPhase(Phase.WHEEL, this.wheelData(), {
+      inMs: this.config.spinTriggerTimeoutSec * 1000,
+      key: 'round:wheelWait',
+      onExpire: () => this.beginSpin(),
+    });
+    this.ctx.emit(S2C.WHEEL_SPIN, { effectId: this.effect.id, targetTeamId: spinner.teamId });
+  }
+
+  wheelData(extra = {}) {
+    const spinner = this.ctx.state.getTeam(this.spinnerTeamId);
+    return {
+      spinnerTeamId: this.spinnerTeamId,
+      spinnerName: spinner ? spinner.name : '?',
+      effects: this.config.effects.map((e) => ({ id: e.id, label: e.label, color: e.color })),
+      resultEffectId: this.effect.id,
+      spun: this.spun,
+      landed: this.landed,
+      spinNumber: this.spinNumber,
+      spins: this.config.spins,
+      ...extra,
+    };
+  }
+
+  // arranca a animação da roleta (por toque da equipa sorteada ou por timeout)
+  beginSpin() {
+    if (this.phase !== Phase.WHEEL || this.spun) return;
+    this.spun = true;
+    this.ctx.timers.clear('round:wheelWait');
+    // failsafe: se a TV não reportar o fim da animação, mostra as regras à mesma
+    this.setPhase(Phase.WHEEL, this.wheelData(), {
+      inMs: 6000,
+      key: 'round:wheelAnim',
+      onExpire: () => this.showEffectRules(),
+    });
+  }
+
+  // roleta parou: mostra em GRANDE o que saiu + as regras, durante uns segundos
+  showEffectRules() {
+    if (this.phase !== Phase.WHEEL || this.landed) return;
+    this.landed = true;
+    this.ctx.timers.clear('round:wheelAnim');
     this.setPhase(
       Phase.WHEEL,
-      {
-        spinnerTeamId: spinner.teamId,
-        spinnerName: spinner.name,
-        effects: this.config.effects.map((e) => ({ id: e.id, label: e.label, color: e.color })),
-        resultEffectId: this.effect.id,
-        spinNumber: this.spinNumber,
-        spins: this.config.spins,
-      },
-      { inMs: 8000, key: 'round:wheel', onExpire: () => this.openQuestion() }
+      this.wheelData({
+        effect: {
+          id: this.effect.id,
+          label: this.effect.label,
+          color: this.effect.color,
+          desc: this.effect.desc || '',
+        },
+      }),
+      { inMs: this.config.effectRevealSec * 1000, key: 'round:wheelReveal', onExpire: () => this.openQuestion() }
     );
-    this.ctx.emit(S2C.WHEEL_SPIN, { effectId: this.effect.id, targetTeamId: spinner.teamId });
   }
 
   pickEffect() {
@@ -70,12 +120,14 @@ class WheelRound extends Round {
   }
 
   onDisplayEvent(name) {
-    if (name === 'wheelDone' && this.guard(Phase.WHEEL)) this.openQuestion();
+    // a TV reporta o fim da animação → mostra as regras (não salta logo p/ pergunta)
+    if (name === 'wheelDone' && this.guard(Phase.WHEEL) && this.spun) this.showEffectRules();
   }
 
   onPick(teamId, pick) {
-    // o "spin" do jogador sorteado apenas confirma; a TV é que anima
-    if (pick.kind === 'spin' && this.phase === Phase.WHEEL && teamId === this.spinnerTeamId) {
+    // a equipa sorteada carrega para GIRAR → arranca a animação na TV
+    if (pick.kind === 'spin' && this.phase === Phase.WHEEL && teamId === this.spinnerTeamId && !this.spun) {
+      this.beginSpin();
       return { accepted: true };
     }
     return super.onPick(teamId, pick);
@@ -83,6 +135,7 @@ class WheelRound extends Round {
 
   openQuestion() {
     if (this.phase !== Phase.WHEEL) return;
+    this.ctx.timers.clearPrefix('round:wheel');
     if (this.effect.id === 'chooseCategory') {
       // roxo: quem girou escolhe o tema da pergunta (sem sorteio de escolhedor)
       this.startCategoryPick({
