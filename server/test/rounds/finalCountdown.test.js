@@ -48,8 +48,8 @@ test('contagem: quem respondeu congela — não drena até à próxima pergunta'
   h.clock.advance(12000);
   assert.equal(h.round.phase, Phase.QUESTION, 'nova pergunta em curso');
   const before = h.state.getTeam(t1).score;
-  h.clock.advance(2000);
-  assert.equal(h.state.getTeam(t1).score, before - 8, 'na pergunta seguinte volta a drenar');
+  h.clock.advance(2000); // 2ª pergunta drena a 4+1=5/s (rampa)
+  assert.equal(h.state.getTeam(t1).score, before - 10, 'na pergunta seguinte volta a drenar (com rampa)');
 });
 
 test('contagem: acertar soma, errar tira mais', () => {

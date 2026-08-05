@@ -1,3 +1,4 @@
+
 // Categoria: Mitos das Áreas
 // Como adicionar perguntas: ver perguntas/README.md
 // NOTA: gerado por IA (fase de escrita), fact-check adversarial ainda não corrido —

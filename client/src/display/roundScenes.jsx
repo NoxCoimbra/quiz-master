@@ -50,6 +50,12 @@ function OrderingScene({ round }) {
           {question?.text}
         </h1>
 
+        {question?.media && (
+          <div className="flex w-full justify-center animate-pop-in">
+            <MediaFrame media={question.media} sizing="max-h-[30vh] max-w-[80vw]" />
+          </div>
+        )}
+
         <div className="flex w-full max-w-3xl flex-col gap-3">
           {display.map(({ optionIndex, position }, i) => (
             <div
@@ -610,6 +616,12 @@ function FinalCountdownScene({ round }) {
       {question && (
         <div className="py-3 text-center">
           <h1 className="font-display text-2xl leading-tight text-white md:text-3xl">{question.text}</h1>
+          {question.media && (
+            <div className="mt-3 flex w-full justify-center">
+              {/* baixinha: as torres precisam do resto do ecrã */}
+              <MediaFrame media={question.media} sizing="max-h-[22vh] max-w-[60vw]" />
+            </div>
+          )}
           {question.options && (
             <div className="mx-auto mt-3 grid max-w-4xl grid-cols-2 gap-2">
               {question.options.map((option, i) => {

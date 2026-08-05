@@ -266,13 +266,13 @@ module.exports = {
         'É a última ronda: ganha o jogo quem sobreviver',
       ],
       pointsInfo: [
-        'A pontuação desce 4 pontos por segundo, sempre',
+        'A pontuação desce 4 pontos por segundo — e acelera a cada pergunta',
         'Certa: +25 · Errada: −15 · Não responder: só o dreno',
         'Ninguém começa com menos de 30',
         'A última equipa viva ganha o JOGO e fica com o que restar',
       ],
-      drainPerSecond: 6, // dreno inicial por segundo (só durante a pergunta) — hesitar custa
-      drainRampPerQuestion: 3, // +3/s a cada pergunta → demorar fica cada vez mais caro
+      drainPerSecond: 4, // dreno inicial por segundo (só durante a pergunta) — hesitar custa
+      drainRampPerQuestion: 1, // +1/s a cada pergunta → demorar fica cada vez mais caro
       drainTickMs: 1000,
       correctPoints: 25,
       wrongPenalty: 15,
