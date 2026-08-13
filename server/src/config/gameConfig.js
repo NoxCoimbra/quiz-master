@@ -352,16 +352,17 @@ module.exports = {
         'É a última ronda: ganha o jogo quem sobreviver',
       ],
       pointsInfo: [
-        'A pontuação desce 2 pontos por segundo — e acelera a cada pergunta (+1/s)',
+        'A pontuação começa a descer devagar (1/s) — e acelera a cada pergunta (+1/s)',
         'Certa: +35 · Errada: −15 · Não responder: só o dreno',
         'Ninguém começa com menos de 60',
         'A última equipa viva ganha o JOGO e fica com o que restar',
       ],
-      // Afinação de ritmo (2026): o dreno é CONTÍNUO (também entre perguntas).
-      // Com 2/s + rampa, uma boa equipa aguenta ~8-11 perguntas (~2-3 min de clímax):
-      // Q1 custa ~26/ciclo (certa +35 = ainda sobe), Q5 ~78 (certa já não chega).
-      drainPerSecond: 2,
-      drainRampPerQuestion: 1, // +1/s a cada pergunta → o cerco aperta sempre
+      // Ritmo (2026): dreno contínuo mas CONGELA para quem já respondeu — castiga
+      // a hesitação. Começa quase inofensivo (1/s) e a rampa aperta o cerco:
+      // Q1 é grátis para quem responde rápido, ~Q8-10 a certa já não cobre o dreno,
+      // ~Q12-18 morre a última equipa. Clímax que se aguenta, como pedido.
+      drainPerSecond: 1,
+      drainRampPerQuestion: 2, // +2/s a cada pergunta → garante desfecho mesmo num duelo de fortes
       drainTickMs: 1000,
       correctPoints: 35,
       wrongPenalty: 15,

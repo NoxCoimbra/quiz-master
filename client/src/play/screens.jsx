@@ -38,6 +38,26 @@ export function RevealScreen({ reveal, myTeamId }) {
     else if (mine.answered) haptics.wrong();
   }, [mine]);
 
+  // O Intérprete: quem descreveu não responde — não é "não respondeste"
+  if (mine?.describer) {
+    const acertaram = mine.delta > 0;
+    return (
+      <div
+        className={`flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-pop-in ${
+          acertaram ? 'bg-success/15' : ''
+        }`}
+      >
+        <div className="text-7xl">{acertaram ? '🎤' : '🤐'}</div>
+        <h2 className={`font-display text-3xl ${acertaram ? 'text-success' : 'text-white/70'}`}>
+          {acertaram ? 'Boa descrição!' : 'Ninguém apanhou…'}
+        </h2>
+        {mine.delta > 0 && (
+          <div className="font-display text-3xl text-success">+{mine.delta} pontos</div>
+        )}
+      </div>
+    );
+  }
+
   if (!mine || !mine.answered) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-pop-in">

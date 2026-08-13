@@ -1,6 +1,13 @@
 const { C2S, S2C } = require('../core/protocol');
 
-// Sanidade dos valores vindos da rede: índice 0-7, booleano, ou array de índices.
+// Tipos de 'pick' aceites. RONDAS NOVAS TÊM DE SE REGISTAR AQUI — senão o
+// servidor rejeita silenciosamente ('valor_invalido') e a ronda parece partida
+// sem dar erro nenhum (foi o que aconteceu ao voto do Batoteiro e à Cadeia).
+// O teste sockets.contract.test.js cruza esta lista com os onPick das rondas.
+const PICK_KINDS = ['category', 'victim', 'pass', 'stake', 'spin', 'vote', 'chain', 'chainStop'];
+
+// Sanidade dos valores vindos da rede: índice 0-7, booleano, array de índices,
+// ou o par {option, confidence} do Medidor de Confiança.
 function sanitizeValue(v) {
   if (typeof v === 'boolean') return v;
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 7) return v;
@@ -10,6 +17,14 @@ function sanitizeValue(v) {
     v.every((x) => Number.isInteger(x) && x >= 0 && x <= 7)
   ) {
     return v.slice();
+  }
+  // Medidor de Confiança: { option: 0-7, confidence: 0-100 }
+  if (
+    v && typeof v === 'object' && !Array.isArray(v) &&
+    Number.isInteger(v.option) && v.option >= 0 && v.option <= 7 &&
+    typeof v.confidence === 'number' && Number.isFinite(v.confidence)
+  ) {
+    return { option: v.option, confidence: Math.max(0, Math.min(100, Math.round(v.confidence))) };
   }
   return null;
 }
@@ -57,12 +72,12 @@ function registerPlayerHandlers(socket, game) {
   socket.on(C2S.PICK, (payload = {}) => {
     const teamId = game.state.resolveSocket(socket.id);
     if (!teamId) return socket.emit(S2C.ANSWER_ACK, { accepted: false, reason: 'sem_equipa' });
-    const kind = ['category', 'victim', 'pass', 'stake', 'spin'].includes(payload.kind)
-      ? payload.kind
-      : null;
+    const kind = PICK_KINDS.includes(payload.kind) ? payload.kind : null;
     if (!kind) return socket.emit(S2C.ANSWER_ACK, { accepted: false, reason: 'valor_invalido' });
     socket.emit(S2C.ANSWER_ACK, game.handlePick(teamId, { kind, value: payload.value }));
   });
 }
 
 module.exports = registerPlayerHandlers;
+module.exports.PICK_KINDS = PICK_KINDS;
+module.exports.sanitizeValue = sanitizeValue;

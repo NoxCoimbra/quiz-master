@@ -18,7 +18,12 @@ class InterpreteRound extends Round {
   }
 
   onStart() {
-    this.questions = this.ctx.draw.draw({ type: 'choice', count: this.config.questionCount });
+    // SEM media: uma imagem/som entregaria a resposta e a descrição ficava inútil
+    this.questions = this.ctx.draw.draw({
+      type: 'choice',
+      count: this.config.questionCount,
+      noMedia: true,
+    });
     this.totalQuestions = this.questions.length;
     super.onStart();
   }

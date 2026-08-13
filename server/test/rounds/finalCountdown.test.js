@@ -24,8 +24,8 @@ test('contagem: a pontuação real escoa continuamente', () => {
   for (const id of h.teamIds) h.state.getTeam(id).score = 100;
   h.round.onStart();
   h.round.onAdminNext(); // começa o dreno + primeira pergunta
-  h.clock.advance(3000); // 3s × 2/s = 6 pontos drenados
-  assert.equal(h.state.getTeam(h.teamIds[0]).score, 94);
+  h.clock.advance(3000); // 3s × 1/s = 3 pontos drenados
+  assert.equal(h.state.getTeam(h.teamIds[0]).score, 97);
   assert.ok(h.lastEvent('drain:tick'));
 });
 
@@ -36,11 +36,11 @@ test('contagem: quem respondeu congela — não drena até à próxima pergunta'
   h.round.onAdminNext();
   const [t1, t2] = h.teamIds;
 
-  h.clock.advance(1000); // 1 tick: ambos drenam → 98
-  h.round.onAnswer(t1, correctOf(h)); // t1 responde certo: 98+35=133 e CONGELA
+  h.clock.advance(1000); // 1 tick: ambos drenam → 99
+  h.round.onAnswer(t1, correctOf(h)); // t1 responde certo: 99+35=134 e CONGELA
   h.clock.advance(3000); // 3 ticks dentro da mesma pergunta
-  assert.equal(h.state.getTeam(t1).score, 133, 'congelado: não drenou depois de responder');
-  assert.equal(h.state.getTeam(t2).score, 92, 'quem não respondeu continua a drenar (98−6)');
+  assert.equal(h.state.getTeam(t1).score, 134, 'congelado: não drenou depois de responder');
+  assert.equal(h.state.getTeam(t2).score, 96, 'quem não respondeu continua a drenar (99−3)');
   const tick = h.lastEvent('drain:tick');
   assert.deepEqual(tick.frozen, [t1], 'o payload diz quem está congelado');
 
@@ -48,7 +48,7 @@ test('contagem: quem respondeu congela — não drena até à próxima pergunta'
   h.clock.advance(10000);
   assert.equal(h.round.phase, Phase.QUESTION, 'nova pergunta em curso');
   const before = h.state.getTeam(t1).score;
-  h.clock.advance(2000); // 2ª pergunta drena a 2+1=3/s (rampa)
+  h.clock.advance(2000); // 2ª pergunta drena a 1+2=3/s (rampa)
   assert.equal(h.state.getTeam(t1).score, before - 6, 'na pergunta seguinte volta a drenar (com rampa)');
 });
 
@@ -73,7 +73,7 @@ test('contagem: dreno leva à eliminação e o último vivo ganha o jogo', () =>
   h.round.onStart(); // t1 sobe a 60 (chão)
   h.round.onAdminNext();
   // t1 mantém-se calado → dreno (2/s + rampa) leva-o a 0. t2 vai respondendo certo
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     if (h.round.phase === Phase.QUESTION && !h.round.eliminated.has(t2)) {
       h.round.onAnswer(t2, correctOf(h));
     }
@@ -116,7 +116,7 @@ test('contagem: vencedor fica com o que sobrou (não é zerado)', () => {
   h.state.getTeam(t2).score = 60;
   h.round.onStart();
   h.round.onAdminNext();
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     if (h.round.phase === Phase.QUESTION && !h.round.eliminated.has(t1)) {
       h.round.onAnswer(t1, correctOf(h));
     }

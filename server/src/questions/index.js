@@ -25,10 +25,13 @@ function validateAll(gameConfig) {
 // Fonte de perguntas de um jogo: nunca repete ids dentro do mesmo jogo.
 // usedIds é partilhado (vive no GameState) para o reset limpar tudo de uma vez.
 function createDrawPool(usedIds) {
-  function available({ type, category, tags } = {}) {
+  function available({ type, category, tags, noMedia } = {}) {
     let pool = banks[type === 'pair' ? 'pairs' : type] || [];
     pool = pool.filter((q) => !usedIds.has(q.id));
     if (category) pool = pool.filter((q) => q.category === category);
+    // rondas faladas (O Intérprete) não podem mostrar imagem/som: a media
+    // responderia à pergunta sozinha, sem ninguém precisar da descrição
+    if (noMedia) pool = pool.filter((q) => !q.media);
     if (tags && tags.length) {
       const tagged = pool.filter((q) => (q.tags || []).some((t) => tags.includes(t)));
       // fallback: se não há suficientes com a tag, aceita sem tag em vez de encravar a ronda

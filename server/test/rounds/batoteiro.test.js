@@ -71,18 +71,20 @@ test('batoteiro: certa vale 20 aos outros e só 10 ao batoteiro; apanhar e fuga 
   // A apanha o batoteiro; B vota ao lado (em A); batoteiro vota em B (a despistar)
   assert.ok(h.round.onPick(voterA, { kind: 'vote', value: batoteiroId }).accepted);
   assert.ok(h.round.onPick(voterB, { kind: 'vote', value: voterA }).accepted);
-  assert.ok(h.round.onPick(batoteiroId, { kind: 'vote', value: voterB }).accepted);
-  h.clock.advance(600); // fecho do "todos votaram"
+  // o batoteiro NÃO vota — sabe quem é
+  assert.equal(h.round.onPick(batoteiroId, { kind: 'vote', value: voterB }).accepted, false, 'batoteiro não vota');
+  h.clock.advance(600); // fecho do "todos votaram" (só os não-batoteiros contam)
 
   const done = h.round.voteDone;
   assert.ok(done, 'votação resolvida');
   assert.deepEqual(done.caughtBy, [voterA]);
   assert.equal(done.batoteiroCorrect, true);
-  assert.equal(done.bonus, 25, '1 equipa enganada × 25');
+  assert.equal(done.fooled, 1, 'voterB votou ao lado — foi enganada');
+  assert.equal(done.bonus, 0, 'MAS foi apanhado: fuga e captura excluem-se');
 
   assert.equal(h.state.getTeam(voterA).score, 20 + 25, 'caçador leva o prémio');
   assert.equal(h.state.getTeam(voterB).score, 20, 'voto errado não paga');
-  assert.equal(h.state.getTeam(batoteiroId).score, 10 + 25, 'batoteiro escapou a 1');
+  assert.equal(h.state.getTeam(batoteiroId).score, 10, 'desmascarado: só os 10 da certa');
 });
 
 test('batoteiro: errar de propósito é jogada — o bónus de fuga paga na mesma', () => {
@@ -99,7 +101,7 @@ test('batoteiro: errar de propósito é jogada — o bónus de fuga paga na mesm
   // ninguém o apanha (votam todos ao lado)
   assert.ok(h.round.onPick(outros[0], { kind: 'vote', value: outros[1] }).accepted);
   assert.ok(h.round.onPick(outros[1], { kind: 'vote', value: outros[0] }).accepted);
-  assert.ok(h.round.onPick(batoteiroId, { kind: 'vote', value: outros[0] }).accepted);
+  assert.equal(h.round.onPick(batoteiroId, { kind: 'vote', value: outros[0] }).accepted, false, 'batoteiro não vota');
   h.clock.advance(600);
 
   const done = h.round.voteDone;
@@ -111,6 +113,25 @@ test('batoteiro: errar de propósito é jogada — o bónus de fuga paga na mesm
     h.state.getTeam(batoteiroId).score > h.state.getTeam(outros[0]).score,
     'a batota bem jogada rendeu mais do que acertar à pergunta'
   );
+});
+
+test('batoteiro: apanhado = SEM bónus de fuga (mesmo com equipas a não votar)', () => {
+  const h = createRoundHarness(BatoteiroRound, 'batoteiro', { teams: 3 });
+  startBatoteiro(h);
+  const batoteiroId = h.round.batoteiroId;
+  const [caçador, ausente] = h.teamIds.filter((id) => id !== batoteiroId);
+
+  answersToVote(h, (_id, correct) => correct);
+  // só o caçador vota — e vota CERTO. A outra equipa nunca vota.
+  assert.ok(h.round.onPick(caçador, { kind: 'vote', value: batoteiroId }).accepted);
+  h.clock.advance(h.roundCfg.voteTimeoutSec * 1000);
+
+  const done = h.round.voteDone;
+  assert.deepEqual(done.caughtBy, [caçador], 'foi apanhado');
+  assert.equal(done.fooled, 0, 'quem NÃO votou não conta como enganada');
+  assert.equal(done.bonus, 0, 'desmascarado não recebe bónus de fuga');
+  assert.equal(h.state.getTeam(batoteiroId).score, 10, 'só os 10 da resposta certa');
+  assert.equal(h.state.getTeam(ausente).score, 20, 'quem não votou fica com os pontos da pergunta');
 });
 
 test('batoteiro: voto em si próprio, repetido ou fora de fase é rejeitado', () => {
@@ -140,7 +161,8 @@ test('batoteiro: timeout da votação resolve com os votos que existirem', () =>
 
   const done = h.round.voteDone;
   assert.deepEqual(done.caughtBy, [voterA]);
-  assert.equal(done.bonus, 25, 'só 1 equipa (a que não votou nele) conta como enganada');
+  assert.equal(done.fooled, 0, 'a equipa que adormeceu não conta como enganada');
+  assert.equal(done.bonus, 0, 'foi apanhado — sem bónus');
 });
 
 test('batoteiro: rotação — ninguém repete antes de todos terem sido batoteiro', () => {

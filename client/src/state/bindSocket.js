@@ -74,9 +74,14 @@ export function bindSocket() {
       answeredTeamIds: [],
       buzzQueue: payload.phaseData?.queueState || null,
       dartTarget: null, // novo alvo chega por dart:target
-      batoteiroSecret: null, // o segredo da nova pergunta chega logo a seguir (só ao batoteiro)
-      interpreteSecret: null, // idem para o descritor do Intérprete
     };
+    // Os segredos (batoteiro/intérprete) só se limpam quando ARRANCA uma pergunta
+    // nova — o evento privado chega logo a seguir a este PHASE. Se limpássemos em
+    // todas as fases, o telemóvel esquecia-se de que era o batoteiro na votação.
+    if (payload.phase === Phase.QUESTION) {
+      next.batoteiroSecret = null;
+      next.interpreteSecret = null;
+    }
     // nova pergunta/fase de escolha: limpa o estado pessoal de resposta
     if (prev.you) {
       if (payload.phase === Phase.QUESTION || payload.phase === Phase.STAKE_PICK) {

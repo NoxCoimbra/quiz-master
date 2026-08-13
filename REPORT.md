@@ -10,16 +10,14 @@ pelos droides, Titanic pela velhota e o colar, Squid Game pelo cartão de formas
 Distratores partilham elementos (DiCaprio em Shutter Island vs Inception; Touro Enraivecido
 vs Rocky no boxe+carne; Hannibal como distrator de O Silêncio dos Inocentes).
 
-### "O Que Mudou" v2 — mosaicos 5×5 + efeito Mandela
-Os pares fáceis (círculo no Gerês, Mona espelhada) foram CORTADOS. Entram:
-- **3 puzzles de mosaicos** (ideia do dono): grelha 5×5 de cores com coordenadas A-E/1-5,
-  ~8s para decorar (`imageSec` 6→8); a pergunta mostra a versão com UM mosaico trocado e
-  as opções são coordenadas. Gerados programaticamente (magick, seed fixa) e verificados
-  à vista — receita infinita para mais puzzles.
-- **Efeito Mandela / change-blindness** (pesquisa: estudo da U. Chicago sobre memórias
-  falsas de ícones): a Mona Lisa NÃO tem sobrancelhas (quase toda a gente jura que tem);
-  contagem dos raios das Seicheles depois de a ver. O par Chade→Mali fica (é o mais forte).
-Memória: **15 perguntas** (9 recall + 3 mosaicos + 2 Mandela + 1 par).
+### "O Que Mudou" — tentado e CORTADO pelo dono
+Duas iterações (pares de imagens alteradas; mosaicos 5×5 + efeito Mandela) foram
+construídas e **rejeitadas à vista** ("looks terrible") — o ficheiro foi apagado e todo o
+media associado (6 mosaicos + par do Chade) removido do disco. A Memória fica só com
+clips do mundo real (8 perguntas). O que SOBREVIVE desta experiência é o encanamento:
+`imagemDepois:` no authoring e o timer `imageSec` no `MemoryRound` (correção real: uma
+pergunta de memória só-imagem ficava pendurada 90s no failsafe). Se um dia a ideia
+voltar, o motor está pronto — o problema era o conteúdo, não a mecânica.
 
 ### Cadeia — fechar custa caro
 Penalização subida a pedido: fechar mal custa **−10 fixos − 10 por cada certa em falta**
@@ -36,12 +34,26 @@ Análise de pontos esperados por ronda (equipa típica, ~60% de acerto):
 | A Contagem Final | morte em 4-6 perguntas | dreno 4/s contínuo com rampa esmagava | ver abaixo |
 | restantes | 60-210 típico | equilibradas entre si | sem mudança |
 
-**Contagem Final re-afinada** (o dreno é contínuo mas CONGELA para quem já respondeu —
-castiga a hesitação): `drainPerSecond` 4→**2**, `correctPoints` 25→**35**, `timeLimit`
-12→**10**, `interQuestionMs` 4000→**3000**, `startFloor` 30→**60**. Resultado: uma equipa
-rápida e certeira até SOBE nas primeiras perguntas (+35 vs ~10 de dreno), a rampa (+1/s por
-pergunta) aperta o cerco e fecha o jogo por volta das 10-15 perguntas — clímax de 2-3
-minutos em vez de execução sumária. Testes recalibrados aos números novos.
+**Contagem Final re-afinada** — o dreno **começa baixo e vai aumentando** (pedido do dono).
+Congela para quem já respondeu, portanto castiga hesitação, não conhecimento:
+`drainPerSecond` 4→**1**, `drainRampPerQuestion` 1→**2**, `correctPoints` 25→**35**,
+`timeLimit` 12→**10**, `interQuestionMs` 4000→**3000**, `startFloor` 30→**60**.
+
+Curva simulada (partindo de 200 pontos):
+
+| Perfil | Morre à… |
+|---|---|
+| passiva (não responde) | Q4 |
+| média (60% certas, ~5s) | Q9 |
+| perfeita (certa em 2s) | Q23 (~5 min) |
+
+A rampa de +2/s garante desfecho mesmo num duelo de duas equipas fortes (à Q10 o dreno já
+é 19/s: a certa deixa de cobrir o tempo perdido a pensar). Q1 é praticamente grátis —
+a tensão constrói-se. Testes recalibrados aos números novos.
+
+**Cadeia — nota sobre o −10 fixo:** só se aplica a quem fecha MAL. Fechar no momento
+certo é **+10 limpos** (assertion explícita no teste). Fechar com N certas em falta:
+−(10 + 10×N).
 
 ## 0-A. Afinações desta iteração (pedidos do dono)
 

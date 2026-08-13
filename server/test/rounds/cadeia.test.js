@@ -82,7 +82,8 @@ test('cadeia: certas esgotadas NÃO fecham sozinhas; declarar no momento certo p
   const data = h.lastEvent('round:phase').phaseData;
   assert.equal(data.reason, 'declarada_certa');
   assert.equal(data.declaration.teamId, declarer);
-  assert.equal(data.declaration.delta, 10, 'fechar bem = +pointsPerPick');
+  assert.equal(data.declaration.delta, 10, 'fechar bem = +pointsPerPick, SEM tocar no −10 fixo');
+  assert.ok(data.declaration.delta > 0, 'a penalização base nunca se aplica a quem fecha bem');
   assert.equal(data.survivors.length, 3, 'ninguém foi eliminado');
   assert.equal(h.state.getTeam(declarer).score, before + 10 + 30, '+10 do fecho +30 de sobreviver');
 });

@@ -41,7 +41,7 @@ function amEliminated({ round, you, identity, drain }) {
 
 // Resolve o ecrã do telemóvel a partir do estado do servidor — sem setTimeout,
 // sem máquinas de estado locais: o servidor manda, o telemóvel mostra.
-function resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain }) {
+function resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret }) {
   if (gameResult) return <ResultScreen gameResult={gameResult} myTeamId={identity?.teamId} />;
   if (!game || game.phase === 'lobby') {
     return <WaitingScreen title="Estão dentro!" subtitle="Olha para a TV — o jogo vai começar" />;
@@ -144,7 +144,13 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
           return (
             <WaitingScreen
               title={caught ? 'Apanharam-te! 🚨' : 'Escapaste! 😎'}
-              subtitle={done.bonus > 0 ? `+${done.bonus} pontos de batota limpa` : 'Sem bónus desta vez'}
+              subtitle={
+                caught
+                  ? 'Foste desmascarado — sem bónus de fuga'
+                  : done.bonus > 0
+                    ? `+${done.bonus} pontos de batota limpa`
+                    : 'Ninguém votou em ti… nem em mais ninguém'
+              }
             />
           );
         }
@@ -153,6 +159,15 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
           <WaitingScreen
             title={caughtIt ? 'Apanhaste o batoteiro! 🚔' : 'Escapou-te… 🙈'}
             subtitle={`Era ${done.batoteiroName}`}
+          />
+        );
+      }
+      // o batoteiro não vota — só assiste à caça a si próprio
+      if (batoteiroSecret || you?.amBatoteiro) {
+        return (
+          <WaitingScreen
+            title="🤫 És o batoteiro — não votas"
+            subtitle="Cara de pau: eles estão a decidir se foste tu…"
           />
         );
       }
@@ -207,6 +222,7 @@ export default function Play() {
   const gameResult = useStore((s) => s.gameResult);
   const connection = useStore((s) => s.connection);
   const drain = useStore((s) => s.drain);
+  const batoteiroSecret = useStore((s) => s.batoteiroSecret);
 
   // sem identidade (ou identidade morta) → voltar ao registo
   useEffect(() => {
@@ -242,7 +258,7 @@ export default function Play() {
       )}
 
       <main className="flex flex-1 flex-col">
-        {resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain })}
+        {resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret })}
       </main>
     </div>
   );

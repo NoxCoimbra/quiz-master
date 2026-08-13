@@ -118,6 +118,7 @@ class BatoteiroRound extends Round {
       this.setPhase(Phase.VOTE, { done: this.voteDone });
       return;
     }
+    // o batoteiro está entre os candidatos (é nele que se vota), mas não vota
     const candidates = this.ctx.state.activeTeams().map((t) => ({ teamId: t.teamId, name: t.name }));
     this.setPhase(
       Phase.VOTE,
@@ -129,6 +130,8 @@ class BatoteiroRound extends Round {
   onPick(teamId, pick) {
     if (pick.kind !== 'vote') return super.onPick(teamId, pick);
     if (this.phase !== Phase.VOTE || this.voteDone) return { accepted: false, reason: 'fora_de_tempo' };
+    // o batoteiro sabe quem é — não vota (nem para despistar)
+    if (teamId === this.batoteiroId) return { accepted: false, reason: 'es_o_batoteiro' };
     if (this.votes.has(teamId)) return { accepted: false, reason: 'ja_votou' };
     const voted = this.ctx.state.getTeam(pick.value);
     if (!voted || voted.teamId === teamId) return { accepted: false, reason: 'voto_invalido' };
@@ -145,9 +148,13 @@ class BatoteiroRound extends Round {
     return { accepted: true };
   }
 
-  // como nas respostas: só equipas ligadas contam para o "todos votaram"
+  // como nas respostas: só equipas ligadas contam para o "todos votaram".
+  // O batoteiro NÃO vota — se contasse, a votação nunca fechava sozinha e
+  // ficava sempre à espera do timeout.
   eligibleVoterCount() {
-    return this.ctx.state.activeTeams().filter((t) => t.connected).length;
+    return this.ctx.state
+      .activeTeams()
+      .filter((t) => t.connected && t.teamId !== this.batoteiroId).length;
   }
 
   resolveVotes() {
@@ -162,20 +169,24 @@ class BatoteiroRound extends Round {
     let misses = 0;
     for (const team of this.ctx.state.activeTeams()) {
       if (team.teamId === this.batoteiroId) continue;
-      if (this.votes.get(team.teamId) === this.batoteiroId) {
+      const vote = this.votes.get(team.teamId);
+      if (vote === this.batoteiroId) {
         caughtBy.push(team.teamId);
         this.ctx.scoring.apply({
           teamId: team.teamId,
           delta: this.config.catchPoints,
           reason: 'batoteiro:apanhado',
         });
-      } else {
+      } else if (vote) {
+        // só conta como ENGANADA a equipa que votou noutra pessoa.
+        // Quem não votou (telemóvel fechado, distraído) não foi enganada —
+        // antes inflacionava o bónus de fuga com abstenções.
         misses += 1;
       }
     }
-    // o bónus de fuga paga SEMPRE por engano — errar de propósito para
-    // parecer inocente é jogada válida (sacrifica os pontos da pergunta)
-    const bonus = misses * this.config.escapePointsPerMiss;
+    // Fuga = escapar a TODOS os votos. Se alguém o apanhou, não há fuga
+    // nenhuma — antes pagava-se bónus mesmo com o batoteiro desmascarado.
+    const bonus = caughtBy.length === 0 ? misses * this.config.escapePointsPerMiss : 0;
     if (bonus > 0) {
       this.ctx.scoring.apply({ teamId: this.batoteiroId, delta: bonus, reason: 'batoteiro:escapou' });
     }
@@ -186,6 +197,7 @@ class BatoteiroRound extends Round {
       batoteiroCorrect,
       caughtBy,
       bonus,
+      fooled: misses, // equipas que votaram noutra pessoa (não conta abstenções)
       catchPoints: this.config.catchPoints,
       votes: [...this.votes.entries()].map(([voterId, votedId]) => ({ voterId, votedId })),
     };
@@ -206,6 +218,8 @@ class BatoteiroRound extends Round {
     return {
       ...super.getPrivateFor(teamId),
       isBatoteiro,
+      // na fase de votação o telemóvel dele precisa de saber que é ele (sem voto)
+      amBatoteiro: teamId === this.batoteiroId,
       secretCorrect: isBatoteiro && this.currentQuestion ? this.currentQuestion.correct : null,
       voted: this.votes.has(teamId),
     };

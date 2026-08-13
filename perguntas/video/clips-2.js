@@ -12,12 +12,6 @@ module.exports = {
       opcoes: ["Paramount Pictures *", "Warner Bros.", "Legendary Pictures", "Syncopy"],
     },
     {
-      // Verificado nas frames: céu rosa-arroxeado de madrugada por trás da coluna de cinzas.
-      pergunta: "No vídeo do vulcão, de que cor estava o céu por trás da coluna de cinzas?",
-      video: "noticia-vulcao.mp4",
-      opcoes: ["Rosa-arroxeado, de madrugada *", "Azul de meio-dia", "Preto de noite cerrada", "Laranja de pôr-do-sol"],
-    },
-    {
       // a-ha, 'Take On Me' (1985). Verificado nas frames: o sidecar desenhado a lápis tem o número 77.
       pergunta: "No videoclipe desenhado a lápis, que número tinha o veículo de corrida?",
       video: "take_on_me.mp4",

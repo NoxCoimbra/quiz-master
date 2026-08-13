@@ -16,7 +16,7 @@ grab() { # nome-ficheiro "pesquisa youtube" inicio_s [duracao_s]
   local raw="$CACHE/$out"
   if [ ! -s "$raw.m4a" ]; then
     yt-dlp --no-playlist -f "ba[ext=m4a]/ba" --match-filter "duration < 900" \
-      -o "$raw.%(ext)s" "ytsearch1:$query" >/dev/null 2>&1
+      -o "$raw.%(ext)s" "$( [[ $query == http* ]] && echo "$query" || echo "ytsearch1:$query" )" >/dev/null 2>&1
   fi
   local src
   src=$(ls "$raw".* 2>/dev/null | head -1)
@@ -42,6 +42,12 @@ grab round-dart            "James Bond Theme Monty Norman original"             
 grab round-bomb            "La Bomba King Africa"                                    30
 grab round-reflex          "Pair of Kings intro theme song"                          0
 grab round-pointThief      "Pink Panther Theme Henry Mancini original"               0
+# rondas novas (2026) — mesma lógica de trocadilho das anteriores
+grab round-batoteiro       "Smooth Criminal Michael Jackson official audio"          14
+grab round-interprete      "Words Dont Come Easy F R David official audio"          17
+# nota: a pesquisa "Confident Demi Lovato" falhou no yt-dlp — usar o URL direto
+grab round-confianca       "https://www.youtube.com/watch?v=Tu5xLPhCFgY"             30
+grab round-cadeia          "Jailhouse Rock Elvis Presley official audio"             0
 grab round-finalCountdown  "The Final Countdown Europe official audio"               11
 grab victory               "We Are The Champions Queen official audio"               45 28
 

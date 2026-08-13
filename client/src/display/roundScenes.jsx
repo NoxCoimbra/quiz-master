@@ -824,19 +824,27 @@ function BatoteiroScene({ round }) {
             ? 'Usou a batota e acertou na pergunta 🤫'
             : 'Errou a pergunta… de propósito? 🎭'}
         </p>
+        {/* apanhado e fugido são estados EXCLUSIVOS — nunca mostrar os dois */}
         {caught ? (
-          <div className="rounded-2xl bg-success/15 px-6 py-3 font-display text-2xl text-success animate-pop-in">
-            Apanhado por {catcherNames.join(', ')} — +{done.catchPoints} cada!
-          </div>
+          <>
+            <div className="rounded-2xl bg-success/15 px-6 py-3 font-display text-2xl text-success animate-pop-in">
+              🚔 Apanhado por {catcherNames.join(', ')} — +{done.catchPoints} cada!
+            </div>
+            <div className="text-lg text-white/50">Sem bónus de fuga: foi desmascarado</div>
+          </>
         ) : (
-          <div className="rounded-2xl bg-stage-900/70 px-6 py-3 font-display text-2xl text-white/70">
-            Ninguém o apanhou!
-          </div>
-        )}
-        {done.bonus > 0 && (
-          <div className="font-display text-3xl text-accent animate-pop-in">
-            Bónus de fuga: +{done.bonus}
-          </div>
+          <>
+            <div className="rounded-2xl bg-stage-900/70 px-6 py-3 font-display text-2xl text-white/70">
+              Ninguém o apanhou!
+            </div>
+            {done.bonus > 0 ? (
+              <div className="font-display text-3xl text-accent animate-pop-in">
+                Bónus de fuga: +{done.bonus} ({done.fooled} equipa(s) enganada(s))
+              </div>
+            ) : (
+              <div className="text-lg text-white/50">Mas também ninguém votou — fuga sem prémio</div>
+            )}
+          </>
         )}
       </div>
     );
