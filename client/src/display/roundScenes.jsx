@@ -716,10 +716,16 @@ function DartScene({ round }) {
           )}
           {result && !result.wasted && (
             <div className="text-center animate-pop-in">
-              <div className="text-7xl">{result.eliminated ? '💀' : '💥'}</div>
+              <div className="text-7xl">{result.selfHit ? '🤡' : result.eliminated ? '💀' : '💥'}</div>
               <h1 className="font-display text-4xl text-white">
                 <span className="text-danger">{target?.name}</span>
-                {result.eliminated ? ' foi ELIMINADA!' : ' perdeu uma vida!'}
+                {result.selfHit
+                  ? result.eliminated
+                    ? ' acertou em si própria e, com cara de palhaço, foi ELIMINADA!'
+                    : ' acertou em si própria, e com cara de palhaço perdeu uma vida!'
+                  : result.eliminated
+                    ? ' foi ELIMINADA!'
+                    : ' perdeu uma vida!'}
               </h1>
               {result.eliminated && result.penalty > 0 && (
                 <div className="mt-2 font-display text-3xl text-danger">−{result.penalty} pontos</div>
@@ -750,6 +756,282 @@ function DartScene({ round }) {
   );
 }
 
+// ── O Batoteiro: pergunta com aviso + votação + desmascaramento ───────
+function BatoteiroVoteBoard({ round }) {
+  const teams = useStore((s) => s.teams);
+  const answeredTeamIds = useStore((s) => s.answeredTeamIds);
+  const candidates = round.phaseData?.candidates || [];
+
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
+      <div className="text-center animate-slide-up">
+        <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">🕵️ Votação</div>
+        <h1 className="font-display text-5xl text-white">Quem é o batoteiro?</h1>
+        <p className="mt-2 text-xl text-white/60">Uma destas equipas recebeu a resposta no telemóvel…</p>
+      </div>
+      {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={72} />}
+      <div className="flex flex-wrap items-end justify-center gap-3">
+        {candidates.map((candidate) => {
+          const team = teams.find((t) => t.teamId === candidate.teamId);
+          const voted = answeredTeamIds.includes(candidate.teamId);
+          return (
+            <div
+              key={candidate.teamId}
+              className="relative flex flex-col items-center gap-1 rounded-2xl border border-stage-line bg-stage-900/70 px-4 py-3"
+            >
+              <div className="font-bold">{candidate.name}</div>
+              <div className="text-xl">{voted ? '🗳️' : '🤔'}</div>
+              {team && <div className="text-sm text-white/50">{team.score} pts</div>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function BatoteiroScene({ round }) {
+  const teams = useStore((s) => s.teams);
+  const { phase, phaseData } = round;
+
+  if (phase === Phase.VOTE) {
+    const done = phaseData?.done;
+    if (!done) return <BatoteiroVoteBoard round={round} />;
+
+    if (done.aborted) {
+      return (
+        <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10 text-center">
+          <div className="text-7xl">🏃</div>
+          <h1 className="font-display text-4xl text-white/70">O batoteiro fugiu do jogo…</h1>
+        </div>
+      );
+    }
+
+    const batoteiro = teams.find((t) => t.teamId === done.batoteiroId);
+    const caught = done.caughtBy?.length > 0;
+    const catcherNames = (done.caughtBy || [])
+      .map((id) => teams.find((t) => t.teamId === id)?.name)
+      .filter(Boolean);
+
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10 text-center">
+        <div className="text-8xl animate-pop-in">{caught ? '🚨' : '😎'}</div>
+        <h1 className="font-display text-5xl text-white animate-slide-up">
+          O batoteiro era <span className="text-danger">{batoteiro?.name || done.batoteiroName}</span>!
+        </h1>
+        <p className="text-xl text-white/70">
+          {done.batoteiroCorrect
+            ? 'Usou a batota e acertou na pergunta 🤫'
+            : 'Errou a pergunta… de propósito? 🎭'}
+        </p>
+        {caught ? (
+          <div className="rounded-2xl bg-success/15 px-6 py-3 font-display text-2xl text-success animate-pop-in">
+            Apanhado por {catcherNames.join(', ')} — +{done.catchPoints} cada!
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-stage-900/70 px-6 py-3 font-display text-2xl text-white/70">
+            Ninguém o apanhou!
+          </div>
+        )}
+        {done.bonus > 0 && (
+          <div className="font-display text-3xl text-accent animate-pop-in">
+            Bónus de fuga: +{done.bonus}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // QUESTION + REVEAL: cena genérica com o aviso de que há um batoteiro à solta
+  return (
+    <QuestionScene
+      round={round}
+      extraContent={
+        <div className="rounded-full border border-accent/40 bg-accent/10 px-6 py-2 font-display text-lg text-accent animate-pop-in">
+          🕵️ Uma destas equipas recebeu a resposta no telemóvel…
+        </div>
+      }
+      extraReveal={
+        <div className="rounded-full border border-accent/40 bg-accent/10 px-6 py-2 font-display text-lg text-accent animate-pop-in">
+          🕵️ E agora… quem foi o batoteiro? Votação nos telemóveis!
+        </div>
+      }
+    />
+  );
+}
+
+// ── O Intérprete: pergunta com faixa do descritor ─────────────────────
+function InterpreteScene({ round }) {
+  const { phaseData } = round;
+  return (
+    <QuestionScene
+      round={round}
+      extraContent={
+        <div className="rounded-full border border-accent/40 bg-accent/10 px-6 py-2 font-display text-lg text-accent animate-pop-in">
+          🎤 {phaseData?.describerName || 'Alguém'} está a descrever — ouçam bem (e cacem as palavras proibidas!)
+        </div>
+      }
+      extraReveal={
+        phaseData?.describerDelta > 0 ? (
+          <div className="rounded-full bg-success/15 px-6 py-2 font-display text-xl text-success animate-pop-in">
+            🎤 {phaseData?.nCorrect} equipa(s) acertou(aram) — intérprete leva +{phaseData.describerDelta}
+          </div>
+        ) : (
+          <div className="rounded-full bg-stage-900/70 px-6 py-2 font-display text-xl text-white/60 animate-pop-in">
+            🎤 Ninguém acertou — descrição de génio, claramente
+          </div>
+        )
+      }
+    />
+  );
+}
+
+// ── Medidor de Confiança: reveal mostra a confiança de cada equipa ────
+function ConfiancaBars({ perTeam }) {
+  const teams = useStore((s) => s.teams);
+  const rows = (perTeam || []).filter((p) => p.answered);
+  if (rows.length === 0) {
+    return <div className="font-display text-2xl text-white/50 animate-slide-up">Ninguém arriscou! 😴</div>;
+  }
+  return (
+    <div className="flex flex-col gap-2 animate-slide-up">
+      {rows
+        .sort((a, b) => (b.confidence || 0) - (a.confidence || 0))
+        .map((p) => {
+          const team = teams.find((t) => t.teamId === p.teamId);
+          return (
+            <div key={p.teamId} className="flex items-center gap-3">
+              <span className="w-40 truncate text-right font-bold">{team?.name}</span>
+              <div className="h-4 w-64 overflow-hidden rounded-full bg-stage-900">
+                <div
+                  className={`h-full ${p.correct ? 'bg-success' : 'bg-danger'}`}
+                  style={{ width: `${p.confidence || 0}%` }}
+                />
+              </div>
+              <span className="w-14 font-display text-lg">{p.confidence}%</span>
+              <span className={`font-display text-xl ${p.delta > 0 ? 'text-success' : p.delta < 0 ? 'text-danger' : 'text-white/50'}`}>
+                {p.delta > 0 ? '+' : ''}
+                {p.delta}
+              </span>
+            </div>
+          );
+        })}
+    </div>
+  );
+}
+
+function ConfiancaScene({ round }) {
+  return (
+    <QuestionScene
+      round={round}
+      extraContent={
+        <div className="rounded-full border border-accent/40 bg-accent/10 px-6 py-2 font-display text-lg text-accent animate-pop-in">
+          🎚️ Respondam E digam quão certos estão — a confiança é a aposta
+        </div>
+      }
+      extraReveal={<ConfiancaBars perTeam={round.phaseData?.perTeam} />}
+    />
+  );
+}
+
+// ── A Cadeia: grelha de itens com intrusos, vez a vez ─────────────────
+function CadeiaGrid({ items, picked, correct = null }) {
+  const teams = useStore((s) => s.teams);
+  const pickedByIndex = Object.fromEntries((picked || []).map((p) => [p.index, p]));
+  return (
+    <div className="grid w-full max-w-5xl grid-cols-3 gap-3">
+      {(items || []).map((item, i) => {
+        const info = pickedByIndex[i];
+        const revealCorrect = correct !== null;
+        const isCorrectItem = revealCorrect && correct.includes(i);
+        let cls = 'border-stage-line bg-stage-900/70 text-white';
+        if (info) {
+          cls = info.correct
+            ? 'border-success/60 bg-success/15 text-success'
+            : 'border-danger/60 bg-danger/20 text-danger line-through';
+        } else if (revealCorrect) {
+          cls = isCorrectItem
+            ? 'border-success/40 bg-success/5 text-white/80'
+            : 'border-danger/40 bg-danger/10 text-danger/80 line-through';
+        }
+        const picker = info ? teams.find((t) => t.teamId === info.teamId) : null;
+        return (
+          <div key={i} className={`rounded-2xl border px-4 py-3 text-center text-lg font-bold transition-all ${cls}`}>
+            {item}
+            {picker && <div className="mt-1 text-xs font-normal text-white/50">{picker.name}</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function CadeiaScene({ round }) {
+  const teams = useStore((s) => s.teams);
+  const { phase, phaseData } = round;
+  const eliminated = new Set(phaseData?.eliminatedIds || []);
+
+  if (phase === Phase.REVEAL) {
+    const survivors = (phaseData?.survivors || [])
+      .map((id) => teams.find((t) => t.teamId === id)?.name)
+      .filter(Boolean);
+    const declaration = phaseData?.declaration;
+    const declarer = declaration ? teams.find((t) => t.teamId === declaration.teamId) : null;
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10">
+        <h1 className="max-w-4xl text-center font-display text-4xl text-white">{phaseData?.list?.text}</h1>
+        <CadeiaGrid items={phaseData?.list?.items} picked={phaseData?.picked} correct={phaseData?.correct} />
+        <div className="flex flex-col items-center gap-2 text-center animate-pop-in">
+          {declaration && (
+            <div
+              className={`rounded-full px-6 py-2 font-display text-2xl ${
+                declaration.remaining === 0 ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'
+              }`}
+            >
+              {declaration.remaining === 0
+                ? `🛑 ${declarer?.name} fechou a lista no momento certo: +${declaration.delta}`
+                : `🛑 ${declarer?.name} fechou cedo demais — faltavam ${declaration.remaining}: ${declaration.delta}`}
+            </div>
+          )}
+          {survivors.length > 0 ? (
+            <div className="font-display text-3xl text-success">
+              ⛓️ Sobreviveram: {survivors.join(', ')} — +{phaseData?.survivorPoints} cada
+            </div>
+          ) : (
+            <div className="font-display text-3xl text-white/60">⛓️‍💥 Caíram todos nos intrusos!</div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // QUESTION: grelha viva + de quem é a vez
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10">
+      <div className="text-center animate-slide-up">
+        <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">
+          ⛓️ A Cadeia · lista {round.questionNumber}/{round.totalQuestions}
+        </div>
+        <h1 className="max-w-4xl font-display text-4xl text-white">{phaseData?.list?.text}</h1>
+        <p className="mt-1 text-white/60">Há intrusos na grelha — escolham com cuidado</p>
+      </div>
+      <div className="flex items-center gap-4">
+        <div className="rounded-full bg-accent/15 px-6 py-2 font-display text-2xl text-accent animate-pop-in">
+          Vez de: {phaseData?.currentTeamName}
+        </div>
+        {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />}
+      </div>
+      <CadeiaGrid items={phaseData?.list?.items} picked={phaseData?.picked} />
+      {eliminated.size > 0 && (
+        <div className="text-white/50">
+          Fora da lista:{' '}
+          {[...eliminated].map((id) => teams.find((t) => t.teamId === id)?.name).filter(Boolean).join(', ')}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const ROUND_SCENES = {
   fastFinger: FastFingerScene,
   ordering: OrderingScene,
@@ -759,6 +1041,10 @@ export const ROUND_SCENES = {
   buzzQueue: BuzzQueueScene,
   highStakes: HighStakesScene,
   dart: DartScene,
+  batoteiro: BatoteiroScene,
+  interprete: InterpreteScene,
+  confianca: ConfiancaScene,
+  cadeia: CadeiaScene,
   bomb: BombScene,
   reflex: ReflexScene,
   wheel: WheelScene,

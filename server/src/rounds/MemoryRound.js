@@ -47,11 +47,16 @@ class MemoryRound extends Round {
     this.currentQuestion = this.questions[this.qIndex];
     if (!this.currentQuestion) return this.finish();
     this.questionNumber += 1;
+    // imagens não disparam mediaEnded na TV — mostram-se um tempo fixo e seguem
+    const isImage = this.currentQuestion.media.type === 'image';
+    const waitMs = isImage
+      ? (this.config.imageSec || 6) * 1000
+      : this.config.maxMediaWaitSec * 1000;
     this.setPhase(
       Phase.MEDIA,
       { media: this.currentQuestion.media, questionId: this.currentQuestion.id },
       {
-        inMs: this.config.maxMediaWaitSec * 1000,
+        inMs: waitMs,
         key: 'round:media',
         onExpire: () => this.openQuestion(),
       }
@@ -61,10 +66,11 @@ class MemoryRound extends Round {
   openQuestion() {
     const q = this.currentQuestion;
     this.openAnswers();
-    // pergunta SEM media — o vídeo já passou, agora é de memória
+    // pergunta sem o media original (já passou — agora é de memória);
+    // perguntas "O Que Mudou" trazem uma SEGUNDA imagem (mediaAfter) para comparar de cor.
     this.setPhase(
       Phase.QUESTION,
-      { question: { id: q.id, category: q.category, text: q.text, options: q.options, media: null } },
+      { question: { id: q.id, category: q.category, text: q.text, options: q.options, media: q.mediaAfter || null } },
       { inMs: this.config.timeLimit * 1000, key: 'round:question', onExpire: () => this.reveal() }
     );
   }

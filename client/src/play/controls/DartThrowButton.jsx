@@ -39,7 +39,7 @@ export function DartThrowButton({ round }) {
           sendBuzz();
         }}
         label="LANÇA!"
-        sublabel="Carrega quando o alvo estiver em cima de quem queres atingir"
+        sublabel="Carrega quando o alvo estiver em cima de quem queres atingir — cuidado, o alvo também passa por TI!"
       />
     </div>
   );

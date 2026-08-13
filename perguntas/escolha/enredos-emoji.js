@@ -1,64 +1,66 @@
 // Categoria: Enredos em Emoji
 // Como adicionar perguntas: ver perguntas/README.md
-// NOTA: gerado por IA (fase de escrita), fact-check adversarial ainda não corrido —
-// revê antes de confiar 100%. Confiança de cada pergunta marcada em comentário.
+// REESCRITO (2026): a regra é NUNCA usar o emoji-cartaz do filme (🦈=Jaws entrega logo).
+// Cada enredo é codificado por um ângulo OBLÍQUO — o detalhe que só quem viu se lembra,
+// o primeiro ato esquecido, a perspetiva do vilão — e os distratores partilham
+// elementos com os emojis (mesmo ator, mesmo género, mesmo cenário).
 module.exports = {
   categoria: "Enredos em Emoji",
   perguntas: [
     {
-      // [alta] Jaws (Spielberg, 1975): tubarão aterroriza a praia e é caçado de barco — distratores todos reconhecíveis (Finding Nemo é a piada).
-      pergunta: "Enredo em emoji: 🦈🏖️🚤🩸 — Qual é o filme?",
-      opcoes: ["Sharknado", "Jaws *", "The Meg", "Finding Nemo"],
+      // [alta] O Padrinho (1972): a cabeça de CAVALO na cama do produtor + as laranjas (presságio de morte, detalhe de cinéfilo) + o anel beijado.
+      pergunta: "Enredo em emoji: 🐴🛏️🍊💍✋ — Qual é o filme?",
+      opcoes: ["O Padrinho *", "Scarface", "Tudo Bons Rapazes", "Casino"],
     },
     {
-      // [alta] Up (Pixar, 2009): o idoso Carl amarra balões à casa e voa pelo mundo com o cão Dug e o escuteiro Russell.
-      pergunta: "Enredo em emoji: 🎈🏠👴🐕🌎 — Qual é o filme?",
-      opcoes: ["Up *", "The Secret Life of Walter Mitty", "Soul", "Around the World in 80 Days"],
+      // [alta] Psico (1960): o PRIMEIRO ATO que toda a gente esquece — ela rouba dinheiro do patrão e foge de carro à chuva até ao motel. Distratores: filmes de fuga com dinheiro.
+      pergunta: "Enredo em emoji: 💼💵🚗🌧️🏨 — Qual é o filme?",
+      opcoes: ["Psico *", "Fargo", "Bonnie e Clyde", "Este País Não É Para Velhos"],
     },
     {
-      // [alta] The Matrix (1999): comprimido vermelho/azul, óculos escuros, 'follow the white rabbit', máquinas — distratores blockbusters de mundos virtuais.
-      pergunta: "Enredo em emoji: 💊🕶️🐇🤖 — Qual é o filme?",
-      opcoes: ["Inception", "Ready Player One", "The Matrix *", "Tron: Legacy"],
+      // [alta] Interstellar (2014): milho (a quinta!), buraco negro, o RELÓGIO da estante (código morse para a filha). Distratores: espaço também.
+      pergunta: "Enredo em emoji: 🌽📚⌚🕳️🚀 — Qual é o filme?",
+      opcoes: ["Interstellar *", "Gravidade", "Perdido em Marte", "Contacto"],
     },
     {
-      // [alta] Squid Game (Netflix, 2021): jogo 'luz verde, luz vermelha' com boneca gigante, prova da bolacha dalgona e prémio milionário.
-      pergunta: "Enredo em emoji: 🟢🔴🪆🍪💰 — Qual é a série?",
-      opcoes: ["Alice in Borderland", "Battle Royale", "The Hunger Games", "Squid Game *"],
+      // [alta] Shutter Island (2010): ilha + detetive + comprimidos + farol. Ratoeira principal: DiCaprio também anda às voltas com a realidade em Inception.
+      pergunta: "Enredo em emoji: 🏝️🕵️💊🌀🗼 — Qual é o filme?",
+      opcoes: ["Shutter Island *", "Inception", "Memento", "O Sexto Sentido"],
     },
     {
-      // [alta] Groundhog Day (1993): Bill Murray revive o dia da marmota em loop numa cidade nevada — distratores também são loops temporais conhecidos.
-      pergunta: "Enredo em emoji: ⏰🔁📅🦫❄️ — Qual é o filme?",
-      opcoes: ["Palm Springs", "Groundhog Day *", "Edge of Tomorrow", "About Time"],
+      // [alta] O Silêncio dos Inocentes (1991): a TRAÇA na garganta, o poço ("põe a loção no cesto"), a agente do FBI, o chianti do Hannibal. Ratoeira: Hannibal é sequela.
+      pergunta: "Enredo em emoji: 🦋🕳️🧴👮‍♀️🍷 — Qual é o filme?",
+      opcoes: ["O Silêncio dos Inocentes *", "Seven", "Hannibal", "Zodíaco"],
     },
     {
-      // [alta] It (2017, de Stephen King): palhaço Pennywise com balão vermelho aterroriza miúdos de bicicleta — distratores de terror mainstream.
-      pergunta: "Enredo em emoji: 🤡🎈🚲👦🩸 — Qual é o filme?",
-      opcoes: ["It *", "Joker", "Annabelle", "Scream"],
+      // [alta] Star Wars — Uma Nova Esperança (1977) contado pelos DROIDES: dois robôs fogem com uma mensagem de uma princesa e acabam num compactador de lixo. Ratoeira: Wall-E é o robô com lixo.
+      pergunta: "Enredo em emoji: 🤖🤖📩👸🗑️ — Qual é o filme?",
+      opcoes: ["Star Wars: Uma Nova Esperança *", "Wall-E", "O Quinto Elemento", "Guardiões da Galáxia"],
     },
     {
-      // [alta] The Truman Show (1998): a vida de Truman é um reality show; foge de barco até à porta no cenário — distratores famosos com premissa 'vida vigiada/simulada'.
-      pergunta: "Enredo em emoji: 📺🚪⛵🌊😱 — Qual é o filme?",
-      opcoes: ["The Matrix", "Free Guy", "The Hunger Games", "The Truman Show *"],
+      // [alta] Amélie (2001): o gnomo de jardim que viaja e manda fotos + a crème brûlée partida à colher. Só quem viu reconhece; os distratores são "França no cinema".
+      pergunta: "Enredo em emoji: 🧑‍🍳🍮🥄🧙📷✈️ — Qual é o filme?",
+      opcoes: ["O Fabuloso Destino de Amélie *", "Ratatui", "Meia-Noite em Paris", "A Vida Sonhada dos Anjos"],
     },
     {
-      // [alta] Life of Pi (2012): jovem indiano sobrevive num bote no oceano com um tigre-de-bengala — distratores todos mainstream (tigre/náufrago/Índia).
-      pergunta: "Enredo em emoji: 🚣🐯🌊🙏🇮🇳 — Qual é o filme?",
-      opcoes: ["Cast Away", "Life of Pi *", "The Jungle Book", "Slumdog Millionaire"],
+      // [alta] Squid Game (2021): o CARTÃO de visita com círculo/triângulo/quadrado + a chamada + as dívidas. Sem boneca nem bolacha — esses entregavam logo.
+      pergunta: "Enredo em emoji: 💳⭕🔺⬜📞💸 — Qual é a série?",
+      opcoes: ["Squid Game *", "Alice in Borderland", "La Casa de Papel", "Kaiji"],
     },
     {
-      // [alta] Parasite (2019, Oscar de Melhor Filme): família pobre infiltra-se em casa rica; pêssego e pedra são símbolos do enredo — distratores thrillers famosos.
-      pergunta: "Enredo em emoji: 🏚️👨‍👩‍👧‍👦🏡🍑🪨 — Qual é o filme?",
-      opcoes: ["Get Out", "Us", "Parasite *", "Knives Out"],
+      // [alta] Titanic (1997) do ponto de vista da MOLDURA: o desenho a carvão, a velhota, o colar atirado ao mar no fim. Sem barco nem icebergue.
+      pergunta: "Enredo em emoji: 🎨👵💎🤲🌊 — Qual é o filme?",
+      opcoes: ["Titanic *", "O Diário da Nossa Paixão", "A Lenda do Tesouro", "Up — Altamente!"],
     },
     {
-      // [alta] Whiplash (2014): baterista de jazz toca até sangrar sob a tirania do professor Fletcher — distratores todos filmes de música famosos.
-      pergunta: "Enredo em emoji: 🥁🩸👨‍🏫😡🏆 — Qual é o filme?",
-      opcoes: ["Whiplash *", "School of Rock", "Bohemian Rhapsody", "La La Land"],
+      // [alta] Rocky (1976): socar carcaças de carne no frigorífico + correr as escadas de Filadélfia. Ratoeira: Touro Enraivecido também tem boxe e carne (o Jake era pesado…).
+      pergunta: "Enredo em emoji: 🥩👊🪜🏃🎺 — Qual é o filme?",
+      opcoes: ["Rocky *", "Touro Enraivecido", "Creed", "Million Dollar Baby"],
     },
     {
-      // [alta] The Lion King (1994): Simba, o rei leão, o javali Pumba e o suricata/macaco na savana ao pôr do sol.
-      pergunta: "Enredo em emoji: 🦁👑🐗🐒🌅 — Qual é o filme?",
-      opcoes: ["The Lion King *", "Madagascar", "The Jungle Book", "Tarzan"],
+      // [alta] Harry Potter e a Pedra Filosofal (2001): a CHUVA de cartas pela chaminé + o espelho dos Desejos + a pedra vermelha. Sem raio na testa nem óculos.
+      pergunta: "Enredo em emoji: ✉️✉️✉️🦉🪞🔴 — Qual é o filme?",
+      opcoes: ["Harry Potter e a Pedra Filosofal *", "As Crónicas de Nárnia", "Percy Jackson", "Matilda"],
     },
   ],
 }

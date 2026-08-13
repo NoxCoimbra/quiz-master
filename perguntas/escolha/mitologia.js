@@ -7,19 +7,14 @@ module.exports = {
   perguntas: [
     {
       // [alta] Zeus é o deus grego do céu e do trovão; Thor é a ratoeira de panteão (nórdico/Marvel).
-      pergunta: "Na mitologia GREGA, quem é o deus do trovão?",
-      imagem: "mito-zeus.jpg",
+      // (imagem removida: o Bronze de Artemísio é disputado entre Zeus e Poséidon — e Poséidon é uma das opções)
+      pergunta: "Na mitologia grega, quem é o deus do trovão?",
       opcoes: ["Zeus *", "Thor", "Poseidon", "Ares"],
     },
     {
       // [alta] Na mitologia nórdica Odin é o pai de Thor; Loki é ratoeira Marvel (irmão adotivo nos filmes) e Kratos é a piscadela a God of War.
       pergunta: "Na mitologia nórdica, quem é o pai de Thor?",
       opcoes: ["Odin *", "Loki", "Zeus", "Kratos"],
-    },
-    {
-      // [alta] Tétis mergulhou Aquiles no rio Estige segurando-o pelo calcanhar — daí "calcanhar de Aquiles".
-      pergunta: "Qual era o único ponto fraco de Aquiles?",
-      opcoes: ["O calcanhar *", "O coração", "Os olhos", "O pescoço"],
     },
     {
       // [alta] Hades reina no submundo grego; Cérbero é o cão de três cabeças que o guarda, não o rei.
@@ -56,7 +51,14 @@ module.exports = {
     {
       // [alta] Para o Valhalla iam os guerreiros mortos em combate, escolhidos pelas valquírias — não todos os mortos.
       pergunta: "Na mitologia nórdica, quem entrava no Valhalla?",
-      opcoes: ["Guerreiros mortos em combate *", "Todos os mortos", "Só os reis", "Os sacerdotes de Odin"],
+      opcoes: ["Guerreiros mortos em combate *", "Todos os mortos", "Os reis e os nobres", "Os sacerdotes de Odin"],
+    },
+    {
+      // [alta] Na Odisseia, Ulisses enfrenta Polifemo, as sereias e Cila & Caríbdis; o labirinto do Minotauro é a história de TESEU, em Creta.
+      // Imagem decorativa: busto de Homero (Altes Museum) — o autor, não a resposta.
+      pergunta: "Na Odisseia, qual destes desafios NÃO foi enfrentado por Ulisses no regresso a Ítaca?",
+      imagem: "mito-homero.jpg",
+      opcoes: ["O ciclope Polifemo", "O canto das sereias", "O labirinto do Minotauro *", "Os monstros Cila e Caríbdis"],
     },
   ],
 }

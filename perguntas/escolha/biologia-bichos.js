@@ -11,10 +11,10 @@ module.exports = {
       opcoes: ["Tardígrado *", "Ácaro", "Pulga", "Larva de mosca"],
     },
     {
-      // [alta] Mola mola, o peixe-lua — o peixe ósseo mais pesado do mundo.
-      pergunta: "Que peixe gigante é este?",
+      // [alta] Mola mola, o peixe-lua — o peixe ósseo mais pesado do mundo. Ratoeiras: nomes científicos reais de outros gigantes marinhos (tubarão-frade, jamanta, peixe-remo).
+      pergunta: "Este é o peixe-lua, o peixe ósseo mais pesado do mundo. Qual é o seu nome científico?",
       imagem: "bicho-peixe-lua.jpg",
-      opcoes: ["Peixe-lua *", "Tubarão-frade", "Raia-jamanta", "Garoupa"],
+      opcoes: ["Mola mola *", "Cetorhinus maximus", "Mobula birostris", "Regalecus glesne"],
     },
     {
       // [alta] Ornitorrinco: mamífero com bico de pato que põe ovos; ratoeira com o castor pela cauda.

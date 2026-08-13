@@ -16,9 +16,13 @@ const BombRound = require('../rounds/BombRound');
 const ReflexRound = require('../rounds/ReflexRound');
 const WheelRound = require('../rounds/WheelRound');
 const DartRound = require('../rounds/DartRound');
+const BatoteiroRound = require('../rounds/BatoteiroRound');
+const InterpreteRound = require('../rounds/InterpreteRound');
+const ConfiancaRound = require('../rounds/ConfiancaRound');
+const CadeiaRound = require('../rounds/CadeiaRound');
 const FinalCountdownRound = require('../rounds/FinalCountdownRound');
 
-// Registo de rondas — completo (12 rondas).
+// Registo de rondas — completo (16 rondas).
 const ROUND_CLASSES = {
   fastFinger: FastFingerRound,
   ordering: OrderingRound,
@@ -28,6 +32,10 @@ const ROUND_CLASSES = {
   buzzQueue: BuzzQueueRound,
   highStakes: HighStakesRound,
   dart: DartRound,
+  batoteiro: BatoteiroRound,
+  interprete: InterpreteRound,
+  confianca: ConfiancaRound,
+  cadeia: CadeiaRound,
   bomb: BombRound,
   reflex: ReflexRound,
   wheel: WheelRound,

@@ -24,7 +24,7 @@ module.exports = {
       opcoes: ["Moçambique", "Angola", "Timor-Leste *", "Cabo Verde"],
     },
     {
-      pergunta: "Em que século viveu Da Vinci? (mais tempo)",
+      pergunta: "Em que século nasceu Leonardo da Vinci?",
       opcoes: ["XVI", "XV *", "XIV", "XIII"],
     },
     {
@@ -32,11 +32,11 @@ module.exports = {
       opcoes: ["Gorbachev", "Brezhnev", "Khrushchev *", "Stalin"],
     },
     {
-      pergunta: "Qual destes impérios é considerado o mais antigo de que há registos históricos?",
+      pergunta: "Qual é considerado o primeiro império (multi-étnico) da História?",
       opcoes: ["Império Babilónico", "Império Acádio *", "Império Egípcio", "Império Hurrita"],
     },
     {
-      pergunta: "Qual é mais antigo?",
+      pergunta: "Qual destes foi inventado há mais tempo?",
       opcoes: ["Relógio de sol *", "Calendário Maia", "Ampulheta", "Astrolábio"],
     },
     {
@@ -57,8 +57,10 @@ module.exports = {
       opcoes: ["1987", "1989 *", "1991", "1993"],
     },
     {
-      pergunta: "Qual autor escreveu 'O Nome da Rosa'?",
-      opcoes: ["Umberto Eco *", "Italo Calvino", "Jorge Luis Borges", "Gabriel García Márquez"],
+      // Nova Zelândia (1893) foi o primeiro país soberano a conceder voto às mulheres.
+      // Austrália (1902), Finlândia (1906) e Reino Unido (1918/28) são boas ratoeiras.
+      pergunta: "Qual foi o primeiro país do mundo a conceder o direito de voto às mulheres?",
+      opcoes: ["Nova Zelândia *", "Austrália", "Finlândia", "Reino Unido"],
     },
   ],
 }

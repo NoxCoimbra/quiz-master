@@ -7,8 +7,8 @@ module.exports = {
   perguntas: [
     {
       // [alta] Bob Dylan recebeu o Nobel da Literatura em 2016 'por ter criado novas expressões poéticas na tradição da canção americana'; Patti Smith atuou na cerimónia em seu lugar.
+      // (imagem removida: nobel.jpg era uma medalha do prémio da penicilina, não um Nobel)
       pergunta: "Em 2016, o Nobel da Literatura foi atribuído, pela primeira vez, a um músico — decisão que gerou enorme polémica. Quem foi o premiado?",
-      imagem: "nobel.jpg",
       opcoes: ["Leonard Cohen", "Patti Smith", "Bob Dylan *", "Paul Simon"],
     },
     {
@@ -54,8 +54,8 @@ module.exports = {
     },
     {
       // [alta] Van Gogh cortou parte da orelha esquerda em Arles, a 23 de dezembro de 1888, após uma discussão com Gauguin. Verificado por WebSearch (Britannica/history.com).
+      // (imagem removida: o autorretrato de Van Gogh entregava a resposta a quem o reconhecesse)
       pergunta: "Que pintor cortou parte da própria orelha em 1888?",
-      imagem: "van-gogh-auto.jpg",
       opcoes: ["Pablo Picasso", "Salvador Dalí", "Claude Monet", "Vincent van Gogh *"],
     },
   ],

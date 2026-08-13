@@ -52,8 +52,8 @@ module.exports = {
     },
     {
       // [alta] Charley Kline (UCLA) tentou escrever 'LOGIN' para o SRI e o sistema crashou após as duas primeiras letras.
+      // (imagem removida: eniac.jpg mostrava o ENIAC de 1945 com legenda do museu — nada a ver com a ARPANET de 1969)
       pergunta: "Qual foi, na prática, a primeira mensagem enviada entre dois computadores na ARPANET, a 29 de outubro de 1969?",
-      imagem: "eniac.jpg",
       opcoes: ["'HELLO'", "'PING'", "'LO' — o sistema foi abaixo a meio da palavra 'LOGIN' *", "'WELCOME'"],
     },
     {

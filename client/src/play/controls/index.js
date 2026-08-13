@@ -4,6 +4,10 @@ import { TrueFalseButtons } from './TrueFalseButtons';
 import { BuzzControls } from './BuzzControls';
 import { BombControls } from './BombControls';
 import { ReflexoButton } from './ReflexoButton';
+import { BatoteiroControls } from './BatoteiroControls';
+import { InterpreteControls } from './InterpreteControls';
+import { ConfiancaControls } from './ConfiancaControls';
+import { CadeiaControls } from './CadeiaControls';
 
 // Registo de controlos por ronda (fase QUESTION). Rondas novas acrescentam aqui.
 export const ROUND_CONTROLS = {
@@ -18,6 +22,10 @@ export const ROUND_CONTROLS = {
   reflex: ReflexoButton,
   wheel: FourAnswerButtons,
   dart: FourAnswerButtons,
+  batoteiro: BatoteiroControls,
+  interprete: InterpreteControls,
+  confianca: ConfiancaControls,
+  cadeia: CadeiaControls,
   finalCountdown: FourAnswerButtons,
 };
 

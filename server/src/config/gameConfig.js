@@ -76,11 +76,12 @@ module.exports = {
         'Vai passar um vídeo ou imagem na TV — olhos no ecrã!',
         'A pergunta só aparece depois de o vídeo acabar',
       ],
-      pointsInfo: ['Certa: 35 pontos', 'Errada ou sem resposta: 0', 'Máximo da ronda: 4 × 35 = 140'],
-      questionCount: 4,
+      pointsInfo: ['Certa: 35 pontos', 'Errada ou sem resposta: 0', 'Máximo da ronda: 6 × 35 = 210'],
+      questionCount: 6,
       pointsPerCorrect: 35,
       timeLimit: 20,
       maxMediaWaitSec: 90, // failsafe se a TV não reportar o fim do vídeo
+      imageSec: 8, // perguntas de imagem ("O Que Mudou"/mosaicos): tempo para decorar a versão A
     },
     {
       type: 'streak',
@@ -96,7 +97,8 @@ module.exports = {
         'Máximo por pergunta: 40',
         'Errada ou sem resposta: 0',
       ],
-      questionCount: 15,
+      // 12 perguntas (era 15): com máx. 40/pergunta a ronda dominava o jogo inteiro
+      questionCount: 12,
       timeLimit: 5,
       basePoints: 10,
       streakStep: 0.2, // multiplicador: 1 + streak * step
@@ -173,7 +175,7 @@ module.exports = {
       rules: [
         'Todas as equipas têm 2 vidas — é preciso ser atingido duas vezes',
         'O primeiro a acertar na pergunta ganha o dardo',
-        'O alvo salta de equipa em equipa na TV: carrega no VERMELHO no momento certo para atingir quem queres',
+        'O alvo salta de equipa em equipa na TV — incluindo a TUA: carrega no VERMELHO no momento certo, um clique mal dado acerta em ti',
         'A ronda acaba às 10 perguntas ou quando só restar uma equipa',
       ],
       pointsInfo: [
@@ -190,6 +192,90 @@ module.exports = {
       survivePoints: 60,
       elimPenaltyStart: 40,
       elimPenaltyStep: 10,
+    },
+    {
+      type: 'batoteiro',
+      name: 'O Batoteiro',
+      tagline: 'Alguém recebeu a resposta no telemóvel. Apanha-o.',
+      rules: [
+        'Em cada pergunta, UMA equipa sorteada recebe a resposta certa no telemóvel — às escondidas',
+        'Todos respondem normalmente; depois vota-se: quem foi o batoteiro?',
+        'Para o batoteiro, acertar vale uma miséria — escapar à votação é que paga',
+        'Errar DE PROPÓSITO para parecer inocente é permitido (e às vezes é a jogada certa)',
+      ],
+      pointsInfo: [
+        'Resposta certa: 20 pontos · o batoteiro só ganha 10 (teve a resposta de borla)',
+        'Votar no batoteiro certo: +25',
+        'Batoteiro: +25 por CADA equipa que votou ao lado — acertando ou falhando de propósito',
+      ],
+      questionCount: 5,
+      pointsPerCorrect: 20,
+      batoteiroCorrectPoints: 10,
+      catchPoints: 25,
+      escapePointsPerMiss: 25,
+      timeLimit: 20,
+      voteTimeoutSec: 20,
+    },
+    {
+      type: 'interprete',
+      name: 'O Intérprete',
+      tagline: 'Um sabe a resposta — mas não a pode dizer',
+      rules: [
+        'Uma equipa sorteada recebe a RESPOSTA no telemóvel + as palavras proibidas',
+        'Descreve EM VOZ ALTA para a sala — sem dizer nenhuma palavra proibida!',
+        'As outras equipas respondem nos 4 botões com base na descrição',
+        'Palavra proibida dita = a sala grita e a vergonha é eterna (a app não ouve)',
+      ],
+      pointsInfo: [
+        'Acertar com a ajuda da descrição: 20 pontos',
+        'O descritor ganha 10 pontos por CADA equipa que acertou',
+        'Todos descrevem uma vez antes de alguém repetir',
+      ],
+      questionCount: 5,
+      timeLimit: 30,
+      answererPoints: 20, // alinhado com as outras rondas de "certa" (~20)
+      describerPointsPerCorrect: 10,
+    },
+    {
+      type: 'confianca',
+      name: 'Medidor de Confiança',
+      tagline: 'Não basta saber — tens de saber QUANTO sabes',
+      rules: [
+        'Responde à pergunta E ajusta o medidor de confiança (0-100%)',
+        'Certa: ganhas até 40 pontos × a tua confiança',
+        'Errada: PERDES na mesma medida — 100% errado dói MUITO',
+        '0% de confiança = palpite grátis (não ganha nem perde)',
+      ],
+      pointsInfo: [
+        'Certa com 100%: +40 · com 50%: +20 · com 0%: 0',
+        'Errada com 100%: −40 · com 50%: −20 · com 0%: 0',
+        'Nunca se fica abaixo de 0',
+      ],
+      questionCount: 5,
+      timeLimit: 25,
+      maxPoints: 40,
+    },
+    {
+      type: 'cadeia',
+      name: 'A Cadeia',
+      tagline: 'A lista está na TV — mas tem intrusos',
+      rules: [
+        'Uma lista na TV: itens verdadeiros misturados com INTRUSOS',
+        'À vez, cada equipa escolhe um item que ainda ninguém escolheu',
+        'Item certo: pontos e continuas · intruso ou tempo esgotado: estás fora desta lista',
+        'Na tua vez podes FECHAR a lista: se já não houver certas, pagam-te como mais um acerto — se houver, pagas caro: −10 fixos e −10 por cada certa em falta',
+      ],
+      pointsInfo: [
+        'Item certo: +10 · fechar a lista no momento certo: +10',
+        'Fechar cedo demais: −10 fixos − 10 por cada certa que ainda faltava',
+        'Sobreviver ao fecho da lista: +30 · ser eliminado não desconta',
+      ],
+      listCount: 3,
+      turnSec: 12,
+      pointsPerPick: 10,
+      survivorPoints: 30,
+      stopPenaltyBase: 10,
+      stopPenaltyPerMissing: 10,
     },
     {
       type: 'bomb',
@@ -266,19 +352,22 @@ module.exports = {
         'É a última ronda: ganha o jogo quem sobreviver',
       ],
       pointsInfo: [
-        'A pontuação desce 4 pontos por segundo — e acelera a cada pergunta',
-        'Certa: +25 · Errada: −15 · Não responder: só o dreno',
-        'Ninguém começa com menos de 30',
+        'A pontuação desce 2 pontos por segundo — e acelera a cada pergunta (+1/s)',
+        'Certa: +35 · Errada: −15 · Não responder: só o dreno',
+        'Ninguém começa com menos de 60',
         'A última equipa viva ganha o JOGO e fica com o que restar',
       ],
-      drainPerSecond: 4, // dreno inicial por segundo (só durante a pergunta) — hesitar custa
-      drainRampPerQuestion: 1, // +1/s a cada pergunta → demorar fica cada vez mais caro
+      // Afinação de ritmo (2026): o dreno é CONTÍNUO (também entre perguntas).
+      // Com 2/s + rampa, uma boa equipa aguenta ~8-11 perguntas (~2-3 min de clímax):
+      // Q1 custa ~26/ciclo (certa +35 = ainda sobe), Q5 ~78 (certa já não chega).
+      drainPerSecond: 2,
+      drainRampPerQuestion: 1, // +1/s a cada pergunta → o cerco aperta sempre
       drainTickMs: 1000,
-      correctPoints: 25,
+      correctPoints: 35,
       wrongPenalty: 15,
-      timeLimit: 12,
-      interQuestionMs: 4000,
-      startFloor: 30, // ninguém começa a contagem com menos de 30 pontos
+      timeLimit: 10,
+      interQuestionMs: 3000,
+      startFloor: 60, // ninguém começa a contagem com menos de 60 pontos
     },
   ],
 };

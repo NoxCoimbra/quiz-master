@@ -52,19 +52,9 @@ module.exports = {
       opcoes: ["Carlos Lopes *", "Rosa Mota", "Fernanda Ribeiro", "Nelson Évora"],
     },
     {
-      // [alta] Phelps tem 23 ouros (28 medalhas), o atleta olímpico mais medalhado de sempre; nenhum dos outros chega perto.
-      pergunta: "Quem tem mais medalhas de ouro olímpicas de sempre?",
-      opcoes: ["Michael Phelps *", "Usain Bolt", "Carl Lewis", "Simone Biles"],
-    },
-    {
-      // [alta] Estreia profissional a 14/08/2002 pelo Sporting, frente ao Inter na Champions (UEFA.com/A Bola).
-      pergunta: "Em que clube Cristiano Ronaldo se estreou como profissional?",
-      opcoes: ["Sporting CP *", "Manchester United", "Nacional da Madeira", "Benfica"],
-    },
-    {
-      // [alta] Éder marcou aos 108' na final de Paris, Portugal 1-0 França (UEFA.com/Sky Sports).
-      pergunta: "Quem marcou o golo de Portugal na final do Euro 2016?",
-      opcoes: ["Éder *", "Cristiano Ronaldo", "Nani", "Ricardo Quaresma"],
+      // [alta] Bola entra aos 108:44 — registo oficial da UEFA: minuto 109 do prolongamento, Portugal 1-0 França.
+      pergunta: "Em que minuto Éder marcou o golo da final do Euro 2016?",
+      opcoes: ["109' *", "99'", "113'", "119'"],
     },
   ],
 }

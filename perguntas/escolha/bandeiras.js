@@ -73,7 +73,7 @@ module.exports = {
       // [alta] Verde com círculo vermelho — Bangladesh (o "Japão" da Ásia do Sul, ratoeira com a bandeira japonesa na memória).
       pergunta: "De que país é esta bandeira?",
       imagem: "bandeira-bangladesh.png",
-      opcoes: ["Bangladesh *", "Japão", "Paquistão", "Vietname"],
+      opcoes: ["Bangladesh *", "Camboja", "Suriname", "Vietname"],
     },
     {
       // [alta] Chipre é dos raros países com o próprio mapa na bandeira (com dois ramos de oliveira).

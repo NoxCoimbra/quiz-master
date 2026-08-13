@@ -22,6 +22,7 @@ const TYPE_DIRS = {
   ordenar: 'ordering',
   video: 'memory',
   pares: 'pairs',
+  lista: 'lista',
 };
 
 const PERGUNTAS_DIR = path.join(__dirname, '../../../perguntas');
@@ -150,12 +151,23 @@ const NORMALIZERS = {
     }
     const parsed = parseStarredOptions(item, ctx.where, ctx.errors);
     if (!parsed) return null;
+    // "O Que Mudou": segunda imagem opcional, mostrada JUNTO à pergunta para
+    // comparar com a que passou na fase MEDIA (imagem: A → imagemDepois: B).
+    const mediaAfter = item.imagemDepois
+      ? {
+          type: 'image',
+          url: item.imagemDepois.startsWith('/')
+            ? item.imagemDepois
+            : `/media/images/${item.imagemDepois}`,
+        }
+      : null;
     return {
       id: ctx.id,
       type: 'memory',
       category: ctx.category,
       text: item.pergunta,
       media,
+      ...(mediaAfter ? { mediaAfter } : {}),
       options: parsed.options,
       correct: parsed.correct,
     };
@@ -173,10 +185,37 @@ const NORMALIZERS = {
       right: String(item.direita),
     };
   },
+
+  // Cadeia: lista de itens certos + intrusos. O autor escreve os dois grupos;
+  // aqui baralham-se juntos e guardam-se os índices dos certos.
+  lista(item, ctx) {
+    const certas = Array.isArray(item.certas) ? item.certas.map((s) => String(s).trim()) : [];
+    const intrusos = Array.isArray(item.intrusos) ? item.intrusos.map((s) => String(s).trim()) : [];
+    if (certas.length < 5 || intrusos.length < 2) {
+      ctx.errors.push(`${ctx.where}: lista precisa de >=5 "certas" e >=2 "intrusos" (tem ${certas.length}/${intrusos.length})`);
+      return null;
+    }
+    if (certas.length + intrusos.length > 12) {
+      ctx.errors.push(`${ctx.where}: máximo 12 itens no total (tem ${certas.length + intrusos.length})`);
+      return null;
+    }
+    const items = shuffle([...certas, ...intrusos]);
+    const correct = items
+      .map((text, i) => (certas.includes(text) ? i : -1))
+      .filter((i) => i >= 0);
+    return {
+      id: ctx.id,
+      type: 'lista',
+      category: ctx.category,
+      text: item.pergunta,
+      items,
+      correct,
+    };
+  },
 };
 
 function loadAuthoredBanks(rootDir = PERGUNTAS_DIR) {
-  const banks = { choice: [], boolean: [], ordering: [], memory: [], pairs: [] };
+  const banks = { choice: [], boolean: [], ordering: [], memory: [], pairs: [], lista: [] };
   const errors = [];
 
   if (!fs.existsSync(rootDir)) {

@@ -32,7 +32,7 @@ module.exports = {
     },
     {
       // [alta] Os morcegos (ordem Chiroptera) são os únicos mamíferos com voo ativo; distratores trocados por animais reconhecíveis (o esquilo-voador só plana; coruja e andorinha voam mas são aves).
-      pergunta: "Qual é o único mamífero capaz de voar de verdade, e não apenas planar?",
+      pergunta: "Qual é o único mamífero capaz de voar?",
       opcoes: ["Morcego *", "Esquilo-voador", "Coruja", "Andorinha"],
     },
     {

@@ -94,11 +94,16 @@ class DartRound extends Round {
   }
 
   openDart() {
-    const candidates = this.aliveTeamIds().filter((id) => id !== this.throwerTeamId);
-    if (candidates.length === 0) return this.revealNoWinner();
+    // o atirador TAMBÉM entra na roleta: um clique mal cronometrado pode
+    // acertar na própria equipa — pontaria com risco a sério.
+    const candidates = this.aliveTeamIds();
+    if (candidates.length <= 1) return this.revealNoWinner();
 
     this.targetOrder = candidates;
-    this.targetIndex = Math.floor(this.ctx.random() * candidates.length);
+    // mas nunca se ABRE em cima do atirador (evita o pânico-clique imediato)
+    do {
+      this.targetIndex = Math.floor(this.ctx.random() * candidates.length);
+    } while (candidates[this.targetIndex] === this.throwerTeamId);
     const thrower = this.ctx.state.getTeam(this.throwerTeamId);
 
     this.setPhase(
@@ -162,6 +167,7 @@ class DartRound extends Round {
       livesLeft: remaining,
       eliminated,
       penalty,
+      selfHit: targetTeamId === this.throwerTeamId,
     };
     this.ctx.emit(S2C.DART_HIT, dartResult);
     this.reveal(dartResult);
@@ -234,7 +240,8 @@ class DartRound extends Round {
       const idx = this.targetOrder.indexOf(teamId);
       if (idx >= 0) {
         this.targetOrder.splice(idx, 1);
-        if (this.targetOrder.length === 0) return this.wasteDart();
+        // com o atirador na roleta, sozinho ele não é alvo válido de jogo
+        if (this.targetOrder.length <= 1) return this.wasteDart();
         this.targetIndex %= this.targetOrder.length;
       }
     }

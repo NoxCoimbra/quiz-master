@@ -9,6 +9,7 @@ import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreNumber } from '../ui/ScoreNumber';
 import { controlsFor } from '../play/controls';
 import { TargetPicker } from '../play/controls/TargetPicker';
+import { BatoteiroVote } from '../play/controls/BatoteiroControls';
 import { StakePicker } from '../play/controls/StakePicker';
 import { WheelSpinButton } from '../play/controls/WheelSpinButton';
 import { DartThrowButton } from '../play/controls/DartThrowButton';
@@ -128,6 +129,38 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
         <WaitingScreen
           title={`${thiefName || 'O ladrão'} está a escolher…`}
           subtitle="Rezem para não serem vocês 🙏"
+        />
+      );
+    }
+
+    case Phase.VOTE: {
+      const done = round.phaseData?.done;
+      if (done) {
+        if (done.aborted) {
+          return <WaitingScreen title="O batoteiro fugiu do jogo… 🏃" subtitle="Sem caça nesta pergunta" />;
+        }
+        if (done.batoteiroId === identity?.teamId) {
+          const caught = done.caughtBy?.length > 0;
+          return (
+            <WaitingScreen
+              title={caught ? 'Apanharam-te! 🚨' : 'Escapaste! 😎'}
+              subtitle={done.bonus > 0 ? `+${done.bonus} pontos de batota limpa` : 'Sem bónus desta vez'}
+            />
+          );
+        }
+        const caughtIt = done.caughtBy?.includes(identity?.teamId);
+        return (
+          <WaitingScreen
+            title={caughtIt ? 'Apanhaste o batoteiro! 🚔' : 'Escapou-te… 🙈'}
+            subtitle={`Era ${done.batoteiroName}`}
+          />
+        );
+      }
+      return (
+        <BatoteiroVote
+          key={`vote-${round.questionNumber}`}
+          round={round}
+          myTeamId={identity?.teamId}
         />
       );
     }

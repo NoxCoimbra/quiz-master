@@ -50,7 +50,7 @@ module.exports = {
       // [alta] Toda a gente sabe quem pintou a Mona Lisa — a ratoeira é o museu: está no Louvre (Paris), não nos Uffizi (Florença), apesar de Leonardo ser italiano.
       pergunta: "Todos sabem quem a pintou. Mas em que museu está?",
       imagem: "arte-mona-lisa.jpg",
-      opcoes: ["Louvre *", "Uffizi", "Prado", "British Museum"],
+      opcoes: ["Louvre *", "Rainha Sofia", "Prado", "British Museum"],
     },
     {
       // [alta] The Scream (1893), Munch — Galeria Nacional da Noruega.

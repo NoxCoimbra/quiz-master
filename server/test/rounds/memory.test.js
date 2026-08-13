@@ -47,11 +47,11 @@ test('memória: respostas durante a fase MEDIA são rejeitadas', () => {
   assert.equal(early.accepted, false);
 });
 
-test('memória: joga as 4 perguntas e termina', () => {
+test('memória: joga todas as perguntas da config e termina', () => {
   const h = createRoundHarness(MemoryRound, 'memory', { teams: 2 });
   h.round.onStart();
   h.round.onAdminNext();
-  for (let q = 0; q < 4; q++) {
+  for (let q = 0; q < h.roundCfg.questionCount; q++) {
     assert.equal(h.round.phase, Phase.MEDIA);
     h.round.onDisplayEvent('mediaEnded');
     h.clock.advance(20000); // timeout da pergunta

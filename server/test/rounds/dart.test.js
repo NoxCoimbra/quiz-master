@@ -38,7 +38,8 @@ test('dardo: primeiro certo ganha o dardo; alvo salta; golpe tira uma vida', () 
   assert.equal(h.round.phase, Phase.DART);
   assert.equal(h.round.throwerTeamId, t1);
   assert.ok(h.round.getPrivateFor(t1).isThrower);
-  assert.deepEqual([...h.round.targetOrder].sort(), [t2, t3].sort(), 'atirador não é alvo');
+  assert.deepEqual([...h.round.targetOrder].sort(), [t1, t2, t3].sort(), 'atirador TAMBÉM entra na roleta');
+  assert.notEqual(h.round.targetOrder[h.round.targetIndex], t1, 'mas a roleta nunca abre em cima do atirador');
   assert.ok(h.lastEvent('dart:target'), 'alvo emitido');
 
   // só o atirador pode lançar
@@ -159,7 +160,7 @@ test('dardo: penalização clampada a 0 (equipa sem pontos não fica negativa)',
   assert.equal(h.state.getTeam(t2).score, 0, '15 − 40 clampado a 0');
 });
 
-test('dardo: alvo continua a saltar em ciclo', () => {
+test('dardo: alvo continua a saltar em ciclo (atirador incluído)', () => {
   const h = createRoundHarness(DartRound, 'dart', { teams: 4 });
   const [t1] = h.teamIds;
   startDart(h);
@@ -169,5 +170,21 @@ test('dardo: alvo continua a saltar em ciclo', () => {
     seen.add(h.round.targetOrder[h.round.targetIndex]);
     h.clock.advance(500);
   }
-  assert.equal(seen.size, 3, 'o alvo passou por todos os 3 candidatos');
+  assert.equal(seen.size, 4, 'o alvo passou pelas 4 equipas — o atirador também é alvo');
+});
+
+test('dardo: clique mal cronometrado acerta na própria equipa (selfHit)', () => {
+  const h = createRoundHarness(DartRound, 'dart', { teams: 3 });
+  const [t1] = h.teamIds;
+  startDart(h);
+  h.round.onAnswer(t1, correctOf(h));
+  assert.equal(h.round.phase, Phase.DART);
+
+  const result = throwAt(h, t1); // espera até o alvo estar em cima do PRÓPRIO atirador
+  assert.ok(result.accepted);
+  const hit = h.lastEvent('dart:hit');
+  assert.equal(hit.targetTeamId, t1, 'o atirador atingiu-se a si próprio');
+  assert.equal(hit.selfHit, true);
+  assert.equal(hit.livesLeft, 1);
+  assert.equal(h.round.lives.get(t1), 1, 'perdeu uma vida própria');
 });

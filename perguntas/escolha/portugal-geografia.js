@@ -29,9 +29,10 @@ module.exports = {
     },
     {
       // [alta] Albufeira do Alqueva: 250 km² no rio Guadiana (Alentejo), o maior lago artificial da Europa Ocidental — EDIA/Wikipedia.
-      pergunta: "O Alqueva, maior lago artificial da Europa Ocidental, está em que rio?",
+      // Sem dizer "Alqueva" nem "Portugal" no enunciado — a imagem mostra a barragem, e as opções incluem rios estrangeiros (Ebro/Espanha, Ródano/França).
+      pergunta: "Esta barragem criou o maior lago artificial da Europa Ocidental. Em que rio fica?",
       imagem: "alqueva.jpg",
-      opcoes: ["Guadiana *", "Tejo", "Sado", "Mira"],
+      opcoes: ["Guadiana *", "Ebro", "Tejo", "Ródano"],
     },
     {
       // [alta] 18 distritos no continente (de Viana do Castelo a Faro); Açores e Madeira são regiões autónomas, sem distritos.

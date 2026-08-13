@@ -45,6 +45,19 @@ function validateItem(item, bankName) {
         errors.push(`${where}: correct tem de ser uma permutação dos índices 0-3`);
       }
       break;
+    case 'lista':
+      if (!Array.isArray(item.items) || item.items.length < 7 || item.items.length > 12) {
+        errors.push(`${where}: lista precisa de 7-12 itens`);
+      } else if (
+        !Array.isArray(item.correct) ||
+        item.correct.length < 5 ||
+        item.correct.some((i) => !Number.isInteger(i) || i < 0 || i >= item.items.length)
+      ) {
+        errors.push(`${where}: correct tem de ser >=5 índices válidos dos itens`);
+      } else if (item.items.length - item.correct.length < 2) {
+        errors.push(`${where}: precisa de pelo menos 2 intrusos`);
+      }
+      break;
     default:
       errors.push(`${where}: type desconhecido "${item.type}"`);
   }
@@ -79,6 +92,9 @@ function choiceDemand(roundCfg) {
     case 'highStakes': return roundCfg.questionCount;
     case 'wheel': return roundCfg.spins;
     case 'dart': return roundCfg.questionCount;
+    case 'batoteiro': return roundCfg.questionCount;
+    case 'interprete': return roundCfg.questionCount;
+    case 'confianca': return roundCfg.questionCount;
     case 'bomb': return roundCfg.bombs * 6; // estimativa: rastilho de 45-60s ≈ 6 perguntas por bomba
     case 'finalCountdown': return 15; // estimativa de perguntas até restar 1 equipa
     default: return 0;
@@ -120,6 +136,11 @@ function validateAgainstConfig(banks, gameConfig) {
     errors.push(`reflexo precisa de pelo menos 12 pares (existem ${banks.pairs.length})`);
   }
 
+  const cadeiaCfg = rounds.find((r) => r.type === 'cadeia');
+  if (cadeiaCfg && cadeiaCfg.listCount > (banks.lista || []).length) {
+    errors.push(`cadeia pede ${cadeiaCfg.listCount} listas mas só existem ${(banks.lista || []).length}`);
+  }
+
   // Categorias 'choice' com >= N perguntas para o CATEGORY_PICK ter 4 opções reais
   const choiceByCat = groupByCategory(banks.choice);
   const catCounts = Object.entries(choiceByCat).map(([c, qs]) => `${c}=${qs.length}`).join(', ');
@@ -139,11 +160,13 @@ function validateMedia(banks, mediaRoots) {
   }
   for (const items of Object.values(banks)) {
     for (const item of items) {
-      if (!item.media || !item.media.url) continue;
       // urls são do tipo /media/images/x.png — relativos à pasta public do cliente
-      const relative = item.media.url.replace(/^\/media\//, '');
-      const found = existingRoots.some((root) => fs.existsSync(path.join(root, relative)));
-      if (!found) errors.push(`${item.id}: media não encontrado: ${item.media.url}`);
+      const urls = [item.media?.url, item.mediaAfter?.url].filter(Boolean);
+      for (const url of urls) {
+        const relative = url.replace(/^\/media\//, '');
+        const found = existingRoots.some((root) => fs.existsSync(path.join(root, relative)));
+        if (!found) errors.push(`${item.id}: media não encontrado: ${url}`);
+      }
     }
   }
   return errors;

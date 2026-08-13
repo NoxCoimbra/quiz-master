@@ -32,6 +32,8 @@ export const useStore = create(() => ({
   reflexFlash: null,
   reflexResult: null,
   dartTarget: null, // teamId onde o alvo está agora
+  batoteiroSecret: null, // { questionId, correct } — só chega ao telemóvel do batoteiro
+  interpreteSecret: null, // { questionId, correctText, forbidden } — só ao descritor
 }));
 
 // ── seletores ─────────────────────────────────────────────────────────

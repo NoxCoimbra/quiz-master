@@ -11,7 +11,7 @@ module.exports = {
       opcoes: ["Nuno Matos *", "Jorge Perestrelo", "João Ricardo Pateiro", "David Carvalho"],
     },
     {
-      // [alta] Uruguai venceu (e organizou) o primeiro Mundial, em 1930. A imagem do troféu é decorativa — dá ambiente, não dá a resposta.
+      // [alta] Uruguai venceu (e organizou) o primeiro Mundial, em 1930. A imagem (estádio em festa, marca de água FIFA TV) é decorativa — dá ambiente, não dá a resposta.
       pergunta: "Que seleção venceu o primeiro Mundial de futebol, em 1930?",
       imagem: "taca-mundial.jpg",
       opcoes: ["Uruguai *", "Brasil", "Itália", "Argentina"],

@@ -8,8 +8,8 @@ module.exports = {
       opcoes: ["The Facebook", "Friendster", "MySpace", "SixDegrees *"],
     },
     {
-      pergunta: "Como é que surgiu o termo bug?",
-      opcoes: ["Um inseto foi encontrado dentro de um computador antigo *", "Era uma expressão militar para falhas de equipamento", "Derivou de “debugging” usado na eletrônica", "Turing foi morto por uma picada de inseto"],
+      pergunta: "Como é que se popularizou o termo 'bug' em informática?",
+      opcoes: ["Uma traça foi encontrada dentro de um computador antigo *", "Era uma expressão militar para falhas de equipamento", "Derivou de 'debugging' usado na eletrónica", "O manual técnico do IBM 704 usou-o pela primeira vez em 1957"],
     },
     {
       pergunta: "Qual destes computadores pessoais foi lançado primeiro?",

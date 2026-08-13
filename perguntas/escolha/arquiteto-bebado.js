@@ -8,7 +8,8 @@ module.exports = {
       opcoes: ["Gian Lorenzo Bernini *", "Andrea Palladio", "Filippo Brunelleschi", "Le Corbusier"],
     },
     {
-      pergunta: "Qual arquiteto projetou este prédio colorido e torto?",
+      // Imagem: Casa Milà (La Pedrera) — pedra ondulada, não é colorida; a frase antiga descrevia a Casa Batlló.
+      pergunta: "Qual arquiteto projetou este prédio ondulado, quase sem uma linha reta?",
       imagem: "casa_mila_detail.png",
       opcoes: ["Frank Gehry", "Gaudí *", "Zaha Hadid", "Le Corbusier"],
     },

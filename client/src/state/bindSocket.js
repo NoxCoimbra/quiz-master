@@ -74,6 +74,8 @@ export function bindSocket() {
       answeredTeamIds: [],
       buzzQueue: payload.phaseData?.queueState || null,
       dartTarget: null, // novo alvo chega por dart:target
+      batoteiroSecret: null, // o segredo da nova pergunta chega logo a seguir (só ao batoteiro)
+      interpreteSecret: null, // idem para o descritor do Intérprete
     };
     // nova pergunta/fase de escolha: limpa o estado pessoal de resposta
     if (prev.you) {
@@ -147,4 +149,6 @@ export function bindSocket() {
   socket.on(S2C.REFLEX_FLASH, (payload) => set({ reflexFlash: payload, reflexResult: null }));
   socket.on(S2C.REFLEX_RESULT, (payload) => set({ reflexResult: payload }));
   socket.on(S2C.DART_TARGET, ({ targetTeamId }) => set({ dartTarget: targetTeamId }));
+  socket.on(S2C.BATOTEIRO_SECRET, (payload) => set({ batoteiroSecret: payload }));
+  socket.on(S2C.INTERPRETE_SECRET, (payload) => set({ interpreteSecret: payload }));
 }

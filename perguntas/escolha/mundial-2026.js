@@ -17,8 +17,8 @@ module.exports = {
     },
     {
       // [alta] Final a 19/7/2026 no MetLife Stadium, East Rutherford, Nova Jérsia ("New York New Jersey Stadium" durante o torneio) — FIFA/Wikipedia.
+      // (imagem removida: "METLIFE STADIUM" estava escrito no estádio em 3 sítios — dava a resposta)
       pergunta: "Em que estádio se joga a final do Mundial 2026, a 19 de julho?",
-      imagem: "metlife.jpg",
       opcoes: ["MetLife Stadium (Nova Jérsia) *", "Rose Bowl (Los Angeles)", "Estádio Azteca (Cidade do México)", "AT&T Stadium (Dallas)"],
     },
     {

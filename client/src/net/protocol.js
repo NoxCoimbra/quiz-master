@@ -47,6 +47,8 @@ export const S2C = {
   DRAIN_TICK: 'drain:tick',
   DART_TARGET: 'dart:target',
   DART_HIT: 'dart:hit',
+  BATOTEIRO_SECRET: 'batoteiro:secret',
+  INTERPRETE_SECRET: 'interprete:secret',
 };
 
 export const Phase = {
@@ -60,6 +62,7 @@ export const Phase = {
   PASS_PICK: 'passPick',
   WHEEL: 'wheel',
   DART: 'dart',
+  VOTE: 'vote',
   REVEAL: 'reveal',
   SCOREBOARD: 'scoreboard',
   ENDED: 'ended',

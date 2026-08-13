@@ -12,6 +12,7 @@ const Phase = Object.freeze({
   PASS_PICK: 'passPick', // Bomba: portador escolhe a quem passa
   WHEEL: 'wheel', // Roleta: TV a animar o giro
   DART: 'dart', // Lança o Dardo: alvo a saltar, atirador carrega no vermelho
+  VOTE: 'vote', // Batoteiro: todos votam em quem acham que fez batota
   REVEAL: 'reveal', // resposta certa + deltas por equipa
   SCOREBOARD: 'scoreboard', // classificação de fim de ronda
   ENDED: 'ended',

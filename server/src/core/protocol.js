@@ -9,7 +9,7 @@ module.exports = {
     JOIN: 'player:join', // { name, avatar? (data URL) }
     ANSWER: 'player:answer', // { value: number | boolean | number[] }
     BUZZ: 'player:buzz',
-    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin', value }
+    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote', value }
     DISPLAY_EVENT: 'display:event', // { name: 'mediaEnded'|'wheelDone' }
     ADMIN_START_ROUND: 'admin:startRound', // { roundType }
     ADMIN_NEXT: 'admin:next',
@@ -52,5 +52,7 @@ module.exports = {
     DRAIN_TICK: 'drain:tick', // { scores: {teamId: n}, eliminated: [teamId] }
     DART_TARGET: 'dart:target', // { targetTeamId } — alvo atual a saltar
     DART_HIT: 'dart:hit', // { throwerTeamId, targetTeamId, livesLeft, eliminated, penalty }
+    BATOTEIRO_SECRET: 'batoteiro:secret', // { questionId, correct } — SÓ para o socket do batoteiro
+    INTERPRETE_SECRET: 'interprete:secret', // { questionId, correctText, forbidden } — SÓ para o descritor
   },
 };
