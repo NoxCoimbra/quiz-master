@@ -64,7 +64,7 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       return <WaitingScreen title="Nova ronda!" subtitle="Regras na TV — preparem-se" />;
 
     case Phase.COUNTDOWN:
-      return <WaitingScreen title="Prepara-te! 🔥" subtitle="3… 2… 1…" />;
+      return <WaitingScreen title="Prepara-te" subtitle="3… 2… 1…" />;
 
     case Phase.CATEGORY_PICK: {
       const { chooserTeamId, chooserName, options, chosen } = round.phaseData || {};
@@ -84,8 +84,8 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       const throwerName = round.phaseData?.throwerName;
       return (
         <WaitingScreen
-          title={`${throwerName || 'Alguém'} tem o dardo! 🎯`}
-          subtitle="O alvo anda a saltar na TV — rezem"
+          title={`${throwerName || 'Alguém'} tem o dardo`}
+          subtitle="O alvo anda a saltar na TV"
         />
       );
     }
@@ -109,9 +109,9 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       const { thiefName, thiefTeamId, done, amount } = round.phaseData || {};
       if (done) {
         return done.skipped ? (
-          <WaitingScreen title="Ninguém foi roubado" subtitle="O ladrão adormeceu…" />
+          <WaitingScreen title="Ninguém foi roubado" subtitle="O ladrão adormeceu" />
         ) : (
-          <WaitingScreen title="Roubo consumado! 🥷" subtitle="Olha para a TV" />
+          <WaitingScreen title="Roubo consumado" subtitle="Olha para a TV" />
         );
       }
       if (you?.canSteal || thiefTeamId === identity?.teamId) {
@@ -128,7 +128,7 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       return (
         <WaitingScreen
           title={`${thiefName || 'O ladrão'} está a escolher…`}
-          subtitle="Rezem para não serem vocês 🙏"
+          subtitle="Rezem para não serem vocês"
         />
       );
     }
@@ -137,13 +137,13 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       const done = round.phaseData?.done;
       if (done) {
         if (done.aborted) {
-          return <WaitingScreen title="O batoteiro fugiu do jogo… 🏃" subtitle="Sem caça nesta pergunta" />;
+          return <WaitingScreen title="O batoteiro saiu do jogo" subtitle="Sem caça nesta pergunta" />;
         }
         if (done.batoteiroId === identity?.teamId) {
           const caught = done.caughtBy?.length > 0;
           return (
             <WaitingScreen
-              title={caught ? 'Apanharam-te! 🚨' : 'Escapaste! 😎'}
+              title={caught ? 'Apanharam-te' : 'Escapaste'}
               subtitle={
                 caught
                   ? 'Foste desmascarado — sem bónus de fuga'
@@ -157,7 +157,7 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
         const caughtIt = done.caughtBy?.includes(identity?.teamId);
         return (
           <WaitingScreen
-            title={caughtIt ? 'Apanhaste o batoteiro! 🚔' : 'Escapou-te… 🙈'}
+            title={caughtIt ? 'Apanhaste o batoteiro' : 'Escapou-te'}
             subtitle={`Era ${done.batoteiroName}`}
           />
         );
@@ -166,8 +166,8 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       if (batoteiroSecret || you?.amBatoteiro) {
         return (
           <WaitingScreen
-            title="🤫 És o batoteiro — não votas"
-            subtitle="Cara de pau: eles estão a decidir se foste tu…"
+            title="És o batoteiro — não votas"
+            subtitle="Cara de pau: eles estão a decidir se foste tu"
           />
         );
       }
@@ -198,7 +198,7 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
     }
 
     case Phase.MEDIA:
-      return <WaitingScreen title="👀 Olha para a TV" subtitle="Atenção ao que vai passar…" />;
+      return <WaitingScreen title="Olha para a TV" subtitle="Atenção ao que vai passar" />;
 
     case Phase.SCOREBOARD:
       return <StandingScreen teams={teams} myTeamId={identity?.teamId} />;

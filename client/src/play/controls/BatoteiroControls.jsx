@@ -27,7 +27,7 @@ export function BatoteiroControls({ round, you }) {
     <div className="flex flex-1 flex-col">
       {secretCorrect != null && (
         <div className="mx-6 mt-4 rounded-2xl border-2 border-accent bg-accent/15 px-4 py-3 text-center animate-pop-in">
-          <div className="font-display text-lg text-accent">🤫 És o BATOTEIRO!</div>
+          <div className="font-display text-lg text-accent">És o BATOTEIRO</div>
           <div className="text-sm text-white/80">
             A certa é a <span className="font-display text-accent">{ANSWER_LABELS[secretCorrect]}</span>
             {options[secretCorrect] ? ` — ${options[secretCorrect]}` : ''}
@@ -53,9 +53,8 @@ export function BatoteiroVote({ round, myTeamId }) {
     const voted = teams.find((t) => t.teamId === votedFor);
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-pop-in">
-        <div className="text-6xl">🗳️</div>
-        <h2 className="font-display text-2xl text-accent">Voto registado!</h2>
-        <p className="text-white/60">Achas que foi {voted?.name || 'aquela equipa'}…</p>
+        <h2 className="font-display text-2xl text-accent">Voto registado</h2>
+        <p className="text-white/60">Achas que foi {voted?.name || 'aquela equipa'}</p>
       </div>
     );
   }
@@ -64,7 +63,7 @@ export function BatoteiroVote({ round, myTeamId }) {
     <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-display text-xl text-accent">🕵️ Quem foi o batoteiro?</h2>
+          <h2 className="font-display text-xl text-accent">Quem foi o batoteiro?</h2>
           <p className="text-sm text-white/60">Vota — apanhá-lo dá pontos</p>
         </div>
         {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />}
@@ -85,7 +84,6 @@ export function BatoteiroVote({ round, myTeamId }) {
             >
               {team && <TeamAvatar team={team} size="md" />}
               <span className="min-w-0 flex-1 truncate text-left font-bold text-lg">{candidate.name}</span>
-              <span className="text-xl">🤔</span>
             </button>
           );
         })}

@@ -23,6 +23,7 @@ const TYPE_DIRS = {
   video: 'memory',
   pares: 'pairs',
   lista: 'lista',
+  interprete: 'interprete',
 };
 
 const PERGUNTAS_DIR = path.join(__dirname, '../../../perguntas');
@@ -51,10 +52,11 @@ function resolveMedia(item, where, errors) {
 // opções com '*' no fim de exatamente uma → { options, correct }
 // As opções são BARALHADAS ao carregar: o autor pode escrever a certa em
 // qualquer posição (até sempre em primeiro) sem que "o A" denuncie a resposta.
-function parseStarredOptions(item, where, errors) {
+function parseStarredOptions(item, where, errors, { min = 4, max = 4 } = {}) {
   const raw = item.opcoes;
-  if (!Array.isArray(raw) || raw.length !== 4) {
-    errors.push(`${where}: precisa de exatamente 4 opções (tem ${Array.isArray(raw) ? raw.length : 0})`);
+  if (!Array.isArray(raw) || raw.length < min || raw.length > max) {
+    const esperado = min === max ? `exatamente ${min}` : `${min}-${max}`;
+    errors.push(`${where}: precisa de ${esperado} opções (tem ${Array.isArray(raw) ? raw.length : 0})`);
     return null;
   }
   const options = [];
@@ -186,6 +188,30 @@ const NORMALIZERS = {
     };
   },
 
+  // O Intérprete (estilo Taboo): alvo marcado com * nas opções + palavras
+  // proibidas escritas à mão — as que tornariam a descrição trivial.
+  interprete(item, ctx) {
+    // 6 candidatos por carta (mais difícil do que os 4 do resto do jogo)
+    const parsed = parseStarredOptions(item, ctx.where, ctx.errors, { min: 5, max: 8 });
+    if (!parsed) return null;
+    const proibidas = Array.isArray(item.proibidas)
+      ? item.proibidas.map((w) => String(w).trim()).filter(Boolean)
+      : [];
+    if (proibidas.length < 3) {
+      ctx.errors.push(`${ctx.where}: precisa de pelo menos 3 "proibidas" (tem ${proibidas.length})`);
+      return null;
+    }
+    return {
+      id: ctx.id,
+      type: 'interprete',
+      category: ctx.category,
+      text: item.pergunta,
+      options: parsed.options,
+      correct: parsed.correct,
+      forbidden: proibidas,
+    };
+  },
+
   // Cadeia: lista de itens certos + intrusos. O autor escreve os dois grupos;
   // aqui baralham-se juntos e guardam-se os índices dos certos.
   lista(item, ctx) {
@@ -215,7 +241,7 @@ const NORMALIZERS = {
 };
 
 function loadAuthoredBanks(rootDir = PERGUNTAS_DIR) {
-  const banks = { choice: [], boolean: [], ordering: [], memory: [], pairs: [], lista: [] };
+  const banks = { choice: [], boolean: [], ordering: [], memory: [], pairs: [], lista: [], interprete: [] };
   const errors = [];
 
   if (!fs.existsSync(rootDir)) {

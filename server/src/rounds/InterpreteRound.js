@@ -18,12 +18,12 @@ class InterpreteRound extends Round {
   }
 
   onStart() {
-    // SEM media: uma imagem/som entregaria a resposta e a descrição ficava inútil
-    this.questions = this.ctx.draw.draw({
-      type: 'choice',
-      count: this.config.questionCount,
-      noMedia: true,
-    });
+    // banco DEDICADO (perguntas/interprete/): cartas estilo Taboo com alvo +
+    // palavras proibidas escritas à mão — nunca perguntas de cultura geral.
+    // Default: UMA pergunta por equipa (todos descrevem uma vez). O anfitrião
+    // pode escolher outro número no painel — a rotação continua justa.
+    const count = this.config.questionCountChosen || this.ctx.state.activeTeams().length;
+    this.questions = this.ctx.draw.draw({ type: 'interprete', count });
     this.totalQuestions = this.questions.length;
     super.onStart();
   }
@@ -54,16 +54,13 @@ class InterpreteRound extends Round {
     return this.pool.splice(i, 1)[0];
   }
 
-  // Palavras que o descritor não pode dizer: todas as da resposta certa +
-  // as 3 palavras mais longas da pergunta (o "assunto" costuma estar aí).
+  // Palavras proibidas: as escritas à mão na carta + (sempre) as palavras do
+  // próprio alvo — dizer o nome é batota em qualquer versão do jogo.
   forbiddenWords(q) {
     const answerWords = q.options[q.correct]
       .split(/[^\p{L}\d]+/u)
       .filter((w) => w.length >= 3);
-    const questionWords = [...new Set(q.text.split(/[^\p{L}\d]+/u).filter((w) => w.length >= 4))]
-      .sort((a, b) => b.length - a.length)
-      .slice(0, 3);
-    return [...new Set([...answerWords, ...questionWords])];
+    return [...new Set([...answerWords, ...(q.forbidden || [])])];
   }
 
   nextQuestion() {
@@ -80,6 +77,7 @@ class InterpreteRound extends Round {
       .map((t) => t.teamId);
     this.openAnswers(others);
 
+    this.questionStartedAt = this.ctx.now();
     this.setPhase(
       Phase.QUESTION,
       {
@@ -111,6 +109,7 @@ class InterpreteRound extends Round {
     if (this.phase !== Phase.QUESTION) return;
     const q = this.currentQuestion;
     let nCorrect = 0;
+    let describerSpeedBonus = 0;
     const perTeam = this.ctx.state.activeTeams().map((team) => {
       if (team.teamId === this.describerTeamId) {
         return { teamId: team.teamId, answered: false, value: null, correct: false, delta: 0, describer: true };
@@ -120,7 +119,13 @@ class InterpreteRound extends Round {
       let delta = 0;
       if (isCorrect) {
         nCorrect += 1;
-        delta = this.config.answererPoints;
+        // quanto mais depressa acertam à descrição, mais valem — e o descritor
+        // leva metade do bónus de cada um (descrever bem E depressa paga aos dois)
+        const elapsed = Math.max(0, answer.at - (this.questionStartedAt || answer.at));
+        const speedRatio = Math.max(0, 1 - elapsed / (this.config.timeLimit * 1000));
+        const bonus = Math.round(this.config.speedBonus * speedRatio);
+        delta = this.config.answererPoints + bonus;
+        describerSpeedBonus += Math.round(bonus / 2);
         this.ctx.scoring.apply({ teamId: team.teamId, delta, reason: 'interprete:certa' });
       }
       return {
@@ -132,7 +137,7 @@ class InterpreteRound extends Round {
       };
     });
 
-    const describerDelta = nCorrect * this.config.describerPointsPerCorrect;
+    const describerDelta = nCorrect * this.config.describerPointsPerCorrect + describerSpeedBonus;
     if (describerDelta > 0) {
       this.ctx.scoring.apply({
         teamId: this.describerTeamId,

@@ -90,7 +90,7 @@ function MemoryScene({ round }) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10">
         <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent animate-pulse">
-          👀 Atenção ao ecrã…
+          Atenção ao ecrã
         </div>
         <div className="flex w-full justify-center">
           <MediaFrame
@@ -200,8 +200,7 @@ function PointThiefScene({ round }) {
           </>
         ) : done.skipped ? (
           <div className="text-center animate-pop-in">
-            <div className="text-8xl">😴</div>
-            <h1 className="font-display text-4xl text-white/70">O ladrão adormeceu — ninguém foi roubado</h1>
+            <h1 className="font-display text-4xl text-white/60">O ladrão adormeceu — ninguém foi roubado</h1>
           </div>
         ) : (
           <div className="flex items-center gap-12 animate-pop-in">
@@ -315,7 +314,7 @@ function HighStakesScene({ round }) {
         <div className="text-center animate-slide-up">
           <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">A categoria é…</div>
           <h1 className="font-display text-6xl text-white">{round.phaseData?.category}</h1>
-          <p className="mt-4 text-xl text-white/60">Façam as vossas apostas nos telemóveis 🤫</p>
+          <p className="mt-4 text-xl text-white/60">Façam as vossas apostas nos telemóveis</p>
         </div>
         {round.deadline && (
           <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={92} />
@@ -689,7 +688,7 @@ function DartScene({ round }) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
         <div className="text-center animate-slide-up">
-          <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">🎯 Dardo em jogo</div>
+          <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">Dardo em jogo</div>
           <h1 className="font-display text-5xl text-white">{phaseData?.throwerName}</h1>
           <p className="mt-2 text-xl text-white/60">carrega no vermelho quando o alvo estiver na presa certa…</p>
         </div>
@@ -705,27 +704,30 @@ function DartScene({ round }) {
     return (
       <div className="flex min-h-dvh flex-col p-8">
         <div className="text-sm font-bold uppercase tracking-[0.25em] text-white/40">
-          🎯 Lança o Dardo · {round.questionNumber}/{round.totalQuestions}
+          Lança o Dardo · {round.questionNumber}/{round.totalQuestions}
         </div>
         <div className="flex flex-1 flex-col items-center justify-center gap-8">
           {result?.wasted && (
             <div className="text-center animate-pop-in">
-              <div className="text-7xl">🙈</div>
-              <h1 className="font-display text-4xl text-white/70">O dardo perdeu-se no ar…</h1>
+              <h1 className="font-display text-4xl text-white/60">O dardo perdeu-se no ar</h1>
             </div>
           )}
           {result && !result.wasted && (
             <div className="text-center animate-pop-in">
-              <div className="text-7xl">{result.selfHit ? '🤡' : result.eliminated ? '💀' : '💥'}</div>
+              {result.selfHit && (
+                <div className="mb-3 inline-block rounded-full bg-danger/15 px-5 py-1 font-display text-xl text-danger">
+                  Autogolo
+                </div>
+              )}
               <h1 className="font-display text-4xl text-white">
                 <span className="text-danger">{target?.name}</span>
                 {result.selfHit
                   ? result.eliminated
-                    ? ' acertou em si própria e, com cara de palhaço, foi ELIMINADA!'
-                    : ' acertou em si própria, e com cara de palhaço perdeu uma vida!'
+                    ? ' acertou na própria equipa — eliminada'
+                    : ' acertou na própria equipa — perdeu uma vida'
                   : result.eliminated
-                    ? ' foi ELIMINADA!'
-                    : ' perdeu uma vida!'}
+                    ? ' foi eliminada'
+                    : ' perdeu uma vida'}
               </h1>
               {result.eliminated && result.penalty > 0 && (
                 <div className="mt-2 font-display text-3xl text-danger">−{result.penalty} pontos</div>
@@ -734,8 +736,7 @@ function DartScene({ round }) {
           )}
           {!result && (
             <div className="text-center animate-pop-in">
-              <div className="text-6xl">😶</div>
-              <h1 className="font-display text-3xl text-white/70">Ninguém acertou — o dardo fica na caixa</h1>
+              <h1 className="font-display text-3xl text-white/60">Ninguém acertou — o dardo fica na caixa</h1>
               <p className="mt-2 text-white/50">
                 Resposta certa: <span className="font-bold text-success">{lastQuestion?.options?.[phaseData?.correct]}</span>
               </p>
@@ -765,9 +766,9 @@ function BatoteiroVoteBoard({ round }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
       <div className="text-center animate-slide-up">
-        <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">🕵️ Votação</div>
+        <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">Votação</div>
         <h1 className="font-display text-5xl text-white">Quem é o batoteiro?</h1>
-        <p className="mt-2 text-xl text-white/60">Uma destas equipas recebeu a resposta no telemóvel…</p>
+        <p className="mt-2 text-xl text-white/60">Uma destas equipas recebeu a resposta no telemóvel</p>
       </div>
       {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={72} />}
       <div className="flex flex-wrap items-end justify-center gap-3">
@@ -780,7 +781,9 @@ function BatoteiroVoteBoard({ round }) {
               className="relative flex flex-col items-center gap-1 rounded-2xl border border-stage-line bg-stage-900/70 px-4 py-3"
             >
               <div className="font-bold">{candidate.name}</div>
-              <div className="text-xl">{voted ? '🗳️' : '🤔'}</div>
+              <div className={`mt-1 text-xs font-bold uppercase tracking-widest ${voted ? 'text-success' : 'text-white/30'}`}>
+                {voted ? 'votou' : 'a decidir'}
+              </div>
               {team && <div className="text-sm text-white/50">{team.score} pts</div>}
             </div>
           );
@@ -801,8 +804,7 @@ function BatoteiroScene({ round }) {
     if (done.aborted) {
       return (
         <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10 text-center">
-          <div className="text-7xl">🏃</div>
-          <h1 className="font-display text-4xl text-white/70">O batoteiro fugiu do jogo…</h1>
+          <h1 className="font-display text-4xl text-white/60">O batoteiro saiu do jogo</h1>
         </div>
       );
     }
@@ -815,20 +817,26 @@ function BatoteiroScene({ round }) {
 
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10 text-center">
-        <div className="text-8xl animate-pop-in">{caught ? '🚨' : '😎'}</div>
+        <div
+          className={`inline-block rounded-full px-6 py-2 font-display text-2xl animate-pop-in ${
+            caught ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'
+          }`}
+        >
+          {caught ? 'Apanhado' : 'Escapou'}
+        </div>
         <h1 className="font-display text-5xl text-white animate-slide-up">
-          O batoteiro era <span className="text-danger">{batoteiro?.name || done.batoteiroName}</span>!
+          O batoteiro era <span className="text-danger">{batoteiro?.name || done.batoteiroName}</span>
         </h1>
-        <p className="text-xl text-white/70">
+        <p className="text-xl text-white/60">
           {done.batoteiroCorrect
-            ? 'Usou a batota e acertou na pergunta 🤫'
-            : 'Errou a pergunta… de propósito? 🎭'}
+            ? 'Usou a batota e acertou na pergunta'
+            : 'Errou a pergunta — de propósito?'}
         </p>
         {/* apanhado e fugido são estados EXCLUSIVOS — nunca mostrar os dois */}
         {caught ? (
           <>
             <div className="rounded-2xl bg-success/15 px-6 py-3 font-display text-2xl text-success animate-pop-in">
-              🚔 Apanhado por {catcherNames.join(', ')} — +{done.catchPoints} cada!
+              Apanhado por {catcherNames.join(', ')} — +{done.catchPoints} cada
             </div>
             <div className="text-lg text-white/50">Sem bónus de fuga: foi desmascarado</div>
           </>
@@ -856,12 +864,12 @@ function BatoteiroScene({ round }) {
       round={round}
       extraContent={
         <div className="rounded-full border border-accent/40 bg-accent/10 px-6 py-2 font-display text-lg text-accent animate-pop-in">
-          🕵️ Uma destas equipas recebeu a resposta no telemóvel…
+          Uma destas equipas recebeu a resposta no telemóvel
         </div>
       }
       extraReveal={
         <div className="rounded-full border border-accent/40 bg-accent/10 px-6 py-2 font-display text-lg text-accent animate-pop-in">
-          🕵️ E agora… quem foi o batoteiro? Votação nos telemóveis!
+          E agora: quem foi o batoteiro? Votação nos telemóveis
         </div>
       }
     />
@@ -876,17 +884,17 @@ function InterpreteScene({ round }) {
       round={round}
       extraContent={
         <div className="rounded-full border border-accent/40 bg-accent/10 px-6 py-2 font-display text-lg text-accent animate-pop-in">
-          🎤 {phaseData?.describerName || 'Alguém'} está a descrever — ouçam bem (e cacem as palavras proibidas!)
+          {phaseData?.describerName || 'Alguém'} está a descrever — atenção às palavras proibidas
         </div>
       }
       extraReveal={
         phaseData?.describerDelta > 0 ? (
           <div className="rounded-full bg-success/15 px-6 py-2 font-display text-xl text-success animate-pop-in">
-            🎤 {phaseData?.nCorrect} equipa(s) acertou(aram) — intérprete leva +{phaseData.describerDelta}
+            {phaseData?.nCorrect} equipa(s) acertou(aram) — quem descreveu leva +{phaseData.describerDelta}
           </div>
         ) : (
           <div className="rounded-full bg-stage-900/70 px-6 py-2 font-display text-xl text-white/60 animate-pop-in">
-            🎤 Ninguém acertou — descrição de génio, claramente
+            Ninguém acertou pela descrição
           </div>
         )
       }
@@ -934,7 +942,7 @@ function ConfiancaScene({ round }) {
       round={round}
       extraContent={
         <div className="rounded-full border border-accent/40 bg-accent/10 px-6 py-2 font-display text-lg text-accent animate-pop-in">
-          🎚️ Respondam E digam quão certos estão — a confiança é a aposta
+          Respondam e digam quão certos estão — a confiança é a aposta
         </div>
       }
       extraReveal={<ConfiancaBars perTeam={round.phaseData?.perTeam} />}
@@ -997,16 +1005,16 @@ function CadeiaScene({ round }) {
               }`}
             >
               {declaration.remaining === 0
-                ? `🛑 ${declarer?.name} fechou a lista no momento certo: +${declaration.delta}`
-                : `🛑 ${declarer?.name} fechou cedo demais — faltavam ${declaration.remaining}: ${declaration.delta}`}
+                ? `${declarer?.name} fechou a lista no momento certo: +${declaration.delta}`
+                : `${declarer?.name} fechou cedo demais — faltavam ${declaration.remaining}: ${declaration.delta}`}
             </div>
           )}
           {survivors.length > 0 ? (
             <div className="font-display text-3xl text-success">
-              ⛓️ Sobreviveram: {survivors.join(', ')} — +{phaseData?.survivorPoints} cada
+              Sobreviveram: {survivors.join(', ')} — +{phaseData?.survivorPoints} cada
             </div>
           ) : (
-            <div className="font-display text-3xl text-white/60">⛓️‍💥 Caíram todos nos intrusos!</div>
+            <div className="font-display text-3xl text-white/60">Caíram todos nos intrusos</div>
           )}
         </div>
       </div>
@@ -1018,7 +1026,7 @@ function CadeiaScene({ round }) {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10">
       <div className="text-center animate-slide-up">
         <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">
-          ⛓️ A Cadeia · lista {round.questionNumber}/{round.totalQuestions}
+          A Cadeia · lista {round.questionNumber}/{round.totalQuestions}
         </div>
         <h1 className="max-w-4xl font-display text-4xl text-white">{phaseData?.list?.text}</h1>
         <p className="mt-1 text-white/60">Há intrusos na grelha — escolham com cuidado</p>

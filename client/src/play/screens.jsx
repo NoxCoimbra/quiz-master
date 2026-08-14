@@ -7,24 +7,41 @@ import { TimerRing } from '../ui/TimerRing';
 // Ecrãs do telemóvel. O telemóvel nunca mostra a pergunta — só controlos,
 // estado e feedback. A pergunta vive na TV.
 
-export function WaitingScreen({ title = 'Olha para a TV', subtitle }) {
+// Base de TODOS os ecrãs de estado do telemóvel: mesma métrica (título 2xl,
+// subtítulo /60, gap 4, padding 8) para não haver saltos de tamanho entre fases.
+// `tone` pinta só o título — a cor é que comunica o estado, não emojis.
+const TONE = {
+  neutral: 'text-white',
+  accent: 'text-accent',
+  success: 'text-success',
+  danger: 'text-danger',
+  muted: 'text-white/50',
+};
+
+export function PhoneScreen({ title, subtitle, tone = 'neutral', children, animate = 'animate-scene-in' }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
-      <div className="text-6xl animate-bounce">📺</div>
-      <h2 className="font-display text-2xl text-white">{title}</h2>
+    <div className={`flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center ${animate}`}>
+      {title && <h2 className={`font-display text-2xl ${TONE[tone] || TONE.neutral}`}>{title}</h2>}
       {subtitle && <p className="text-white/60">{subtitle}</p>}
+      {children}
     </div>
   );
 }
 
+export function WaitingScreen({ title = 'Olha para a TV', subtitle, tone = 'neutral' }) {
+  return <PhoneScreen title={title} subtitle={subtitle} tone={tone} />;
+}
+
 export function LockedInScreen({ deadline, totalMs }) {
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center animate-pop-in">
-      <div className="text-6xl">🔒</div>
-      <h2 className="font-display text-2xl text-success">Resposta bloqueada!</h2>
-      <p className="text-white/60">À espera das outras equipas…</p>
+    <PhoneScreen
+      title="Resposta registada"
+      subtitle="À espera das outras equipas…"
+      tone="success"
+      animate="animate-pop-in"
+    >
       {deadline && <TimerRing deadline={deadline} totalMs={totalMs} size={72} />}
-    </div>
+    </PhoneScreen>
   );
 }
 
@@ -42,45 +59,35 @@ export function RevealScreen({ reveal, myTeamId }) {
   if (mine?.describer) {
     const acertaram = mine.delta > 0;
     return (
-      <div
-        className={`flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-pop-in ${
-          acertaram ? 'bg-success/15' : ''
-        }`}
+      <PhoneScreen
+        title={acertaram ? 'Boa descrição' : 'Ninguém apanhou'}
+        tone={acertaram ? 'success' : 'muted'}
+        animate="animate-pop-in"
       >
-        <div className="text-7xl">{acertaram ? '🎤' : '🤐'}</div>
-        <h2 className={`font-display text-3xl ${acertaram ? 'text-success' : 'text-white/70'}`}>
-          {acertaram ? 'Boa descrição!' : 'Ninguém apanhou…'}
-        </h2>
         {mine.delta > 0 && (
-          <div className="font-display text-3xl text-success">+{mine.delta} pontos</div>
+          <div className="font-display text-4xl text-success">+{mine.delta}</div>
         )}
-      </div>
+      </PhoneScreen>
     );
   }
 
   if (!mine || !mine.answered) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-pop-in">
-        <div className="text-6xl">😴</div>
-        <h2 className="font-display text-2xl text-white/70">Não respondeste</h2>
-      </div>
-    );
+    return <PhoneScreen title="Sem resposta" tone="muted" animate="animate-pop-in" />;
   }
 
   return (
     <div
-      className={`flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-pop-in ${
+      className={`flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center animate-pop-in ${
         mine.correct ? 'bg-success/15' : 'bg-danger/15'
       }`}
     >
-      <div className="text-7xl">{mine.correct ? '✅' : '❌'}</div>
-      <h2 className={`font-display text-4xl ${mine.correct ? 'text-success' : 'text-danger'}`}>
-        {mine.correct ? 'Certa!' : 'Errada!'}
+      <h2 className={`font-display text-5xl ${mine.correct ? 'text-success' : 'text-danger'}`}>
+        {mine.correct ? 'Certa' : 'Errada'}
       </h2>
       {mine.delta !== 0 && (
-        <div className={`font-display text-3xl ${mine.delta > 0 ? 'text-success' : 'text-danger'}`}>
+        <div className={`font-display text-4xl ${mine.delta > 0 ? 'text-success' : 'text-danger'}`}>
           {mine.delta > 0 ? '+' : ''}
-          {mine.delta} pontos
+          {mine.delta}
         </div>
       )}
     </div>
@@ -153,9 +160,8 @@ export function ResultScreen({ gameResult, myTeamId }) {
 export function EliminatedScreen() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-danger/10 p-8 text-center animate-scene-in">
-      <div className="text-7xl">💀</div>
-      <h2 className="font-display text-3xl text-danger">Eliminados!</h2>
-      <p className="text-white/60">Agora é torcer contra os outros…</p>
+      <h2 className="font-display text-2xl text-danger">Eliminados</h2>
+      <p className="text-white/60">Agora é torcer contra os outros</p>
     </div>
   );
 }

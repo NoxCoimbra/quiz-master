@@ -1,5 +1,29 @@
 # quiz-master — 3 rondas novas (Intérprete, Confiança, Cadeia), Hollywood, auditoria de temas
 
+## 0-A3. Intérprete com banco próprio + linguagem de design limpa
+
+### O Intérprete — cartas dedicadas estilo Taboo (formato investigado)
+Deixou de reutilizar perguntas de cultura geral. Tipo de pergunta NOVO
+`perguntas/interprete/` (formato Taboo oficial: alvo + ~5 proibidas; a variante
+de famosos/personagens é a recomendada para descrever pessoas):
+- **16 cartas** em `famosos-personagens.js`: CR7, Einstein, Harry Potter, Darth Vader,
+  Marilyn, Shrek, Amália, Homer Simpson, MJ, Cleópatra, Super Mário, Mourinho, Batman,
+  Isabel II, Pikachu, Dalí. Regra de autoria escrita no ficheiro: **distratores
+  confundíveis com o alvo** (CR7 vs Messi vs Figo) para obrigar a descrever o detalhe.
+- `proibidas:` escritas à mão (as palavras que tornariam a descrição trivial) + o
+  próprio nome sempre proibido (merge automático no `forbiddenWords`).
+- Wiring: normalizer `interprete` no authoring, ramo no validate (4 opções + ≥3
+  proibidas + oferta ≥ questionCount), `choiceDemand` já não conta o Intérprete.
+
+### Linguagem de design (investigação: Kahoot/trivia-TV)
+Princípios adotados (e gravados em memória): hierarquia clara — pergunta grande,
+jogadores+pontos sempre visíveis, reveal nítido; **cor comunica estado**
+(verde=certo/apanhado, vermelho=errado/eliminado) via badges; **emojis só quando são
+informação** (❤️ vidas, 🔥 sequência, 💣 identidade da bomba, ✓✗); copy sóbrio.
+Passe aplicado a TV + telemóvel: fora os emojis-reação gigantes (🤡😎🚨💀✅❌😴),
+fora o texto "com cara de palhaço" (pedido revertido pelo dono), reveals do Dardo/
+Batoteiro/Cadeia/Intérprete/Confiança reescritos com badges coloridos.
+
 ## 0-A2. Segunda vaga de afinações (pedidos do dono)
 
 ### Enredos em Emoji — reescritos de raiz

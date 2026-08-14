@@ -23,6 +23,17 @@ function validateItem(item, bankName) {
 
   if (!item.text) errors.push(`${where}: falta o texto da pergunta`);
 
+  if (item.type === 'interprete') {
+    if (!Array.isArray(item.options) || item.options.length < 5 || item.options.length > 8) {
+      errors.push(`${where}: precisa de 5-8 opções`);
+    } else if (!Number.isInteger(item.correct) || item.correct < 0 || item.correct >= item.options.length) {
+      errors.push(`${where}: correct tem de ser um índice válido`);
+    } else if (!Array.isArray(item.forbidden) || item.forbidden.length < 3) {
+      errors.push(`${where}: precisa de >=3 palavras proibidas`);
+    }
+    return errors;
+  }
+
   switch (item.type) {
     case 'choice':
     case 'memory':
@@ -93,7 +104,6 @@ function choiceDemand(roundCfg) {
     case 'wheel': return roundCfg.spins;
     case 'dart': return roundCfg.questionCount;
     case 'batoteiro': return roundCfg.questionCount;
-    case 'interprete': return roundCfg.questionCount;
     case 'confianca': return roundCfg.questionCount;
     case 'bomb': return roundCfg.bombs * 6; // estimativa: rastilho de 45-60s ≈ 6 perguntas por bomba
     case 'finalCountdown': return 15; // estimativa de perguntas até restar 1 equipa
@@ -139,6 +149,12 @@ function validateAgainstConfig(banks, gameConfig) {
   const cadeiaCfg = rounds.find((r) => r.type === 'cadeia');
   if (cadeiaCfg && cadeiaCfg.listCount > (banks.lista || []).length) {
     errors.push(`cadeia pede ${cadeiaCfg.listCount} listas mas só existem ${(banks.lista || []).length}`);
+  }
+
+  const interpCfg = rounds.find((r) => r.type === 'interprete');
+  if (interpCfg && gameConfig.maxTeams > (banks.interprete || []).length) {
+    // a ronda joga UMA carta por equipa — o banco tem de aguentar a casa cheia
+    errors.push(`intérprete precisa de >=${gameConfig.maxTeams} cartas (maxTeams) mas só existem ${(banks.interprete || []).length}`);
   }
 
   // Categorias 'choice' com >= N perguntas para o CATEGORY_PICK ter 4 opções reais

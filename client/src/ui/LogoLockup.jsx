@@ -4,7 +4,7 @@ export function LogoLockup({ size = 'lg' }) {
   return (
     <div className={`font-display leading-none ${sizes[size]}`}>
       <span className="text-white">QUIZ</span>{' '}
-      <span className="text-accent drop-shadow-[0_0_24px_rgba(255,201,60,0.5)]">MASTER</span>
+      <span className="text-accent drop-shadow-[0_0_24px_rgba(255,122,69,0.55)]">MASTER</span>
     </div>
   );
 }

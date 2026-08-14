@@ -13,7 +13,12 @@ function start(h) {
 
 function correctOf(h) {
   const q = h.lastEvent('round:phase').phaseData.question;
-  return banks.choice.find((item) => item.id === q.id).correct;
+  return banks.interprete.find((item) => item.id === q.id).correct;
+}
+
+function cardOf(h) {
+  const q = h.lastEvent('round:phase').phaseData.question;
+  return banks.interprete.find((item) => item.id === q.id);
 }
 
 test('intérprete: descritor recebe segredo privado com resposta e palavras proibidas', () => {
@@ -29,7 +34,12 @@ test('intérprete: descritor recebe segredo privado com resposta e palavras proi
   assert.equal(secrets[0].payload.correct, correctOf(h));
   assert.ok(secrets[0].payload.correctText.length > 0);
   assert.ok(Array.isArray(secrets[0].payload.forbidden) && secrets[0].payload.forbidden.length > 0);
-  // as palavras da resposta certa estão SEMPRE proibidas
+  // as proibidas AUTORADAS da carta vêm todas no segredo
+  const card = cardOf(h);
+  for (const w of card.forbidden) {
+    assert.ok(secrets[0].payload.forbidden.includes(w), 'proibida autorada em falta: ' + w);
+  }
+  // e as palavras da própria resposta estão SEMPRE proibidas
   const answerWord = secrets[0].payload.correctText.split(/\s+/)[0];
   if (answerWord.length >= 3) {
     assert.ok(secrets[0].payload.forbidden.includes(answerWord), 'resposta está nas proibidas');
@@ -62,10 +72,11 @@ test('intérprete: descritor não responde; acertos pagam aos dois lados', () =>
   h.clock.advance(700);
 
   assert.equal(h.round.phase, Phase.REVEAL);
-  assert.equal(h.state.getTeam(a).score, 20, 'acertador leva 20');
+  // resposta imediata (relógio falso) → bónus de velocidade completo (15)
+  assert.equal(h.state.getTeam(a).score, 20 + 15, 'acertador leva base + bónus de velocidade');
   assert.equal(h.state.getTeam(b).score, 0);
-  assert.equal(h.state.getTeam(describerId).score, 10, 'descritor leva 10 × 1 acerto');
-  assert.equal(h.lastEvent('round:phase').phaseData.describerDelta, 10);
+  assert.equal(h.state.getTeam(describerId).score, 10 + 8, 'descritor: 10 + metade do bónus (arred.)');
+  assert.equal(h.lastEvent('round:phase').phaseData.describerDelta, 18);
 });
 
 test('intérprete: rotação — todos descrevem antes de repetir', () => {
@@ -84,15 +95,25 @@ test('intérprete: rotação — todos descrevem antes de repetir', () => {
   assert.equal(new Set(seen).size, 3, '3 descritores distintos em 3 perguntas');
 });
 
-test('intérprete: joga as perguntas da config e termina', () => {
+test('intérprete: o anfitrião pode fixar o nº de perguntas (questionCountChosen)', () => {
   const h = createRoundHarness(InterpreteRound, 'interprete', {
-    teams: 2,
-    configOverrides: { questionCount: 2 },
+    teams: 3,
+    configOverrides: { questionCountChosen: 1 },
   });
   start(h);
+  assert.equal(h.round.totalQuestions, 1, 'override do anfitrião vence o default por equipa');
+});
+
+test('intérprete: UMA pergunta por equipa — todos descrevem exatamente uma vez', () => {
+  const h = createRoundHarness(InterpreteRound, 'interprete', { teams: 2 });
+  start(h);
+  assert.equal(h.round.totalQuestions, 2, '2 equipas → 2 perguntas (ignora o questionCount)');
+  const describers = [];
   for (let q = 0; q < 2; q++) {
+    describers.push(h.round.describerTeamId);
     h.clock.advance(h.roundCfg.timeLimit * 1000);
     h.round.onAdminNext();
   }
   assert.equal(h.round.phase, Phase.SCOREBOARD);
+  assert.deepEqual([...new Set(describers)].sort(), [...h.teamIds].sort(), 'todas descreveram, sem repetições');
 });

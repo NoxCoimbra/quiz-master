@@ -1,6 +1,6 @@
 const { Round, Phase } = require('../core/Round');
 
-// O Dedo Mais Rapidinho: todas as equipas respondem; certa = basePoints +
+// O Dedo Mais Rápido: todas as equipas respondem; certa = basePoints +
 // bónus proporcional ao tempo restante (timestamps do servidor). Errada = 0.
 // Estrutura: N blocos, cada um com escolha de categoria + M perguntas.
 class FastFingerRound extends Round {

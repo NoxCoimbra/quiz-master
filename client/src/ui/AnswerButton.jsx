@@ -7,7 +7,7 @@ const COLORS = ['bg-answer-0', 'bg-answer-1', 'bg-answer-2', 'bg-answer-3'];
 // correct | wrong | dimmed.
 export function AnswerButton({ index, label, state = 'idle', onClick, disabled, size = 'lg' }) {
   const color = COLORS[index % 4];
-  const letter = ANSWER_LABELS[index % 4];
+  const letter = ANSWER_LABELS[index % ANSWER_LABELS.length];
 
   const stateClasses = {
     idle: `${color} text-white`,

@@ -99,6 +99,12 @@ function RoundInfoModal({ round, onClose }) {
 
 function RoundLauncher({ catalog }) {
   const [infoRound, setInfoRound] = useState(null);
+  // Palavras Proibidas: o anfitrião escolhe o nº de perguntas ('auto' = 1 por equipa)
+  const [interpCount, setInterpCount] = useState('auto');
+  const startOptions = (type) =>
+    type === 'interprete' && interpCount !== 'auto'
+      ? { questionCount: Number(interpCount) }
+      : undefined;
   return (
     <Card>
       <h2 className="mb-4 font-display text-lg text-accent">Rondas</h2>
@@ -114,7 +120,7 @@ function RoundLauncher({ catalog }) {
           >
             <button
               disabled={!r.implemented}
-              onClick={() => admin.startRound(r.type)}
+              onClick={() => admin.startRound(r.type, startOptions(r.type))}
               className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
               title="Começar ronda"
             >
@@ -126,6 +132,20 @@ function RoundLauncher({ catalog }) {
                 <span className="block truncate text-xs text-white/50">{r.tagline}</span>
               </span>
             </button>
+            {r.type === 'interprete' && r.implemented && (
+              <select
+                value={interpCount}
+                onChange={(e) => setInterpCount(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+                className="shrink-0 rounded-lg border border-stage-line bg-stage-900 px-2 py-1.5 text-xs text-white/80"
+                title="Número de perguntas (auto = 1 por equipa)"
+              >
+                <option value="auto">auto</option>
+                {[2, 3, 4, 5, 6, 8, 10].map((n) => (
+                  <option key={n} value={n}>{n} perguntas</option>
+                ))}
+              </select>
+            )}
             <button
               onClick={() => setInfoRound(r)}
               className="shrink-0 rounded-lg p-2 text-white/40 transition-colors hover:bg-stage-700 hover:text-accent"

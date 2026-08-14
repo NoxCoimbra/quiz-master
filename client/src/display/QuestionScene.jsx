@@ -50,11 +50,13 @@ export function QuestionScene({ round, extraReveal = null, extraContent = null }
                 <div
                   key={i}
                   className={`flex items-center gap-4 rounded-2xl px-6 py-4 text-xl font-bold text-white shadow-lg transition-all duration-500 ${ANSWER_BG[i % 4]} ${
-                    isCorrect ? 'ring-4 ring-white scale-[1.03] animate-pop-in' : ''
-                  } ${dim ? 'opacity-25 saturate-50' : ''}`}
+                    isCorrect
+                      ? 'scale-[1.05] ring-4 ring-success shadow-[0_0_44px_rgba(34,197,94,0.55)] animate-pop-in'
+                      : ''
+                  } ${dim ? 'opacity-20 saturate-0 scale-[0.98]' : ''}`}
                 >
                   <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-black/25 font-display">
-                    {ANSWER_LABELS[i % 4]}
+                    {ANSWER_LABELS[i % ANSWER_LABELS.length]}
                   </span>
                   <span className="leading-tight">{option}</span>
                 </div>

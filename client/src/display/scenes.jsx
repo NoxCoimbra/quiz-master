@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { ROUND_META } from '../config';
@@ -24,10 +23,12 @@ export function LobbyScene() {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.12),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(249,115,22,0.08),transparent_60%)]">
       <div className="animate-slide-up text-center">
         <LogoLockup />
-        <p className="mt-3 text-xl text-white/60">O quiz mais rapinho da casa</p>
+        <div className="mt-2 text-sm font-bold uppercase tracking-[0.4em] text-accent">
+          Edição de Verão
+        </div>
       </div>
 
       <div className="flex items-center gap-10 animate-slide-up">
@@ -58,13 +59,16 @@ export function RoundIntroScene({ round }) {
   const { name, tagline, rules = [] } = round.phaseData || {};
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-10">
-      <div className="text-8xl animate-pop-in">{meta.icon || '🎲'}</div>
-      <SceneTitle kicker="Nova ronda" title={name} subtitle={tagline} />
+      <div className="flex items-center gap-3 rounded-full border border-accent/40 bg-accent/10 px-5 py-2 animate-pop-in">
+        <span className="text-2xl">{meta.icon || '·'}</span>
+        <span className="text-sm font-bold uppercase tracking-[0.3em] text-accent">Nova ronda</span>
+      </div>
+      <SceneTitle title={name} subtitle={tagline} />
       <Card className="max-w-xl animate-slide-up" style={{ animationDelay: '200ms' }}>
         <ul className="flex flex-col gap-3">
           {rules.map((rule, i) => (
             <li key={i} className="flex items-start gap-3 text-lg">
-              <span className="text-accent">▸</span>
+              <span className="mt-0.5 text-accent">▸</span>
               <span className="text-white/90">{rule}</span>
             </li>
           ))}
@@ -83,9 +87,9 @@ export function CategoryScene({ round }) {
 
   if (chosen) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-10">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10">
         <SceneTitle kicker="Categoria escolhida" title={chosen} />
-        <div className="animate-pop-in text-7xl">🎯</div>
+        <div className="h-1.5 w-40 rounded-full bg-accent animate-pop-in" />
       </div>
     );
   }
@@ -137,7 +141,7 @@ export function CountdownScene({ round }) {
       <div className="text-sm font-bold uppercase tracking-[0.4em] text-white/40 animate-slide-up">
         Preparados?
       </div>
-      <div key={digit} className="font-display text-[18rem] leading-none text-accent animate-countdown-pop drop-shadow-[0_0_60px_rgba(255,201,60,0.45)]">
+      <div key={digit} className="font-display text-[18rem] leading-none text-accent animate-countdown-pop drop-shadow-[0_0_60px_rgba(255,122,69,0.5)]">
         {digit}
       </div>
     </div>
@@ -228,10 +232,12 @@ export function VictoryScene({ gameResult }) {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
-      <div className="text-9xl animate-pop-in">🏆</div>
       {winner && (
         <div className="flex flex-col items-center gap-4">
-          <SceneTitle kicker="Campeões da noite" title={winner.name} />
+          <div className="rounded-full border border-accent/50 bg-accent/10 px-6 py-2 text-sm font-bold uppercase tracking-[0.35em] text-accent animate-pop-in">
+            Campeões da noite
+          </div>
+          <SceneTitle title={winner.name} />
           {winner.avatarUrl && (
             <img src={winner.avatarUrl} alt="" className="size-40 rounded-3xl border-4 border-accent object-cover animate-pop-in" />
           )}
@@ -245,8 +251,8 @@ export function VictoryScene({ gameResult }) {
 export function PauseOverlay() {
   return (
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-stage-950/90 backdrop-blur">
-      <div className="text-7xl">⏸️</div>
       <div className="font-display text-4xl text-accent">Jogo em pausa</div>
+      <div className="text-white/50">O anfitrião já volta</div>
     </div>
   );
 }

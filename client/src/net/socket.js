@@ -19,7 +19,7 @@ export const sendPick = (kind, value) => socket.emit(C2S.PICK, { kind, value });
 export const displayEvent = (name, payload) => socket.emit(C2S.DISPLAY_EVENT, { name, payload });
 
 export const admin = {
-  startRound: (roundType) => socket.emit(C2S.ADMIN_START_ROUND, { roundType }),
+  startRound: (roundType, options) => socket.emit(C2S.ADMIN_START_ROUND, { roundType, options }),
   next: () => socket.emit(C2S.ADMIN_NEXT),
   reveal: () => socket.emit(C2S.ADMIN_REVEAL),
   skipQuestion: () => socket.emit(C2S.ADMIN_SKIP_QUESTION),

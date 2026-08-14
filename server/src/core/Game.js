@@ -108,11 +108,18 @@ class Game {
   }
 
   // ── controlo de rondas ─────────────────────────────────────────────
-  startRound(roundType) {
-    const roundCfg = this.config.rounds.find((r) => r.type === roundType);
+  startRound(roundType, options = {}) {
+    let roundCfg = this.config.rounds.find((r) => r.type === roundType);
     const RoundClass = ROUND_CLASSES[roundType];
     if (!roundCfg || !RoundClass) return { ok: false, code: 'ronda_invalida' };
     if (this.state.teams.size === 0) return { ok: false, code: 'sem_equipas' };
+
+    // opções do anfitrião (whitelist — nunca merge cego do que vem da rede):
+    // Palavras Proibidas: nº de perguntas à escolha (default = nº de equipas)
+    if (roundType === 'interprete' && Number.isInteger(options?.questionCount)) {
+      const chosen = Math.max(1, Math.min(16, options.questionCount));
+      roundCfg = { ...roundCfg, questionCountChosen: chosen };
+    }
 
     if (this.round) this._teardownRound();
     this.phase = 'round';

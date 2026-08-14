@@ -6,10 +6,16 @@ module.exports = {
   categoria: "Portugal em 4 Passos",
   perguntas: [
     {
-      // [alta] Reinados: Afonso Henriques 1139-1185, Dinis 1279-1325, João IV 1640-1656 (Restauração), Carlos I 1889-1908.
+      // [alta] DIFÍCIL de propósito: os quatro são do mesmo arco (Avis/descobrimentos),
+      // por isso não dá para ordenar "por intuição de época" como acontecia com
+      // Afonso Henriques → Carlos I (800 anos de intervalo, ordenava-se sem saber nada).
+      // Reinados: João I 1385-1433 (Aljubarrota) · Afonso V 1438-1481 ("o Africano",
+      // Ceuta/Arzila) · Manuel I 1495-1521 (Vasco da Gama, Brasil) · Sebastião
+      // 1557-1578 (Alcácer Quibir). Ratoeira: muita gente põe o Sebastião antes do
+      // Manuel, mas Sebastião é BISNETO dele.
       pergunta: "Ordena estes reis de Portugal do que reinou primeiro para o que reinou mais tarde.",
       // escreve as opções JÁ pela ordem certa — o jogo baralha sozinho
-      opcoes: ["D. Afonso Henriques", "D. Dinis", "D. João IV", "D. Carlos I"],
+      opcoes: ["D. João I", "D. Afonso V", "D. Manuel I", "D. Sebastião"],
     },
     {
       // [alta] CEE a 1 jan 1986; Expo 98 em 1998; euro físico a 1 jan 2002; pedido de resgate/troika em 2011.

@@ -19,7 +19,7 @@ export function DartThrowButton({ round }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 animate-scene-in">
       <div className="flex items-center gap-3">
-        <span className="font-display text-2xl text-accent">🎯 Tens o dardo!</span>
+        <span className="font-display text-2xl text-accent">Tens o dardo</span>
         {round.deadline && (
           <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={52} />
         )}

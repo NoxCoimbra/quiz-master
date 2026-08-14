@@ -17,9 +17,8 @@ export function CadeiaControls({ round }) {
   if (eliminated) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
-        <div className="text-6xl">⛓️‍💥</div>
-        <h2 className="font-display text-2xl text-danger">Fora desta lista!</h2>
-        <p className="text-white/60">Agora é torcer para os outros caírem também…</p>
+        <h2 className="font-display text-2xl text-danger">Fora desta lista</h2>
+        <p className="text-white/60">Agora é torcer para os outros caírem também</p>
       </div>
     );
   }
@@ -28,7 +27,7 @@ export function CadeiaControls({ round }) {
     <div className="flex flex-1 flex-col justify-center gap-3 p-4 animate-scene-in">
       <div className="flex items-center justify-between px-2">
         <h2 className={`font-display text-lg ${myTurn ? 'text-accent' : 'text-white/50'}`}>
-          {myTurn ? '⛓️ É A TUA VEZ!' : `Vez de ${currentTeamName || '…'}`}
+          {myTurn ? 'É A TUA VEZ' : `Vez de ${currentTeamName || '…'}`}
         </h2>
         {myTurn && round.deadline && (
           <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={48} />
@@ -81,7 +80,7 @@ export function CadeiaControls({ round }) {
           }}
           className="mt-1 rounded-2xl border-2 border-danger bg-danger/15 px-4 py-3 text-center transition-all active:scale-95"
         >
-          <span className="font-display text-lg text-danger">🛑 FECHAR A LISTA</span>
+          <span className="font-display text-lg text-danger">FECHAR A LISTA</span>
           <span className="block text-xs text-white/60">
             já não há certas? +10 · se ainda houver: −10 fixos e −10 por cada
           </span>

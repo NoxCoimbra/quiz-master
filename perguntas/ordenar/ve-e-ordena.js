@@ -31,9 +31,15 @@ module.exports = {
       opcoes: ["Tardígrado", "Formiga", "Abelha", "Rato"],
     },
     {
-      // [alta] Peso adulto típico: galinha ~2 kg < peixe-lua ~1000 kg < elefante-africano ~5000 kg < baleia-azul ~150 000 kg. Ratoeira: o peixe-lua pesa uma tonelada.
+      // [alta] DIFÍCIL de propósito: antes (galinha → baleia-azul) ordenava-se só
+      // pelo tamanho aparente, sem saber nada. Agora há duas inversões a sério.
+      // Peso adulto típico: avestruz ~120 kg < gorila-macho ~160 kg < urso-polar-macho
+      // ~450 kg < peixe-lua ~1000 kg.
+      // Ratoeiras: (1) toda a gente jura que o gorila pesa muito mais do que uma
+      // avestruz — pesa, mas por pouco; (2) o peixe-lua é o mais pesado de todos,
+      // mais do que o urso-polar (é o peixe ósseo mais pesado do mundo).
       pergunta: "Ordena do mais leve para o mais pesado",
-      opcoes: ["Galinha", "Peixe-lua", "Elefante-africano", "Baleia-azul"],
+      opcoes: ["Avestruz", "Gorila", "Urso-polar", "Peixe-lua"],
     },
   ],
 }

@@ -52,7 +52,7 @@ export function ConfiancaControls({ round }) {
             step="5"
             value={confidence}
             onChange={(e) => setConfidence(Number(e.target.value))}
-            className="mt-2 w-full accent-[#f5c518]"
+            className="mt-2 w-full accent-[#ff7a45]"
           />
           <div className="mt-1 flex justify-between text-xs text-white/50">
             <span>palpite grátis</span>

@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
-/* Design system Quiz Master — palco de game-show escuro.
+/* Design system Quiz Master — EDIÇÃO DE VERÃO.
+   Palco escuro (contraste alto para TV) mas quente: índigo/violeta de fim de
+   tarde em vez do azul-noite, acento coral em vez do dourado.
    Fontes self-hosted via @fontsource (sem dependência de internet na festa). */
 
 @theme {
-  /* Palco */
-  --color-stage-950: #070a1f;
-  --color-stage-900: #0b0e2a;
-  --color-stage-800: #141a3f;
-  --color-stage-700: #1e2756;
-  --color-stage-line: #2e3a7a;
+  /* Palco — índigo quente de pôr-do-sol */
+  --color-stage-950: #12082b;
+  --color-stage-900: #1a0f3d;
+  --color-stage-800: #2a1a57;
+  --color-stage-700: #3a2570;
+  --color-stage-line: #4b3391;
 
-  /* Acento dourado + semânticas */
-  --color-accent: #ffc93c;
-  --color-accent-deep: #e8a200;
+  /* Acento coral + semânticas */
+  --color-accent: #ff7a45;
+  --color-accent-deep: #e85d2a;
   --color-success: #22c55e;
   --color-danger: #ef4444;
   --color-info: #38bdf8;
@@ -76,8 +78,8 @@
   80% { transform: translateX(5px); }
 }
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(255 201 60 / 0.7); }
-  50% { box-shadow: 0 0 0 18px rgb(255 201 60 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 122 69 / 0.7); }
+  50% { box-shadow: 0 0 0 18px rgb(255 122 69 / 0); }
 }
 @keyframes flip-reveal {
   from { transform: rotateY(90deg); opacity: 0; }
@@ -111,7 +113,10 @@ html {
 
 body {
   font-family: var(--font-body);
-  background: radial-gradient(120% 120% at 50% 0%, var(--color-stage-800) 0%, var(--color-stage-950) 70%);
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgb(255 122 69 / 0.16) 0%, transparent 60%),
+    radial-gradient(120% 120% at 50% 0%, var(--color-stage-800) 0%, var(--color-stage-950) 72%);
+  background-attachment: fixed;
   color: white;
   min-height: 100dvh;
   user-select: none;

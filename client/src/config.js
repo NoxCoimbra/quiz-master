@@ -23,4 +23,4 @@ export const TEAM_COLORS = [
   '#A55EEA', '#FF6B9D', '#00D2D3', '#F9CA24',
 ];
 
-export const ANSWER_LABELS = ['A', 'B', 'C', 'D'];
+export const ANSWER_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];

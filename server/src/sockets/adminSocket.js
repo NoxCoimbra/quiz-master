@@ -13,7 +13,7 @@ function registerAdminHandlers(socket, game) {
   }
 
   guarded(C2S.ADMIN_START_ROUND, (payload) => {
-    const result = game.startRound(payload.roundType);
+    const result = game.startRound(payload.roundType, payload.options);
     if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Não foi possível iniciar: ${result.code}` });
   });
 

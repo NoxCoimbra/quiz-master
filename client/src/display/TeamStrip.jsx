@@ -40,6 +40,7 @@ export function TeamStrip({ reveal = null }) {
                 className={`absolute -top-4 font-display text-xl animate-score-pop ${
                   mine.delta > 0 ? 'text-success' : 'text-danger'
                 }`}
+                style={{ animationDelay: `${i * 60}ms` }}
               >
                 {mine.delta > 0 ? '+' : ''}
                 {mine.delta}

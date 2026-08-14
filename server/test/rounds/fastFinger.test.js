@@ -47,15 +47,15 @@ test('fluxo completo: intro → categoria → pergunta → reveal com pontos por
 
   const reveal = h.lastEvent('round:phase').phaseData;
   const byTeam = Object.fromEntries(reveal.perTeam.map((p) => [p.teamId, p]));
-  assert.equal(byTeam[t1].delta, 20 + 30, 'resposta imediata leva bónus completo');
-  assert.equal(byTeam[t2].delta, 20 + 15, 'meio do tempo leva metade do bónus');
+  assert.equal(byTeam[t1].delta, 10 + 25, 'resposta imediata leva bónus completo');
+  assert.equal(byTeam[t2].delta, 10 + 13, 'meio do tempo leva metade do bónus (arred.)');
   assert.equal(byTeam[t3].delta, 0);
   assert.equal(byTeam[t3].correct, false);
   assert.deepEqual(reveal.ranking.map((r) => r.teamId), [t1, t2], 'ranking por velocidade');
 
   const scores = Object.fromEntries(h.state.publicTeams().map((t) => [t.teamId, t.score]));
-  assert.equal(scores[t1], 50);
-  assert.equal(scores[t2], 35);
+  assert.equal(scores[t1], 35);
+  assert.equal(scores[t2], 23);
   assert.equal(scores[t3], 0);
 });
 
@@ -93,16 +93,16 @@ test('só o escolhido pode escolher a categoria; timeout auto-escolhe', () => {
   assert.equal(h.round.phase, Phase.QUESTION, 'auto-pick desencadeou a primeira pergunta');
 });
 
-test('2 blocos × 4 perguntas com nova escolha de categoria no 2.º bloco; fim → SCOREBOARD', () => {
+test('2 blocos com nova escolha de categoria no 2.º bloco; fim → SCOREBOARD', () => {
   const h = createRoundHarness(FastFingerRound, 'fastFinger', { teams: 2 });
   startAndPickCategory(h);
 
   for (let block = 0; block < 2; block++) {
-    for (let q = 0; q < 4; q++) {
+    for (let q = 0; q < h.roundCfg.questionsPerBlock; q++) {
       assert.equal(h.round.phase, Phase.QUESTION, `bloco ${block + 1} pergunta ${q + 1}`);
       h.clock.advance(15000); // deixa expirar
       assert.equal(h.round.phase, Phase.REVEAL);
-      const isLastOfBlock = q === 3;
+      const isLastOfBlock = q === h.roundCfg.questionsPerBlock - 1;
       h.round.onAdminNext();
       if (isLastOfBlock && block === 0) {
         // novo bloco → nova escolha de categoria
@@ -115,13 +115,13 @@ test('2 blocos × 4 perguntas com nova escolha de categoria no 2.º bloco; fim �
   }
   assert.equal(h.round.phase, Phase.SCOREBOARD);
   assert.ok(h.round.isFinished());
-  assert.equal(h.round.questionNumber, 8);
+  assert.equal(h.round.questionNumber, h.roundCfg.blocks * h.roundCfg.questionsPerBlock);
 });
 
 test('categorias dos 2 blocos são diferentes (usedCategories)', () => {
   const h = createRoundHarness(FastFingerRound, 'fastFinger', { teams: 2 });
   const first = startAndPickCategory(h);
-  for (let q = 0; q < 4; q++) {
+  for (let q = 0; q < h.roundCfg.questionsPerBlock; q++) {
     h.clock.advance(15000);
     h.round.onAdminNext();
   }

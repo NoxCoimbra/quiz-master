@@ -10,7 +10,7 @@ module.exports = {
   rounds: [
     {
       type: 'fastFinger',
-      name: 'O Dedo Mais Rapidinho',
+      name: 'O Dedo Mais Rápido',
       tagline: 'Quanto mais rápido respondes, mais pontos ganhas',
       rules: [
         'Todas as equipas respondem a cada pergunta',
@@ -18,15 +18,19 @@ module.exports = {
         'Responder depressa vale mais — o ranking de velocidade aparece na TV',
       ],
       pointsInfo: [
-        'Certa: 20 pontos + bónus de velocidade até 30 (máx. 50 por pergunta)',
-        'Errada ou sem resposta: 0',
-        'Máximo da ronda: 8 × 50 = 400',
+        'Certa: 10 pontos de base + bónus de velocidade até 25 (máx. 35 por pergunta)',
+        'Quem responde no primeiro instante leva 35; a esgotar o tempo leva só 10',
+        'Errada ou sem resposta: 0 · Máximo da ronda: 6 × 35 = 210',
       ],
+      // Reequilíbrio (2026): tinha teto de 400 contra 180-240 das outras rondas.
+      // Agora 6 perguntas com teto de 35 → 210, alinhado com a Memória. A divisão
+      // 10 base + 25 de velocidade é intencional: nesta ronda a rapidez É o jogo,
+      // ao contrário das outras onde acertar já vale o grosso dos pontos.
       blocks: 2,
-      questionsPerBlock: 4,
+      questionsPerBlock: 3,
       timeLimit: 15,
-      basePoints: 20,
-      speedBonus: 30,
+      basePoints: 10,
+      speedBonus: 25,
     },
     {
       type: 'ordering',
@@ -218,22 +222,24 @@ module.exports = {
     },
     {
       type: 'interprete',
-      name: 'O Intérprete',
-      tagline: 'Um sabe a resposta — mas não a pode dizer',
+      name: 'Palavras Proibidas',
+      tagline: 'Descreve o famoso — sem dizer as palavras proibidas',
       rules: [
-        'Uma equipa sorteada recebe a RESPOSTA no telemóvel + as palavras proibidas',
-        'Descreve EM VOZ ALTA para a sala — sem dizer nenhuma palavra proibida!',
-        'As outras equipas respondem nos 4 botões com base na descrição',
+        'Uma equipa sorteada recebe no telemóvel um FAMOSO ou PERSONAGEM + as palavras proibidas',
+        'Descreve EM VOZ ALTA para a sala — sem dizer o nome nem nenhuma proibida!',
+        'As outras equipas escolhem entre 6 candidatos parecidos',
+        'Por omissão cada equipa descreve UMA vez — o anfitrião pode escolher outro número de perguntas',
         'Palavra proibida dita = a sala grita e a vergonha é eterna (a app não ouve)',
       ],
       pointsInfo: [
-        'Acertar com a ajuda da descrição: 20 pontos',
-        'O descritor ganha 10 pontos por CADA equipa que acertou',
-        'Todos descrevem uma vez antes de alguém repetir',
+        'Acertar: 20 pontos + bónus de velocidade até 15 (máx. 35)',
+        'O descritor ganha 10 por CADA equipa certa + metade do bónus de velocidade dela',
       ],
-      questionCount: 5,
+      // o nº de perguntas é dinâmico: = nº de equipas (cada uma descreve 1 vez)
+      questionCount: 8, // usado só na validação de oferta (tem de cobrir maxTeams)
       timeLimit: 30,
       answererPoints: 20, // alinhado com as outras rondas de "certa" (~20)
+      speedBonus: 15, // responder já = +15; a esgotar o tempo = +0
       describerPointsPerCorrect: 10,
     },
     {

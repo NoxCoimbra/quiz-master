@@ -70,7 +70,7 @@ export function Wheel({ effects, resultEffectId, onDone, spinning = true }) {
             </g>
           );
         })}
-        <circle cx="50" cy="50" r="6" fill="#0b0e2a" stroke="#FFC93C" strokeWidth="1" />
+        <circle cx="50" cy="50" r="6" fill="#1a0f3d" stroke="#FF7A45" strokeWidth="1" />
       </svg>
     </div>
   );
