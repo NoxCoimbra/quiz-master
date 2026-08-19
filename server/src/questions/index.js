@@ -1,5 +1,5 @@
 const path = require('path');
-const { shuffle } = require('../utils/shuffle');
+const { shuffle, weightedSample } = require('../utils/shuffle');
 const { loadAuthoredBanks } = require('./authoring');
 const { validateBanks, validateAgainstConfig, validateMedia, groupByCategory } = require('./validate');
 
@@ -40,9 +40,21 @@ function createDrawPool(usedIds) {
     return pool;
   }
 
+  // Rondas SEM tema pré-escolhido (Batoteiro, Dardo, Apostas, Confiança,
+  // Contagem Final, …): perguntas com media (vídeo/imagem/som) são mais
+  // dinâmicas na TV, por isso pesam 2× no sorteio (~46% dos draws com o banco
+  // atual a 30% de media — quase pergunta sim, pergunta não). Com tema
+  // escolhido o sorteio é uniforme — a equipa escolheu a categoria, não
+  // mexemos no mix.
+  const MEDIA_WEIGHT = 2;
+
   function draw(opts) {
-    const { count = 1 } = opts;
-    const picked = shuffle(available(opts)).slice(0, count);
+    const { count = 1, category, noMedia } = opts;
+    const pool = available(opts);
+    const picked =
+      category || noMedia
+        ? shuffle(pool).slice(0, count)
+        : weightedSample(pool, count, (q) => (q.media ? MEDIA_WEIGHT : 1));
     picked.forEach((q) => usedIds.add(q.id));
     return picked;
   }

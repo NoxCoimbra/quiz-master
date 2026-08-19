@@ -20,7 +20,9 @@ const fail = (msg) => {
 };
 
 // A bomba corre em tempo real (rastilho 25-45s × 3): precisa de mais folga.
-const TIMEOUT_MS = ROUND === 'bomb' ? 240000 : 120000;
+// A Contagem Final foi desenhada para ~10-12 min com humanos; com bots ao calhas
+// (25% certas) fecha em ~4-6 min — daí a folga maior.
+const TIMEOUT_MS = ROUND === 'bomb' ? 240000 : ROUND === 'finalCountdown' ? 420000 : 120000;
 const timeout = setTimeout(() => fail(`timeout global de ${TIMEOUT_MS / 1000}s`), TIMEOUT_MS);
 
 // 1. arranca o servidor

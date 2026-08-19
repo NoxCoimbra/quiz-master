@@ -18,7 +18,8 @@ e a pergunta ("perguntas/escolha/historia.js, pergunta 3: nenhuma opção tem *"
    (ex.: `musica.js` + `musica-av.js`) — no jogo juntam-se.
 5. **Qualquer pergunta de escolha pode ter media** — até decorativa (uma imagem que dá
    ambiente sem dar a resposta, ex.: foto do troféu na pergunta "quem venceu o primeiro
-   Mundial?"). Vídeos com som tocam na TV.
+   Mundial?"). Vídeos com som tocam na TV. Nas rondas SEM escolha de tema, perguntas
+   com media pesam **2×** no sorteio — media nova aparece mais vezes em jogo.
 
 ## Templates (copiar e colar)
 

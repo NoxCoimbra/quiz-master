@@ -43,9 +43,14 @@ class FinalCountdownRound extends Round {
     // intervalos) a contagem congela para toda a gente
     if (this.ended || this.phase !== Phase.QUESTION) return;
     // o dreno ACELERA a cada pergunta — como já não drena na revelação nem em quem
-    // bloqueou, é isto que garante que a ronda acaba (tarde, hesitar custa caríssimo)
+    // bloqueou, é isto que garante que a ronda acaba (tarde, hesitar custa caríssimo).
+    // O termo quadrático (drainRampAccel) mantém o início suave durante minutos mas
+    // torna o fim inevitável mesmo num duelo de fortes com pontos acumulados.
+    const q = Math.max(0, this.qIndex);
     const perSecond =
-      this.config.drainPerSecond + (this.config.drainRampPerQuestion || 0) * Math.max(0, this.qIndex);
+      this.config.drainPerSecond +
+      (this.config.drainRampPerQuestion || 0) * q +
+      (this.config.drainRampAccel || 0) * q * q;
     const perTick = perSecond * (this.config.drainTickMs / 1000);
     const newlyEliminated = [];
     const scores = {};

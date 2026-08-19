@@ -358,23 +358,25 @@ module.exports = {
         'É a última ronda: ganha o jogo quem sobreviver',
       ],
       pointsInfo: [
-        'A pontuação começa a descer devagar (1/s) — e acelera a cada pergunta (+1/s)',
+        'A pontuação começa a descer devagar (1/s) e acelera de pergunta para pergunta',
         'Certa: +35 · Errada: −15 · Não responder: só o dreno',
-        'Ninguém começa com menos de 60',
+        'Ninguém começa com menos de 150',
         'A última equipa viva ganha o JOGO e fica com o que restar',
       ],
-      // Ritmo (2026): dreno contínuo mas CONGELA para quem já respondeu — castiga
-      // a hesitação. Começa quase inofensivo (1/s) e a rampa aperta o cerco:
-      // Q1 é grátis para quem responde rápido, ~Q8-10 a certa já não cobre o dreno,
-      // ~Q12-18 morre a última equipa. Clímax que se aguenta, como pedido.
+      // Ritmo (ago 2026, afinado por simulação): dreno contínuo mas CONGELA para quem
+      // já respondeu — castiga a hesitação. Rampa linear suave + termo quadrático:
+      // taxa(q) = 1 + 0.1·q + 0.003·q². Primeira eliminação ~min 4, equipas médias
+      // ~min 7, fortes aguentam 8+ e a ronda fecha aos ~10-12 min mesmo num duelo de
+      // fortes (o quadrático corrói qualquer banco de pontos). Ver sim em pacing.js.
       drainPerSecond: 1,
-      drainRampPerQuestion: 2, // +2/s a cada pergunta → garante desfecho mesmo num duelo de fortes
+      drainRampPerQuestion: 0.1,
+      drainRampAccel: 0.003, // termo quadrático: garante desfecho sem matar cedo
       drainTickMs: 1000,
       correctPoints: 35,
       wrongPenalty: 15,
       timeLimit: 10,
-      interQuestionMs: 3000,
-      startFloor: 60, // ninguém começa a contagem com menos de 60 pontos
+      interQuestionMs: 4000, // o dreno congela no intervalo — respiração entre perguntas
+      startFloor: 150, // ninguém começa a contagem com menos de 150 pontos
     },
   ],
 };
