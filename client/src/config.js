@@ -18,9 +18,7 @@ export const ROUND_META = {
   finalCountdown: { icon: '💀', accent: 'text-danger' },
 };
 
-export const TEAM_COLORS = [
-  '#FF4757', '#1E90FF', '#2ED573', '#FFA502',
-  '#A55EEA', '#FF6B9D', '#00D2D3', '#F9CA24',
-];
+// Cor de uma equipa como variável CSS — fonte única da paleta: @theme em index.css.
+export const teamColor = (colorId) => `var(--color-team-${Math.abs(colorId ?? 0) % 8})`;
 
 export const ANSWER_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];

@@ -278,11 +278,11 @@ await new Promise((resolve) => {
 });
 
 const EXPECTED = {
-  fastFinger: { questions: 8, categoryPick: true },
+  fastFinger: { questions: 6, categoryPick: true }, // 2 blocos x 3
   ordering: { questions: 3, categoryPick: true },
   memory: { questions: 4, categoryPick: false, media: true },
   streak: { questions: 15, categoryPick: false },
-  pointThief: { questions: 6, categoryPick: true },
+  pointThief: { questions: 6, categoryPick: true }, // 2 blocos x 3
   buzzQueue: { questions: 6, categoryPick: true },
   highStakes: { questions: 4, categoryPick: false, minQuestions: 4 },
   bomb: { minReveals: 3, categoryPick: true, loose: true },

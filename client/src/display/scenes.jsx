@@ -31,7 +31,7 @@ export function LobbyScene() {
         </div>
       </div>
 
-      <div className="flex items-center gap-10 animate-slide-up">
+      <div className="flex flex-wrap items-center justify-center gap-10 animate-slide-up">
         <Card className="flex flex-col items-center gap-4 bg-white p-8">
           <QRCodeSVG value={joinUrl} size={220} />
           <div className="text-center text-stage-950">
@@ -48,7 +48,7 @@ export function LobbyScene() {
         </div>
       </div>
 
-      <TeamStrip />
+      <TeamStrip layout="bottom" />
     </div>
   );
 }
@@ -100,7 +100,7 @@ export function CategoryScene({ round }) {
         {chooser && <TeamAvatar team={chooser} size="lg" />}
         <SceneTitle kicker="A sorte escolheu" title={`${chooserName} escolhe a categoria`} />
       </div>
-      <div className="grid w-full max-w-3xl grid-cols-2 gap-4">
+      <div className="grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
         {(options || []).map((option, i) => (
           <Card
             key={option}
@@ -141,7 +141,7 @@ export function CountdownScene({ round }) {
       <div className="text-sm font-bold uppercase tracking-[0.4em] text-white/40 animate-slide-up">
         Preparados?
       </div>
-      <div key={digit} className="font-display text-[18rem] leading-none text-accent animate-countdown-pop drop-shadow-[0_0_60px_rgba(255,122,69,0.5)]">
+      <div key={digit} className="font-display text-[clamp(8rem,32vmin,18rem)] leading-none text-accent animate-countdown-pop drop-shadow-[0_0_60px_rgba(255,122,69,0.5)]">
         {digit}
       </div>
     </div>

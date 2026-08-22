@@ -1,22 +1,27 @@
 const { Round, Phase } = require('../core/Round');
 const { S2C } = require('../core/protocol');
+const { pickChooser } = require('../services/categoryChooser');
 
 // O Ladrão de Pontos: todos respondem; cada certa vale basePoints; o PRIMEIRO
 // a acertar (timestamp do servidor) rouba stealPoints a uma vítima à escolha.
 // Vítima nunca fica negativa (clamp 0). Escolha com timeout → auto-rouba ao líder.
+// Estrutura: N blocos, cada um com escolha de tema + M perguntas (como o Dedo
+// Mais Rápido) — aqui o tema decide quem rouba, por isso não fica todo numa equipa.
 class PointThiefRound extends Round {
   constructor(ctx, config) {
     super(ctx, config);
+    this.block = 0;
+    this.firstChooserId = null;
     this.questions = [];
     this.qIndex = -1;
     this.currentQuestion = null;
     this.thiefTeamId = null;
     this.stealDone = null;
-    this.totalQuestions = config.questionCount;
+    this.totalQuestions = config.blocks * config.questionsPerBlock;
   }
 
   onAdminNext() {
-    if (this.guard(Phase.INTRO)) return this.countdownThen(() => this.startPick());
+    if (this.guard(Phase.INTRO)) return this.countdownThen(() => this.startBlock());
     if (this.guard(Phase.REVEAL) && !this.thiefTeamId) return this.advance();
     if (this.guard(Phase.STEAL_PICK) && this.stealDone) return this.advance();
   }
@@ -29,22 +34,38 @@ class PointThiefRound extends Round {
     this.reveal();
   }
 
-  startPick() {
+  startBlock() {
+    this.block += 1;
+    const chooserTeamId = this.blockChooserId();
+    if (this.block === 1) this.firstChooserId = chooserTeamId;
     this.startCategoryPick({
-      minSupply: this.config.questionCount,
+      minSupply: this.config.questionsPerBlock,
+      chooserTeamId,
       onChosen: (category) => {
         this.questions = this.ctx.draw.draw({
           type: 'choice',
           category: category || undefined,
-          count: this.config.questionCount,
+          count: this.config.questionsPerBlock,
         });
+        this.qIndex = -1;
         this.nextQuestion();
       },
     });
   }
 
+  // O 2.º tema nunca vai para quem escolheu o 1.º: a ronda partiu-se em dois
+  // blocos justamente para repartir a vantagem — repetir o escolhedor devolvia-a
+  // inteira, e a dobrar. Com uma equipa só (ou se ela sair), cai no sorteio normal.
+  blockChooserId() {
+    const teams = this.ctx.state.activeTeams();
+    const eligible = teams.filter((t) => t.teamId !== this.firstChooserId);
+    const chooser = pickChooser(eligible.length > 0 ? eligible : teams, this.ctx.random);
+    return chooser ? chooser.teamId : null;
+  }
+
   advance() {
     if (this.qIndex + 1 < this.questions.length) return this.nextQuestion();
+    if (this.block < this.config.blocks) return this.startBlock();
     return this.finish();
   }
 

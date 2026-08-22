@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { TEAM_COLORS } from '../config';
+import { teamColor } from '../config';
 import { useStore } from '../state/store';
 import { TeamAvatar } from '../ui/TeamAvatar';
 
@@ -35,7 +35,7 @@ export function Towers() {
         const dead = eliminated.has(team.teamId) || team.score <= 0;
         const isFrozen = !dead && frozen.has(team.teamId);
         const heightPct = dead ? 0 : Math.max(4, (team.score / max) * 100);
-        const color = TEAM_COLORS[team.colorId % TEAM_COLORS.length];
+        const color = teamColor(team.colorId);
         const cue = cues[team.teamId];
         const cueCorrect = cue?.reason === 'contagem:certa';
         return (
@@ -53,7 +53,7 @@ export function Towers() {
               )}
             </div>
             <div
-              className={`relative flex h-[60vh] w-full items-end justify-center overflow-hidden rounded-t-2xl bg-stage-800 transition-all duration-300 ${
+              className={`relative flex min-h-0 w-full flex-1 items-end justify-center overflow-hidden rounded-t-2xl bg-stage-800 transition-all duration-300 ${
                 isFrozen ? 'ring-4 ring-white/80 shadow-[0_0_28px_rgba(255,255,255,0.35)]' : ''
               }`}
             >
@@ -61,7 +61,9 @@ export function Towers() {
                 className={`w-full rounded-t-2xl transition-all duration-1000 ease-linear ${dead ? 'animate-collapse' : ''}`}
                 style={{
                   height: `${heightPct}%`,
-                  background: dead ? '#374151' : `linear-gradient(to top, ${color}, ${color}cc)`,
+                  background: dead
+                    ? '#374151'
+                    : `linear-gradient(to top, ${color}, color-mix(in srgb, ${color} 80%, transparent))`,
                   // bloqueada = a descer parou: esbate a torre (opacity) para se ler "trancada"
                   opacity: isFrozen ? 0.45 : 1,
                   filter: isFrozen ? 'grayscale(0.4)' : undefined,

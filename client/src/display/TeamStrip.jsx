@@ -4,15 +4,22 @@ import { ScoreNumber } from '../ui/ScoreNumber';
 
 // Faixa de equipas na TV — escala de 2 a 8 (cartões encolhem com o número).
 // Durante uma pergunta mostra o "respondeu" ao vivo; num reveal mostra o delta.
-export function TeamStrip({ reveal = null }) {
+// layout="auto": faixa em baixo em ecrãs estreitos, rail vertical à direita em
+// lg+ (dentro do StageShell). layout="bottom": fica sempre em faixa (ex: lobby).
+export function TeamStrip({ reveal = null, layout = 'auto' }) {
   const teams = useStore((s) => s.teams);
   const answeredTeamIds = useStore((s) => s.answeredTeamIds);
 
+  const auto = layout === 'auto';
   const size = teams.length <= 4 ? 'lg' : teams.length <= 6 ? 'md' : 'sm';
   const perTeamReveal = reveal ? Object.fromEntries(reveal.map((p) => [p.teamId, p])) : null;
 
   return (
-    <div className="flex w-full items-end justify-center gap-3 px-6">
+    <div
+      className={`flex w-full items-end justify-center gap-3 px-6 ${
+        auto ? 'lg:h-full lg:min-h-0 lg:w-56 lg:flex-col lg:items-stretch lg:justify-center lg:gap-2 lg:px-0' : ''
+      }`}
+    >
       {teams.map((team, i) => {
         const answered = answeredTeamIds.includes(team.teamId);
         const mine = perTeamReveal?.[team.teamId];
@@ -20,6 +27,8 @@ export function TeamStrip({ reveal = null }) {
           <div
             key={team.teamId}
             className={`relative flex flex-col items-center gap-1 rounded-2xl border px-3 py-2 transition-all animate-pop-in ${
+              auto ? 'lg:flex-row lg:items-center lg:gap-3' : ''
+            } ${
               mine
                 ? mine.correct
                   ? 'border-success bg-success/15'
@@ -47,10 +56,16 @@ export function TeamStrip({ reveal = null }) {
               </span>
             )}
             <TeamAvatar team={team} size={size} showConnection />
-            <div className={`max-w-24 truncate font-bold ${size === 'sm' ? 'text-xs' : 'text-sm'}`}>
-              {team.name}
+            <div className={`flex min-w-0 flex-col items-center ${auto ? 'lg:flex-1 lg:items-start' : ''}`}>
+              <div
+                className={`max-w-24 truncate font-bold ${size === 'sm' ? 'text-xs' : 'text-sm'} ${
+                  auto ? 'lg:max-w-full' : ''
+                }`}
+              >
+                {team.name}
+              </div>
+              <ScoreNumber value={team.score} className="font-display text-accent" />
             </div>
-            <ScoreNumber value={team.score} className="font-display text-accent" />
           </div>
         );
       })}

@@ -332,6 +332,7 @@ module.exports = {
       tagline: 'O primeiro a acertar rouba pontos a quem quiser',
       rules: [
         'Todas as equipas respondem',
+        'DOIS temas: 3 perguntas cada, escolhidos por equipas diferentes',
         'A PRIMEIRA a acertar escolhe uma vítima no telemóvel',
         'Se não escolher a tempo, rouba automaticamente ao líder',
       ],
@@ -340,7 +341,12 @@ module.exports = {
         'A primeira a acertar rouba 25 pontos à vítima',
         'A vítima nunca fica abaixo de 0',
       ],
-      questionCount: 6,
+      // 2 blocos em vez de um tema único (2026): com 6 perguntas todas do mesmo
+      // tema, quem escolhia levava a ronda inteira à boleia — e nesta ronda o
+      // tema não vale só pontos, vale o direito de ROUBAR. Dividir em 3+3, com
+      // escolhedores diferentes, reparte a vantagem por duas equipas.
+      blocks: 2,
+      questionsPerBlock: 3,
       timeLimit: 20,
       basePoints: 15,
       stealPoints: 25,

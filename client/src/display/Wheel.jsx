@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react';
-
-const SEGMENT_COLORS = [
-  '#FF4757', '#1E90FF', '#2ED573', '#FFA502', '#A55EEA', '#FF6B9D', '#00D2D3', '#F9CA24',
-];
+import { teamColor } from '../config';
 
 // roxo = efeito só para quem girou · amarelo = vale para todas as equipas
 const COLOR_FILLS = { roxo: '#8E44AD', amarelo: '#F9CA24' };
@@ -29,7 +26,7 @@ export function Wheel({ effects, resultEffectId, onDone, spinning = true }) {
   }, [spinning, resultIndex, seg, onDone]);
 
   return (
-    <div className="relative" style={{ width: 420, height: 420 }}>
+    <div className="relative aspect-square w-[min(420px,58vmin)]">
       {/* ponteiro */}
       <div className="absolute left-1/2 top-0 z-10 -translate-x-1/2 text-4xl">🔻</div>
       <svg
@@ -51,7 +48,7 @@ export function Wheel({ effects, resultEffectId, onDone, spinning = true }) {
             <g key={effect.id}>
               <path
                 d={`M50,50 L${x1},${y1} A50,50 0 0,1 ${x2},${y2} Z`}
-                fill={COLOR_FILLS[effect.color] || SEGMENT_COLORS[i % SEGMENT_COLORS.length]}
+                fill={COLOR_FILLS[effect.color] || teamColor(i)}
                 stroke="#0b0e2a"
                 strokeWidth="0.5"
               />

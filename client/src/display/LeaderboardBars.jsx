@@ -1,4 +1,4 @@
-import { TEAM_COLORS } from '../config';
+import { teamColor } from '../config';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreNumber } from '../ui/ScoreNumber';
 
@@ -25,7 +25,7 @@ export function LeaderboardBars({ teams, staggered = false }) {
               className="h-full rounded-xl transition-all duration-1000"
               style={{
                 width: `${Math.max(8, (team.score / max) * 100)}%`,
-                backgroundColor: TEAM_COLORS[team.colorId % TEAM_COLORS.length],
+                backgroundColor: teamColor(team.colorId),
               }}
             />
             <div className="absolute inset-y-0 left-4 flex items-center font-bold text-white drop-shadow">

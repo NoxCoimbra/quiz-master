@@ -4,6 +4,7 @@ import { ANSWER_LABELS } from '../config';
 import { useStore } from '../state/store';
 import { displayEvent } from '../net/socket';
 import { QuestionScene, SpeedRanking } from './QuestionScene';
+import { StageShell, SceneHeader } from './StageShell';
 import { TimerRing } from '../ui/TimerRing';
 import { MediaFrame } from '../ui/MediaFrame';
 import { TeamStrip } from './TeamStrip';
@@ -35,52 +36,51 @@ function OrderingScene({ round }) {
     : (question?.options || []).map((_, i) => ({ optionIndex: i, position: null }));
 
   return (
-    <div className="flex min-h-dvh flex-col p-8">
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-bold uppercase tracking-[0.25em] text-white/40">
-          Ordenação {round.questionNumber}/{round.totalQuestions}
+    <StageShell
+      header={
+        <SceneHeader
+          label={`Ordenação ${round.questionNumber}/${round.totalQuestions}`}
+          right={
+            !isReveal && round.deadline ? (
+              <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={92} />
+            ) : null
+          }
+        />
+      }
+      rail={<TeamStrip reveal={round.phaseData?.perTeam || null} />}
+    >
+      <h1 className="max-w-5xl text-center font-display text-question text-white animate-slide-up">
+        {question?.text}
+      </h1>
+
+      {question?.media && (
+        <div className="flex min-h-0 w-full justify-center animate-pop-in">
+          <MediaFrame media={question.media} sizing="max-h-[30vh] max-w-[80vw]" />
         </div>
-        {!isReveal && round.deadline && (
-          <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={92} />
-        )}
-      </div>
+      )}
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-8 py-6">
-        <h1 className="max-w-5xl text-center font-display text-4xl leading-tight text-white md:text-5xl animate-slide-up">
-          {question?.text}
-        </h1>
-
-        {question?.media && (
-          <div className="flex w-full justify-center animate-pop-in">
-            <MediaFrame media={question.media} sizing="max-h-[30vh] max-w-[80vw]" />
-          </div>
-        )}
-
-        <div className="flex w-full max-w-3xl flex-col gap-3">
-          {display.map(({ optionIndex, position }, i) => (
-            <div
-              key={optionIndex}
-              className={`flex items-center gap-4 rounded-2xl px-6 py-4 text-xl font-bold text-white shadow-lg ${ANSWER_BG[optionIndex % 4]} ${
-                isReveal ? 'animate-slide-up' : ''
-              }`}
-              style={isReveal ? { animationDelay: `${i * 200}ms` } : undefined}
-            >
-              {position !== null && (
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white font-display text-stage-950">
-                  {position + 1}º
-                </span>
-              )}
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-black/25 font-display">
-                {ANSWER_LABELS[optionIndex % 4]}
+      <div className="flex w-full max-w-3xl flex-col gap-3">
+        {display.map(({ optionIndex, position }, i) => (
+          <div
+            key={optionIndex}
+            className={`flex items-center gap-4 rounded-2xl px-6 py-3 font-bold text-option text-white shadow-lg ${ANSWER_BG[optionIndex % 4]} ${
+              isReveal ? 'animate-slide-up' : ''
+            }`}
+            style={isReveal ? { animationDelay: `${i * 200}ms` } : undefined}
+          >
+            {position !== null && (
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white font-display text-stage-950">
+                {position + 1}º
               </span>
-              <span>{question?.options?.[optionIndex]}</span>
-            </div>
-          ))}
-        </div>
+            )}
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-black/25 font-display">
+              {ANSWER_LABELS[optionIndex % 4]}
+            </span>
+            <span>{question?.options?.[optionIndex]}</span>
+          </div>
+        ))}
       </div>
-
-      <TeamStrip reveal={round.phaseData?.perTeam || null} />
-    </div>
+    </StageShell>
   );
 }
 
@@ -88,7 +88,7 @@ function OrderingScene({ round }) {
 function MemoryScene({ round }) {
   if (round.phase === Phase.MEDIA) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10">
+      <div className="flex h-dvh flex-col items-center justify-center gap-6 p-10">
         <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent animate-pulse">
           Atenção ao ecrã
         </div>
@@ -120,24 +120,27 @@ function StreakScene({ round }) {
     .filter((s) => s.team);
 
   return (
-    <div className="flex min-h-dvh flex-col p-8">
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-bold uppercase tracking-[0.25em] text-white/40">
-          Verdadeiro ou Falso · {round.questionNumber}/{round.totalQuestions}
-        </div>
-        {!isReveal && round.deadline && (
-          <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={92} />
-        )}
-      </div>
+    <StageShell
+      header={
+        <SceneHeader
+          label={`Verdadeiro ou Falso · ${round.questionNumber}/${round.totalQuestions}`}
+          right={
+            !isReveal && round.deadline ? (
+              <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={92} />
+            ) : null
+          }
+        />
+      }
+      rail={<TeamStrip reveal={perTeam || null} />}
+      bodyClassName="gap-10"
+    >
+      <h1 className="max-w-4xl text-center font-display text-hero text-white animate-slide-up">
+        {question?.text}
+      </h1>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-10 py-6">
-        <h1 className="max-w-4xl text-center font-display text-4xl leading-tight text-white md:text-6xl animate-slide-up">
-          {question?.text}
-        </h1>
-
-        <div className="flex gap-8">
+      <div className="flex flex-wrap justify-center gap-4 lg:gap-8">
           <div
-            className={`rounded-3xl px-10 py-6 font-display text-4xl transition-all duration-500 ${
+            className={`rounded-3xl px-10 py-6 font-display text-question transition-all duration-500 ${
               isReveal
                 ? correct === true
                   ? 'bg-success text-white ring-4 ring-white scale-110'
@@ -148,7 +151,7 @@ function StreakScene({ round }) {
             ✓ VERDADEIRO
           </div>
           <div
-            className={`rounded-3xl px-10 py-6 font-display text-4xl transition-all duration-500 ${
+            className={`rounded-3xl px-10 py-6 font-display text-question transition-all duration-500 ${
               isReveal
                 ? correct === false
                   ? 'bg-danger text-white ring-4 ring-white scale-110'
@@ -158,23 +161,20 @@ function StreakScene({ round }) {
           >
             ✗ FALSO
           </div>
-        </div>
-
-        {hotTeams.length > 0 && (
-          <div className="flex gap-4">
-            {hotTeams.map(({ team, streak }) => (
-              <div key={team.teamId} className="flex items-center gap-2 rounded-full bg-stage-800 px-4 py-2 animate-pop-in">
-                <span>🔥</span>
-                <span className="font-bold">{team.name}</span>
-                <span className="font-display text-accent">{streak}</span>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
-      <TeamStrip reveal={perTeam || null} />
-    </div>
+      {hotTeams.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-4">
+          {hotTeams.map(({ team, streak }) => (
+            <div key={team.teamId} className="flex items-center gap-2 rounded-full bg-stage-800 px-4 py-2 animate-pop-in">
+              <span>🔥</span>
+              <span className="font-bold">{team.name}</span>
+              <span className="font-display text-accent">{streak}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </StageShell>
   );
 }
 
@@ -188,19 +188,23 @@ function PointThiefScene({ round }) {
     const victim = done && !done.skipped ? teams.find((t) => t.teamId === done.victimId) : null;
 
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
+      <StageShell
+        header={<SceneHeader label="O Ladrão de Pontos" />}
+        rail={<TeamStrip />}
+        bodyClassName="gap-10"
+      >
         {!done ? (
           <>
             <div className="text-8xl animate-bounce">🥷</div>
             <div className="text-center animate-slide-up">
               <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">Primeiro a acertar</div>
-              <h1 className="font-display text-5xl text-white">{thiefName}</h1>
+              <h1 className="font-display text-hero text-white">{thiefName}</h1>
               <p className="mt-3 text-xl text-white/60">está a escolher a quem roubar {amount} pontos…</p>
             </div>
           </>
         ) : done.skipped ? (
           <div className="text-center animate-pop-in">
-            <h1 className="font-display text-4xl text-white/60">O ladrão adormeceu — ninguém foi roubado</h1>
+            <h1 className="font-display text-question text-white/60">O ladrão adormeceu — ninguém foi roubado</h1>
           </div>
         ) : (
           <div className="flex items-center gap-12 animate-pop-in">
@@ -215,8 +219,7 @@ function PointThiefScene({ round }) {
             </div>
           </div>
         )}
-        <TeamStrip />
-      </div>
+      </StageShell>
     );
   }
 
@@ -309,11 +312,11 @@ function HighStakesScene({ round }) {
     const staked = round.phaseData?.stakedTeamIds || [];
     const stakedSet = new Set([...staked, ...answeredTeamIds]);
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
+      <StageShell header={<SceneHeader label="Apostas Altas" />} bodyClassName="gap-10">
         <div className="text-7xl animate-pop-in">🎰</div>
         <div className="text-center animate-slide-up">
           <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">A categoria é…</div>
-          <h1 className="font-display text-6xl text-white">{round.phaseData?.category}</h1>
+          <h1 className="font-display text-hero text-white">{round.phaseData?.category}</h1>
           <p className="mt-4 text-xl text-white/60">Façam as vossas apostas nos telemóveis</p>
         </div>
         {round.deadline && (
@@ -338,7 +341,7 @@ function HighStakesScene({ round }) {
             </div>
           ))}
         </div>
-      </div>
+      </StageShell>
     );
   }
 
@@ -381,20 +384,19 @@ function BombScene({ round }) {
   if (round.phase === Phase.REVEAL && round.phaseData?.explosion) {
     const { holderName, penalty } = round.phaseData.explosion;
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-8 bg-danger/20 p-10">
+      <StageShell className="bg-danger/20" rail={<TeamStrip />} bodyClassName="gap-8">
         <div className="text-9xl animate-shake">💥</div>
         <div className="text-center animate-pop-in">
-          <h1 className="font-display text-6xl text-danger">BOOM!</h1>
+          <h1 className="font-display text-hero text-danger">BOOM!</h1>
           <p className="mt-4 text-3xl text-white">
             A bomba explodiu nas mãos de <span className="font-display text-accent">{holderName}</span>
           </p>
           <div className="mt-2 font-display text-4xl text-danger">−{penalty} pontos</div>
         </div>
-        <TeamStrip />
         <p className="text-white/40 animate-pulse">
           {round.phaseData.isLastBomb ? 'Fim das bombas…' : 'Próxima bomba a caminho…'}
         </p>
-      </div>
+      </StageShell>
     );
   }
 
@@ -404,17 +406,20 @@ function BombScene({ round }) {
   const isPassing = round.phase === Phase.PASS_PICK;
 
   return (
-    <div className="flex min-h-dvh flex-col p-8">
-      <div className="flex items-center justify-between">
-        <div className="text-sm font-bold uppercase tracking-[0.25em] text-white/40">
-          💣 Bomba {round.phaseData?.bombNumber}/{round.phaseData?.bombs}
-        </div>
-        <div className="rounded-full bg-danger/20 px-4 py-1 text-sm font-bold text-danger animate-pulse">
-          rastilho aceso — ninguém sabe quanto falta
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col items-center justify-center gap-8 py-6">
+    <StageShell
+      header={
+        <SceneHeader
+          label={`💣 Bomba ${round.phaseData?.bombNumber}/${round.phaseData?.bombs}`}
+          right={
+            <div className="rounded-full bg-danger/20 px-4 py-1 text-sm font-bold text-danger animate-pulse">
+              rastilho aceso — ninguém sabe quanto falta
+            </div>
+          }
+        />
+      }
+      rail={<TeamStrip />}
+      bodyClassName="gap-8"
+    >
         {holder && (
           <div className="flex items-center gap-4 animate-pop-in">
             <div className="text-6xl animate-bounce">💣</div>
@@ -434,12 +439,12 @@ function BombScene({ round }) {
           </div>
         ) : question ? (
           <>
-            <h1 className="max-w-4xl text-center font-display text-3xl leading-tight text-white md:text-4xl animate-slide-up">
+            <h1 className="max-w-4xl text-center font-display text-question text-white animate-slide-up">
               {question.text}
             </h1>
-            <div className="grid w-full max-w-4xl grid-cols-2 gap-3">
+            <div className="grid w-full max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2">
               {(question.options || []).map((option, i) => (
-                <div key={i} className={`flex items-center gap-3 rounded-2xl px-5 py-3 text-lg font-bold text-white ${ANSWER_BG[i % 4]}`}>
+                <div key={i} className={`flex items-center gap-3 rounded-2xl px-5 py-3 font-bold text-option text-white ${ANSWER_BG[i % 4]}`}>
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-black/25 font-display">
                     {ANSWER_LABELS[i % 4]}
                   </span>
@@ -454,10 +459,7 @@ function BombScene({ round }) {
         ) : (
           <p className="text-2xl text-white/60 animate-pulse">A bomba anda de mão em mão…</p>
         )}
-      </div>
-
-      <TeamStrip />
-    </div>
+    </StageShell>
   );
 }
 
@@ -473,19 +475,23 @@ function ReflexScene({ round }) {
   const winner = result?.winnerId ? teams.find((t) => t.teamId === result.winnerId) : null;
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
-      <div className="text-sm font-bold uppercase tracking-[0.3em] text-white/40">
-        Reflexo · {flash?.flashNo || round.phaseData?.flashNo || 0}/{flash?.of || round.phaseData?.of || 0}
-      </div>
-
-      <div className="flex items-center gap-8">
-        <div className="rounded-3xl bg-stage-800 px-12 py-10 font-display text-5xl text-white shadow-xl animate-pop-in">
+    <StageShell
+      header={
+        <SceneHeader
+          label={`Reflexo · ${flash?.flashNo || round.phaseData?.flashNo || 0}/${flash?.of || round.phaseData?.of || 0}`}
+        />
+      }
+      rail={<TeamStrip />}
+      bodyClassName="gap-10"
+    >
+      <div className="flex flex-wrap items-center justify-center gap-4 lg:gap-8">
+        <div className="rounded-3xl bg-stage-800 px-8 py-6 font-display text-hero text-white shadow-xl animate-pop-in lg:px-12 lg:py-10">
           {left}
         </div>
         <div className={`font-display text-6xl ${result ? (isMatch ? 'text-success' : 'text-danger') : 'text-white/40'}`}>
           {result ? (isMatch ? '=' : '≠') : '?'}
         </div>
-        <div className="rounded-3xl bg-stage-800 px-12 py-10 font-display text-5xl text-white shadow-xl animate-pop-in">
+        <div className="rounded-3xl bg-stage-800 px-8 py-6 font-display text-hero text-white shadow-xl animate-pop-in lg:px-12 lg:py-10">
           {right}
         </div>
       </div>
@@ -501,9 +507,7 @@ function ReflexScene({ round }) {
       ) : (
         <div className="font-display text-2xl text-accent animate-pulse">Combina? Carreguem no vermelho!</div>
       )}
-
-      <TeamStrip />
-    </div>
+    </StageShell>
   );
 }
 
@@ -522,9 +526,9 @@ function WheelScene({ round }) {
       const chipStyle = WHEEL_CHIP[effect.color] || WHEEL_CHIP.amarelo;
       const scope = effect.color === 'roxo' ? 'Só para quem girou' : 'Para TODAS as equipas';
       return (
-        <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-10">
+        <StageShell header={<SceneHeader label="Roleta da Sorte" />} bodyClassName="gap-8">
           <div className="text-sm font-bold uppercase tracking-[0.3em] text-white/50 animate-slide-up">A roleta parou em…</div>
-          <div className="rounded-3xl px-12 py-6 font-display text-6xl shadow-2xl animate-pop-in" style={chipStyle}>
+          <div className="rounded-3xl px-12 py-6 font-display text-hero shadow-2xl animate-pop-in" style={chipStyle}>
             🎡 {effect.label}
           </div>
           <div
@@ -539,17 +543,17 @@ function WheelScene({ round }) {
           {round.deadline && (
             <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={72} />
           )}
-        </div>
+        </StageShell>
       );
     }
 
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-10">
+      <StageShell header={<SceneHeader label="Roleta da Sorte" />} bodyClassName="gap-8">
         <div className="text-center animate-slide-up">
           <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">
             {spun ? 'A roleta gira para' : 'Vez de girar:'}
           </div>
-          <h1 className="font-display text-5xl text-white">{spinnerName}</h1>
+          <h1 className="font-display text-hero text-white">{spinnerName}</h1>
         </div>
         <Wheel
           effects={effects || []}
@@ -562,12 +566,12 @@ function WheelScene({ round }) {
             {spinnerName} — carrega no telemóvel para GIRAR! 🎡
           </p>
         ) : (
-          <div className="flex gap-6 text-sm font-bold uppercase tracking-widest text-white/60 animate-slide-up">
+          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-bold uppercase tracking-widest text-white/60 animate-slide-up">
             <span><span className="mr-2 inline-block size-3 rounded-full" style={{ background: '#8E44AD' }} />Roxo: só para quem girou</span>
             <span><span className="mr-2 inline-block size-3 rounded-full" style={{ background: '#F9CA24' }} />Amarelo: para todas as equipas</span>
           </div>
         )}
-      </div>
+      </StageShell>
     );
   }
 
@@ -602,7 +606,7 @@ function FinalCountdownScene({ round }) {
 
   return (
     <div
-      className="flex min-h-dvh flex-col p-6"
+      className="flex h-dvh flex-col p-6"
       style={{ background: 'radial-gradient(ellipse at 50% 20%, #4a0b14 0%, #22050b 55%, #12030a 100%)' }}
     >
       <div className="flex items-center justify-between">
@@ -686,15 +690,15 @@ function DartScene({ round }) {
 
   if (phase === Phase.DART) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
+      <StageShell header={<SceneHeader label="Lança o Dardo" />} bodyClassName="gap-10">
         <div className="text-center animate-slide-up">
           <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">Dardo em jogo</div>
-          <h1 className="font-display text-5xl text-white">{phaseData?.throwerName}</h1>
+          <h1 className="font-display text-hero text-white">{phaseData?.throwerName}</h1>
           <p className="mt-2 text-xl text-white/60">carrega no vermelho quando o alvo estiver na presa certa…</p>
         </div>
         {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={72} />}
         <DartLivesRow lives={phaseData?.lives} targetTeamId={dartTarget} />
-      </div>
+      </StageShell>
     );
   }
 
@@ -702,14 +706,13 @@ function DartScene({ round }) {
     const result = phaseData?.dartResult;
     const target = result?.targetTeamId ? teams.find((t) => t.teamId === result.targetTeamId) : null;
     return (
-      <div className="flex min-h-dvh flex-col p-8">
-        <div className="text-sm font-bold uppercase tracking-[0.25em] text-white/40">
-          Lança o Dardo · {round.questionNumber}/{round.totalQuestions}
-        </div>
-        <div className="flex flex-1 flex-col items-center justify-center gap-8">
+      <StageShell
+        header={<SceneHeader label={`Lança o Dardo · ${round.questionNumber}/${round.totalQuestions}`} />}
+        bodyClassName="gap-8"
+      >
           {result?.wasted && (
             <div className="text-center animate-pop-in">
-              <h1 className="font-display text-4xl text-white/60">O dardo perdeu-se no ar</h1>
+              <h1 className="font-display text-question text-white/60">O dardo perdeu-se no ar</h1>
             </div>
           )}
           {result && !result.wasted && (
@@ -719,7 +722,7 @@ function DartScene({ round }) {
                   Autogolo
                 </div>
               )}
-              <h1 className="font-display text-4xl text-white">
+              <h1 className="font-display text-question text-white">
                 <span className="text-danger">{target?.name}</span>
                 {result.selfHit
                   ? result.eliminated
@@ -743,8 +746,7 @@ function DartScene({ round }) {
             </div>
           )}
           <DartLivesRow lives={phaseData?.lives} targetTeamId={null} />
-        </div>
-      </div>
+      </StageShell>
     );
   }
 
@@ -764,10 +766,10 @@ function BatoteiroVoteBoard({ round }) {
   const candidates = round.phaseData?.candidates || [];
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
+    <StageShell header={<SceneHeader label="O Batoteiro" />} bodyClassName="gap-10">
       <div className="text-center animate-slide-up">
         <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">Votação</div>
-        <h1 className="font-display text-5xl text-white">Quem é o batoteiro?</h1>
+        <h1 className="font-display text-hero text-white">Quem é o batoteiro?</h1>
         <p className="mt-2 text-xl text-white/60">Uma destas equipas recebeu a resposta no telemóvel</p>
       </div>
       {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={72} />}
@@ -789,7 +791,7 @@ function BatoteiroVoteBoard({ round }) {
           );
         })}
       </div>
-    </div>
+    </StageShell>
   );
 }
 
@@ -803,9 +805,9 @@ function BatoteiroScene({ round }) {
 
     if (done.aborted) {
       return (
-        <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10 text-center">
-          <h1 className="font-display text-4xl text-white/60">O batoteiro saiu do jogo</h1>
-        </div>
+        <StageShell header={<SceneHeader label="O Batoteiro" />} bodyClassName="text-center">
+          <h1 className="font-display text-question text-white/60">O batoteiro saiu do jogo</h1>
+        </StageShell>
       );
     }
 
@@ -816,7 +818,7 @@ function BatoteiroScene({ round }) {
       .filter(Boolean);
 
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10 text-center">
+      <StageShell header={<SceneHeader label="O Batoteiro" />} bodyClassName="text-center">
         <div
           className={`inline-block rounded-full px-6 py-2 font-display text-2xl animate-pop-in ${
             caught ? 'bg-success/15 text-success' : 'bg-danger/15 text-danger'
@@ -824,7 +826,7 @@ function BatoteiroScene({ round }) {
         >
           {caught ? 'Apanhado' : 'Escapou'}
         </div>
-        <h1 className="font-display text-5xl text-white animate-slide-up">
+        <h1 className="font-display text-hero text-white animate-slide-up">
           O batoteiro era <span className="text-danger">{batoteiro?.name || done.batoteiroName}</span>
         </h1>
         <p className="text-xl text-white/60">
@@ -854,7 +856,7 @@ function BatoteiroScene({ round }) {
             )}
           </>
         )}
-      </div>
+      </StageShell>
     );
   }
 
@@ -955,7 +957,7 @@ function CadeiaGrid({ items, picked, correct = null }) {
   const teams = useStore((s) => s.teams);
   const pickedByIndex = Object.fromEntries((picked || []).map((p) => [p.index, p]));
   return (
-    <div className="grid w-full max-w-5xl grid-cols-3 gap-3">
+    <div className="grid w-full max-w-5xl grid-cols-2 gap-3 sm:grid-cols-3">
       {(items || []).map((item, i) => {
         const info = pickedByIndex[i];
         const revealCorrect = correct !== null;
@@ -994,8 +996,8 @@ function CadeiaScene({ round }) {
     const declaration = phaseData?.declaration;
     const declarer = declaration ? teams.find((t) => t.teamId === declaration.teamId) : null;
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10">
-        <h1 className="max-w-4xl text-center font-display text-4xl text-white">{phaseData?.list?.text}</h1>
+      <StageShell header={<SceneHeader label={`A Cadeia · lista ${round.questionNumber}/${round.totalQuestions}`} />}>
+        <h1 className="max-w-4xl text-center font-display text-question text-white">{phaseData?.list?.text}</h1>
         <CadeiaGrid items={phaseData?.list?.items} picked={phaseData?.picked} correct={phaseData?.correct} />
         <div className="flex flex-col items-center gap-2 text-center animate-pop-in">
           {declaration && (
@@ -1017,18 +1019,15 @@ function CadeiaScene({ round }) {
             <div className="font-display text-3xl text-white/60">Caíram todos nos intrusos</div>
           )}
         </div>
-      </div>
+      </StageShell>
     );
   }
 
   // QUESTION: grelha viva + de quem é a vez
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10">
+    <StageShell header={<SceneHeader label={`A Cadeia · lista ${round.questionNumber}/${round.totalQuestions}`} />}>
       <div className="text-center animate-slide-up">
-        <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">
-          A Cadeia · lista {round.questionNumber}/{round.totalQuestions}
-        </div>
-        <h1 className="max-w-4xl font-display text-4xl text-white">{phaseData?.list?.text}</h1>
+        <h1 className="max-w-4xl font-display text-question text-white">{phaseData?.list?.text}</h1>
         <p className="mt-1 text-white/60">Há intrusos na grelha — escolham com cuidado</p>
       </div>
       <div className="flex items-center gap-4">
@@ -1044,7 +1043,7 @@ function CadeiaScene({ round }) {
           {[...eliminated].map((id) => teams.find((t) => t.teamId === id)?.name).filter(Boolean).join(', ')}
         </div>
       )}
-    </div>
+    </StageShell>
   );
 }
 

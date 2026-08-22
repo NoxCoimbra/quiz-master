@@ -30,7 +30,7 @@ export function SceneTitle({ kicker, title, subtitle }) {
   return (
     <div className="text-center animate-slide-up">
       {kicker && <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">{kicker}</div>}
-      <h1 className="font-display text-4xl md:text-6xl text-white drop-shadow-[0_4px_24px_rgba(255,122,69,0.28)]">
+      <h1 className="font-display text-hero text-white drop-shadow-[0_4px_24px_rgba(255,122,69,0.28)]">
         {title}
       </h1>
       {subtitle && <p className="mt-2 text-lg text-white/70">{subtitle}</p>}

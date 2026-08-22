@@ -10,20 +10,22 @@ module.exports = {
   categoria: "Disney",
   perguntas: [
     {
-      // "Be Prepared" — a música do Scar em O Rei Leão (1994). Distratores: filmes com vilões "cantores".
-      pergunta: "De que filme é esta música?",
+      // "Be Prepared" — a música do Scar em O Rei Leão (1994).
+      // Distratores: TODOS são vilões que cantam a sério ("Prince Ali reprise", "Mother
+      // Knows Best") — ninguém acerta por eliminação a dizer "esse não canta".
+      pergunta: "Quem canta esta música?",
       som: "disney-scar.mp3",
-      opcoes: ["O Rei Leão *", "O Corcunda de Notre Dame", "Hércules", "A Espada Era a Lei"],
+      opcoes: ["Scar em O Rei Leão *", "Hades em Hércules", "Jafar em Aladdin", "Mãe Gothel em Enrolados"],
     },
     {
       // "Poor Unfortunate Souls" — a música da Ursula em A Pequena Sereia (1989).
-      pergunta: "De que filme é esta música?",
+      pergunta: "Em que filme aparece esta musica?",
       som: "disney-ursula.mp3",
       opcoes: ["A Pequena Sereia *", "101 Dálmatas", "Enrolados", "A Bela Adormecida"],
     },
     {
       // "Hellfire" — a música do juiz Frollo em O Corcunda de Notre Dame (1996), das mais negras da Disney.
-      pergunta: "De que filme é esta música?",
+      pergunta: "Em que filme é cantada esta musica?",
       som: "disney-hellfire.mp3",
       opcoes: ["O Corcunda de Notre Dame *", "Pocahontas", "A Bela e o Monstro", "Fantasia"],
     },

@@ -98,7 +98,7 @@ function validateBanks(banks) {
 function choiceDemand(roundCfg) {
   switch (roundCfg.type) {
     case 'fastFinger': return roundCfg.blocks * roundCfg.questionsPerBlock;
-    case 'pointThief': return roundCfg.questionCount;
+    case 'pointThief': return roundCfg.blocks * roundCfg.questionsPerBlock;
     case 'buzzQueue': return roundCfg.questionCount;
     case 'highStakes': return roundCfg.questionCount;
     case 'wheel': return roundCfg.spins;

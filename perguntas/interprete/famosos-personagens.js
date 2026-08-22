@@ -21,26 +21,26 @@ module.exports = {
       opcoes: ["Harry Potter *", "Frodo", "Percy Jackson", "Ron Weasley", "Neville Longbottom", "Draco Malfoy"],
       proibidas: ["feiticeiro", "magia", "cicatriz", "Hogwarts", "óculos"],
     },
-    {
+    /*{
       pergunta: "Que personagem é esta?",
       opcoes: ["Darth Vader *", "Kylo Ren", "Thanos", "Voldemort", "Darth Maul", "Imperador Palpatine"],
       proibidas: ["Star Wars", "pai", "máscara", "respirar", "lado negro"],
-    },
+    },*/
     {
       pergunta: "Quem é esta pessoa?",
       opcoes: ["Marilyn Monroe *", "Madonna", "Audrey Hepburn", "Brigitte Bardot", "Grace Kelly", "Elizabeth Taylor"],
       proibidas: ["loira", "atriz", "vestido branco", "Hollywood", "sinal"],
     },
-    {
+    /*{
       pergunta: "Que personagem é esta?",
       opcoes: ["Shrek *", "Hulk", "O Grinch", "Gato das Botas", "Fiona", "Yoda"],
       proibidas: ["ogre", "verde", "pântano", "burro", "Fiona"],
-    },
-    {
+    },*/
+    /*{
       pergunta: "Quem é esta pessoa?",
       opcoes: ["Amália Rodrigues *", "Dulce Pontes", "Mariza", "Ana Moura", "Carminho", "Simone de Oliveira"],
       proibidas: ["fado", "cantora", "saudade", "xaile", "guitarra"],
-    },
+    },*/
     {
       pergunta: "Que personagem é esta?",
       opcoes: ["Homer Simpson *", "Peter Griffin", "Ned Flanders", "Bart Simpson", "Krusty", "Moe"],

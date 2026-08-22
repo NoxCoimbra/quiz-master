@@ -1,4 +1,4 @@
-import { TEAM_COLORS } from '../config';
+import { teamColor } from '../config';
 
 const SIZES = {
   sm: 'size-9 text-sm',
@@ -9,7 +9,7 @@ const SIZES = {
 
 // Avatar da equipa: foto ou inicial sobre a cor da equipa + ponto de ligação.
 export function TeamAvatar({ team, size = 'md', showConnection = false }) {
-  const color = TEAM_COLORS[team.colorId % TEAM_COLORS.length];
+  const color = teamColor(team.colorId);
   return (
     <div className="relative shrink-0">
       {team.avatarUrl ? (
