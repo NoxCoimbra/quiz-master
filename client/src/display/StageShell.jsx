@@ -7,10 +7,13 @@ export function StageShell({ header, rail, children, className = '', bodyClassNa
     <div className={`flex h-dvh flex-col gap-3 p-5 2xl:p-8 ${className}`}>
       {header}
       <div className="flex min-h-0 flex-1 flex-col gap-3 lg:flex-row lg:items-stretch lg:gap-6">
-        <main
-          className={`flex min-h-0 flex-1 flex-col items-center justify-center gap-6 ${bodyClassName}`}
-        >
-          {children}
+        {/* m-auto em vez de justify-center: centra quando cabe e, quando não
+            cabe, deixa fazer scroll a partir do topo em vez de sangrar por
+            cima do rail das equipas */}
+        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className={`m-auto flex w-full flex-col items-center gap-6 py-1 ${bodyClassName}`}>
+            {children}
+          </div>
         </main>
         {rail && (
           <aside className="flex shrink-0 items-end justify-center lg:items-center">{rail}</aside>

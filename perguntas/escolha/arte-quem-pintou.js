@@ -64,5 +64,29 @@ module.exports = {
       imagem: "arte-gotico-americano.jpg",
       opcoes: ["American Gothic *", "The Farmers", "Sunday Morning", "Middle West"],
     },
+    {
+      // [alta] Saturno a Devorar um Filho (~1820-23), Pinturas Negras — Museu do Prado.
+      pergunta: "Quem pintou esta obra sombria?",
+      imagem: "arte-saturno.jpg",
+      opcoes: ["Francisco de Goya *", "Hieronymus Bosch", "El Greco", "Caravaggio"],
+    },
+    {
+      // [alta] O Jardim das Delícias Terrenas (~1500), tríptico — Museu do Prado.
+      pergunta: "Quem pintou este tríptico?",
+      imagem: "arte-jardim-delicias.jpg",
+      opcoes: ["Hieronymus Bosch *", "Pieter Bruegel, o Velho", "Jan van Eyck", "Albrecht Dürer"],
+    },
+    {
+      // [alta] A Torre de Babel (1563), versão de Viena — Bosch é a armadilha clássica.
+      pergunta: "Quem pintou esta Torre de Babel?",
+      imagem: "arte-torre-babel.jpg",
+      opcoes: ["Pieter Bruegel, o Velho *", "Hieronymus Bosch", "Rembrandt", "Jan Vermeer"],
+    },
+    {
+      // [alta] Nighthawks (1942) — Art Institute of Chicago. Assinatura cortada da imagem.
+      pergunta: "Quem pintou este diner noturno americano?",
+      imagem: "arte-nighthawks.jpg",
+      opcoes: ["Edward Hopper *", "Norman Rockwell", "Grant Wood", "Andrew Wyeth"],
+    },
   ],
 }

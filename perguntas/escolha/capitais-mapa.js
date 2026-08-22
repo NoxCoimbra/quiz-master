@@ -64,5 +64,29 @@ module.exports = {
       imagem: "mapa-nova-zelandia.png",
       opcoes: ["Wellington *", "Auckland", "Christchurch", "Queenstown"],
     },
+    {
+      // [alta] Capital do Mianmar desde 2005 é Naypyidaw (construída de raiz); Rangum é a armadilha.
+      pergunta: "Qual é a capital deste país?",
+      imagem: "mapa-mianmar.png",
+      opcoes: ["Naypyidaw *", "Rangum", "Banguecoque", "Hanói"],
+    },
+    {
+      // [alta] Capital oficial da Tanzânia é Dodoma; Dar es Salaam é a maior cidade (armadilha).
+      pergunta: "Qual é a capital OFICIAL deste país?",
+      imagem: "mapa-tanzania.png",
+      opcoes: ["Dodoma *", "Dar es Salaam", "Nairobi", "Kampala"],
+    },
+    {
+      // [alta] Capital política da Costa do Marfim é Yamoussoukro; Abidjan é a económica (armadilha).
+      pergunta: "Qual é a capital POLÍTICA deste país?",
+      imagem: "mapa-costa-do-marfim.png",
+      opcoes: ["Yamoussoukro *", "Abidjan", "Acra", "Dacar"],
+    },
+    {
+      // [alta] Capital oficial (legislativa) do Sri Lanka; Colombo é a comercial (armadilha).
+      pergunta: "Qual é a capital oficial deste país?",
+      imagem: "mapa-sri-lanka.png",
+      opcoes: ["Sri Jayawardenapura Kotte *", "Colombo", "Kandy", "Malé"],
+    },
   ],
 }

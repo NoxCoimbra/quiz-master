@@ -442,6 +442,12 @@ function BombScene({ round }) {
             <h1 className="max-w-4xl text-center font-display text-question text-white animate-slide-up">
               {question.text}
             </h1>
+            {question.media && (
+              <div className="flex min-h-0 w-full justify-center animate-pop-in">
+                {/* só imagens chegam aqui — o sorteio da bomba exclui áudio/vídeo */}
+                <MediaFrame media={question.media} sizing="max-h-[28vh] max-w-[70vw]" />
+              </div>
+            )}
             <div className="grid w-full max-w-4xl grid-cols-1 gap-3 sm:grid-cols-2">
               {(question.options || []).map((option, i) => (
                 <div key={i} className={`flex items-center gap-3 rounded-2xl px-5 py-3 font-bold text-option text-white ${ANSWER_BG[i % 4]}`}>

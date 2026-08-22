@@ -87,5 +87,36 @@ module.exports = {
       imagem: "bandeira-maldivas.png",
       opcoes: ["Maldivas *", "Turquia", "Tunísia", "Paquistão"],
     },
+    {
+      // [alta] Nauru: a risca amarela é o equador; estrela de 12 pontas = 12 tribos.
+      pergunta: "De que microestado do Pacífico é esta bandeira?",
+      imagem: "bandeira-nauru.png",
+      opcoes: ["Nauru *", "Tuvalu", "Palau", "Ilhas Marshall"],
+    },
+    {
+      // [alta] A única bandeira nacional do mundo com uma arma de fogo moderna (AK-47).
+      pergunta: "Esta é a única bandeira do mundo com uma arma de fogo moderna. De que país é?",
+      imagem: "bandeira-mocambique.png",
+      opcoes: ["Moçambique *", "Angola", "Zimbabué", "Timor-Leste"],
+    },
+    {
+      // [alta] Triskelion de três pernas em armadura. A Sicília usa símbolo parecido,
+      // mas com cara de Medusa e fundo amarelo/vermelho — daí ser a armadilha.
+      pergunta: "De onde é esta bandeira com três pernas?",
+      imagem: "bandeira-ilha-de-man.png",
+      opcoes: ["Ilha de Man *", "Sicília", "Córsega", "Ilhas Faroé"],
+    },
+    {
+      // [alta] Suriname: verde-branco-vermelho com estrela dourada.
+      pergunta: "De que país sul-americano é esta bandeira?",
+      imagem: "bandeira-suriname.png",
+      opcoes: ["Suriname *", "Guiana", "Paraguai", "Bolívia"],
+    },
+    {
+      // [alta] Cazaquistão: águia-das-estepes sob o sol, ornamento nacional junto ao mastro.
+      pergunta: "De que país é esta bandeira com uma águia?",
+      imagem: "bandeira-cazaquistao.png",
+      opcoes: ["Cazaquistão *", "Uzbequistão", "Quirguistão", "Turquemenistão"],
+    },
   ],
 }

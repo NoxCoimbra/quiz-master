@@ -1,5 +1,15 @@
 # QUESTIONS_REVIEW — banco completo de perguntas (julho 2026)
 
+> **⚠️ Desatualizado desde a expansão de agosto 2026.** O banco vivo tem agora
+> **1463+ perguntas** (choice 771 · pares 332 · interprete 219 · V/F 79 ·
+> ordenar 48 · listas em expansão · memória 8). A expansão acrescentou ~20
+> temas novos de escolha, 14 ficheiros de pares, 8 de intérprete e media nova
+> verificada (bandeiras, mapas, quadros, sons, 1 vídeo). As perguntas geradas
+> em agosto têm o aviso "gerado por IA" no cabeçalho do ficheiro; os casos a
+> rever estão marcados inline com `// REVER:` e os voláteis com `// ⏰` —
+> procura com `grep -rn "REVER\|⏰" perguntas/`. O detalhe abaixo cobre só o
+> banco de julho.
+
 **Total: 619 perguntas** · Confiança do autor: 🟢 449 alta · 🟡 11 media · 🔴 0 baixa · ⚪ 159 legado (perguntas originais do Pedro, sem nota)
 
 **IMPORTANTE**: as perguntas geradas por IA passaram pela fase de ESCRITA com fact-check

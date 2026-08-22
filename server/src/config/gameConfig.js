@@ -304,6 +304,10 @@ module.exports = {
       questionTimeLimit: 10,
       passRevealMs: 1800, // beat de suspense a mostrar para quem saltou a bomba
       explosionPenalty: 40,
+      // um tema só é oferecido se tiver este nº de perguntas utilizáveis (texto
+      // ou imagem; áudio/vídeo não contam) por usar — uma bomba consome 5-9
+      // perguntas e o tema não pode esgotar a meio
+      categoryMinSupply: 8,
     },
     {
       type: 'reflex',

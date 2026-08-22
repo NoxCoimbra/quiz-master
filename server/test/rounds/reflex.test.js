@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const ReflexRound = require('../../src/rounds/ReflexRound');
 const { Phase } = require('../../src/core/Round');
+const { banks } = require('../../src/questions');
 const { createRoundHarness } = require('../helpers');
 
 function startReflex(h) {
@@ -67,6 +68,31 @@ test('reflexo: o scoreboard traz o recap de todos os flashes com o desfecho', ()
   assert.equal(recap[0].isMatch, true);
   assert.ok(recap[0].left && recap[0].right, 'cada item traz o par mostrado');
   assert.equal(recap[1].winnerId, null, 'flash sem buzz fica sem vencedor');
+});
+
+test('reflexo: não-match troca o right DENTRO da mesma categoria', () => {
+  const fake = [
+    { id: 'p1', category: 'Capitais', left: 'Lisboa', right: 'Portugal' },
+    { id: 'p2', category: 'Capitais', left: 'Paris', right: 'França' },
+    { id: 'p3', category: 'Fármacos', left: 'Ben-u-ron', right: 'Paracetamol' },
+    { id: 'p4', category: 'Fármacos', left: 'Brufen', right: 'Ibuprofeno' },
+  ];
+  const original = banks.pairs;
+  banks.pairs = fake;
+  try {
+    const h = createRoundHarness(ReflexRound, 'reflex', { teams: 2, configOverrides: { matchRatio: 0, flashes: 40 } });
+    h.round.onStart();
+    for (const flash of h.round.sequence) {
+      const base = fake.find((p) => p.left === flash.left);
+      const sameCategory = fake.filter((p) => p.category === base.category);
+      assert.ok(
+        sameCategory.some((p) => p.right === flash.right),
+        `right "${flash.right}" veio de fora da categoria ${base.category}`
+      );
+    }
+  } finally {
+    banks.pairs = original;
+  }
 });
 
 test('reflexo: flash sem buzz expira sem pontos', () => {

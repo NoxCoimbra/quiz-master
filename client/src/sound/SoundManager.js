@@ -14,6 +14,7 @@ const CUE_FILES = {
   tickUrgent: 'tick-urgent',
   reveal: 'reveal',
   explosion: 'explosion',
+  bombPass: 'bomb-pass',
   steal: 'steal',
   wheel: 'wheel',
   eliminated: 'eliminated',
@@ -181,6 +182,11 @@ class SoundManager {
         break;
       case 'steal':
         this._tone(300, { dur: 0.15, type: 'sawtooth', gain: 0.4, slideTo: 600 });
+        break;
+      case 'bombPass':
+        // whoosh a subir: a bomba salta para outra equipa
+        this._tone(220, { dur: 0.22, type: 'triangle', gain: 0.45, slideTo: 880 });
+        this._noise({ dur: 0.15, gain: 0.15 });
         break;
       case 'wheel':
         this._tone(1000, { dur: 0.04, type: 'square', gain: 0.25 });

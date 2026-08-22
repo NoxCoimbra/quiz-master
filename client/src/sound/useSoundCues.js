@@ -12,6 +12,9 @@ export function useSoundCues() {
       // o dreno da Contagem Final aplica pontos a cada segundo por equipa —
       // sem este filtro o cue "wrong" tocava sem parar (o tal som forte)
       if (reason === 'contagem:dreno') return;
+      // a explosão já tem cue próprio — sem isto tocavam 'wrong' e 'explosion'
+      // um em cima do outro
+      if (reason === 'bomb:explosao') return;
       soundManager.play(delta >= 0 ? 'correct' : 'wrong');
     };
     const onPhase = ({ phase }) => {
@@ -25,6 +28,7 @@ export function useSoundCues() {
       if (!soundManager.playMusic(`round-${type}`)) soundManager.play('roundStart');
     };
     const onExploded = () => soundManager.play('explosion');
+    const onBombPassed = () => soundManager.play('bombPass');
     const onSteal = () => soundManager.play('steal');
     const onGameEnded = () => soundManager.play('victory');
     const onDrain = ({ eliminated, silent }) => {
@@ -41,6 +45,7 @@ export function useSoundCues() {
     socket.on(S2C.PHASE, onPhase);
     socket.on(S2C.ROUND_STARTED, onRoundStarted);
     socket.on(S2C.BOMB_EXPLODED, onExploded);
+    socket.on(S2C.BOMB_PASSED, onBombPassed);
     socket.on(S2C.STEAL_DONE, onSteal);
     socket.on(S2C.GAME_ENDED, onGameEnded);
     socket.on(S2C.DRAIN_TICK, onDrain);
@@ -52,6 +57,7 @@ export function useSoundCues() {
       socket.off(S2C.PHASE, onPhase);
       socket.off(S2C.ROUND_STARTED, onRoundStarted);
       socket.off(S2C.BOMB_EXPLODED, onExploded);
+      socket.off(S2C.BOMB_PASSED, onBombPassed);
       socket.off(S2C.STEAL_DONE, onSteal);
       socket.off(S2C.GAME_ENDED, onGameEnded);
       socket.off(S2C.DRAIN_TICK, onDrain);
@@ -60,20 +66,22 @@ export function useSoundCues() {
     };
   }, []);
 
-  // tique nos últimos 5s de cada pergunta
+  // tique nos últimos 5s de cada pergunta; na Bomba tica a pergunta INTEIRA
+  // (é o rastilho que se ouve — a tensão é o ponto da ronda)
   const round = useStore((s) => s.round);
   useEffect(() => {
     if (!round?.deadline || round.phase !== Phase.QUESTION) return undefined;
+    const isBomb = round.roundType === 'bomb';
     let lastSecond = null;
     const id = setInterval(() => {
       const offset = useStore.getState().clockOffset;
       const remaining = round.deadline - (Date.now() + offset);
       const sec = Math.ceil(remaining / 1000);
-      if (sec !== lastSecond && sec <= 5 && sec > 0) {
+      if (sec !== lastSecond && (sec <= 5 || isBomb) && sec > 0) {
         lastSecond = sec;
         soundManager.play(sec <= 3 ? 'tickUrgent' : 'tick');
       }
     }, 200);
     return () => clearInterval(id);
-  }, [round?.deadline, round?.phase]);
+  }, [round?.deadline, round?.phase, round?.roundType]);
 }

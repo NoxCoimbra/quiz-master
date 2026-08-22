@@ -38,8 +38,13 @@ class BombRound extends Round {
     this.bombNumber += 1;
     this.questionNumber = this.bombNumber;
     this.exploded = null;
+    // só oferecer temas com perguntas utilizáveis suficientes para uma bomba
+    // inteira (5-9 perguntas por rastilho) — senão o tema esgota a meio e o
+    // sorteio saltava em silêncio para outro tema qualquer. Texto e imagem
+    // contam; áudio/vídeo não (não cabem no ritmo de 10s).
     this.startCategoryPick({
-      minSupply: 3,
+      minSupply: this.config.categoryMinSupply,
+      supplyFilters: { excludeMediaTypes: ['audio', 'video'] },
       onChosen: (category) => {
         this.category = category;
         this.igniteBomb();
@@ -83,14 +88,18 @@ class BombRound extends Round {
   }
 
   drawQuestion() {
-    // preferir perguntas rápidas da categoria; esgotada → qualquer rápida
+    // preferir perguntas rápidas da categoria; esgotada → qualquer rápida.
+    // Imagens entram (a cena mostra-as); áudio/vídeo ficam fora — clips de
+    // 20-30s não cabem numa pergunta de 10s com o rastilho a ticar.
+    const excludeMediaTypes = ['audio', 'video'];
     let [q] = this.ctx.draw.draw({
       type: 'choice',
       category: this.category || undefined,
       tags: ['quick'],
+      excludeMediaTypes,
       count: 1,
     });
-    if (!q) [q] = this.ctx.draw.draw({ type: 'choice', tags: ['quick'], count: 1 });
+    if (!q) [q] = this.ctx.draw.draw({ type: 'choice', tags: ['quick'], excludeMediaTypes, count: 1 });
     return q || null;
   }
 

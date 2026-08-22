@@ -25,13 +25,18 @@ function validateAll(gameConfig) {
 // Fonte de perguntas de um jogo: nunca repete ids dentro do mesmo jogo.
 // usedIds é partilhado (vive no GameState) para o reset limpar tudo de uma vez.
 function createDrawPool(usedIds) {
-  function available({ type, category, tags, noMedia } = {}) {
+  function available({ type, category, tags, noMedia, excludeMediaTypes } = {}) {
     let pool = banks[type === 'pair' ? 'pairs' : type] || [];
     pool = pool.filter((q) => !usedIds.has(q.id));
     if (category) pool = pool.filter((q) => q.category === category);
     // rondas faladas (O Intérprete) não podem mostrar imagem/som: a media
     // responderia à pergunta sozinha, sem ninguém precisar da descrição
     if (noMedia) pool = pool.filter((q) => !q.media);
+    // exclusão seletiva (ex: a Bomba aceita imagens mas não áudio/vídeo —
+    // clips de 20-30s não cabem numa pergunta de 10s com o rastilho a ticar)
+    if (excludeMediaTypes && excludeMediaTypes.length) {
+      pool = pool.filter((q) => !q.media || !excludeMediaTypes.includes(q.media.type));
+    }
     if (tags && tags.length) {
       const tagged = pool.filter((q) => (q.tags || []).some((t) => tags.includes(t)));
       // fallback: se não há suficientes com a tag, aceita sem tag em vez de encravar a ronda
@@ -49,19 +54,21 @@ function createDrawPool(usedIds) {
   const MEDIA_WEIGHT = 2;
 
   function draw(opts) {
-    const { count = 1, category, noMedia } = opts;
+    const { count = 1, category, noMedia, excludeMediaTypes } = opts;
     const pool = available(opts);
     const picked =
-      category || noMedia
+      category || noMedia || (excludeMediaTypes && excludeMediaTypes.length)
         ? shuffle(pool).slice(0, count)
         : weightedSample(pool, count, (q) => (q.media ? MEDIA_WEIGHT : 1));
     picked.forEach((q) => usedIds.add(q.id));
     return picked;
   }
 
-  // Categorias com pelo menos minQuestions perguntas ainda disponíveis
-  function categoriesWithSupply(type, minQuestions) {
-    const groups = groupByCategory(available({ type }));
+  // Categorias com pelo menos minQuestions perguntas ainda disponíveis.
+  // filters extra (ex: noMedia) contam só o que a ronda pode mesmo usar —
+  // senão um tema 100% áudio qualificava-se para a Bomba e ficava sem perguntas.
+  function categoriesWithSupply(type, minQuestions, filters = {}) {
+    const groups = groupByCategory(available({ type, ...filters }));
     return Object.entries(groups)
       .filter(([, qs]) => qs.length >= minQuestions)
       .map(([category]) => category);

@@ -64,7 +64,7 @@ export default function Join() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-8 p-6">
+    <div className="min-h-dvh flex flex-col items-center justify-center gap-8 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <ConnectionBanner />
       <div className="animate-slide-up text-center">
         <LogoLockup />

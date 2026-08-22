@@ -107,5 +107,30 @@ module.exports = {
       som: "baleia.mp3",
       opcoes: ["Baleia-jubarte *", "Golfinho", "Elefante-marinho", "Lobo-marinho"],
     },
+    {
+      // [alta] Hino Nacional Brasileiro (Francisco Manuel da Silva), gravação instrumental.
+      pergunta: "De que país é este hino?",
+      som: "hino-brasil.mp3",
+      opcoes: ["Brasil *", "Argentina", "México", "Colômbia"],
+    },
+    {
+      // [alta] God Save the King — a mesma melodia é o hino do Liechtenstein ("Oben am jungen Rhein").
+      pergunta: "Este hino britânico partilha a melodia com o hino nacional de que outro país?",
+      som: "god-save-king.mp3",
+      opcoes: ["Liechtenstein *", "Noruega", "Países Baixos", "Dinamarca"],
+    },
+    {
+      // [media] Kookaburra (Dacelo novaeguineae), gravação ANWC/Commons.
+      // REVER: não consegui confirmar o áudio de ouvido — ouvir antes do quiz.
+      pergunta: "Que animal australiano 'ri' assim?",
+      som: "kookaburra.mp3",
+      opcoes: ["Kookaburra *", "Dingo", "Casuar", "Diabo-da-Tasmânia"],
+    },
+    {
+      // [alta] A Cavalgada das Valquírias, Wagner — cena dos helicópteros em Apocalypse Now (1979).
+      pergunta: "Este tema de Wagner ficou icónico em que filme?",
+      som: "valquirias.mp3",
+      opcoes: ["Apocalypse Now *", "Platoon", "O Caçador", "Nascido a 4 de Julho"],
+    },
   ],
 }

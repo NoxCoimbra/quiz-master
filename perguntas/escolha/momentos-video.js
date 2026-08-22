@@ -126,5 +126,12 @@ module.exports = {
       imagem: "almoco-arranha-ceus.jpg",
       opcoes: ["Rockefeller Center *", "Empire State Building", "Chrysler Building", "Woolworth Building"],
     },
+    {
+      // [alta] Desastre de Lakehurst, 1937. Clip mudo e sem cartões — o nome no casco
+      // nunca aparece neste segmento (verificado frame a frame).
+      pergunta: "Que aeronave está a arder nestas imagens de 1937?",
+      video: "hindenburg.mp4",
+      opcoes: ["Hindenburg *", "Graf Zeppelin", "R101", "USS Akron"],
+    },
   ],
 }

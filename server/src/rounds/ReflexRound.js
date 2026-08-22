@@ -34,8 +34,11 @@ class ReflexRound extends Round {
       const isMatch = this.ctx.random() < this.config.matchRatio;
       let right = base.right;
       if (!isMatch) {
-        // escolhe um right diferente da mesma categoria (ou qualquer um)
-        const others = pairs.filter((p) => p.right !== base.right);
+        // right trocado DA MESMA categoria: um não-match tem de ser plausível
+        // (Lisboa/França), nunca absurdo (Lisboa/Paracetamol). Só cai no banco
+        // inteiro se a categoria não tiver alternativa.
+        const sameCategory = pairs.filter((p) => p.category === base.category && p.right !== base.right);
+        const others = sameCategory.length ? sameCategory : pairs.filter((p) => p.right !== base.right);
         right = others.length ? others[Math.floor(this.ctx.random() * others.length)].right : base.right;
       }
       seq.push({ left: base.left, right, isMatch: right === base.right });

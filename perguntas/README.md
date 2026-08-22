@@ -96,17 +96,56 @@ module.exports = {
 }
 ```
 *(No Reflexo os pares verdadeiros são estes; os falsos são gerados automaticamente
-a trocar as direitas entre si.)*
+a trocar as direitas entre si — **dentro da mesma categoria**, por isso dentro de um
+ficheiro cada `esquerda` só pode ter UMA `direita` válida no mundo real, senão um par
+trocado pode calhar verdadeiro e o jogo marca-o como falso.)*
+
+### Listas (ronda A Cadeia) — `lista/tema.js`
+```js
+module.exports = {
+  categoria: 'Listas',
+  perguntas: [
+    {
+      // Comenta sempre porque é que cada intruso é uma armadilha.
+      pergunta: 'Filmes que GANHARAM o Óscar de Melhor Filme',
+      certas: ['Gladiador', 'Titanic', 'Parasitas', 'Forrest Gump', 'Green Book'],
+      intrusos: ['Avatar', 'Pulp Fiction'],
+    },
+  ],
+}
+```
+Regras: `certas` ≥ 5 · `intrusos` ≥ 2 · total 7-12 itens · sem media · itens curtos
+(1-4 palavras, vão para células de grelha). **Nunca** repetir a mesma string em
+`certas` e `intrusos` — corrompe a resposta em silêncio.
+
+### Intérprete (estilo Taboo) — `interprete/tema.js`
+```js
+module.exports = {
+  categoria: 'Famosos & Personagens',
+  perguntas: [
+    {
+      pergunta: 'Quem é esta pessoa?',
+      opcoes: ['Albert Einstein *', 'Isaac Newton', 'Stephen Hawking', 'Nikola Tesla', 'Galileu Galilei', 'Marie Curie'],
+      proibidas: ['relatividade', 'física', 'génio', 'cabelo', 'E=mc²'],
+    },
+  ],
+}
+```
+Regras: 5-8 `opcoes` (o banco usa 6), uma com `*` · `proibidas` ≥ 3 (o banco usa 5) ·
+sem media. Os distratores têm de ser **confundíveis** com o alvo (mesmo nicho). As
+palavras do próprio nome do alvo são proibidas automaticamente — não gastes slots nelas.
 
 ## Que rondas usam o quê
 
 | Pasta | Rondas |
 |---|---|
-| `escolha/` | Dedo Mais Rapidinho, Ladrão, Botão Vermelho, Apostas, Dardo, Bomba, Roleta, Contagem Final |
+| `escolha/` | Dedo Mais Rapidinho, Ladrão, Botão Vermelho, Apostas, Dardo, Bomba, Roleta, Batoteiro, Confiança, Contagem Final |
 | `verdadeiro-falso/` | Sequência V/F (mistura tudo, sem escolha de tema) |
 | `ordenar/` | Ordena Lá Isso (com escolha de tema) |
 | `video/` | Memória |
 | `pares/` | Reflexo (mistura tudo) |
+| `lista/` | A Cadeia (mistura tudo) |
+| `interprete/` | O Intérprete (mistura tudo) |
 
 ## Verificar depois de editar
 

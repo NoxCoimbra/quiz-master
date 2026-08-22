@@ -169,12 +169,12 @@ class Round {
   // Sorteia o escolhedor (lotaria ponderada para os últimos) — ou usa chooserTeamId
   // quando a ronda já sabe quem escolhe (ex: roleta "Escolhe o tema") —, oferece
   // 4 categorias com oferta suficiente e chama onChosen(categoria | null se não há).
-  startCategoryPick({ minSupply, onChosen, questionType = 'choice', chooserTeamId = null }) {
+  startCategoryPick({ minSupply, onChosen, questionType = 'choice', chooserTeamId = null, supplyFilters = {} }) {
     const chooser = chooserTeamId
       ? this.ctx.state.activeTeams().find((t) => t.teamId === chooserTeamId) ||
         pickChooser(this.ctx.state.activeTeams(), this.ctx.random)
       : pickChooser(this.ctx.state.activeTeams(), this.ctx.random);
-    let available = this.ctx.draw.categoriesWithSupply(questionType, minSupply);
+    let available = this.ctx.draw.categoriesWithSupply(questionType, minSupply, supplyFilters);
     // seletor de temas do admin: filtra as ofertas (se esvaziar, ignora o filtro)
     const enabled = this.ctx.enabledCategories ? this.ctx.enabledCategories() : null;
     if (enabled) {

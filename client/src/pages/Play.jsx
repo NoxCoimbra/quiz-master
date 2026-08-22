@@ -232,7 +232,9 @@ export default function Play() {
   if (!identity) return null;
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // viewport-fit=cover está ligado no index.html: sem estes insets o notch/
+    // barra do iPhone tapa o cabeçalho e os botões de resposta
+    <div className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <ConnectionBanner />
 
       {myTeam && (

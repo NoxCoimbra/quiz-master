@@ -39,5 +39,26 @@ module.exports = {
       pergunta: "Quantas saias tem o traje tradicional das mulheres da Nazaré?",
       opcoes: ["Sete *", "Cinco", "Três", "Nove"],
     },
+    {
+      // [alta] Maya Gabeira surfou 22,4 m na Praia do Norte em fevereiro de 2020 — recorde feminino Guinness da maior onda surfada (Público/Guinness). Justine Dupont, rival direta na Nazaré, é a ratoeira.
+      // ⏰ recorde pode ser batido — revalidar de tempos a tempos.
+      pergunta: "Que surfista bateu na Nazaré o recorde feminino da maior onda surfada (22,4 m, em 2020)?",
+      opcoes: ["Maya Gabeira *", "Justine Dupont", "Carissa Moore", "Stephanie Gilmore"],
+    },
+    {
+      // [alta] Segundo a tradição, o nome da vila vem de uma pequena imagem da Virgem trazida de Nazaré, na Terra Santa, por um monge no séc. VIII — a mesma imagem da lenda de D. Fuas (Santuário da Nazaré).
+      pergunta: "Segundo a tradição, de onde vem o nome da vila da Nazaré?",
+      opcoes: ["De uma imagem da Virgem trazida de Nazaré, na Terra Santa *", "Do nome da primeira rainha que lá veraneou", "Da palavra árabe para 'promontório'", "De uma nau chamada 'Nazaré' que ali naufragou"],
+    },
+    {
+      // [alta] Na praia da Nazaré ainda se seca peixe (carapau, sardinha, polvo) ao sol em estendais de rede — os 'paneiros', tradição das mulheres dos pescadores (CM Nazaré).
+      pergunta: "Que tradição das mulheres dos pescadores ainda se vê na praia da Nazaré?",
+      opcoes: ["Secar peixe ao sol em estendais de rede *", "Tingir as velas dos barcos com açafrão", "Leiloar o peixe à voz na areia", "Tecer as redes dentro de água"],
+    },
+    {
+      // [alta] '100 Foot Wave' (HBO, 2021), série documental premiada com um Emmy, acompanha Garrett McNamara e as ondas gigantes da Nazaré; 'Riding Giants' e 'Chasing Mavericks' são ratoeiras de outros spots.
+      pergunta: "Como se chama a série da HBO sobre Garrett McNamara e as ondas gigantes da Nazaré?",
+      opcoes: ["100 Foot Wave *", "Riding Giants", "Chasing Mavericks", "The Big Swell"],
+    },
   ],
 }

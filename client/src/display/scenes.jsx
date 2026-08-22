@@ -7,6 +7,7 @@ import { LogoLockup } from '../ui/LogoLockup';
 import { SceneTitle, Card } from '../ui/primitives';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { TeamStrip } from './TeamStrip';
+import { StageShell } from './StageShell';
 import { LeaderboardBars } from './LeaderboardBars';
 
 // ── Lobby: QR + equipas a entrar ──────────────────────────────────────
@@ -58,7 +59,7 @@ export function RoundIntroScene({ round }) {
   const meta = ROUND_META[round.roundType] || {};
   const { name, tagline, rules = [] } = round.phaseData || {};
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-10">
+    <StageShell bodyClassName="gap-8">
       <div className="flex items-center gap-3 rounded-full border border-accent/40 bg-accent/10 px-5 py-2 animate-pop-in">
         <span className="text-2xl">{meta.icon || '·'}</span>
         <span className="text-sm font-bold uppercase tracking-[0.3em] text-accent">Nova ronda</span>
@@ -75,7 +76,7 @@ export function RoundIntroScene({ round }) {
         </ul>
       </Card>
       <p className="text-white/40 animate-pulse">O anfitrião começa a ronda…</p>
-    </div>
+    </StageShell>
   );
 }
 
@@ -87,15 +88,15 @@ export function CategoryScene({ round }) {
 
   if (chosen) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-10">
+      <StageShell>
         <SceneTitle kicker="Categoria escolhida" title={chosen} />
         <div className="h-1.5 w-40 rounded-full bg-accent animate-pop-in" />
-      </div>
+      </StageShell>
     );
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
+    <StageShell bodyClassName="gap-10">
       <div className="flex items-center gap-4 animate-slide-up">
         {chooser && <TeamAvatar team={chooser} size="lg" />}
         <SceneTitle kicker="A sorte escolheu" title={`${chooserName} escolhe a categoria`} />
@@ -112,7 +113,7 @@ export function CategoryScene({ round }) {
         ))}
       </div>
       <p className="text-white/40 animate-pulse">A escolher no telemóvel…</p>
-    </div>
+    </StageShell>
   );
 }
 
@@ -153,11 +154,11 @@ export function ScoreboardScene({ title = 'Classificação', round = null }) {
   const teams = useStore((s) => s.teams);
   const recap = round?.phaseData?.recap;
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-8">
+    <StageShell bodyClassName="gap-8">
       <SceneTitle kicker="E os pontos…" title={title} />
       <LeaderboardBars teams={teams} staggered />
       {recap && recap.length > 0 && <ReflexRecap recap={recap} teams={teams} />}
-    </div>
+    </StageShell>
   );
 }
 
@@ -199,14 +200,14 @@ export function IntermissionScene() {
   const teams = useStore((s) => s.teams);
   const summary = useStore((s) => s.lastRoundSummary);
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
+    <StageShell bodyClassName="gap-10">
       <SceneTitle
         kicker={summary?.name ? `Fim de "${summary.name}"` : 'Intervalo'}
         title="Classificação Geral"
       />
       <LeaderboardBars teams={teams} staggered />
       <p className="text-white/40 animate-pulse">Próxima ronda a caminho…</p>
-    </div>
+    </StageShell>
   );
 }
 
@@ -231,7 +232,7 @@ export function VictoryScene({ gameResult }) {
   }, []);
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10">
+    <StageShell bodyClassName="gap-10">
       {winner && (
         <div className="flex flex-col items-center gap-4">
           <div className="rounded-full border border-accent/50 bg-accent/10 px-6 py-2 text-sm font-bold uppercase tracking-[0.35em] text-accent animate-pop-in">
@@ -244,7 +245,7 @@ export function VictoryScene({ gameResult }) {
         </div>
       )}
       <LeaderboardBars teams={leaderboard} staggered />
-    </div>
+    </StageShell>
   );
 }
 

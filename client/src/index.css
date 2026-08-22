@@ -26,16 +26,6 @@
   --color-answer-2: #16a34a;
   --color-answer-3: #eab308;
 
-  /* Paleta das 8 equipas (colorId vem do servidor) */
-  --color-team-0: #ff4757;
-  --color-team-1: #1e90ff;
-  --color-team-2: #2ed573;
-  --color-team-3: #ffa502;
-  --color-team-4: #a55eea;
-  --color-team-5: #ff6b9d;
-  --color-team-6: #00d2d3;
-  --color-team-7: #f9ca24;
-
   /* Tipografia */
   --font-display: "Titan One", system-ui, sans-serif;
   --font-body: "Nunito", system-ui, sans-serif;
@@ -63,6 +53,20 @@
   --animate-collapse: collapse 1s var(--ease-scene) both;
   --animate-countdown-pop: countdown-pop 0.9s var(--ease-snap) both;
   --animate-tower-flash: tower-flash 0.9s ease-out forwards;
+}
+
+/* Paleta das 8 equipas (colorId vem do servidor). `static` porque só o JS a
+   consome via teamColor() — sem utilities a referenciá-la, o Tailwind v4
+   removia estas variáveis do CSS final. */
+@theme static {
+  --color-team-0: #ff4757;
+  --color-team-1: #1e90ff;
+  --color-team-2: #2ed573;
+  --color-team-3: #ffa502;
+  --color-team-4: #a55eea;
+  --color-team-5: #ff6b9d;
+  --color-team-6: #00d2d3;
+  --color-team-7: #f9ca24;
 }
 
 @keyframes pop-in {
