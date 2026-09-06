@@ -16,6 +16,8 @@ export const join = ({ name, teamId, avatar }) => socket.emit(C2S.JOIN, { name, 
 export const sendAnswer = (value) => socket.emit(C2S.ANSWER, { value });
 export const sendBuzz = () => socket.emit(C2S.BUZZ);
 export const sendPick = (kind, value) => socket.emit(C2S.PICK, { kind, value });
+// anfitrião-jogador (jogo remoto sem admin): 'next' avança fases; 'startRound' escolhe a ronda
+export const hostAction = (action, roundType) => socket.emit(C2S.HOST_ACTION, { action, roundType });
 export const displayEvent = (name, payload) => socket.emit(C2S.DISPLAY_EVENT, { name, payload });
 
 export const admin = {

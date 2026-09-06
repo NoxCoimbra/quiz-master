@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useStore, useGame, useRound, useYou, useMyTeam } from '../state/store';
+import { useStore, useGame, useRound, useYou, useMyTeam, useIsHost } from '../state/store';
 import { Phase } from '../net/protocol';
 import { useHello } from '../hooks/useHello';
 import { useWakeLock } from '../hooks/useWakeLock';
@@ -8,6 +8,7 @@ import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreNumber } from '../ui/ScoreNumber';
 import { controlsFor } from '../play/controls';
+import { HostBar, HostRoundPicker } from '../play/HostControls';
 import { TargetPicker } from '../play/controls/TargetPicker';
 import { BatoteiroVote } from '../play/controls/BatoteiroControls';
 import { StakePicker } from '../play/controls/StakePicker';
@@ -41,12 +42,15 @@ function amEliminated({ round, you, identity, drain }) {
 
 // Resolve o ecrã do telemóvel a partir do estado do servidor — sem setTimeout,
 // sem máquinas de estado locais: o servidor manda, o telemóvel mostra.
-function resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret }) {
+function resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret, isHost }) {
   if (gameResult) return <ResultScreen gameResult={gameResult} myTeamId={identity?.teamId} />;
   if (!game || game.phase === 'lobby') {
+    // o anfitrião arranca o jogo do telemóvel — sem página de admin
+    if (isHost) return <HostRoundPicker title="Escolhe a primeira ronda" />;
     return <WaitingScreen title="Estão dentro!" subtitle="Olha para a TV — o jogo vai começar" />;
   }
   if (game.phase === 'intermission') {
+    if (isHost) return <HostRoundPicker title="Escolhe a próxima ronda" />;
     return <StandingScreen teams={teams} myTeamId={identity?.teamId} />;
   }
   if (game.phase === 'ended') {
@@ -223,6 +227,7 @@ export default function Play() {
   const connection = useStore((s) => s.connection);
   const drain = useStore((s) => s.drain);
   const batoteiroSecret = useStore((s) => s.batoteiroSecret);
+  const isHost = useIsHost();
 
   // sem identidade (ou identidade morta) → voltar ao registo
   useEffect(() => {
@@ -260,8 +265,10 @@ export default function Play() {
       )}
 
       <main className="flex flex-1 flex-col">
-        {resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret })}
+        {resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret, isHost })}
       </main>
+
+      {isHost && <HostBar round={round} />}
     </div>
   );
 }

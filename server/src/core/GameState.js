@@ -14,6 +14,20 @@ class GameState {
     this.scoreLog = []; // trilho append-only de todas as mudanças de pontos
     this.usedQuestionIds = new Set();
     this.usedCategories = new Set();
+    this.hostTeamId = null; // anfitrião-jogador (jogo remoto sem página de admin)
+  }
+
+  // Anfitrião = a equipa LIGADA que entrou primeiro. Auto-reparável e
+  // determinístico: se o anfitrião cair, passa à seguinte mais antiga;
+  // se voltar, recupera (foi a primeira a entrar). Devolve true se mudou.
+  ensureHost() {
+    const connected = [...this.teams.values()]
+      .filter((t) => t.connected)
+      .sort((a, b) => a.joinedAt - b.joinedAt);
+    const next = connected.length ? connected[0].teamId : null;
+    const changed = next !== this.hostTeamId;
+    this.hostTeamId = next;
+    return changed;
   }
 
   // team: { teamId, name, colorId, score, connected, socketId, avatarVersion, joinedAt }
@@ -144,6 +158,7 @@ class GameState {
     this.scoreLog = [];
     this.usedQuestionIds.clear();
     this.usedCategories.clear();
+    this.hostTeamId = null;
   }
 }
 

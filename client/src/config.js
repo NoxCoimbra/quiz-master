@@ -16,6 +16,10 @@ export const ROUND_META = {
   reflex: { icon: '🫨', accent: 'text-info' },
   wheel: { icon: '🎡', accent: 'text-accent' },
   finalCountdown: { icon: '💀', accent: 'text-danger' },
+  batoteiro: { icon: '🕵️', accent: 'text-accent' },
+  interprete: { icon: '🗣️', accent: 'text-info' },
+  confianca: { icon: '📊', accent: 'text-info' },
+  cadeia: { icon: '⛓️', accent: 'text-accent' },
 };
 
 // Cor de uma equipa como variável CSS — fonte única da paleta: @theme em index.css.

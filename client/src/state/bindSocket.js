@@ -30,6 +30,7 @@ export function bindSocket() {
       teams: snapshot.teams,
       round: snapshot.round,
       you: snapshot.you,
+      hostTeamId: snapshot.game?.hostTeamId ?? null,
       catalog: snapshot.catalog || get().catalog,
       themes: snapshot.themes || get().themes,
       gameResult: snapshot.game?.result || null,
@@ -58,7 +59,9 @@ export function bindSocket() {
     set({ you: null });
   });
 
-  socket.on(S2C.TEAMS, ({ teams }) => set({ teams }));
+  socket.on(S2C.TEAMS, ({ teams, hostTeamId }) =>
+    set(hostTeamId !== undefined ? { teams, hostTeamId } : { teams })
+  );
 
   socket.on(S2C.ROUND_STARTED, () => {
     set({ lastRoundSummary: null, gameResult: null, drain: null, buzzQueue: null, reflexFlash: null, reflexResult: null });

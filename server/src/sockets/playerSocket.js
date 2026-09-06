@@ -76,6 +76,16 @@ function registerPlayerHandlers(socket, game) {
     if (!kind) return socket.emit(S2C.ANSWER_ACK, { accepted: false, reason: 'valor_invalido' });
     socket.emit(S2C.ANSWER_ACK, game.handlePick(teamId, { kind, value: payload.value }));
   });
+
+  // anfitrião-jogador: conduz o jogo sem página de admin (a validação de quem
+  // é anfitrião e do que pode fazer vive em game.handleHostAction)
+  socket.on(C2S.HOST_ACTION, (payload = {}) => {
+    const teamId = game.state.resolveSocket(socket.id);
+    if (!teamId) return socket.emit(S2C.HOST_ACK, { accepted: false, reason: 'sem_equipa' });
+    const action = ['next', 'startRound'].includes(payload.action) ? payload.action : null;
+    if (!action) return socket.emit(S2C.HOST_ACK, { accepted: false, reason: 'acao_invalida' });
+    socket.emit(S2C.HOST_ACK, game.handleHostAction(teamId, action, { roundType: payload.roundType }));
+  });
 }
 
 module.exports = registerPlayerHandlers;

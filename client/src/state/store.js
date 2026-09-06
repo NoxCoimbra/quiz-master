@@ -9,8 +9,9 @@ export const useStore = create(() => ({
   identity: null, // { teamId, name }
   joinResult: null, // último player:joined { ok, code?, teamId? }
 
-  game: null, // { phase, paused, maxTeams, playedRounds, result }
+  game: null, // { phase, paused, maxTeams, playedRounds, result, hostTeamId }
   teams: [],
+  hostTeamId: null, // equipa anfitriã (conduz o jogo sem página de admin)
   round: null, // { roundType, phase, phaseData, deadline, serverTime, questionNumber, totalQuestions }
   you: null, // { teamId, answered, answer, eligible, ... }
   catalog: [],
@@ -49,6 +50,9 @@ export const useMyTeam = () =>
     const teamId = s.identity?.teamId;
     return teamId ? s.teams.find((t) => t.teamId === teamId) || null : null;
   });
+
+export const useIsHost = () =>
+  useStore((s) => !!s.identity?.teamId && s.hostTeamId === s.identity.teamId);
 
 // Tempo do servidor "agora" (para countdowns)
 export const serverNow = () => Date.now() + useStore.getState().clockOffset;

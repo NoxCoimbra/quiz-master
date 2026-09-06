@@ -25,7 +25,7 @@ module.exports = {
     // [alta] Frankfurt am Main = Frankfurt "do Meno"; não é o Reno.
     { esquerda: "Frankfurt", direita: "Meno" },
     // REVER: em pt-PT o rio também aparece como "Moldava"/"Voltava"; mantive o nome checo, o mais corrente.
-    { esquerda: "Praga", direita: "Vltava" },
+    { esquerda: "Praga", direita: "Moldava" },
     // [alta] Varsóvia estende-se pelas duas margens do Vístula; Cracóvia fica fora da lista.
     { esquerda: "Varsóvia", direita: "Vístula" },
     // [alta] Buda e Peste separadas pelo Danúbio; Viena não entra nesta lista.

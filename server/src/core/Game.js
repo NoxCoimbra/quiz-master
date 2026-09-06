@@ -219,6 +219,7 @@ class Game {
     const team = this.state.getTeam(teamId);
     if (team && team.socketId) this.io.to(team.socketId).emit(S2C.SESSION_REPLACED, {});
     this.state.removeTeam(teamId);
+    this.state.ensureHost();
     this.broadcastTeams();
   }
 
@@ -229,8 +230,32 @@ class Game {
     if (result.replacedSocketId) {
       this.io.to(result.replacedSocketId).emit(S2C.SESSION_REPLACED, {});
     }
+    this.state.ensureHost();
     this.broadcastTeams();
     return result;
+  }
+
+  // Ações de anfitrião-jogador: subconjunto SEGURO do admin (sem PIN) para o
+  // jogo funcionar remotamente sem ninguém na página de admin. A 1.ª equipa a
+  // entrar conduz: avança fases (next) e escolhe/arranca rondas. Nunca expõe
+  // ajustes de pontos, remoção de equipas, reset ou filtros de temas.
+  handleHostAction(teamId, action, payload = {}) {
+    if (!teamId || teamId !== this.state.hostTeamId) {
+      return { accepted: false, reason: 'nao_es_anfitriao' };
+    }
+    if (action === 'next') {
+      if (!this.round) return { accepted: false, reason: 'sem_ronda' };
+      this.adminNext();
+      return { accepted: true };
+    }
+    if (action === 'startRound') {
+      // só fora de ronda (lobby/intermission/ended) — o anfitrião não pode
+      // matar uma ronda a decorrer, isso fica para o admin com PIN
+      if (this.round) return { accepted: false, reason: 'ronda_a_decorrer' };
+      const result = this.startRound(String(payload.roundType || ''));
+      return result.ok ? { accepted: true } : { accepted: false, reason: result.code };
+    }
+    return { accepted: false, reason: 'acao_invalida' };
   }
 
   handleAnswer(teamId, value) {
@@ -251,12 +276,18 @@ class Game {
 
   handleDisconnect(socketId) {
     const teamId = this.state.markDisconnected(socketId);
-    if (teamId) this.broadcastTeams();
+    if (teamId) {
+      this.state.ensureHost();
+      this.broadcastTeams();
+    }
   }
 
   // ── snapshots / broadcast ──────────────────────────────────────────
   broadcastTeams() {
-    this.io.emit(S2C.TEAMS, { teams: this.state.publicTeams() });
+    this.io.emit(S2C.TEAMS, {
+      teams: this.state.publicTeams(),
+      hostTeamId: this.state.hostTeamId,
+    });
   }
 
   snapshotFor(role, teamId = null) {
@@ -268,14 +299,16 @@ class Game {
         maxTeams: this.config.maxTeams,
         playedRounds: this.playedRounds,
         result: this.gameResult,
+        hostTeamId: this.state.hostTeamId,
       },
       teams: this.state.publicTeams(),
       round: this.round ? this.round.getSnapshot() : null,
       you: teamId
         ? { teamId, ...(this.round ? this.round.getPrivateFor(teamId) : {}) }
         : null,
+      // o catálogo vai a todos: o anfitrião-jogador escolhe a ronda no telemóvel
+      catalog: this.catalog(),
     };
-    if (role === 'admin' || role === 'display') snapshot.catalog = this.catalog();
     if (role === 'admin') snapshot.themes = this.themes();
     return snapshot;
   }

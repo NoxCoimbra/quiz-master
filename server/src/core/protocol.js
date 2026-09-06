@@ -10,6 +10,7 @@ module.exports = {
     ANSWER: 'player:answer', // { value: number | boolean | number[] }
     BUZZ: 'player:buzz',
     PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote', value }
+    HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound', roundType? } — só o anfitrião
     DISPLAY_EVENT: 'display:event', // { name: 'mediaEnded'|'wheelDone' }
     ADMIN_START_ROUND: 'admin:startRound', // { roundType }
     ADMIN_NEXT: 'admin:next',
@@ -35,6 +36,7 @@ module.exports = {
     PHASE: 'round:phase', // { roundType, phase, phaseData, deadline, serverTime, questionNumber, totalQuestions }
     ANSWERED: 'question:answered', // { teamId, answeredCount, eligibleCount }
     ANSWER_ACK: 'answer:ack', // { accepted, reason? }
+    HOST_ACK: 'host:ack', // { accepted, reason? } — resposta a player:hostAction
     SCORE: 'score:applied', // { teamId, delta, reason, balance }
     ROUND_ENDED: 'round:ended', // { summary }
     GAME_ENDED: 'game:ended', // { finalLeaderboard, winner }

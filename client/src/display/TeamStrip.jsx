@@ -9,6 +9,7 @@ import { ScoreNumber } from '../ui/ScoreNumber';
 export function TeamStrip({ reveal = null, layout = 'auto' }) {
   const teams = useStore((s) => s.teams);
   const answeredTeamIds = useStore((s) => s.answeredTeamIds);
+  const hostTeamId = useStore((s) => s.hostTeamId);
 
   const auto = layout === 'auto';
   const size = teams.length <= 4 ? 'lg' : teams.length <= 6 ? 'md' : 'sm';
@@ -43,6 +44,9 @@ export function TeamStrip({ reveal = null, layout = 'auto' }) {
           >
             {answered && !perTeamReveal && (
               <span className="absolute -top-2 rounded-full bg-accent px-2 text-xs font-black text-stage-950">✓</span>
+            )}
+            {team.teamId === hostTeamId && (
+              <span className="absolute -left-1.5 -top-2 text-sm" title="anfitrião">👑</span>
             )}
             {mine && mine.delta !== 0 && (
               <span
