@@ -2,6 +2,7 @@ import { sendPick } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
 import { Button } from '../../ui/primitives';
+import { t } from '../../i18n';
 
 // Roleta: o jogador sorteado carrega para girar; os outros assistem.
 export function WheelSpinButton({ round }) {
@@ -18,15 +19,15 @@ export function WheelSpinButton({ round }) {
       return (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
           <div className="text-7xl animate-bounce">🎡</div>
-          <h2 className="font-display text-2xl text-accent">A roleta está a girar!</h2>
-          <p className="text-white/60">Olha para a TV…</p>
+          <h2 className="font-display text-2xl text-accent">{t('A roleta está a girar!', 'The wheel is spinning!')}</h2>
+          <p className="text-white/60">{t('Olha para a TV…', 'Look at the TV…')}</p>
         </div>
       );
     }
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-6 p-8 text-center animate-scene-in">
         <div className="text-7xl animate-bounce">🎡</div>
-        <h2 className="font-display text-2xl text-accent">Foste sorteado!</h2>
+        <h2 className="font-display text-2xl text-accent">{t('Foste sorteado!', "You've been picked!")}</h2>
         <Button
           onClick={() => {
             haptics.yourTurn();
@@ -34,7 +35,7 @@ export function WheelSpinButton({ round }) {
           }}
           className="px-10 py-5 text-2xl"
         >
-          GIRAR A ROLETA
+          {t('GIRAR A ROLETA', 'SPIN THE WHEEL')}
         </Button>
       </div>
     );
@@ -44,9 +45,9 @@ export function WheelSpinButton({ round }) {
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
       <div className="text-6xl">🎡</div>
       <h2 className="font-display text-2xl text-white">
-        {spinnerName || 'Alguém'} vai girar a roleta
+        {t(`${spinnerName || 'Alguém'} vai girar a roleta`, `${spinnerName || 'Someone'} will spin the wheel`)}
       </h2>
-      <p className="text-white/60">Olha para a TV…</p>
+      <p className="text-white/60">{t('Olha para a TV…', 'Look at the TV…')}</p>
     </div>
   );
 }

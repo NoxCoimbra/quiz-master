@@ -9,6 +9,7 @@ import { TeamAvatar } from '../ui/TeamAvatar';
 import { TeamStrip } from './TeamStrip';
 import { StageShell } from './StageShell';
 import { LeaderboardBars } from './LeaderboardBars';
+import { t } from '../i18n';
 
 // ── Lobby: QR + equipas a entrar ──────────────────────────────────────
 export function LobbyScene() {
@@ -28,7 +29,7 @@ export function LobbyScene() {
       <div className="animate-slide-up text-center">
         <LogoLockup />
         <div className="mt-2 text-sm font-bold uppercase tracking-[0.4em] text-accent">
-          Edição de Verão
+          {t('Edição de Verão', 'Summer Edition')}
         </div>
       </div>
 
@@ -36,7 +37,7 @@ export function LobbyScene() {
         <Card className="flex flex-col items-center gap-4 bg-white p-8">
           <QRCodeSVG value={joinUrl} size={220} />
           <div className="text-center text-stage-950">
-            <div className="font-bold">Aponta a câmara para entrar</div>
+            <div className="font-bold">{t('Aponta a câmara para entrar', 'Point your camera to join')}</div>
             <div className="text-sm opacity-60">{joinUrl}</div>
           </div>
         </Card>
@@ -45,7 +46,7 @@ export function LobbyScene() {
             {teams.length}
             <span className="text-2xl text-white/40">/{game?.maxTeams ?? 8}</span>
           </div>
-          <div className="text-white/60">equipas prontas</div>
+          <div className="text-white/60">{t('equipas prontas', 'teams ready')}</div>
         </div>
       </div>
 
@@ -62,7 +63,7 @@ export function RoundIntroScene({ round }) {
     <StageShell bodyClassName="gap-8">
       <div className="flex items-center gap-3 rounded-full border border-accent/40 bg-accent/10 px-5 py-2 animate-pop-in">
         <span className="text-2xl">{meta.icon || '·'}</span>
-        <span className="text-sm font-bold uppercase tracking-[0.3em] text-accent">Nova ronda</span>
+        <span className="text-sm font-bold uppercase tracking-[0.3em] text-accent">{t('Nova ronda', 'New round')}</span>
       </div>
       <SceneTitle title={name} subtitle={tagline} />
       <Card className="max-w-xl animate-slide-up" style={{ animationDelay: '200ms' }}>
@@ -75,7 +76,7 @@ export function RoundIntroScene({ round }) {
           ))}
         </ul>
       </Card>
-      <p className="text-white/40 animate-pulse">O anfitrião começa a ronda…</p>
+      <p className="text-white/40 animate-pulse">{t('O anfitrião começa a ronda…', 'The host starts the round…')}</p>
     </StageShell>
   );
 }
@@ -89,7 +90,7 @@ export function CategoryScene({ round }) {
   if (chosen) {
     return (
       <StageShell>
-        <SceneTitle kicker="Categoria escolhida" title={chosen} />
+        <SceneTitle kicker={t('Categoria escolhida', 'Category chosen')} title={chosen} />
         <div className="h-1.5 w-40 rounded-full bg-accent animate-pop-in" />
       </StageShell>
     );
@@ -99,7 +100,7 @@ export function CategoryScene({ round }) {
     <StageShell bodyClassName="gap-10">
       <div className="flex items-center gap-4 animate-slide-up">
         {chooser && <TeamAvatar team={chooser} size="lg" />}
-        <SceneTitle kicker="A sorte escolheu" title={`${chooserName} escolhe a categoria`} />
+        <SceneTitle kicker={t('A sorte escolheu', 'Luck has chosen')} title={t(`${chooserName} escolhe a categoria`, `${chooserName} picks the category`)} />
       </div>
       <div className="grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-2">
         {(options || []).map((option, i) => (
@@ -112,7 +113,7 @@ export function CategoryScene({ round }) {
           </Card>
         ))}
       </div>
-      <p className="text-white/40 animate-pulse">A escolher no telemóvel…</p>
+      <p className="text-white/40 animate-pulse">{t('A escolher no telemóvel…', 'Choosing on the phone…')}</p>
     </StageShell>
   );
 }
@@ -140,7 +141,7 @@ export function CountdownScene({ round }) {
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6">
       <div className="text-sm font-bold uppercase tracking-[0.4em] text-white/40 animate-slide-up">
-        Preparados?
+        {t('Preparados?', 'Ready?')}
       </div>
       <div key={digit} className="font-display text-[clamp(8rem,32vmin,18rem)] leading-none text-accent animate-countdown-pop drop-shadow-[0_0_60px_rgba(255,122,69,0.5)]">
         {digit}
@@ -150,12 +151,12 @@ export function CountdownScene({ round }) {
 }
 
 // ── Fim de ronda (fase SCOREBOARD da ronda) ───────────────────────────
-export function ScoreboardScene({ title = 'Classificação', round = null }) {
+export function ScoreboardScene({ title = t('Classificação', 'Standings'), round = null }) {
   const teams = useStore((s) => s.teams);
   const recap = round?.phaseData?.recap;
   return (
     <StageShell bodyClassName="gap-8">
-      <SceneTitle kicker="E os pontos…" title={title} />
+      <SceneTitle kicker={t('E os pontos…', 'And the points…')} title={title} />
       <LeaderboardBars teams={teams} staggered />
       {recap && recap.length > 0 && <ReflexRecap recap={recap} teams={teams} />}
     </StageShell>
@@ -168,7 +169,7 @@ function ReflexRecap({ recap, teams }) {
   return (
     <div className="w-full max-w-6xl animate-slide-up">
       <div className="mb-2 text-center text-xs font-bold uppercase tracking-[0.25em] text-white/40">
-        Os pares que apareceram
+        {t('Os pares que apareceram', 'The pairs that showed up')}
       </div>
       <div className="grid grid-cols-2 gap-x-6 gap-y-1">
         {recap.map((f, i) => (
@@ -183,7 +184,7 @@ function ReflexRecap({ recap, teams }) {
               {f.isMatch
                 ? f.winnerId
                   ? `🏆 ${name(f.winnerId)}`
-                  : 'ninguém carregou'
+                  : t('ninguém carregou', 'nobody pressed')
                 : f.penalizedIds.length > 0
                   ? `💥 ${f.penalizedIds.map(name).join(', ')}`
                   : '—'}
@@ -202,11 +203,11 @@ export function IntermissionScene() {
   return (
     <StageShell bodyClassName="gap-10">
       <SceneTitle
-        kicker={summary?.name ? `Fim de "${summary.name}"` : 'Intervalo'}
-        title="Classificação Geral"
+        kicker={summary?.name ? t(`Fim de "${summary.name}"`, `End of "${summary.name}"`) : t('Intervalo', 'Break')}
+        title={t('Classificação Geral', 'Overall Standings')}
       />
       <LeaderboardBars teams={teams} staggered />
-      <p className="text-white/40 animate-pulse">Próxima ronda a caminho…</p>
+      <p className="text-white/40 animate-pulse">{t('Próxima ronda a caminho…', 'Next round on its way…')}</p>
     </StageShell>
   );
 }
@@ -236,7 +237,7 @@ export function VictoryScene({ gameResult }) {
       {winner && (
         <div className="flex flex-col items-center gap-4">
           <div className="rounded-full border border-accent/50 bg-accent/10 px-6 py-2 text-sm font-bold uppercase tracking-[0.35em] text-accent animate-pop-in">
-            Campeões da noite
+            {t('Campeões da noite', 'Champions of the night')}
           </div>
           <SceneTitle title={winner.name} />
           {winner.avatarUrl && (
@@ -252,8 +253,8 @@ export function VictoryScene({ gameResult }) {
 export function PauseOverlay() {
   return (
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 bg-stage-950/90 backdrop-blur">
-      <div className="font-display text-4xl text-accent">Jogo em pausa</div>
-      <div className="text-white/50">O anfitrião já volta</div>
+      <div className="font-display text-4xl text-accent">{t('Jogo em pausa', 'Game paused')}</div>
+      <div className="text-white/50">{t('O anfitrião já volta', 'The host will be right back')}</div>
     </div>
   );
 }

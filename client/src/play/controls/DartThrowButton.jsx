@@ -4,6 +4,7 @@ import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
 import { BigRedButton } from '../../ui/BigRedButton';
 import { TimerRing } from '../../ui/TimerRing';
+import { t } from '../../i18n';
 
 // Lança o Dardo: o atirador vê o alvo a saltar NA TV e carrega no vermelho
 // no momento certo. O telemóvel mostra também o alvo atual (apoio rápido).
@@ -19,7 +20,7 @@ export function DartThrowButton({ round }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 animate-scene-in">
       <div className="flex items-center gap-3">
-        <span className="font-display text-2xl text-accent">Tens o dardo</span>
+        <span className="font-display text-2xl text-accent">{t('Tens o dardo', 'You have the dart')}</span>
         {round.deadline && (
           <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={52} />
         )}
@@ -38,8 +39,11 @@ export function DartThrowButton({ round }) {
           haptics.lockIn();
           sendBuzz();
         }}
-        label="LANÇA!"
-        sublabel="Carrega quando o alvo estiver em cima de quem queres atingir — cuidado, o alvo também passa por TI!"
+        label={t('LANÇA!', 'THROW!')}
+        sublabel={t(
+          'Carrega quando o alvo estiver em cima de quem queres atingir — cuidado, o alvo também passa por TI!',
+          'Press when the target is on the team you want to hit — careful, the target passes over YOU too!'
+        )}
       />
     </div>
   );

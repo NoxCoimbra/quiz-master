@@ -9,26 +9,27 @@ import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { Button, Card, Modal } from '../ui/primitives';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreNumber } from '../ui/ScoreNumber';
+import { t } from '../i18n';
 
 const PHASE_LABELS = {
-  [Phase.INTRO]: 'Intro da ronda',
-  [Phase.CATEGORY_PICK]: 'Escolha de categoria',
-  [Phase.STAKE_PICK]: 'Apostas',
-  [Phase.MEDIA]: 'Media a passar',
-  [Phase.QUESTION]: 'Pergunta aberta',
-  [Phase.STEAL_PICK]: 'Escolha de vítima',
-  [Phase.PASS_PICK]: 'Passagem da bomba',
-  [Phase.WHEEL]: 'Roleta a girar',
-  [Phase.DART]: 'Dardo em jogo',
-  [Phase.REVEAL]: 'Resposta revelada',
-  [Phase.SCOREBOARD]: 'Classificação da ronda',
+  [Phase.INTRO]: t('Intro da ronda', 'Round intro'),
+  [Phase.CATEGORY_PICK]: t('Escolha de categoria', 'Category pick'),
+  [Phase.STAKE_PICK]: t('Apostas', 'Bets'),
+  [Phase.MEDIA]: t('Media a passar', 'Media playing'),
+  [Phase.QUESTION]: t('Pergunta aberta', 'Question open'),
+  [Phase.STEAL_PICK]: t('Escolha de vítima', 'Victim pick'),
+  [Phase.PASS_PICK]: t('Passagem da bomba', 'Bomb pass'),
+  [Phase.WHEEL]: t('Roleta a girar', 'Wheel spinning'),
+  [Phase.DART]: t('Dardo em jogo', 'Dart in play'),
+  [Phase.REVEAL]: t('Resposta revelada', 'Answer revealed'),
+  [Phase.SCOREBOARD]: t('Classificação da ronda', 'Round standings'),
 };
 
 function PinGate({ onSubmit, failed }) {
   const [pin, setPin] = useState('');
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-6">
-      <h1 className="font-display text-3xl text-accent">Painel do Anfitrião</h1>
+      <h1 className="font-display text-3xl text-accent">{t('Painel do Anfitrião', 'Host Panel')}</h1>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -43,11 +44,11 @@ function PinGate({ onSubmit, failed }) {
           placeholder="PIN"
           className="w-44 rounded-2xl border border-stage-line bg-stage-800 px-5 py-4 text-center font-display text-3xl tracking-[0.4em] text-white outline-none focus:border-accent"
         />
-        {failed && <p className="font-bold text-danger">PIN errado</p>}
+        {failed && <p className="font-bold text-danger">{t('PIN errado', 'Wrong PIN')}</p>}
         <p className="max-w-xs text-center text-sm text-white/40">
-          O PIN aparece na consola do servidor ao arrancar
+          {t('O PIN aparece na consola do servidor ao arrancar', 'The PIN shows in the server console on startup')}
         </p>
-        <Button type="submit" disabled={pin.length < 4}>Entrar</Button>
+        <Button type="submit" disabled={pin.length < 4}>{t('Entrar', 'Enter')}</Button>
       </form>
     </div>
   );
@@ -60,7 +61,7 @@ function RoundInfoModal({ round, onClose }) {
     <Modal open title={`${ROUND_META[round.type]?.icon || '🎲'} ${round.name}`} onClose={onClose}>
       <p className="mb-4 italic text-white/60">{round.tagline}</p>
 
-      <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">Como se joga</h3>
+      <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-accent">{t('Como se joga', 'How to play')}</h3>
       <ul className="mb-4 flex flex-col gap-1.5">
         {(round.rules || []).map((rule, i) => (
           <li key={i} className="flex gap-2 text-sm text-white/90">
@@ -70,7 +71,7 @@ function RoundInfoModal({ round, onClose }) {
         ))}
       </ul>
 
-      <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-success">Pontos</h3>
+      <h3 className="mb-2 text-xs font-bold uppercase tracking-widest text-success">{t('Pontos', 'Points')}</h3>
       <ul className="mb-4 flex flex-col gap-1.5">
         {(round.pointsInfo || []).map((line, i) => (
           <li key={i} className="flex gap-2 text-sm text-white/90">
@@ -81,7 +82,7 @@ function RoundInfoModal({ round, onClose }) {
       </ul>
 
       <div className="flex justify-end gap-2">
-        <Button variant="ghost" onClick={onClose}>Fechar</Button>
+        <Button variant="ghost" onClick={onClose}>{t('Fechar', 'Close')}</Button>
         {round.implemented && (
           <Button
             onClick={() => {
@@ -89,7 +90,7 @@ function RoundInfoModal({ round, onClose }) {
               onClose();
             }}
           >
-            Começar esta ronda
+            {t('Começar esta ronda', 'Start this round')}
           </Button>
         )}
       </div>
@@ -107,7 +108,7 @@ function RoundLauncher({ catalog }) {
       : undefined;
   return (
     <Card>
-      <h2 className="mb-4 font-display text-lg text-accent">Rondas</h2>
+      <h2 className="mb-4 font-display text-lg text-accent">{t('Rondas', 'Rounds')}</h2>
       <div className="grid grid-cols-1 gap-2">
         {catalog.map((r) => (
           <div
@@ -122,12 +123,12 @@ function RoundLauncher({ catalog }) {
               disabled={!r.implemented}
               onClick={() => admin.startRound(r.type, startOptions(r.type))}
               className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left"
-              title="Começar ronda"
+              title={t('Começar ronda', 'Start round')}
             >
               <span className="text-2xl">{ROUND_META[r.type]?.icon || '🎲'}</span>
               <span className="min-w-0 flex-1">
                 <span className="block font-bold leading-tight">
-                  {r.name} {r.played && <span className="text-xs text-success">✓ jogada</span>}
+                  {r.name} {r.played && <span className="text-xs text-success">✓ {t('jogada', 'played')}</span>}
                 </span>
                 <span className="block truncate text-xs text-white/50">{r.tagline}</span>
               </span>
@@ -138,18 +139,18 @@ function RoundLauncher({ catalog }) {
                 onChange={(e) => setInterpCount(e.target.value)}
                 onClick={(e) => e.stopPropagation()}
                 className="shrink-0 rounded-lg border border-stage-line bg-stage-900 px-2 py-1.5 text-xs text-white/80"
-                title="Número de perguntas (auto = 1 por equipa)"
+                title={t('Número de perguntas (auto = 1 por equipa)', 'Number of questions (auto = 1 per team)')}
               >
                 <option value="auto">auto</option>
                 {[2, 3, 4, 5, 6, 8, 10].map((n) => (
-                  <option key={n} value={n}>{n} perguntas</option>
+                  <option key={n} value={n}>{n} {t('perguntas', 'questions')}</option>
                 ))}
               </select>
             )}
             <button
               onClick={() => setInfoRound(r)}
               className="shrink-0 rounded-lg p-2 text-white/40 transition-colors hover:bg-stage-700 hover:text-accent"
-              title="Regras e pontos"
+              title={t('Regras e pontos', 'Rules and points')}
             >
               <Info className="size-5" />
             </button>
@@ -165,30 +166,30 @@ function GameControls({ round, paused }) {
   const inQuestion = round?.phase === Phase.QUESTION;
   return (
     <Card>
-      <h2 className="mb-1 font-display text-lg text-accent">Controlo</h2>
+      <h2 className="mb-1 font-display text-lg text-accent">{t('Controlo', 'Controls')}</h2>
       <p className="mb-4 text-sm text-white/50">
-        {round ? PHASE_LABELS[round.phase] || round.phase : 'Sem ronda ativa'}
-        {round && ` · pergunta ${round.questionNumber}/${round.totalQuestions}`}
+        {round ? PHASE_LABELS[round.phase] || round.phase : t('Sem ronda ativa', 'No active round')}
+        {round && ` · ${t('pergunta', 'question')} ${round.questionNumber}/${round.totalQuestions}`}
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Button onClick={() => admin.next()} disabled={!round} className="flex items-center justify-center gap-2">
-          <Play className="size-4" /> Avançar
+          <Play className="size-4" /> {t('Avançar', 'Next')}
         </Button>
         <Button variant="ghost" onClick={() => admin.reveal()} disabled={!inQuestion} className="flex items-center justify-center gap-2">
-          <Eye className="size-4" /> Revelar
+          <Eye className="size-4" /> {t('Revelar', 'Reveal')}
         </Button>
         <Button variant="ghost" onClick={() => admin.skipQuestion()} disabled={!inQuestion} className="flex items-center justify-center gap-2">
-          <SkipForward className="size-4" /> Saltar
+          <SkipForward className="size-4" /> {t('Saltar', 'Skip')}
         </Button>
         <Button
           variant="ghost"
           onClick={() => (paused ? admin.resume() : admin.pause())}
           className="flex items-center justify-center gap-2"
         >
-          <Pause className="size-4" /> {paused ? 'Retomar' : 'Pausar'}
+          <Pause className="size-4" /> {paused ? t('Retomar', 'Resume') : t('Pausar', 'Pause')}
         </Button>
         <Button variant="danger" onClick={() => admin.endRound()} disabled={!round} className="col-span-2 flex items-center justify-center gap-2">
-          <Square className="size-4" /> Terminar ronda
+          <Square className="size-4" /> {t('Terminar ronda', 'End round')}
         </Button>
       </div>
     </Card>
@@ -211,9 +212,9 @@ function ThemesPanel({ themes }) {
 
   return (
     <Card>
-      <h2 className="mb-1 font-display text-lg text-accent">Temas nas escolhas</h2>
+      <h2 className="mb-1 font-display text-lg text-accent">{t('Temas nas escolhas', 'Categories on offer')}</h2>
       <p className="mb-3 text-xs text-white/50">
-        O que os jogadores podem escolher{disabled > 0 ? ` · ${disabled} desligado${disabled > 1 ? 's' : ''}` : ''}
+        {t('O que os jogadores podem escolher', 'What players can pick')}{disabled > 0 ? t(` · ${disabled} desligado${disabled > 1 ? 's' : ''}`, ` · ${disabled} off`) : ''}
       </p>
       <div className="flex flex-col gap-1.5">
         {themes.map((theme) => (
@@ -227,7 +228,7 @@ function ThemesPanel({ themes }) {
             <span className={`size-3 shrink-0 rounded-full ${theme.enabled ? 'bg-success' : 'bg-stage-line'}`} />
             <span className="min-w-0 flex-1 truncate font-bold">{theme.category}</span>
             <span className="shrink-0 text-xs text-white/40">
-              {theme.type === 'ordering' ? 'ordenação · ' : ''}{theme.count}
+              {theme.type === 'ordering' ? t('ordenação · ', 'ordering · ') : ''}{theme.count}
             </span>
           </button>
         ))}
@@ -240,8 +241,8 @@ function TeamsTable({ teams }) {
   const [kicking, setKicking] = useState(null);
   return (
     <Card>
-      <h2 className="mb-4 font-display text-lg text-accent">Equipas ({teams.length}/8)</h2>
-      {teams.length === 0 && <p className="text-white/40">Ninguém entrou ainda — QR na TV</p>}
+      <h2 className="mb-4 font-display text-lg text-accent">{t('Equipas', 'Teams')} ({teams.length}/8)</h2>
+      {teams.length === 0 && <p className="text-white/40">{t('Ninguém entrou ainda — QR na TV', 'Nobody has joined yet — QR on the TV')}</p>}
       <div className="flex flex-col gap-2">
         {teams.map((team) => (
           <div key={team.teamId} className="flex items-center gap-3 rounded-xl bg-stage-800 px-3 py-2">
@@ -256,10 +257,10 @@ function TeamsTable({ teams }) {
           </div>
         ))}
       </div>
-      <Modal open={!!kicking} title={`Expulsar ${kicking?.name}?`} onClose={() => setKicking(null)}>
-        <p className="mb-4 text-white/70">A equipa perde os pontos e sai do jogo.</p>
+      <Modal open={!!kicking} title={t(`Expulsar ${kicking?.name}?`, `Kick ${kicking?.name}?`)} onClose={() => setKicking(null)}>
+        <p className="mb-4 text-white/70">{t('A equipa perde os pontos e sai do jogo.', 'The team loses its points and leaves the game.')}</p>
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setKicking(null)}>Cancelar</Button>
+          <Button variant="ghost" onClick={() => setKicking(null)}>{t('Cancelar', 'Cancel')}</Button>
           <Button
             variant="danger"
             onClick={() => {
@@ -267,7 +268,7 @@ function TeamsTable({ teams }) {
               setKicking(null);
             }}
           >
-            Expulsar
+            {t('Expulsar', 'Kick')}
           </Button>
         </div>
       </Modal>
@@ -319,18 +320,18 @@ export default function Admin() {
       <header className="mb-4 flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl text-white">
-            Quiz <span className="text-accent">Master</span> · Anfitrião
+            Quiz <span className="text-accent">Master</span> · {t('Anfitrião', 'Host')}
           </h1>
           <p className="text-sm text-white/50">
-            {game?.phase === 'lobby' && 'Sala aberta — à espera de equipas'}
-            {game?.phase === 'round' && `Ronda: ${round?.phaseData?.name || round?.roundType || ''}`}
-            {game?.phase === 'intermission' && 'Intervalo entre rondas'}
-            {game?.phase === 'ended' && 'Jogo terminado'}
-            {game?.paused && ' · ⏸ EM PAUSA'}
+            {game?.phase === 'lobby' && t('Sala aberta — à espera de equipas', 'Room open — waiting for teams')}
+            {game?.phase === 'round' && `${t('Ronda', 'Round')}: ${round?.phaseData?.name || round?.roundType || ''}`}
+            {game?.phase === 'intermission' && t('Intervalo entre rondas', 'Break between rounds')}
+            {game?.phase === 'ended' && t('Jogo terminado', 'Game over')}
+            {game?.paused && t(' · ⏸ EM PAUSA', ' · ⏸ PAUSED')}
           </p>
         </div>
         <Button variant="danger" onClick={() => setConfirmReset(true)} className="flex items-center gap-2">
-          <RotateCcw className="size-4" /> Reiniciar
+          <RotateCcw className="size-4" /> {t('Reiniciar', 'Reset')}
         </Button>
       </header>
 
@@ -343,10 +344,10 @@ export default function Admin() {
         <ThemesPanel themes={themes} />
       </div>
 
-      <Modal open={confirmReset} title="Reiniciar o jogo?" onClose={() => setConfirmReset(false)}>
-        <p className="mb-4 text-white/70">Apaga equipas, pontos e progresso. Não há volta atrás.</p>
+      <Modal open={confirmReset} title={t('Reiniciar o jogo?', 'Reset the game?')} onClose={() => setConfirmReset(false)}>
+        <p className="mb-4 text-white/70">{t('Apaga equipas, pontos e progresso. Não há volta atrás.', 'Wipes teams, points and progress. No going back.')}</p>
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setConfirmReset(false)}>Cancelar</Button>
+          <Button variant="ghost" onClick={() => setConfirmReset(false)}>{t('Cancelar', 'Cancel')}</Button>
           <Button
             variant="danger"
             onClick={() => {
@@ -354,7 +355,7 @@ export default function Admin() {
               setConfirmReset(false);
             }}
           >
-            Reiniciar tudo
+            {t('Reiniciar tudo', 'Reset everything')}
           </Button>
         </div>
       </Modal>

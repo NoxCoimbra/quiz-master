@@ -5,6 +5,9 @@ import { useStore } from '../../state/store';
 import { BigRedButton } from '../../ui/BigRedButton';
 import { FourAnswerButtons } from './FourAnswerButtons';
 import { TimerRing } from '../../ui/TimerRing';
+import { t } from '../../i18n';
+
+const ordinalEn = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
 
 // Botão Vermelho: buzz → fila → quando és o ativo, respondes com os 4 botões.
 export function BuzzControls({ round }) {
@@ -33,7 +36,7 @@ export function BuzzControls({ round }) {
     return (
       <div className="flex flex-1 flex-col animate-scene-in">
         <div className="bg-accent px-4 py-3 text-center font-display text-xl text-stage-950 animate-pulse">
-          É A VOSSA VEZ! Vale {queueState.currentValue} pontos
+          {t(`É A VOSSA VEZ! Vale ${queueState.currentValue} pontos`, `YOUR TURN! Worth ${queueState.currentValue} points`)}
         </div>
         <FourAnswerButtons round={answerRound} />
       </div>
@@ -44,8 +47,8 @@ export function BuzzControls({ round }) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
         <div className="text-6xl">🚫</div>
-        <h2 className="font-display text-2xl text-danger">Já foi…</h2>
-        <p className="text-white/60">Erraram esta — sem segunda tentativa</p>
+        <h2 className="font-display text-2xl text-danger">{t('Já foi…', 'Too late…')}</h2>
+        <p className="text-white/60">{t('Erraram esta — sem segunda tentativa', 'You got this one wrong — no second try')}</p>
       </div>
     );
   }
@@ -53,10 +56,10 @@ export function BuzzControls({ round }) {
   if (queueEntry) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
-        <div className="font-display text-7xl text-accent animate-pop-in">{queueEntry.position}º</div>
-        <h2 className="font-display text-2xl text-white">na fila</h2>
+        <div className="font-display text-7xl text-accent animate-pop-in">{t(`${queueEntry.position}º`, ordinalEn(queueEntry.position))}</div>
+        <h2 className="font-display text-2xl text-white">{t('na fila', 'in line')}</h2>
         <p className="text-white/60">
-          {activeTeam ? `${activeTeam.name} está a responder…` : 'Aguarda a tua vez'}
+          {activeTeam ? t(`${activeTeam.name} está a responder…`, `${activeTeam.name} is answering…`) : t('Aguarda a tua vez', 'Wait for your turn')}
         </p>
       </div>
     );
@@ -74,8 +77,8 @@ export function BuzzControls({ round }) {
         }}
         sublabel={
           activeTeam
-            ? `${activeTeam.name} está a responder — buzza para ficares na fila`
-            : 'Carrega primeiro para responder!'
+            ? t(`${activeTeam.name} está a responder — buzza para ficares na fila`, `${activeTeam.name} is answering — buzz to get in line`)
+            : t('Carrega primeiro para responder!', 'Press first to answer!')
         }
       />
     </div>

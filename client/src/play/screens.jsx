@@ -3,6 +3,9 @@ import { sendPick } from '../net/socket';
 import { haptics } from '../lib/haptics';
 import { AnswerButton } from '../ui/AnswerButton';
 import { TimerRing } from '../ui/TimerRing';
+import { t } from '../i18n';
+
+const ordinalEn = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
 
 // Ecrãs do telemóvel. O telemóvel nunca mostra a pergunta — só controlos,
 // estado e feedback. A pergunta vive na TV.
@@ -28,15 +31,15 @@ export function PhoneScreen({ title, subtitle, tone = 'neutral', children, anima
   );
 }
 
-export function WaitingScreen({ title = 'Olha para a TV', subtitle, tone = 'neutral' }) {
+export function WaitingScreen({ title = t('Olha para a TV', 'Look at the TV'), subtitle, tone = 'neutral' }) {
   return <PhoneScreen title={title} subtitle={subtitle} tone={tone} />;
 }
 
 export function LockedInScreen({ deadline, totalMs }) {
   return (
     <PhoneScreen
-      title="Resposta registada"
-      subtitle="À espera das outras equipas…"
+      title={t('Resposta registada', 'Answer locked in')}
+      subtitle={t('À espera das outras equipas…', 'Waiting for the other teams…')}
       tone="success"
       animate="animate-pop-in"
     >
@@ -60,7 +63,7 @@ export function RevealScreen({ reveal, myTeamId }) {
     const acertaram = mine.delta > 0;
     return (
       <PhoneScreen
-        title={acertaram ? 'Boa descrição' : 'Ninguém apanhou'}
+        title={acertaram ? t('Boa descrição', 'Nice describing') : t('Ninguém apanhou', 'Nobody got it')}
         tone={acertaram ? 'success' : 'muted'}
         animate="animate-pop-in"
       >
@@ -72,7 +75,7 @@ export function RevealScreen({ reveal, myTeamId }) {
   }
 
   if (!mine || !mine.answered) {
-    return <PhoneScreen title="Sem resposta" tone="muted" animate="animate-pop-in" />;
+    return <PhoneScreen title={t('Sem resposta', 'No answer')} tone="muted" animate="animate-pop-in" />;
   }
 
   return (
@@ -82,7 +85,7 @@ export function RevealScreen({ reveal, myTeamId }) {
       }`}
     >
       <h2 className={`font-display text-5xl ${mine.correct ? 'text-success' : 'text-danger'}`}>
-        {mine.correct ? 'Certa' : 'Errada'}
+        {mine.correct ? t('Certa', 'Correct') : t('Errada', 'Wrong')}
       </h2>
       {mine.delta !== 0 && (
         <div className={`font-display text-4xl ${mine.delta > 0 ? 'text-success' : 'text-danger'}`}>
@@ -99,7 +102,7 @@ export function CategoryPicker({ options, deadline, totalMs }) {
   return (
     <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
       <div className="flex items-center justify-between">
-        <h2 className="font-display text-xl text-accent">Escolhe a categoria!</h2>
+        <h2 className="font-display text-xl text-accent">{t('Escolhe a categoria!', 'Pick the category!')}</h2>
         {deadline && <TimerRing deadline={deadline} totalMs={totalMs} size={56} />}
       </div>
       <div className="flex flex-col gap-3">
@@ -120,7 +123,7 @@ export function CategoryPicker({ options, deadline, totalMs }) {
 }
 
 // Posição atual (fim de ronda / intervalo)
-export function StandingScreen({ teams, myTeamId, title = 'Fim da ronda!' }) {
+export function StandingScreen({ teams, myTeamId, title = t('Fim da ronda!', 'Round over!') }) {
   const sorted = [...teams].sort((a, b) => b.score - a.score);
   const position = sorted.findIndex((t) => t.teamId === myTeamId) + 1;
   const me = sorted[position - 1];
@@ -133,7 +136,8 @@ export function StandingScreen({ teams, myTeamId, title = 'Fim da ronda!' }) {
       {me && (
         <>
           <p className="text-white/70">
-            Estás em <span className="font-display text-accent">{position}º lugar</span>
+            {t('Estás em', "You're in")}{' '}
+            <span className="font-display text-accent">{t(`${position}º lugar`, `${ordinalEn(position)} place`)}</span>
           </p>
           <div className="font-display text-4xl text-white">{me.score} pts</div>
         </>
@@ -150,9 +154,9 @@ export function ResultScreen({ gameResult, myTeamId }) {
     <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
       <div className="text-7xl">{iWon ? '🏆' : '🎬'}</div>
       <h2 className="font-display text-3xl text-accent">
-        {iWon ? 'GANHARAM!' : 'Fim do jogo!'}
+        {iWon ? t('GANHARAM!', 'YOU WON!') : t('Fim do jogo!', 'Game over!')}
       </h2>
-      {winner && !iWon && <p className="text-white/70">Vencedores: {winner.name}</p>}
+      {winner && !iWon && <p className="text-white/70">{t('Vencedores:', 'Winners:')} {winner.name}</p>}
     </div>
   );
 }
@@ -160,8 +164,8 @@ export function ResultScreen({ gameResult, myTeamId }) {
 export function EliminatedScreen() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-danger/10 p-8 text-center animate-scene-in">
-      <h2 className="font-display text-2xl text-danger">Eliminados</h2>
-      <p className="text-white/60">Agora é torcer contra os outros</p>
+      <h2 className="font-display text-2xl text-danger">{t('Eliminados', 'Eliminated')}</h2>
+      <p className="text-white/60">{t('Agora é torcer contra os outros', 'Now root against the others')}</p>
     </div>
   );
 }

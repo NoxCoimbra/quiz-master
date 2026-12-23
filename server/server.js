@@ -10,6 +10,7 @@ const { validateAll } = require('./src/questions');
 const Game = require('./src/core/Game');
 const setupSockets = require('./src/sockets');
 const { getServerInfo } = require('./src/services/lanInfo');
+const { LANG } = require('./src/config/lang');
 
 const PORT = Number(process.env.PORT) || 3000;
 const ADMIN_PIN = process.env.ADMIN_PIN || String(Math.floor(1000 + Math.random() * 9000));
@@ -48,7 +49,7 @@ setupSockets(io, game, { adminPin: ADMIN_PIN });
 
 // API antes do static/catch-all
 app.get('/api/server-info', (_req, res) => {
-  res.json(getServerInfo(PORT));
+  res.json({ ...getServerInfo(PORT), lang: LANG });
 });
 
 app.get('/api/avatars/:teamId', (req, res) => {
@@ -82,8 +83,13 @@ server.on('error', (err) => {
 server.listen(PORT, '0.0.0.0', () => {
   const info = getServerInfo(PORT);
   console.log('🎮 Quiz Master');
-  console.log(`   Servidor: ${info.joinUrl}`);
+  console.log(`   ${info.remote ? 'Jogadores (remoto)' : 'Servidor'}: ${info.joinUrl}`);
+  if (info.remote) {
+    console.log(`   TV (partilha este ecrã na chamada): http://localhost:${PORT}/display`);
+    console.log('   O 1.º telemóvel a entrar é o anfitrião: escolhe as rondas e avança — e joga também.');
+  }
   console.log(`   PIN de admin: ${ADMIN_PIN}`);
+  console.log(`   Idioma: ${LANG === 'en' ? 'English (QUIZ_LANG=en)' : 'Português'}`);
   if (!hasDist) {
     console.log('   ℹ️  Sem build do cliente (client/dist) — em dev abre o Vite em :5173');
   }

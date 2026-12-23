@@ -390,3 +390,7 @@ module.exports = {
     },
   ],
 };
+
+// QUIZ_LANG=en → nomes, regras e pontuações em inglês (só texto, mesmos números).
+const { LANG } = require('./lang');
+if (LANG === 'en') require('./gameConfig.en').applyEnglish(module.exports);

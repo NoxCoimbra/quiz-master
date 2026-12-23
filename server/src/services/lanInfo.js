@@ -11,9 +11,13 @@ function getLanIp() {
   return 'localhost';
 }
 
+// PUBLIC_URL (jogo remoto por túnel — ver scripts/remote.sh) ganha ao IP da LAN:
+// é o endereço que vai para o QR da TV, e um IP 192.168.x.x não serve a quem
+// está fora de casa.
 function getServerInfo(port) {
   const lanIp = getLanIp();
-  return { lanIp, port, joinUrl: `http://${lanIp}:${port}` };
+  const publicUrl = String(process.env.PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  return { lanIp, port, joinUrl: publicUrl || `http://${lanIp}:${port}`, remote: !!publicUrl };
 }
 
 module.exports = { getLanIp, getServerInfo };

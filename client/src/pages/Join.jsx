@@ -8,10 +8,11 @@ import { compressImage } from '../lib/compressImage';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { LogoLockup } from '../ui/LogoLockup';
 import { Button } from '../ui/primitives';
+import { t } from '../i18n';
 
 const ERROR_MESSAGES = {
-  sala_cheia: 'O jogo está cheio (máx. 8 equipas)',
-  nome_vazio: 'Escreve um nome de equipa',
+  sala_cheia: t('O jogo está cheio (máx. 8 equipas)', 'The game is full (max 8 teams)'),
+  nome_vazio: t('Escreve um nome de equipa', 'Enter a team name'),
 };
 
 export default function Join() {
@@ -37,7 +38,7 @@ export default function Join() {
       navigate('/play', { replace: true });
     } else {
       setSubmitting(false);
-      setError(ERROR_MESSAGES[joinResult.code] || 'Não foi possível entrar. Tenta outra vez.');
+      setError(ERROR_MESSAGES[joinResult.code] || t('Não foi possível entrar. Tenta outra vez.', "Couldn't join. Try again."));
     }
   }, [joinResult, navigate]);
 
@@ -47,7 +48,7 @@ export default function Join() {
     try {
       setAvatar(await compressImage(file));
     } catch {
-      setError('Não foi possível usar essa foto');
+      setError(t('Não foi possível usar essa foto', "Couldn't use that photo"));
     }
   }
 
@@ -55,7 +56,7 @@ export default function Join() {
     e.preventDefault();
     const clean = name.trim();
     if (!clean) {
-      setError('Escreve um nome de equipa');
+      setError(t('Escreve um nome de equipa', 'Enter a team name'));
       return;
     }
     setError(null);
@@ -68,7 +69,7 @@ export default function Join() {
       <ConnectionBanner />
       <div className="animate-slide-up text-center">
         <LogoLockup />
-        <p className="mt-3 text-white/60">Junta a tua equipa ao jogo</p>
+        <p className="mt-3 text-white/60">{t('Junta a tua equipa ao jogo', 'Add your team to the game')}</p>
       </div>
 
       <form onSubmit={onSubmit} className="flex w-full max-w-sm flex-col items-center gap-5 animate-slide-up">
@@ -82,7 +83,7 @@ export default function Join() {
           ) : (
             <span className="flex size-full flex-col items-center justify-center gap-1 text-white/50">
               <Camera className="size-8" />
-              <span className="text-xs">Foto da equipa</span>
+              <span className="text-xs">{t('Foto da equipa', 'Team photo')}</span>
             </span>
           )}
         </button>
@@ -92,7 +93,7 @@ export default function Join() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={20}
-          placeholder="Nome da equipa"
+          placeholder={t('Nome da equipa', 'Team name')}
           autoComplete="off"
           className="w-full rounded-2xl border border-stage-line bg-stage-800 px-5 py-4 text-center text-xl font-bold text-white placeholder-white/30 outline-none focus:border-accent"
         />
@@ -100,7 +101,7 @@ export default function Join() {
         {error && <p className="font-bold text-danger">{error}</p>}
 
         <Button type="submit" disabled={submitting || !name.trim()} className="w-full py-4 text-xl">
-          {submitting ? 'A entrar…' : 'Entrar no Jogo'}
+          {submitting ? t('A entrar…', 'Joining…') : t('Entrar no Jogo', 'Join the Game')}
         </Button>
       </form>
     </div>

@@ -5,6 +5,7 @@ import { haptics } from '../../lib/haptics';
 import { AnswerButton } from '../../ui/AnswerButton';
 import { TimerRing } from '../../ui/TimerRing';
 import { Button } from '../../ui/primitives';
+import { t } from '../../i18n';
 
 // Ordenação: toca nas 4 opções pela ordem certa. Podes corrigir antes do 4.º
 // toque — ao completares a sequência, submete automaticamente.
@@ -28,7 +29,7 @@ export function OrderingControls({ round }) {
     <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
       <div className="flex items-center justify-between">
         <span className="text-sm font-bold uppercase tracking-widest text-white/50">
-          Toca pela ordem certa
+          {t('Toca pela ordem certa', 'Tap in the right order')}
         </span>
         {round.deadline && (
           <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />
@@ -57,7 +58,7 @@ export function OrderingControls({ round }) {
       </div>
 
       <Button variant="ghost" onClick={undo} disabled={order.length === 0} className="flex items-center justify-center gap-2">
-        <Undo2 className="size-4" /> Corrigir último
+        <Undo2 className="size-4" /> {t('Corrigir último', 'Undo last')}
       </Button>
     </div>
   );

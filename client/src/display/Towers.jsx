@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { teamColor } from '../config';
 import { useStore } from '../state/store';
 import { TeamAvatar } from '../ui/TeamAvatar';
+import { t } from '../i18n';
 
 // Torres da Contagem Final: até 8 torres cujo enchimento = pontuação viva.
 // A pontuação escoa por drain:tick (interpolado pela transição CSS).
@@ -80,7 +81,7 @@ export function Towers() {
               {/* bloqueada: já respondeu, o dreno parou até à próxima pergunta */}
               {isFrozen && (
                 <div className="absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-sm font-bold text-stage-950 animate-pop-in">
-                  🔒 Bloqueada
+                  🔒 {t('Bloqueada', 'Locked')}
                 </div>
               )}
               {dead && (

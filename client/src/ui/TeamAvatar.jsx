@@ -1,4 +1,5 @@
 import { teamColor } from '../config';
+import { t } from '../i18n';
 
 const SIZES = {
   sm: 'size-9 text-sm',
@@ -28,7 +29,7 @@ export function TeamAvatar({ team, size = 'md', showConnection = false }) {
         </div>
       )}
       {showConnection && !team.connected && (
-        <span className="absolute -right-1 -top-1 size-4 rounded-full border-2 border-stage-900 bg-danger" title="desligado" />
+        <span className="absolute -right-1 -top-1 size-4 rounded-full border-2 border-stage-900 bg-danger" title={t('desligado', 'disconnected')} />
       )}
     </div>
   );

@@ -23,6 +23,7 @@ import {
   ResultScreen,
   EliminatedScreen,
 } from '../play/screens';
+import { t } from '../i18n';
 
 // O `you` do state:sync só refresca em resyncs; entre fases derivamos os
 // papéis do phaseData difundido (padrão do CategoryPicker) — nunca fica stale.
@@ -46,11 +47,11 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
   if (gameResult) return <ResultScreen gameResult={gameResult} myTeamId={identity?.teamId} />;
   if (!game || game.phase === 'lobby') {
     // o anfitrião arranca o jogo do telemóvel — sem página de admin
-    if (isHost) return <HostRoundPicker title="Escolhe a primeira ronda" />;
-    return <WaitingScreen title="Estão dentro!" subtitle="Olha para a TV — o jogo vai começar" />;
+    if (isHost) return <HostRoundPicker title={t('Escolhe a primeira ronda', 'Choose the first round')} />;
+    return <WaitingScreen title={t('Estão dentro!', "You're in!")} subtitle={t('Olha para a TV — o jogo vai começar', 'Look at the TV — the game is about to start')} />;
   }
   if (game.phase === 'intermission') {
-    if (isHost) return <HostRoundPicker title="Escolhe a próxima ronda" />;
+    if (isHost) return <HostRoundPicker title={t('Escolhe a próxima ronda', 'Choose the next round')} />;
     return <StandingScreen teams={teams} myTeamId={identity?.teamId} />;
   }
   if (game.phase === 'ended') {
@@ -65,18 +66,18 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
 
   switch (round.phase) {
     case Phase.INTRO:
-      return <WaitingScreen title="Nova ronda!" subtitle="Regras na TV — preparem-se" />;
+      return <WaitingScreen title={t('Nova ronda!', 'New round!')} subtitle={t('Regras na TV — preparem-se', 'Rules on the TV — get ready')} />;
 
     case Phase.COUNTDOWN:
-      return <WaitingScreen title="Prepara-te" subtitle="3… 2… 1…" />;
+      return <WaitingScreen title={t('Prepara-te', 'Get ready')} subtitle="3… 2… 1…" />;
 
     case Phase.CATEGORY_PICK: {
       const { chooserTeamId, chooserName, options, chosen } = round.phaseData || {};
-      if (chosen) return <WaitingScreen title="Categoria escolhida!" subtitle={chosen} />;
+      if (chosen) return <WaitingScreen title={t('Categoria escolhida!', 'Category picked!')} subtitle={chosen} />;
       if (chooserTeamId === identity?.teamId && options) {
         return <CategoryPicker options={options} deadline={round.deadline} totalMs={round.durationMs} />;
       }
-      return <WaitingScreen title={`${chooserName || 'Alguém'} está a escolher…`} subtitle="A categoria vem aí" />;
+      return <WaitingScreen title={t(`${chooserName || 'Alguém'} está a escolher…`, `${chooserName || 'Someone'} is choosing…`)} subtitle={t('A categoria vem aí', 'The category is coming')} />;
     }
 
     case Phase.WHEEL:
@@ -88,8 +89,8 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       const throwerName = round.phaseData?.throwerName;
       return (
         <WaitingScreen
-          title={`${throwerName || 'Alguém'} tem o dardo`}
-          subtitle="O alvo anda a saltar na TV"
+          title={t(`${throwerName || 'Alguém'} tem o dardo`, `${throwerName || 'Someone'} has the dart`)}
+          subtitle={t('O alvo anda a saltar na TV', 'The target is jumping around on the TV')}
         />
       );
     }
@@ -113,17 +114,17 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       const { thiefName, thiefTeamId, done, amount } = round.phaseData || {};
       if (done) {
         return done.skipped ? (
-          <WaitingScreen title="Ninguém foi roubado" subtitle="O ladrão adormeceu" />
+          <WaitingScreen title={t('Ninguém foi roubado', 'Nobody got robbed')} subtitle={t('O ladrão adormeceu', 'The thief fell asleep')} />
         ) : (
-          <WaitingScreen title="Roubo consumado" subtitle="Olha para a TV" />
+          <WaitingScreen title={t('Roubo consumado', 'Steal complete')} subtitle={t('Olha para a TV', 'Look at the TV')} />
         );
       }
       if (you?.canSteal || thiefTeamId === identity?.teamId) {
         return (
           <TargetPicker
             kind="victim"
-            title={`Rouba ${amount} pontos!`}
-            subtitle="Escolhe a vítima"
+            title={t(`Rouba ${amount} pontos!`, `Steal ${amount} points!`)}
+            subtitle={t('Escolhe a vítima', 'Pick your victim')}
             deadline={round.deadline}
             totalMs={round.durationMs}
           />
@@ -131,8 +132,8 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       }
       return (
         <WaitingScreen
-          title={`${thiefName || 'O ladrão'} está a escolher…`}
-          subtitle="Rezem para não serem vocês"
+          title={t(`${thiefName || 'O ladrão'} está a escolher…`, `${thiefName || 'The thief'} is choosing…`)}
+          subtitle={t('Rezem para não serem vocês', "Pray it isn't you")}
         />
       );
     }
@@ -141,19 +142,19 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       const done = round.phaseData?.done;
       if (done) {
         if (done.aborted) {
-          return <WaitingScreen title="O batoteiro saiu do jogo" subtitle="Sem caça nesta pergunta" />;
+          return <WaitingScreen title={t('O batoteiro saiu do jogo', 'The cheater left the game')} subtitle={t('Sem caça nesta pergunta', 'No hunt on this question')} />;
         }
         if (done.batoteiroId === identity?.teamId) {
           const caught = done.caughtBy?.length > 0;
           return (
             <WaitingScreen
-              title={caught ? 'Apanharam-te' : 'Escapaste'}
+              title={caught ? t('Apanharam-te', 'You got caught') : t('Escapaste', 'You got away')}
               subtitle={
                 caught
-                  ? 'Foste desmascarado — sem bónus de fuga'
+                  ? t('Foste desmascarado — sem bónus de fuga', 'You were unmasked — no escape bonus')
                   : done.bonus > 0
-                    ? `+${done.bonus} pontos de batota limpa`
-                    : 'Ninguém votou em ti… nem em mais ninguém'
+                    ? t(`+${done.bonus} pontos de batota limpa`, `+${done.bonus} points for clean cheating`)
+                    : t('Ninguém votou em ti… nem em mais ninguém', 'Nobody voted for you… or for anyone else')
               }
             />
           );
@@ -161,8 +162,8 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
         const caughtIt = done.caughtBy?.includes(identity?.teamId);
         return (
           <WaitingScreen
-            title={caughtIt ? 'Apanhaste o batoteiro' : 'Escapou-te'}
-            subtitle={`Era ${done.batoteiroName}`}
+            title={caughtIt ? t('Apanhaste o batoteiro', 'You caught the cheater') : t('Escapou-te', 'They got away')}
+            subtitle={t(`Era ${done.batoteiroName}`, `It was ${done.batoteiroName}`)}
           />
         );
       }
@@ -170,8 +171,8 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       if (batoteiroSecret || you?.amBatoteiro) {
         return (
           <WaitingScreen
-            title="És o batoteiro — não votas"
-            subtitle="Cara de pau: eles estão a decidir se foste tu"
+            title={t('És o batoteiro — não votas', "You're the cheater — no vote for you")}
+            subtitle={t('Cara de pau: eles estão a decidir se foste tu', "Poker face: they're deciding if it was you")}
           />
         );
       }
@@ -191,18 +192,18 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       // a bomba salta SOZINHA (sorteio) — ninguém escolhe; só se mostra para onde foi
       const { toId, toName } = round.phaseData || {};
       if (toId === identity?.teamId) {
-        return <WaitingScreen title="💣 Caiu-te no colo!" subtitle="Prepara-te para a próxima pergunta…" />;
+        return <WaitingScreen title={t('💣 Caiu-te no colo!', '💣 It landed in your lap!')} subtitle={t('Prepara-te para a próxima pergunta…', 'Get ready for the next question…')} />;
       }
       return (
         <WaitingScreen
-          title="Certa! 💣"
-          subtitle={`A bomba saltou para ${toName || 'outra equipa'}`}
+          title={t('Certa! 💣', 'Correct! 💣')}
+          subtitle={t(`A bomba saltou para ${toName || 'outra equipa'}`, `The bomb jumped to ${toName || 'another team'}`)}
         />
       );
     }
 
     case Phase.MEDIA:
-      return <WaitingScreen title="Olha para a TV" subtitle="Atenção ao que vai passar" />;
+      return <WaitingScreen title={t('Olha para a TV', 'Look at the TV')} subtitle={t('Atenção ao que vai passar', "Watch closely what's coming")} />;
 
     case Phase.SCOREBOARD:
       return <StandingScreen teams={teams} myTeamId={identity?.teamId} />;
@@ -255,13 +256,13 @@ export default function Play() {
           </div>
           <div className="text-right">
             <ScoreNumber value={myTeam.score} className="font-display text-2xl text-accent" />
-            <div className="text-[10px] uppercase tracking-widest text-white/40">pontos</div>
+            <div className="text-[10px] uppercase tracking-widest text-white/40">{t('pontos', 'points')}</div>
           </div>
         </header>
       )}
 
       {game?.paused && (
-        <div className="bg-accent/90 px-4 py-2 text-center font-bold text-stage-950">⏸ Jogo em pausa</div>
+        <div className="bg-accent/90 px-4 py-2 text-center font-bold text-stage-950">{t('⏸ Jogo em pausa', '⏸ Game paused')}</div>
       )}
 
       <main className="flex flex-1 flex-col">

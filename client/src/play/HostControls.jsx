@@ -4,6 +4,7 @@ import { hostAction } from '../net/socket';
 import { useStore } from '../state/store';
 import { ROUND_META } from '../config';
 import { Button } from '../ui/primitives';
+import { t } from '../i18n';
 
 // Controlos do anfitrião-jogador (jogo remoto sem página de admin).
 // A 1.ª equipa a entrar conduz: avança fases e escolhe rondas do telemóvel.
@@ -16,10 +17,10 @@ const AUTO_REVEAL = ['streak', 'finalCountdown'];
 function hostNextLabel(round) {
   if (!round) return null;
   const done = round.phaseData?.done;
-  if (round.phase === Phase.INTRO) return 'Começar a ronda';
-  if (round.phase === Phase.REVEAL && !AUTO_REVEAL.includes(round.roundType)) return 'Próxima';
-  if (round.phase === Phase.SCOREBOARD) return 'Terminar a ronda';
-  if ((round.phase === Phase.VOTE || round.phase === Phase.STEAL_PICK) && done) return 'Continuar';
+  if (round.phase === Phase.INTRO) return t('Começar a ronda', 'Start the round');
+  if (round.phase === Phase.REVEAL && !AUTO_REVEAL.includes(round.roundType)) return t('Próxima', 'Next');
+  if (round.phase === Phase.SCOREBOARD) return t('Terminar a ronda', 'End the round');
+  if ((round.phase === Phase.VOTE || round.phase === Phase.STEAL_PICK) && done) return t('Continuar', 'Continue');
   return null;
 }
 
@@ -33,7 +34,7 @@ export function HostBar({ round }) {
         {label} ▸
       </Button>
       <div className="mt-1 text-center text-[10px] font-bold uppercase tracking-widest text-white/40">
-        👑 és o anfitrião
+        {t('👑 és o anfitrião', "👑 you're the host")}
       </div>
     </div>
   );
@@ -41,7 +42,7 @@ export function HostBar({ round }) {
 
 // Escolha de ronda (lobby, intervalo e fim de jogo). Rondas já jogadas ficam
 // esbatidas mas continuam jogáveis — repetir é decisão do anfitrião.
-export function HostRoundPicker({ title = 'Escolhe a próxima ronda' }) {
+export function HostRoundPicker({ title = t('Escolhe a próxima ronda', 'Choose the next round') }) {
   const catalog = useStore((s) => s.catalog);
   const [starting, setStarting] = useState(null);
   const rounds = (catalog || []).filter((r) => r.implemented);
@@ -49,6 +50,7 @@ export function HostRoundPicker({ title = 'Escolhe a próxima ronda' }) {
   return (
     <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
       <div className="text-center">
+        <div className="text-xs font-bold uppercase tracking-[0.3em] text-accent">{t('👑 És o anfitrião', "👑 You're the host")}</div>
         <h1 className="mt-1 font-display text-2xl text-white">{title}</h1>
       </div>
       {rounds.map((r) => (
@@ -70,7 +72,7 @@ export function HostRoundPicker({ title = 'Escolhe a próxima ronda' }) {
           </span>
           {r.played && (
             <span className="shrink-0 rounded-full bg-stage-800 px-2 py-0.5 text-[10px] font-bold uppercase text-white/40">
-              já jogada
+              {t('já jogada', 'played')}
             </span>
           )}
         </button>

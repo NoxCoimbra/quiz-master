@@ -1,6 +1,7 @@
 import { useStore } from '../state/store';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreNumber } from '../ui/ScoreNumber';
+import { t } from '../i18n';
 
 // Faixa de equipas na TV — escala de 2 a 8 (cartões encolhem com o número).
 // Durante uma pergunta mostra o "respondeu" ao vivo; num reveal mostra o delta.
@@ -46,7 +47,7 @@ export function TeamStrip({ reveal = null, layout = 'auto' }) {
               <span className="absolute -top-2 rounded-full bg-accent px-2 text-xs font-black text-stage-950">✓</span>
             )}
             {team.teamId === hostTeamId && (
-              <span className="absolute -left-1.5 -top-2 text-sm" title="anfitrião">👑</span>
+              <span className="absolute -left-1.5 -top-2 text-sm" title={t('anfitrião', 'host')}>👑</span>
             )}
             {mine && mine.delta !== 0 && (
               <span

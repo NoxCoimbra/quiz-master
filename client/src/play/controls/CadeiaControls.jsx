@@ -2,6 +2,7 @@ import { sendPick } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
 import { TimerRing } from '../../ui/TimerRing';
+import { t } from '../../i18n';
 
 // A Cadeia — grelha de itens no telemóvel. Só a equipa da vez pode escolher;
 // os itens já usados ficam marcados (✓ certo · ✗ intruso).
@@ -17,8 +18,8 @@ export function CadeiaControls({ round }) {
   if (eliminated) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
-        <h2 className="font-display text-2xl text-danger">Fora desta lista</h2>
-        <p className="text-white/60">Agora é torcer para os outros caírem também</p>
+        <h2 className="font-display text-2xl text-danger">{t('Fora desta lista', 'Out of this list')}</h2>
+        <p className="text-white/60">{t('Agora é torcer para os outros caírem também', 'Now root for the others to fall too')}</p>
       </div>
     );
   }
@@ -27,7 +28,7 @@ export function CadeiaControls({ round }) {
     <div className="flex flex-1 flex-col justify-center gap-3 p-4 animate-scene-in">
       <div className="flex items-center justify-between px-2">
         <h2 className={`font-display text-lg ${myTurn ? 'text-accent' : 'text-white/50'}`}>
-          {myTurn ? 'É A TUA VEZ' : `Vez de ${currentTeamName || '…'}`}
+          {myTurn ? t('É A TUA VEZ', 'YOUR TURN') : t(`Vez de ${currentTeamName || '…'}`, `${currentTeamName || '…'}'s turn`)}
         </h2>
         {myTurn && round.deadline && (
           <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={48} />
@@ -80,13 +81,16 @@ export function CadeiaControls({ round }) {
           }}
           className="mt-1 rounded-2xl border-2 border-danger bg-danger/15 px-4 py-3 text-center transition-all active:scale-95"
         >
-          <span className="font-display text-lg text-danger">FECHAR A LISTA</span>
+          <span className="font-display text-lg text-danger">{t('FECHAR A LISTA', 'CLOSE THE LIST')}</span>
           <span className="block text-xs text-white/60">
-            já não há certas? +10 · se ainda houver: −10 fixos e −10 por cada
+            {t(
+              'já não há certas? +10 · se ainda houver: −10 fixos e −10 por cada',
+              'no correct ones left? +10 · if there are: −10 flat and −10 for each'
+            )}
           </span>
         </button>
       )}
-      {!myTurn && <p className="text-center text-xs text-white/40">Decora a grelha — a tua vez vem aí</p>}
+      {!myTurn && <p className="text-center text-xs text-white/40">{t('Decora a grelha — a tua vez vem aí', 'Memorize the grid — your turn is coming')}</p>}
     </div>
   );
 }

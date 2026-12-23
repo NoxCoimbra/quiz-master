@@ -5,6 +5,7 @@ import { MediaFrame } from '../ui/MediaFrame';
 import { TeamStrip } from './TeamStrip';
 import { StageShell, SceneHeader } from './StageShell';
 import { useStore } from '../state/store';
+import { t } from '../i18n';
 
 const ANSWER_BG = ['bg-answer-0', 'bg-answer-1', 'bg-answer-2', 'bg-answer-3'];
 
@@ -22,7 +23,7 @@ export function QuestionScene({ round, extraReveal = null, extraContent = null }
     <StageShell
       header={
         <SceneHeader
-          label={`Pergunta ${round.questionNumber}/${round.totalQuestions}${
+          label={`${t('Pergunta', 'Question')} ${round.questionNumber}/${round.totalQuestions}${
             question?.category ? ` · ${question.category}` : ''
           }`}
           right={
@@ -78,7 +79,7 @@ export function QuestionScene({ round, extraReveal = null, extraContent = null }
 // Ranking de velocidade do Dedo Mais Rapidinho (só quem acertou).
 export function SpeedRanking({ ranking }) {
   if (!ranking || ranking.length === 0) {
-    return <div className="font-display text-2xl text-white/50 animate-slide-up">Ninguém acertou! 😬</div>;
+    return <div className="font-display text-2xl text-white/50 animate-slide-up">{t('Ninguém acertou! 😬', 'Nobody got it! 😬')}</div>;
   }
   return (
     <div className="flex items-end gap-6 animate-slide-up">

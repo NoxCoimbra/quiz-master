@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from '../../state/store';
 import { haptics } from '../../lib/haptics';
 import { FourAnswerButtons } from './FourAnswerButtons';
+import { t } from '../../i18n';
 
 // A Bomba: se tens a bomba, alarme + pergunta; senão, assiste e reza.
 export function BombControls({ round }) {
@@ -24,9 +25,9 @@ export function BombControls({ round }) {
       <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
         <div className="text-6xl animate-bounce">💣</div>
         <h2 className="font-display text-2xl text-white">
-          {holder ? `${holder.name} tem a bomba!` : 'A bomba anda por aí…'}
+          {holder ? t(`${holder.name} tem a bomba!`, `${holder.name} has the bomb!`) : t('A bomba anda por aí…', 'The bomb is out there…')}
         </h2>
-        <p className="text-white/60">Rezem para que não vos chegue às mãos</p>
+        <p className="text-white/60">{t('Rezem para que não vos chegue às mãos', "Pray it doesn't land in your hands")}</p>
       </div>
     );
   }
@@ -35,7 +36,7 @@ export function BombControls({ round }) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-danger/20 p-8 text-center animate-scene-in">
         <div className="text-7xl animate-shake">💣</div>
-        <h2 className="font-display text-3xl text-danger">TENS A BOMBA!</h2>
+        <h2 className="font-display text-3xl text-danger">{t('TENS A BOMBA!', 'YOU HAVE THE BOMB!')}</h2>
       </div>
     );
   }
@@ -43,7 +44,7 @@ export function BombControls({ round }) {
   return (
     <div className="flex flex-1 flex-col animate-scene-in">
       <div className="animate-pulse bg-danger px-4 py-3 text-center font-display text-2xl text-white">
-        💣 TENS A BOMBA — RESPONDE!
+        {t('💣 TENS A BOMBA — RESPONDE!', '💣 YOU HAVE THE BOMB — ANSWER!')}
       </div>
       <FourAnswerButtons round={round} />
     </div>

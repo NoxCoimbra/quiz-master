@@ -3,6 +3,7 @@ import { sendAnswer } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
 import { AnswerButton } from '../../ui/AnswerButton';
 import { TimerRing } from '../../ui/TimerRing';
+import { t } from '../../i18n';
 
 // Medidor de Confiança — dois passos no telemóvel:
 // 1) escolhe a opção · 2) ajusta o slider 0-100% e bloqueia.
@@ -19,7 +20,7 @@ export function ConfiancaControls({ round }) {
     <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
       <div className="flex items-center justify-between">
         <span className="text-sm font-bold uppercase tracking-widest text-white/50">
-          Pergunta {round.questionNumber}/{round.totalQuestions}
+          {t('Pergunta', 'Question')} {round.questionNumber}/{round.totalQuestions}
         </span>
         {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />}
       </div>
@@ -42,7 +43,7 @@ export function ConfiancaControls({ round }) {
       {option !== null && (
         <div className="rounded-2xl border border-stage-line bg-stage-900/70 p-4 animate-pop-in">
           <div className="flex items-baseline justify-between">
-            <span className="text-sm uppercase tracking-widest text-white/50">Confiança</span>
+            <span className="text-sm uppercase tracking-widest text-white/50">{t('Confiança', 'Confidence')}</span>
             <span className="font-display text-3xl text-accent">{confidence}%</span>
           </div>
           <input
@@ -55,9 +56,9 @@ export function ConfiancaControls({ round }) {
             className="mt-2 w-full accent-[#ff7a45]"
           />
           <div className="mt-1 flex justify-between text-xs text-white/50">
-            <span>palpite grátis</span>
+            <span>{t('palpite grátis', 'free guess')}</span>
             <span>
-              certa <span className="text-success">+{stake}</span> · errada{' '}
+              {t('certa', 'correct')} <span className="text-success">+{stake}</span> · {t('errada', 'wrong')}{' '}
               <span className="text-danger">−{stake}</span>
             </span>
           </div>
@@ -68,7 +69,7 @@ export function ConfiancaControls({ round }) {
             }}
             className="mt-3 w-full rounded-2xl bg-accent px-4 py-3 font-display text-xl text-stage-950 transition-all active:scale-95"
           >
-            BLOQUEAR {confidence}%
+            {t('BLOQUEAR', 'LOCK IN')} {confidence}%
           </button>
         </div>
       )}

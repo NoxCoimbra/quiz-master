@@ -26,7 +26,9 @@ const TYPE_DIRS = {
   interprete: 'interprete',
 };
 
-const PERGUNTAS_DIR = path.join(__dirname, '../../../perguntas');
+// QUIZ_LANG=en → banco inglês em perguntas-en/ (mesma estrutura e mesmo formato)
+const { LANG } = require('../config/lang');
+const PERGUNTAS_DIR = path.join(__dirname, '../../..', LANG === 'en' ? 'perguntas-en' : 'perguntas');
 
 function resolveMedia(item, where, errors) {
   const present = ['imagem', 'video', 'som'].filter((k) => item[k]);
@@ -255,7 +257,7 @@ function loadAuthoredBanks(rootDir = PERGUNTAS_DIR) {
 
     const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort();
     for (const file of files) {
-      const relative = `perguntas/${dirName}/${file}`;
+      const relative = `${path.basename(rootDir)}/${dirName}/${file}`;
       const slug = path.basename(file, '.js');
       let mod;
       try {

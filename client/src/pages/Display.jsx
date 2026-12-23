@@ -16,6 +16,7 @@ import {
   PauseOverlay,
 } from '../display/scenes';
 import { sceneFor } from '../display/roundScenes';
+import { t } from '../i18n';
 
 // A TV: um router de cenas puro sobre o estado do servidor.
 function resolveScene({ game, round, gameResult }) {
@@ -33,7 +34,7 @@ function resolveScene({ game, round, gameResult }) {
     case Phase.CATEGORY_PICK:
       return <CategoryScene round={round} />;
     case Phase.SCOREBOARD:
-      return <ScoreboardScene title="Fim da ronda!" round={round} />;
+      return <ScoreboardScene title={t('Fim da ronda!', 'End of round!')} round={round} />;
     default: {
       // QUESTION / REVEAL / fases específicas → cena da ronda
       const Scene = sceneFor(round.roundType);
