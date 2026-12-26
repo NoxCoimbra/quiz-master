@@ -11,10 +11,8 @@ import { StageShell } from './StageShell';
 import { LeaderboardBars } from './LeaderboardBars';
 import { t } from '../i18n';
 
-// ── Lobby: QR + equipas a entrar ──────────────────────────────────────
-export function LobbyScene() {
-  const teams = useStore((s) => s.teams);
-  const game = useStore((s) => s.game);
+// Cartão branco com o QR + URL de entrada (partilhado pela TV clássica e a animada).
+export function JoinCard({ size = 220, className = '', urlClassName = 'text-sm opacity-60' }) {
   const [joinUrl, setJoinUrl] = useState(window.location.origin);
 
   useEffect(() => {
@@ -23,6 +21,22 @@ export function LobbyScene() {
       .then((info) => info.joinUrl && setJoinUrl(info.joinUrl))
       .catch(() => {});
   }, []);
+
+  return (
+    <Card className={`flex flex-col items-center gap-4 bg-white p-8 ${className}`}>
+      <QRCodeSVG value={joinUrl} size={size} />
+      <div className="text-center text-stage-950">
+        <div className="font-bold">{t('Aponta a câmara para entrar', 'Point your camera to join')}</div>
+        <div className={urlClassName}>{joinUrl}</div>
+      </div>
+    </Card>
+  );
+}
+
+// ── Lobby: QR + equipas a entrar ──────────────────────────────────────
+export function LobbyScene() {
+  const teams = useStore((s) => s.teams);
+  const game = useStore((s) => s.game);
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.12),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(249,115,22,0.08),transparent_60%)]">
@@ -34,13 +48,7 @@ export function LobbyScene() {
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-10 animate-slide-up">
-        <Card className="flex flex-col items-center gap-4 bg-white p-8">
-          <QRCodeSVG value={joinUrl} size={220} />
-          <div className="text-center text-stage-950">
-            <div className="font-bold">{t('Aponta a câmara para entrar', 'Point your camera to join')}</div>
-            <div className="text-sm opacity-60">{joinUrl}</div>
-          </div>
-        </Card>
+        <JoinCard />
         <div className="text-left">
           <div className="font-display text-5xl text-accent">
             {teams.length}

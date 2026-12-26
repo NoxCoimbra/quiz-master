@@ -1,46 +1,44 @@
+import { Component, Suspense, lazy, useCallback, useState } from 'react';
 import { useStore, useGame, useRound } from '../state/store';
-import { Phase } from '../net/protocol';
 import { useHello } from '../hooks/useHello';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useSoundCues } from '../sound/useSoundCues';
 import { SoundGate } from '../display/SoundGate';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
-import {
-  LobbyScene,
-  RoundIntroScene,
-  CountdownScene,
-  CategoryScene,
-  ScoreboardScene,
-  IntermissionScene,
-  VictoryScene,
-  PauseOverlay,
-} from '../display/scenes';
-import { sceneFor } from '../display/roundScenes';
-import { t } from '../i18n';
+import { PauseOverlay } from '../display/scenes';
+import { resolveScene, sceneKey } from '../display/resolveScene';
+import { hasWebGL, readDisplayMode } from '../display/displayMode';
+
+// three.js só é descarregado por quem abre a TV animada.
+const AnimatedDisplay = lazy(() => import('../display3d/AnimatedDisplay'));
+
+// Qualquer falha do modo animado (chunk, WebGL, render) devolve a TV ao clássico.
+class AnimatedBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    this.props.onFail(error);
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
 
 // A TV: um router de cenas puro sobre o estado do servidor.
-function resolveScene({ game, round, gameResult }) {
-  if (gameResult) return <VictoryScene gameResult={gameResult} />;
-  if (!game || game.phase === 'lobby') return <LobbyScene />;
-  if (game.phase === 'intermission') return <IntermissionScene />;
-  if (game.phase === 'ended') return <VictoryScene gameResult={gameResult} />;
-  if (!round) return <LobbyScene />;
-
-  switch (round.phase) {
-    case Phase.INTRO:
-      return <RoundIntroScene round={round} />;
-    case Phase.COUNTDOWN:
-      return <CountdownScene round={round} />;
-    case Phase.CATEGORY_PICK:
-      return <CategoryScene round={round} />;
-    case Phase.SCOREBOARD:
-      return <ScoreboardScene title={t('Fim da ronda!', 'End of round!')} round={round} />;
-    default: {
-      // QUESTION / REVEAL / fases específicas → cena da ronda
-      const Scene = sceneFor(round.roundType);
-      return <Scene round={round} />;
-    }
-  }
+function ClassicDisplay() {
+  const game = useGame();
+  const round = useRound();
+  const gameResult = useStore((s) => s.gameResult);
+  return (
+    <div key={sceneKey({ game, round })} className="animate-scene-in">
+      {resolveScene({ game, round, gameResult })}
+    </div>
+  );
 }
 
 export default function Display() {
@@ -49,18 +47,27 @@ export default function Display() {
   useSoundCues();
 
   const game = useGame();
-  const round = useRound();
-  const gameResult = useStore((s) => s.gameResult);
+  // a falha de WebGL vale só para esta sessão: a escolha guardada mantém-se
+  const [animated, setAnimated] = useState(() => readDisplayMode() === 'animated' && hasWebGL());
+  const fallBack = useCallback((error) => {
+    console.warn('[display] modo animado indisponível — a usar o clássico', error);
+    setAnimated(false);
+  }, []);
 
   return (
     <div className="min-h-dvh overflow-hidden">
       <SoundGate />
       <ConnectionBanner />
       {game?.paused && <PauseOverlay />}
-      {/* key = cena → remonta com animação de entrada em cada transição */}
-      <div key={`${game?.phase}-${round?.roundType}-${round?.phase}`} className="animate-scene-in">
-        {resolveScene({ game, round, gameResult })}
-      </div>
+      {animated ? (
+        <AnimatedBoundary onFail={fallBack}>
+          <Suspense fallback={null}>
+            <AnimatedDisplay onFail={fallBack} />
+          </Suspense>
+        </AnimatedBoundary>
+      ) : (
+        <ClassicDisplay />
+      )}
     </div>
   );
 }
