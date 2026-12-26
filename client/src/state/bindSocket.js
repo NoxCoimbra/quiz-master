@@ -159,4 +159,8 @@ export function bindSocket() {
   socket.on(S2C.DART_TARGET, ({ targetTeamId }) => set({ dartTarget: targetTeamId }));
   socket.on(S2C.BATOTEIRO_SECRET, (payload) => set({ batoteiroSecret: payload }));
   socket.on(S2C.INTERPRETE_SECRET, (payload) => set({ interpreteSecret: payload }));
+
+  // O socket abre no import de net/socket.js e o boot() ainda espera por outros
+  // chunks: se já ligou antes de chegarmos aqui, o 'connect' passou sem listener.
+  if (socket.connected) set({ connection: 'online' });
 }
