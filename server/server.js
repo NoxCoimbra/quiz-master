@@ -1,18 +1,14 @@
-const express = require('express');
-const http = require('http');
-const path = require('path');
-const fs = require('fs');
-const cors = require('cors');
-const { Server } = require('socket.io');
-
 const gameConfig = require('./src/config/gameConfig');
 const { validateAll } = require('./src/questions');
-const Game = require('./src/core/Game');
-const setupSockets = require('./src/sockets');
+const { createApp } = require('./src/app');
 const { getServerInfo } = require('./src/services/lanInfo');
 const { LANG } = require('./src/config/lang');
 
+const flag = (value) => ['1', 'true'].includes(String(value || '').toLowerCase());
+
 const PORT = Number(process.env.PORT) || 3000;
+const ONLINE = flag(process.env.QUIZ_ONLINE);
+const TRUST_PROXY = flag(process.env.TRUST_PROXY);
 const ADMIN_PIN = process.env.ADMIN_PIN || String(Math.floor(1000 + Math.random() * 9000));
 
 // Um jogo à festa não pode morrer por causa de UMA exceção perdida (um bug numa
@@ -36,37 +32,13 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-const app = express();
-app.use(cors());
-
-const server = http.createServer(app);
-const io = new Server(server, {
-  cors: { origin: true, methods: ['GET', 'POST'] },
+const { server, hasClient, close } = createApp({
+  gameConfig,
+  port: PORT,
+  online: ONLINE,
+  adminPin: ADMIN_PIN,
+  trustProxy: TRUST_PROXY,
 });
-
-const game = new Game(io, gameConfig);
-setupSockets(io, game, { adminPin: ADMIN_PIN });
-
-// API antes do static/catch-all
-app.get('/api/server-info', (_req, res) => {
-  res.json({ ...getServerInfo(PORT), lang: LANG });
-});
-
-app.get('/api/avatars/:teamId', (req, res) => {
-  const avatar = game.state.getAvatar(req.params.teamId);
-  if (!avatar) return res.status(404).end();
-  res.set('Content-Type', avatar.mime);
-  res.set('Cache-Control', 'public, max-age=86400, immutable');
-  res.send(avatar.buffer);
-});
-
-// Produção: serve o build do cliente numa origem única (QR = http://<ip>:3000)
-const dist = path.join(__dirname, '../client/dist');
-const hasDist = fs.existsSync(path.join(dist, 'index.html'));
-if (hasDist) {
-  app.use(express.static(dist));
-  app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
-}
 
 // Porta ocupada = quase sempre um servidor ANTERIOR ainda vivo (zombie). Isso
 // dava o stack feio do EADDRINUSE — e, pior, se o velho continuasse a servir,
@@ -83,6 +55,11 @@ server.on('error', (err) => {
 server.listen(PORT, '0.0.0.0', () => {
   const info = getServerInfo(PORT);
   console.log('🎮 Quiz Master');
+  if (ONLINE) {
+    console.log(`   Modo online: salas a pedido em http://localhost:${PORT}`);
+    console.log(`   Idioma: ${LANG}`);
+    return;
+  }
   console.log(`   ${info.remote ? 'Jogadores (remoto)' : 'Servidor'}: ${info.joinUrl}`);
   if (info.remote) {
     console.log(`   TV (partilha este ecrã na chamada): http://localhost:${PORT}/display`);
@@ -90,7 +67,15 @@ server.listen(PORT, '0.0.0.0', () => {
   }
   console.log(`   PIN de admin: ${ADMIN_PIN}`);
   console.log(`   Idioma: ${LANG === 'en' ? 'English (QUIZ_LANG=en)' : 'Português'}`);
-  if (!hasDist) {
+  if (!hasClient) {
     console.log('   ℹ️  Sem build do cliente (client/dist) — em dev abre o Vite em :5173');
   }
 });
+
+// deploy/ctrl-C: despede-se dos clientes (que passam logo a "a religar…")
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.once(signal, () => {
+    setTimeout(() => process.exit(0), 2000).unref();
+    close().finally(() => process.exit(0));
+  });
+}

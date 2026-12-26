@@ -75,14 +75,17 @@ class HighStakesRound extends Round {
     this.ctx.emit(S2C.ANSWERED, {
       teamId,
       answeredCount: this.stakes.size,
-      eligibleCount: this.eligibleCount(),
+      eligibleCount: this.stakes.size + this.waitingFor(this.stakes).length,
     });
 
-    const connected = this.ctx.state.activeTeams().filter((t) => t.connected).length;
-    if (this.stakes.size >= connected && connected > 0) {
+    if (this.waitingFor(this.stakes).length === 0) {
       this.ctx.timers.set('round:betting', 800, () => this.openQuestion());
     }
     return { accepted: true };
+  }
+
+  actedTeamIds() {
+    return this.phase === Phase.STAKE_PICK ? [...this.stakes.keys()] : super.actedTeamIds();
   }
 
   openQuestion() {

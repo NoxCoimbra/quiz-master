@@ -40,6 +40,7 @@ await new Promise((res) => {
 
 let p1 = connect();
 let teamId = null;
+let token = null;
 let lastSync = null;
 let liveTeams = [];
 const scoreOf = (id) => liveTeams.find((t) => t.teamId === id)?.score ?? 0;
@@ -48,7 +49,7 @@ p1.on('state:sync', (s) => {
   liveTeams = s.teams || liveTeams;
 });
 p1.on('teams:update', ({ teams }) => (liveTeams = teams));
-p1.on('player:joined', (j) => (teamId = j.teamId));
+p1.on('player:joined', (j) => ({ teamId, token } = j));
 p1.on('connect', () => p1.emit('client:hello', { role: 'player' }));
 await wait(300);
 p1.emit('player:join', { name: 'Fénix' });
@@ -89,7 +90,7 @@ p1.on('state:sync', (s) => {
   resyncedTeamId = s.you?.teamId || null;
   liveTeams = s.teams || liveTeams;
 });
-p1.on('connect', () => p1.emit('client:hello', { role: 'player', teamId }));
+p1.on('connect', () => p1.emit('client:hello', { role: 'player', teamId, token }));
 await wait(800);
 
 if (resyncedTeamId !== teamId) fail(`religou com teamId diferente: ${resyncedTeamId}`);
@@ -102,7 +103,7 @@ log(`religou: teamId mantido, pontos mantidos (${scoreAfter}), ronda ${resync.ro
 let replaced = false;
 p1.on('session:replaced', () => (replaced = true));
 const p1b = connect();
-p1b.on('connect', () => p1b.emit('client:hello', { role: 'player', teamId }));
+p1b.on('connect', () => p1b.emit('client:hello', { role: 'player', teamId, token }));
 await wait(600);
 if (!replaced) fail('session:replaced não disparou no socket antigo');
 log('session:replaced: sessão antiga notificada ✓');

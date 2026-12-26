@@ -12,6 +12,7 @@ import { t } from '../i18n';
 
 const ERROR_MESSAGES = {
   sala_cheia: t('O jogo está cheio (máx. 8 equipas)', 'The game is full (max 8 teams)'),
+  nome_em_uso: t('Já há uma equipa com esse nome', 'That team name is taken'),
   nome_vazio: t('Escreve um nome de equipa', 'Enter a team name'),
 };
 

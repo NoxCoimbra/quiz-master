@@ -13,6 +13,9 @@ npm run dev            # desenvolvimento (Vite :5173 + servidor :3000)
 # festa (uma origem só):
 npm run build && npm start
 # → segue o URL e o PIN de admin impressos na consola
+
+# online (salas com código, vários jogos ao mesmo tempo):
+npm run start:online
 ```
 
 - **TV**: `/display` · **Anfitrião**: `/admin` (PIN) · **Jogadores**: QR na TV → `/`
@@ -23,6 +26,6 @@ npm run build && npm start
 
 ## Testes
 ```bash
-cd server && npm test                    # 87 testes unitários
+cd server && npm test                    # testes unitários
 node scripts/fullgame.mjs 8              # jogo completo simulado, 8 equipas
 ```

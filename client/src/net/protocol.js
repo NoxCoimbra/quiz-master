@@ -2,6 +2,7 @@
 
 export const C2S = {
   HELLO: 'client:hello',
+  TIME: 'client:time',
   REQUEST_SYNC: 'client:requestSync',
   JOIN: 'player:join',
   ANSWER: 'player:answer',

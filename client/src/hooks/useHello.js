@@ -11,7 +11,10 @@ export function useHello(role, extras = {}) {
     const announce = () => {
       const identity = useStore.getState().identity;
       const payload = { ...JSON.parse(extrasKey) };
-      if (role === 'player' && identity?.teamId) payload.teamId = identity.teamId;
+      if (role === 'player' && identity?.teamId) {
+        payload.teamId = identity.teamId;
+        payload.token = identity.token;
+      }
       hello(role, payload);
     };
     if (socket.connected) announce();

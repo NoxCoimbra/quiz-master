@@ -13,11 +13,11 @@ test('join cria equipa com teamId e colorId sequencial', () => {
   assert.equal(state.resolveSocket('s1'), a.team.teamId);
 });
 
-test('resume por teamId mantém pontuação e substitui o socket antigo', () => {
+test('resume com credencial mantém pontuação e substitui o socket antigo', () => {
   const state = new GameState({ maxTeams: 8 });
   const { team } = state.joinOrResume({ name: 'Alfa' }, 's1');
   team.score = 120;
-  const resumed = state.joinOrResume({ teamId: team.teamId }, 's2');
+  const resumed = state.joinOrResume({ teamId: team.teamId, token: team.token }, 's2');
   assert.ok(resumed.ok && resumed.resumed);
   assert.equal(resumed.team.score, 120);
   assert.equal(resumed.replacedSocketId, 's1');
@@ -85,4 +85,30 @@ test('avatar: data URL válido aceite, servido com versão', () => {
   assert.equal(avatar.mime, 'image/png');
   assert.ok(state.publicTeams()[0].avatarUrl.includes(team.teamId));
   assert.equal(state.setAvatar(team.teamId, 'data:text/html;base64,PGI+'), false, 'mime não-imagem rejeitado');
+});
+
+test('o teamId (público) sem o token certo não dá acesso à equipa', () => {
+  const state = new GameState({ maxTeams: 8 });
+  const { team } = state.joinOrResume({ name: 'Alfa' }, 's1');
+  for (const token of [undefined, null, '', 'errado', {}]) {
+    assert.equal(state.canResume(team.teamId, token), false);
+    assert.equal(state.joinOrResume({ teamId: team.teamId, token }, 'intruso').ok, false);
+  }
+  assert.equal(state.getTeam(team.teamId).socketId, 's1');
+  assert.ok(!JSON.stringify(state.publicTeams()).includes(team.token), 'o token nunca é público');
+});
+
+test('allowNameResume=false: um nome em uso é recusado, mesmo com a equipa offline', () => {
+  const state = new GameState({ maxTeams: 8, allowNameResume: false });
+  state.joinOrResume({ name: 'Alfa' }, 's1');
+  state.markDisconnected('s1');
+  assert.equal(state.joinOrResume({ name: 'ALFA' }, 's2').code, 'nome_em_uso');
+});
+
+test('duplo toque em "Entrar" no mesmo socket não cria duas equipas', () => {
+  const state = new GameState({ maxTeams: 8, allowNameResume: false });
+  const a = state.joinOrResume({ name: 'Alfa' }, 's1');
+  const b = state.joinOrResume({ name: 'Alfa' }, 's1');
+  assert.equal(b.team.teamId, a.team.teamId);
+  assert.equal(state.teams.size, 1);
 });

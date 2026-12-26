@@ -4,6 +4,7 @@ import Join from './pages/Join';
 import Play from './pages/Play';
 import Admin from './pages/Admin';
 import Display from './pages/Display';
+import { RoomGate } from './pages/RoomGate';
 import { t } from './i18n';
 
 function NotFound() {
@@ -18,7 +19,11 @@ function NotFound() {
   );
 }
 
-const wrap = (element) => <ErrorBoundary>{element}</ErrorBoundary>;
+const wrap = (element) => (
+  <ErrorBoundary>
+    <RoomGate>{element}</RoomGate>
+  </ErrorBoundary>
+);
 
 function App() {
   return (

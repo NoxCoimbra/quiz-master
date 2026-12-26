@@ -187,6 +187,14 @@ class BuzzQueueRound extends Round {
     }
   }
 
+  // o prazo de resposta muda com a pausa: recalcula em vez de reenviar o antigo
+  getSnapshot() {
+    if (this.phase === Phase.QUESTION) {
+      this.phaseData = { ...this.phaseData, queueState: this.queueState() };
+    }
+    return super.getSnapshot();
+  }
+
   getPrivateFor(teamId) {
     const queuePosition = this.queue.findIndex((e) => e.teamId === teamId);
     return {

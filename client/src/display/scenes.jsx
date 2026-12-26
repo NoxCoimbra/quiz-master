@@ -3,6 +3,7 @@ import { QRCodeSVG } from 'qrcode.react';
 import { ROUND_META } from '../config';
 import { soundManager } from '../sound/SoundManager';
 import { useStore } from '../state/store';
+import { joinUrlFor } from '../net/room';
 import { LogoLockup } from '../ui/LogoLockup';
 import { SceneTitle, Card } from '../ui/primitives';
 import { TeamAvatar } from '../ui/TeamAvatar';
@@ -20,7 +21,7 @@ export function LobbyScene() {
   useEffect(() => {
     fetch('/api/server-info')
       .then((r) => r.json())
-      .then((info) => info.joinUrl && setJoinUrl(info.joinUrl))
+      .then((info) => setJoinUrl(joinUrlFor(info)))
       .catch(() => {});
   }, []);
 

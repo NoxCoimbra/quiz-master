@@ -5,22 +5,21 @@ import { create } from 'zustand';
 export const useStore = create(() => ({
   connection: 'connecting', // connecting | online | reconnecting
   clockOffset: 0, // serverTime - Date.now()
-  helloAck: null, // { ok, role, reason? }
-  identity: null, // { teamId, name }
+  clockSynced: false, // true = medido por net/clock.js (mais exato que o serverTime dos eventos)
+  helloAck: null, // { ok, role, room?, reason? }
+  identity: null, // { teamId, token, name }
   joinResult: null, // último player:joined { ok, code?, teamId? }
 
   game: null, // { phase, paused, maxTeams, playedRounds, result, hostTeamId }
   teams: [],
   hostTeamId: null, // equipa anfitriã (conduz o jogo sem página de admin)
-  round: null, // { roundType, phase, phaseData, deadline, serverTime, questionNumber, totalQuestions }
+  round: null, // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }
   you: null, // { teamId, answered, answer, eligible, ... }
   catalog: [],
   themes: [], // [{type, category, count, enabled}] — só para o admin
   lastRoundSummary: null,
   gameResult: null,
 
-  answeredCount: 0,
-  eligibleCount: 0,
   answeredTeamIds: [],
   lastQuestion: null,
   lastScoreCue: null, // { seq, teamId, delta, reason, balance }

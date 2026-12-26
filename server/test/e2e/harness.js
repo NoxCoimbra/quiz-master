@@ -90,10 +90,13 @@ function connect(url, role, extras = {}) {
     },
     async ready() {
       if (!socket.connected) await waitFor(socket, 'connect');
+      // à escuta ANTES do hello: ack e sync podem chegar no mesmo pacote
+      const synced = waitFor(socket, 'state:sync');
+      synced.catch(() => {}); // se o hello falhar, o erro que conta é o do ack
       socket.emit('client:hello', { role, ...extras });
       const ack = await waitFor(socket, 'hello:ack');
       if (!ack.ok) throw new Error(`hello falhou (${role}): ${ack.reason}`);
-      await waitFor(socket, 'state:sync');
+      await synced;
       return api;
     },
     async join(name) {

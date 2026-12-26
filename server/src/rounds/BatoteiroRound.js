@@ -14,7 +14,6 @@ class BatoteiroRound extends Round {
     this.qIndex = -1;
     this.currentQuestion = null;
     this.batoteiroId = null;
-    this.pool = []; // fila de sorteio: todos são batoteiro uma vez antes de repetir
     this.votes = new Map(); // voterTeamId -> votedTeamId
     this.voteDone = null;
     this.totalQuestions = config.questionCount;
@@ -45,14 +44,6 @@ class BatoteiroRound extends Round {
     return this.finish();
   }
 
-  drawBatoteiro() {
-    const active = this.ctx.state.activeTeams().map((t) => t.teamId);
-    this.pool = this.pool.filter((id) => active.includes(id));
-    if (this.pool.length === 0) this.pool = [...active];
-    const i = Math.floor(this.ctx.random() * this.pool.length);
-    return this.pool.splice(i, 1)[0];
-  }
-
   nextQuestion() {
     this.qIndex += 1;
     this.currentQuestion = this.questions[this.qIndex];
@@ -60,7 +51,7 @@ class BatoteiroRound extends Round {
     this.questionNumber += 1;
     this.votes = new Map();
     this.voteDone = null;
-    this.batoteiroId = this.drawBatoteiro();
+    this.batoteiroId = this.drawInTurn();
     this.openAnswers();
     this.setPhase(
       Phase.QUESTION,
@@ -142,7 +133,7 @@ class BatoteiroRound extends Round {
       answeredCount: this.votes.size,
       eligibleCount: this.eligibleVoterCount(),
     });
-    if (this.votes.size >= this.eligibleVoterCount()) {
+    if (this.missingVoters().length === 0) {
       this.ctx.timers.set('round:vote', 600, () => this.resolveVotes());
     }
     return { accepted: true };
@@ -151,10 +142,16 @@ class BatoteiroRound extends Round {
   // como nas respostas: só equipas ligadas contam para o "todos votaram".
   // O batoteiro NÃO vota — se contasse, a votação nunca fechava sozinha e
   // ficava sempre à espera do timeout.
+  missingVoters() {
+    return this.waitingFor(this.votes, (id) => id !== this.batoteiroId);
+  }
+
   eligibleVoterCount() {
-    return this.ctx.state
-      .activeTeams()
-      .filter((t) => t.connected && t.teamId !== this.batoteiroId).length;
+    return this.votes.size + this.missingVoters().length;
+  }
+
+  actedTeamIds() {
+    return this.phase === Phase.VOTE ? [...this.votes.keys()] : super.actedTeamIds();
   }
 
   resolveVotes() {
@@ -207,7 +204,6 @@ class BatoteiroRound extends Round {
   onTeamRemoved(teamId) {
     super.onTeamRemoved(teamId);
     this.votes.delete(teamId);
-    this.pool = this.pool.filter((id) => id !== teamId);
     if (this.phase === Phase.VOTE && !this.voteDone && teamId === this.batoteiroId) {
       this.resolveVotes();
     }

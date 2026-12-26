@@ -10,6 +10,8 @@
     "build": "cd client && npm run build",
     "start": "npm run build && npm run server",
     "start:en": "QUIZ_LANG=en npm start",
+    "start:online": "QUIZ_ONLINE=1 npm start",
+    "dev:online": "QUIZ_ONLINE=1 npm run dev",
     "remote": "bash scripts/remote.sh",
     "remote:en": "QUIZ_LANG=en bash scripts/remote.sh",
     "test": "cd server && npm test",

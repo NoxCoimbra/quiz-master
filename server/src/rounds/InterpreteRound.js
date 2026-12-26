@@ -13,7 +13,6 @@ class InterpreteRound extends Round {
     this.qIndex = -1;
     this.currentQuestion = null;
     this.describerTeamId = null;
-    this.pool = []; // rotação: todos descrevem uma vez antes de repetir
     this.totalQuestions = config.questionCount;
   }
 
@@ -46,14 +45,6 @@ class InterpreteRound extends Round {
     return this.finish();
   }
 
-  drawDescriber() {
-    const active = this.ctx.state.activeTeams().map((t) => t.teamId);
-    this.pool = this.pool.filter((id) => active.includes(id));
-    if (this.pool.length === 0) this.pool = [...active];
-    const i = Math.floor(this.ctx.random() * this.pool.length);
-    return this.pool.splice(i, 1)[0];
-  }
-
   // Palavras proibidas: as escritas à mão na carta + (sempre) as palavras do
   // próprio alvo — dizer o nome é batota em qualquer versão do jogo.
   forbiddenWords(q) {
@@ -68,7 +59,7 @@ class InterpreteRound extends Round {
     this.currentQuestion = this.questions[this.qIndex];
     if (!this.currentQuestion) return this.finish();
     this.questionNumber += 1;
-    this.describerTeamId = this.drawDescriber();
+    this.describerTeamId = this.drawInTurn();
     const describer = this.ctx.state.getTeam(this.describerTeamId);
 
     const others = this.ctx.state

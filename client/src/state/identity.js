@@ -1,9 +1,12 @@
-// Identidade do jogador — a ÚNICA coisa de jogo persistida no telemóvel.
-const KEY = 'qm.identity';
+import { getRoomCode } from '../net/room';
+
+// Identidade do jogador — { teamId, token, name }; o token é a credencial da
+// equipa. Uma por sala: entrar noutra sala não apaga o lugar na anterior.
+const key = () => ['qm.identity', getRoomCode()].filter(Boolean).join('.');
 
 export function loadIdentity() {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key());
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return parsed && parsed.teamId ? parsed : null;
@@ -13,9 +16,9 @@ export function loadIdentity() {
 }
 
 export function saveIdentity(identity) {
-  localStorage.setItem(KEY, JSON.stringify(identity));
+  localStorage.setItem(key(), JSON.stringify(identity));
 }
 
 export function clearIdentity() {
-  localStorage.removeItem(KEY);
+  localStorage.removeItem(key());
 }

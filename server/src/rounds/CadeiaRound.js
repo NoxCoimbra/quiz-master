@@ -189,6 +189,7 @@ class CadeiaRound extends Round {
       const idx = this.aliveIds.indexOf(teamId);
       if (idx >= 0) {
         this.aliveIds.splice(idx, 1);
+        if (idx < this.turnIdx) this.turnIdx -= 1; // a vez continua a ser da mesma equipa
         if (this.aliveIds.length > 0) this.turnIdx = this.turnIdx % this.aliveIds.length;
         if (wasCurrent) this.startTurn();
       }

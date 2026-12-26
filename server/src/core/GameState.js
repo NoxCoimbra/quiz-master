@@ -1,12 +1,15 @@
-const { newTeamId, normalizeName } = require('../utils/ids');
+const { newTeamId, newToken, normalizeName } = require('../utils/ids');
 
 // Estado do jogo. Equipas SEMPRE indexadas por teamId (uuid) — nunca por socket.id.
 // O socket é um detalhe de transporte: cai, volta, é substituído; a equipa sobrevive.
+// O teamId é PÚBLICO (vai a todos os ecrãs); quem prova ser a equipa é o token.
 
 const MAX_AVATAR_BYTES = 512 * 1024;
 
 class GameState {
-  constructor({ maxTeams = 8 } = {}) {
+  constructor({ maxTeams = 8, allowNameResume = true, avatarBase = '/api/avatars' } = {}) {
+    this.allowNameResume = allowNameResume;
+    this.avatarBase = avatarBase;
     this.maxTeams = maxTeams;
     this.teams = new Map(); // teamId -> team
     this.socketToTeam = new Map(); // socket.id -> teamId
@@ -30,20 +33,31 @@ class GameState {
     return changed;
   }
 
-  // team: { teamId, name, colorId, score, connected, socketId, avatarVersion, joinedAt }
-  joinOrResume({ name, teamId, avatar }, socketId) {
+  canResume(teamId, token) {
+    const team = this.teams.get(teamId);
+    return !!team && typeof token === 'string' && team.token === token;
+  }
+
+  // team: { teamId, token, name, colorId, score, connected, socketId, avatarVersion, joinedAt }
+  joinOrResume({ name, teamId, token, avatar }, socketId) {
     const cleanName = String(name || '').trim().slice(0, 20);
 
-    // 1) resume por teamId (telemóvel guardou a identidade)
-    let team = teamId ? this.teams.get(teamId) : null;
+    // 1) resume com credencial (telemóvel guardou a identidade)
+    let team = this.canResume(teamId, token) ? this.teams.get(teamId) : null;
+
+    // este socket já tem equipa (duplo toque em "Entrar"): devolve a mesma
+    if (!team) team = this.teams.get(this.socketToTeam.get(socketId)) || null;
 
     // 2) resume por nome normalizado (telemóvel novo, mesmo nome de equipa)
     if (!team && cleanName) {
       const norm = normalizeName(cleanName);
       team = [...this.teams.values()].find((t) => normalizeName(t.name) === norm) || null;
+      if (team && !this.allowNameResume) return { ok: false, code: 'nome_em_uso' };
     }
 
     if (team) {
+      const previousTeamId = this.socketToTeam.get(socketId);
+      if (previousTeamId && previousTeamId !== team.teamId) this.markDisconnected(socketId);
       const replacedSocketId = team.socketId && team.socketId !== socketId ? team.socketId : null;
       if (replacedSocketId) this.socketToTeam.delete(replacedSocketId);
       team.socketId = socketId;
@@ -60,6 +74,7 @@ class GameState {
     const id = newTeamId();
     team = {
       teamId: id,
+      token: newToken(),
       name: cleanName,
       colorId: this._nextColorId(),
       score: 0,
@@ -132,6 +147,13 @@ class GameState {
     return [...this.teams.values()];
   }
 
+  // Equipas a quem faz sentido dar a vez (escolher tema, girar, descrever…):
+  // as ligadas — ou todas, se por momentos não houver nenhuma.
+  presentTeams() {
+    const connected = this.activeTeams().filter((t) => t.connected);
+    return connected.length > 0 ? connected : this.activeTeams();
+  }
+
   publicTeams() {
     return [...this.teams.values()]
       .sort((a, b) => a.joinedAt - b.joinedAt)
@@ -142,7 +164,7 @@ class GameState {
         score: t.score,
         connected: t.connected,
         avatarUrl: this.avatars.has(t.teamId)
-          ? `/api/avatars/${t.teamId}?v=${t.avatarVersion}`
+          ? `${this.avatarBase}/${t.teamId}?v=${t.avatarVersion}`
           : null,
       }));
   }

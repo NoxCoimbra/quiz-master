@@ -77,7 +77,7 @@ class ReflexRound extends Round {
       flashNo: this.flashIndex + 1,
       of: this.sequence.length,
     });
-    this.ctx.emit(S2C.PHASE, this.phasePayload());
+    this.emitPhase();
     this.ctx.timers.set('round:reflex:flash', this.config.flashIntervalMs, () => this.resolveFlash());
   }
 
