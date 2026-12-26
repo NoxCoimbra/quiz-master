@@ -1,0 +1,457 @@
+{
+  "slots": {
+    "body": ["average", "slim", "stocky", "petite"],
+    "head": ["round", "square", "long", "pear", "heart"],
+    "hair": [
+      "bald",
+      "afro",
+      "shag",
+      "bun",
+      "side-part",
+      "long-waves",
+      "flower-crown",
+      "mohawk",
+      "pigtails",
+      "bob",
+      "sweatband",
+      "cowboy-hat",
+      "chef-hat",
+      "wrestling-mask",
+      "space-helmet"
+    ],
+    "face": ["grin", "lashes", "freckles", "grumpy", "wise", "cool"],
+    "facialHair": ["none", "moustache", "handlebar", "beard", "goatee", "chops"],
+    "eyewear": ["none", "round", "cateye", "shades", "star"],
+    "top": [
+      "disco-shirt",
+      "leather-jacket",
+      "cardigan",
+      "sweater-vest",
+      "hawaiian",
+      "chef-coat",
+      "singlet",
+      "western-shirt",
+      "punk-vest",
+      "flight-suit",
+      "tracksuit",
+      "tie-dye"
+    ],
+    "bottom": ["flares", "jeans", "joggers", "tights", "shorts", "skirt"],
+    "shoes": ["sneakers", "platforms", "boots", "sandals", "loafers"],
+    "accessory": ["none", "medallion", "pearls", "love-beads", "lei", "boa", "neckerchief", "bow-tie", "champion-belt", "whistle"]
+  },
+  "colors": ["skin", "hair", "hat", "hatAccent", "eyewear", "top", "topAccent", "bottom", "shoes", "accessory"],
+  "shapes": {
+    "body": {
+      "average": {"scale": [1, 1], "arm": 1, "leg": 1, "profile": [[0, 1, 1, 0]]},
+      "slim": {
+        "scale": [0.97, 1.06],
+        "arm": 0.84,
+        "leg": 0.84,
+        "profile": [[0.45, 0.88, 0.86, 0], [0.8, 0.82, 0.8, 0], [1.05, 0.88, 0.84, 0], [1.25, 0.96, 0.92, 0], [1.4, 0.94, 0.94, 0]]
+      },
+      "stocky": {
+        "scale": [1.04, 0.95],
+        "arm": 1.22,
+        "leg": 1.16,
+        "profile": [[0.4, 1.16, 1.18, 0], [0.62, 1.28, 1.32, -0.03], [0.82, 1.32, 1.42, -0.05], [1.05, 1.2, 1.24, -0.02], [1.25, 1.1, 1.1, 0], [1.4, 1.1, 1.1, 0]]
+      },
+      "petite": {"scale": [0.9, 0.86], "arm": 0.9, "leg": 0.92, "profile": [[0.4, 1.0, 0.98, 0], [0.8, 0.92, 0.94, 0], [1.1, 0.91, 0.92, 0], [1.4, 0.94, 0.94, 0]]}
+    },
+    "head": {
+      "round": [[0, 1, 1, 0]],
+      "square": [[1.4, 1.2, 1.06, -0.01], [1.55, 1.2, 1.05, 0], [1.75, 1.1, 1.02, 0], [1.95, 1.02, 1, 0], [2.3, 1.0, 1, -0.01]],
+      "long": [[1.4, 0.92, 0.98, -0.03], [1.65, 0.93, 0.98, 0.015], [1.9, 0.93, 0.99, 0.07], [2.3, 0.94, 0.99, 0.11]],
+      "pear": [[1.4, 1.12, 1.06, 0], [1.6, 1.2, 1.08, 0], [1.78, 1.11, 1.03, 0], [2.0, 1.0, 1, 0], [2.3, 0.95, 0.98, 0]],
+      "heart": [[1.4, 0.88, 0.98, 0.02], [1.58, 0.92, 0.98, 0.01], [1.76, 0.98, 1, 0], [2.0, 1.02, 1, 0], [2.3, 1.02, 1, 0]]
+    }
+  },
+  "parts": {
+    "face": {
+      "grin": {"nose": [0.95, 0.92, 0.92], "rest": {"smile": 0.55}},
+      "lashes": {"nose": [0.66, 0.6, 0.66], "rest": {"smile": 0.5}},
+      "freckles": {"nose": [0.72, 0.68, 0.72], "rest": {"smile": 0.65, "mouthOpen": 0.12}},
+      "grumpy": {"nose": [1.22, 1.12, 1.12], "rest": {"frown": 0.25, "browsDown": 0.35}},
+      "wise": {"nose": [1.02, 0.92, 0.95], "rest": {"smile": 0.6, "blink": 0.12}},
+      "cool": {"nose": [0.9, 1.0, 1.1], "rest": {"smile": 0.35, "blink": 0.28, "browsUp": 0.1}}
+    },
+    "hair": {"wrestling-mask": {"hides": ["Hair"]}},
+    "top": {"flight-suit": {"materials": {"Hand": "White"}}}
+  },
+  "materials": {
+    "Skin": {"color": "skin", "gloss": 0.08},
+    "Hand": {"color": "skin", "gloss": 0.08},
+    "SkinDark": {"color": "skin", "shade": 0.72},
+    "Lid": {"color": "skin", "shade": 0.9},
+    "Stubble": {"color": "skin", "mix": ["hair", 0.42]},
+    "Hair": {"color": "hair", "gloss": 0.5},
+    "Hat": {"color": "hat", "gloss": 0.1},
+    "HatBand": {"color": "hatAccent", "gloss": 0.1},
+    "Eyewear": {"color": "eyewear", "gloss": 0.8},
+    "Top": {"color": "top"},
+    "TopDark": {"color": "top", "shade": 0.7},
+    "TopAccent": {"color": "topAccent"},
+    "Bottom": {"color": "bottom"},
+    "BottomDark": {"color": "bottom", "shade": 0.68},
+    "BottomLight": {"color": "bottom", "shade": 1.35},
+    "Shoes": {"color": "shoes", "gloss": 0.25},
+    "ShoesDark": {"color": "shoes", "shade": 0.68, "gloss": 0.25},
+    "Accessory": {"color": "accessory", "gloss": 0.3},
+    "Sole": {"hex": "#6b3f22"},
+    "White": {"hex": "#fffaf0"},
+    "Dark": {"hex": "#33303d"},
+    "Gold": {"hex": "#f2b134", "gloss": 0.7},
+    "Metal": {"hex": "#cfd6db", "gloss": 0.8},
+    "Leaf": {"hex": "#4c9a52"},
+    "Blush": {"color": "skin", "mix": ["#f0604f", 0.38]},
+    "Freckle": {"color": "skin", "shade": 0.66},
+    "Lip": {"hex": "#c9303f", "gloss": 0.5},
+    "LensDark": {"hex": "#241f2e", "gloss": 0.8},
+    "LensPink": {"hex": "#ff5f9e", "gloss": 0.8},
+    "EyeWhite": {"hex": "#ffffff", "rim": false},
+    "Iris": {"hex": "#5b3a22", "rim": false},
+    "Pupil": {"hex": "#1a0e0a", "rim": false},
+    "Lash": {"hex": "#2a1a18", "rim": false},
+    "Mouth": {"hex": "#4a1220", "rim": false},
+    "Teeth": {"hex": "#fffaf0", "rim": false},
+    "Tongue": {"hex": "#d8606a", "rim": false}
+  },
+  "presets": [
+    {
+      "id": "disco-diva",
+      "name": {"pt": "Gina Purpurina", "en": "Gina Glitter"},
+      "recipe": {
+        "body": "average",
+        "head": "heart",
+        "hair": "afro",
+        "face": "lashes",
+        "facialHair": "none",
+        "eyewear": "star",
+        "top": "disco-shirt",
+        "bottom": "flares",
+        "shoes": "platforms",
+        "accessory": "boa",
+        "colors": {
+          "skin": "#8a5233",
+          "hair": "#4a2440",
+          "hat": "#f6ecd4",
+          "hatAccent": "#e4572e",
+          "eyewear": "#f2b134",
+          "top": "#8038a8",
+          "topAccent": "#f2b134",
+          "bottom": "#8038a8",
+          "shoes": "#e0457f",
+          "accessory": "#ff6fae"
+        }
+      }
+    },
+    {
+      "id": "rocker",
+      "name": {"pt": "Tó Decibel", "en": "Ricky Riff"},
+      "recipe": {
+        "body": "slim",
+        "head": "long",
+        "hair": "shag",
+        "face": "cool",
+        "facialHair": "chops",
+        "eyewear": "shades",
+        "top": "leather-jacket",
+        "bottom": "jeans",
+        "shoes": "boots",
+        "accessory": "none",
+        "colors": {
+          "skin": "#f0c3a0",
+          "hair": "#3a2620",
+          "hat": "#2b2a33",
+          "hatAccent": "#e4572e",
+          "eyewear": "#d8dde2",
+          "top": "#3a3845",
+          "topAccent": "#e4572e",
+          "bottom": "#4a6fa5",
+          "shoes": "#8a3b24",
+          "accessory": "#f2b134"
+        }
+      }
+    },
+    {
+      "id": "granny",
+      "name": {"pt": "Avó Zulmira", "en": "Granny Mabel"},
+      "recipe": {
+        "body": "petite",
+        "head": "pear",
+        "hair": "bun",
+        "face": "wise",
+        "facialHair": "none",
+        "eyewear": "cateye",
+        "top": "cardigan",
+        "bottom": "skirt",
+        "shoes": "loafers",
+        "accessory": "pearls",
+        "colors": {
+          "skin": "#f2cbb0",
+          "hair": "#cdbfe6",
+          "hat": "#d98ba5",
+          "hatAccent": "#f6ecd4",
+          "eyewear": "#d1432b",
+          "top": "#e07a9b",
+          "topAccent": "#fbe3d0",
+          "bottom": "#4f8a78",
+          "shoes": "#8a4b5e",
+          "accessory": "#fff6e6"
+        }
+      }
+    },
+    {
+      "id": "bookworm",
+      "name": {"pt": "Óscar Enciclopédia", "en": "Oscar Index"},
+      "recipe": {
+        "body": "slim",
+        "head": "round",
+        "hair": "side-part",
+        "face": "freckles",
+        "facialHair": "none",
+        "eyewear": "round",
+        "top": "sweater-vest",
+        "bottom": "jeans",
+        "shoes": "loafers",
+        "accessory": "bow-tie",
+        "colors": {
+          "skin": "#f7d2b5",
+          "hair": "#c65a26",
+          "hat": "#1f7a70",
+          "hatAccent": "#f6ecd4",
+          "eyewear": "#33313c",
+          "top": "#2f8a5c",
+          "topAccent": "#fdf3dc",
+          "bottom": "#9a6a3f",
+          "shoes": "#6b3f22",
+          "accessory": "#e4572e"
+        }
+      }
+    },
+    {
+      "id": "surfer",
+      "name": {"pt": "Zé Onda", "en": "Wavy Dave"},
+      "recipe": {
+        "body": "average",
+        "head": "square",
+        "hair": "long-waves",
+        "face": "grin",
+        "facialHair": "none",
+        "eyewear": "none",
+        "top": "hawaiian",
+        "bottom": "shorts",
+        "shoes": "sandals",
+        "accessory": "none",
+        "colors": {
+          "skin": "#cf8a55",
+          "hair": "#f2cd62",
+          "hat": "#f6ecd4",
+          "hatAccent": "#2a9d8f",
+          "eyewear": "#f2b134",
+          "top": "#1f9fb8",
+          "topAccent": "#ff7a4d",
+          "bottom": "#f2b134",
+          "shoes": "#e4572e",
+          "accessory": "#ff6fae"
+        }
+      }
+    },
+    {
+      "id": "wrestler",
+      "name": {"pt": "El Trovão", "en": "El Thunder"},
+      "recipe": {
+        "body": "stocky",
+        "head": "square",
+        "hair": "wrestling-mask",
+        "face": "grin",
+        "facialHair": "none",
+        "eyewear": "none",
+        "top": "singlet",
+        "bottom": "tights",
+        "shoes": "boots",
+        "accessory": "champion-belt",
+        "colors": {
+          "skin": "#c07c4e",
+          "hair": "#2b1d18",
+          "hat": "#d6293a",
+          "hatAccent": "#f7c53a",
+          "eyewear": "#33313c",
+          "top": "#1f63b5",
+          "topAccent": "#f7c53a",
+          "bottom": "#1f63b5",
+          "shoes": "#d6293a",
+          "accessory": "#d6293a"
+        }
+      }
+    },
+    {
+      "id": "chef",
+      "name": {"pt": "Chef Tachos", "en": "Chef Pans"},
+      "recipe": {
+        "body": "stocky",
+        "head": "pear",
+        "hair": "chef-hat",
+        "face": "wise",
+        "facialHair": "moustache",
+        "eyewear": "none",
+        "top": "chef-coat",
+        "bottom": "jeans",
+        "shoes": "loafers",
+        "accessory": "none",
+        "colors": {
+          "skin": "#f3c3a0",
+          "hair": "#4a2f22",
+          "hat": "#fffaf0",
+          "hatAccent": "#d6293a",
+          "eyewear": "#33313c",
+          "top": "#fffaf0",
+          "topAccent": "#d6293a",
+          "bottom": "#4b5563",
+          "shoes": "#33313c",
+          "accessory": "#d6293a"
+        }
+      }
+    },
+    {
+      "id": "cowboy",
+      "name": {"pt": "Xerife Bigodes", "en": "Sheriff Whiskers"},
+      "recipe": {
+        "body": "average",
+        "head": "long",
+        "hair": "cowboy-hat",
+        "face": "grumpy",
+        "facialHair": "handlebar",
+        "eyewear": "none",
+        "top": "western-shirt",
+        "bottom": "jeans",
+        "shoes": "boots",
+        "accessory": "neckerchief",
+        "colors": {
+          "skin": "#e2a47c",
+          "hair": "#d9812f",
+          "hat": "#b06f38",
+          "hatAccent": "#5e3318",
+          "eyewear": "#33313c",
+          "top": "#2b7a9b",
+          "topAccent": "#f0d9a8",
+          "bottom": "#3f5f94",
+          "shoes": "#8a4b2a",
+          "accessory": "#e03d2f"
+        }
+      }
+    },
+    {
+      "id": "punk",
+      "name": {"pt": "Rita Alfinete", "en": "Pinny Riot"},
+      "recipe": {
+        "body": "slim",
+        "head": "heart",
+        "hair": "mohawk",
+        "face": "lashes",
+        "facialHair": "none",
+        "eyewear": "none",
+        "top": "punk-vest",
+        "bottom": "skirt",
+        "shoes": "boots",
+        "accessory": "none",
+        "colors": {
+          "skin": "#fadccb",
+          "hair": "#ff3f8e",
+          "hat": "#2b2a33",
+          "hatAccent": "#ff3f8e",
+          "eyewear": "#33313c",
+          "top": "#4a6fa5",
+          "topAccent": "#f2d23a",
+          "bottom": "#c4283a",
+          "shoes": "#33313c",
+          "accessory": "#d8dde2"
+        }
+      }
+    },
+    {
+      "id": "astronaut",
+      "name": {"pt": "Cosmo Lunático", "en": "Cosmic Kit"},
+      "recipe": {
+        "body": "petite",
+        "head": "round",
+        "hair": "space-helmet",
+        "face": "freckles",
+        "facialHair": "none",
+        "eyewear": "none",
+        "top": "flight-suit",
+        "bottom": "joggers",
+        "shoes": "sneakers",
+        "accessory": "none",
+        "colors": {
+          "skin": "#7d4b30",
+          "hair": "#2b1d18",
+          "hat": "#fffaf0",
+          "hatAccent": "#e4572e",
+          "eyewear": "#33313c",
+          "top": "#f08a32",
+          "topAccent": "#1d6fa5",
+          "bottom": "#f08a32",
+          "shoes": "#1d6fa5",
+          "accessory": "#ff4d5e"
+        }
+      }
+    },
+    {
+      "id": "hippie",
+      "name": {"pt": "Flor da Paz", "en": "Daisy Meadow"},
+      "recipe": {
+        "body": "average",
+        "head": "round",
+        "hair": "flower-crown",
+        "face": "lashes",
+        "facialHair": "none",
+        "eyewear": "round",
+        "top": "tie-dye",
+        "bottom": "flares",
+        "shoes": "sandals",
+        "accessory": "love-beads",
+        "colors": {
+          "skin": "#e8b48c",
+          "hair": "#7a4526",
+          "hat": "#f6ecd4",
+          "hatAccent": "#e4572e",
+          "eyewear": "#f2b134",
+          "top": "#ff9a3c",
+          "topAccent": "#e0457f",
+          "bottom": "#5a80b8",
+          "shoes": "#8a5a33",
+          "accessory": "#ff6fae"
+        }
+      }
+    },
+    {
+      "id": "coach",
+      "name": {"pt": "Treinador Apito", "en": "Coach Whistle"},
+      "recipe": {
+        "body": "stocky",
+        "head": "square",
+        "hair": "sweatband",
+        "face": "grumpy",
+        "facialHair": "moustache",
+        "eyewear": "none",
+        "top": "tracksuit",
+        "bottom": "joggers",
+        "shoes": "sneakers",
+        "accessory": "whistle",
+        "colors": {
+          "skin": "#d99a6c",
+          "hair": "#6b6f78",
+          "hat": "#f6ecd4",
+          "hatAccent": "#e4572e",
+          "eyewear": "#33313c",
+          "top": "#c92f3a",
+          "topAccent": "#f6ecd4",
+          "bottom": "#c92f3a",
+          "shoes": "#f6ecd4",
+          "accessory": "#f2b134"
+        }
+      }
+    }
+  ]
+}

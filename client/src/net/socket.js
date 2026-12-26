@@ -12,7 +12,7 @@ export const socket = io(SOCKET_URL, {
 // ── emissores (única forma de falar com o servidor) ──────────────────
 export const hello = (role, extras = {}) => socket.emit(C2S.HELLO, { role, ...extras });
 export const requestSync = () => socket.emit(C2S.REQUEST_SYNC);
-export const join = ({ name, teamId, avatar }) => socket.emit(C2S.JOIN, { name, teamId, avatar });
+export const join = ({ name, teamId, avatar, character }) => socket.emit(C2S.JOIN, { name, teamId, avatar, character });
 export const sendAnswer = (value) => socket.emit(C2S.ANSWER, { value });
 export const sendBuzz = () => socket.emit(C2S.BUZZ);
 export const sendPick = (kind, value) => socket.emit(C2S.PICK, { kind, value });
