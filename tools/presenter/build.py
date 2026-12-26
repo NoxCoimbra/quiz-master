@@ -1,6 +1,9 @@
 """Assembles Doutor Perguntas in Blender (bpy module, no GUI).
 
-    python tools/presenter/build.py [--blend out.blend] [--glb out.glb] [--no-anim]
+    python tools/presenter/build.py [--variant id] [--out out.glb] [--blend out.blend] [--no-anim]
+
+Looks live in variants.py. Without --out, `classic` writes the game's default model and any other
+look writes doutor-<id>.glb next to it.
 """
 import argparse
 import os
@@ -10,10 +13,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 import character  # noqa: E402
+from variants import VARIANTS  # noqa: E402
 from sdf import average, neighbours  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-GLB = os.path.join(ROOT, 'client', 'public', 'models', 'doutor-perguntas.glb')
+MODELS = os.path.join(ROOT, 'client', 'public', 'models')
 
 # name: (hex, roughness, metalness, alpha)
 MATERIALS = {
@@ -33,9 +37,27 @@ def linear(hex_):
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 
-def make_materials():
+def palette(look):
+    """the classic materials with the look's colours (and finishes) on top"""
+    out = dict(MATERIALS)
+    for name, value in look['colors'].items():
+        out[name] = value if isinstance(value, tuple) else (value, *out[name][1:])
+    return out
+
+
+def stretch(P, build):
+    """taller, leaner build: longer legs and trunk, narrower between ankles and neck; the head keeps its size"""
+    z = P[..., 2]
+    knots = [0, 0.10, 0.62, 1.30, 4.0]
+    grown = np.concatenate([[0], np.cumsum(np.diff(knots) * [1, build['legs'], build['torso'], 1])])
+    t = lambda a, b: np.clip((z - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((z - a) / (b - a), 0, 1))
+    k = 1 + (build['slim'] - 1) * t(0.08, 0.22) * (1 - t(1.26, 1.40))
+    return np.stack([P[..., 0] * k, P[..., 1] * k, np.interp(z, knots, grown)], -1)
+
+
+def make_materials(look):
     out = {}
-    for name, (hex_, rough, metal, alpha) in MATERIALS.items():
+    for name, (hex_, rough, metal, alpha) in palette(look).items():
         m = bpy.data.materials.new(name)
         m.use_nodes = True
         b = m.node_tree.nodes['Principled BSDF']
@@ -110,7 +132,7 @@ def finalize(piece):
                 morphs={k: m[used] for k, m in morphs.items()} if morphs else None)
 
 
-def make_armature():
+def make_armature(build=None):
     arm = bpy.data.armatures.new('Rig')
     ob = bpy.data.objects.new('DoutorPerguntas', arm)
     bpy.context.collection.objects.link(ob)
@@ -118,7 +140,7 @@ def make_armature():
     bpy.ops.object.mode_set(mode='EDIT')
     for name, (parent, a, b) in character.BONES.items():
         e = arm.edit_bones.new(name)
-        e.head, e.tail = a, b
+        e.head, e.tail = (stretch(a, build), stretch(b, build)) if build else (a, b)
         if parent:
             e.parent = arm.edit_bones[parent]
     bpy.ops.object.mode_set(mode='OBJECT')
@@ -179,13 +201,21 @@ def fix_winding(piece):
     return dict(piece, faces=f)
 
 
-def assemble(animate=True):
+def assemble(variant='classic', animate=True):
+    look = VARIANTS[variant]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    materials = make_materials()
+    materials = make_materials(look)
+    character.configure(look)
     pieces = [finalize(fix_winding(p)) for p in character.build()]
+    if look['build']:  # clips are keyed on the classic skeleton and carry over as rotations
+        for p in pieces:
+            v = p['verts']
+            if p['morphs']:
+                p['morphs'] = {k: stretch(v + m, look['build']) - stretch(v, look['build']) for k, m in p['morphs'].items()}
+            p['verts'] = stretch(v, look['build'])
     for p in pieces:
         print(f"  {p['name']:<11}{sum(len(q) - 2 for q in p['faces']):>6} tris")
-    rig = make_armature()
+    rig = make_armature(look['build'])
     head = make_object('Head', [p for p in pieces if p['morphs']], materials, rig)
     body = make_object('Body', [p for p in pieces if not p['morphs']], materials, rig)
     for ob in (head, body):  # consistent outward normals for the swept/hand-made bits
@@ -209,13 +239,16 @@ def export(path):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
+    ap.add_argument('--variant', default='classic', choices=list(VARIANTS))
     ap.add_argument('--blend')
-    ap.add_argument('--glb', default=GLB)
+    ap.add_argument('--out', '--glb', dest='out', help="GLB path; '' to skip the export")
     ap.add_argument('--no-anim', action='store_true')
     args = ap.parse_args()
-    assemble(not args.no_anim)
+    if args.out is None:
+        args.out = os.path.join(MODELS, 'doutor-perguntas.glb' if args.variant == 'classic' else f'doutor-{args.variant}.glb')
+    assemble(args.variant, not args.no_anim)
     if args.blend:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.blend))
-    if args.glb:
-        export(args.glb)
-        print('GLB', os.path.getsize(args.glb) // 1024, 'KB')
+    if args.out:
+        export(args.out)
+        print('GLB', os.path.getsize(args.out) // 1024, 'KB')

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useAnimations, useGLTF } from '@react-three/drei';
 import {
@@ -6,21 +6,13 @@ import {
 } from 'three';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { useReducedMotion } from '../useReducedMotion';
+import { DOUTOR_LOOKS, readDoutorLook } from './doutorLooks';
 
 // Doutor Perguntas: modelo com esqueleto, clips e morphs, gerado por
 // tools/presenter (ver README de lá). Aqui só se escolhe o clip por humor e se
 // junta por cima o que depende do momento: boca, piscar de olhos e olhar.
 
-const MODEL = `${import.meta.env.BASE_URL}models/doutor-perguntas.glb`;
-
-// Cores de origem por nome de material; a prop `colors` substitui qualquer uma
-// (ex.: colors={{ Suit: '#8e3b46', Tie: '#f6ecd4' }}) sem voltar a exportar.
-const DOUTOR_COLORS = {
-  Suit: '#2a9d8f', Lapel: '#1f7a70', Trousers: '#1f7a70', Shirt: '#f6ecd4', Tie: '#f2b134', PocketSquare: '#f2b134', Button: '#f2b134',
-  Hair: '#5a3420', Moustache: '#5a3420', Skin: '#d99a6c', Lid: '#c98858', Lens: '#e4572e', Rim: '#f2b134',
-  EyeWhite: '#ffffff', Iris: '#6b3d1e', Pupil: '#1a0e0a', Mouth: '#4a1220', Teeth: '#fffaf0', Tongue: '#d8606a',
-  Shoes: '#f6ecd4', Sole: '#8a4b2a', Mic: '#b9d3d6', MicHead: '#f6ecd4', Cards: '#fffaf0',
-};
+const modelUrl = (look) => `${import.meta.env.BASE_URL}models/${DOUTOR_LOOKS[look].model}`;
 
 // once = toca uma vez e depois passa a Talk/Idle; loop = fica nesse clip.
 const MOODS = {
@@ -54,11 +46,13 @@ const SHADING = `
   #include <opaque_fragment>
 `;
 const NO_RIM = new Set(['EyeWhite', 'Iris', 'Pupil', 'Teeth', 'Mouth', 'Tongue']);
-const GLOSS = { Hair: 0.55, Moustache: 0.35, Rim: 0.8, Shoes: 0.2, Mic: 0.5, Button: 0.6, Skin: 0.08 };
+const GLOSS = { Hair: 0.55, Brow: 0.55, Moustache: 0.35, Rim: 0.8, Gold: 0.8, Shoes: 0.2, Mic: 0.5, Button: 0.6, Skin: 0.08 };
 
-function makeMaterial(name) {
+function makeMaterial(name, source) {
   if (name === 'Lens') {
-    return new MeshBasicMaterial({ name, transparent: true, opacity: 0.4, depthWrite: false, toneMapped: false });
+    // lentes claras (visual `silver`) vêm quase transparentes do modelo
+    const opacity = Math.min(0.4, source.opacity);
+    return new MeshBasicMaterial({ name, transparent: true, opacity, depthWrite: false, toneMapped: false });
   }
   const material = new MeshToonMaterial({ name, toneMapped: false });
   const shading = SHADING.replace('RIM', NO_RIM.has(name) ? '0.0' : '1.3').replace('GLOSS', (GLOSS[name] ?? 0).toFixed(2));
@@ -85,27 +79,33 @@ function makeShadowTexture() {
 const UP = new Vector3(0, 1, 0);
 const SIDE = new Vector3(1, 0, 0);
 
+// As cores vêm do próprio modelo, por nome de material (Suit, Lapel, Trousers, Shirt,
+// Tie, Hair, Skin, Lens, Rim…); o visual e a prop `colors` substituem as que quiserem
+// (ex.: colors={{ Suit: '#8e3b46', Tie: '#f6ecd4' }}) sem voltar a exportar.
 export function DoutorPerguntas({ mood = 'idle', talking = false, lookAt = null, colors = null }) {
+  const [look] = useState(readDoutorLook);
   const root = useRef(null);
   const shadow = useRef(null);
   const reducedMotion = useReducedMotion();
-  const { scene, animations } = useGLTF(MODEL, false, false);
+  const { scene, animations } = useGLTF(modelUrl(look), false, false);
 
   const rig = useMemo(() => {
     const model = cloneRig(scene);
     const materials = {};
+    const source = {};
     const faces = [];
     model.traverse((node) => {
       if (!node.isMesh) return;
       const { name } = node.material;
-      materials[name] ??= makeMaterial(name);
+      source[name] ??= node.material.color.clone();
+      materials[name] ??= makeMaterial(name, node.material);
       node.material = materials[name];
       node.frustumCulled = false; // a pose sai da caixa de repouso
       if (node.morphTargetDictionary) faces.push(node);
     });
     const bone = (name) => model.getObjectByName(name);
     return {
-      model, materials, faces,
+      model, materials, source, faces,
       hips: bone('hips'),
       neck: bone('neck'),
       head: bone('head'),
@@ -115,10 +115,12 @@ export function DoutorPerguntas({ mood = 'idle', talking = false, lookAt = null,
   const shadowMap = useMemo(makeShadowTexture, []);
 
   useLayoutEffect(() => {
+    const chosen = { ...DOUTOR_LOOKS[look].colors, ...colors };
     for (const [name, material] of Object.entries(rig.materials)) {
-      material.color.set(colors?.[name] ?? DOUTOR_COLORS[name] ?? '#ffffff');
+      if (chosen[name]) material.color.set(chosen[name]);
+      else material.color.copy(rig.source[name]);
     }
-  }, [rig, colors]);
+  }, [rig, look, colors]);
   useEffect(
     () => () => {
       Object.values(rig.materials).forEach((material) => material.dispose());
@@ -259,4 +261,4 @@ export function DoutorPerguntas({ mood = 'idle', talking = false, lookAt = null,
   );
 }
 
-useGLTF.preload(MODEL, false, false);
+useGLTF.preload(modelUrl(readDoutorLook()), false, false);
