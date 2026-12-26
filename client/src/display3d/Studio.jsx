@@ -4,23 +4,11 @@ import { Sparkles } from '@react-three/drei';
 import { AdditiveBlending, BackSide, Color, DoubleSide, MathUtils, Vector2 } from 'three';
 import { fitText, useCanvasTexture } from './useCanvasTexture';
 import { WALL } from './layout';
+import { THEME } from './theme';
 
-// O cenário: chão brilhante, parede LED curva com um pôr-do-sol (edição de
-// verão), teia de projetores. Sem sombras dinâmicas nem pós-processamento —
+// O cenário: estúdio de TV dos anos 70 — sol com arcos e raios emoldurados num
+// televisor gigante, chão às riscas, teia de projetores. Cores em theme.js. Sem sombras dinâmicas nem pós-processamento —
 // 6 luzes e feixes falsos (cones aditivos) chegam e correm em qualquer portátil.
-
-// Presets de luz escolhidos pelo realizador (useShowDirector).
-const LIGHTING = {
-  lobby: { spotA: '#ff7a45', spotB: '#a55eea', wallA: '#3b1670', wallB: '#ff7a45', key: 2.2, fill: 0.9, spots: 60, beams: 0.13, sweep: 0.5, pulse: 0.15 },
-  intro: { spotA: '#ffa502', spotB: '#ff6b9d', wallA: '#5a1a6b', wallB: '#ff9a4d', key: 2.6, fill: 1, spots: 80, beams: 0.18, sweep: 0.9, pulse: 0.3 },
-  countdown: { spotA: '#ff7a45', spotB: '#ff4757', wallA: '#1a0f3d', wallB: '#ff5a36', key: 1.1, fill: 0.5, spots: 90, beams: 0.24, sweep: 2.2, pulse: 1 },
-  tense: { spotA: '#3f5bff', spotB: '#7b3ff2', wallA: '#0d0a33', wallB: '#3b4bd8', key: 1.9, fill: 0.65, spots: 55, beams: 0.12, sweep: 0.25, pulse: 0.5 },
-  correct: { spotA: '#22c55e', spotB: '#7dffa8', wallA: '#06341f', wallB: '#22c55e', key: 2.2, fill: 0.8, spots: 95, beams: 0.22, sweep: 1.4, pulse: 0.6 },
-  wrong: { spotA: '#ef4444', spotB: '#b3123b', wallA: '#2b0614', wallB: '#ef4444', key: 1.6, fill: 0.6, spots: 80, beams: 0.15, sweep: 0.15, pulse: 0.3 },
-  standings: { spotA: '#38bdf8', spotB: '#ff7a45', wallA: '#1c1457', wallB: '#38a0f8', key: 2.3, fill: 0.9, spots: 75, beams: 0.17, sweep: 0.8, pulse: 0.3 },
-  celebrate: { spotA: '#f9ca24', spotB: '#ff7a45', wallA: '#6b2110', wallB: '#ffc83d', key: 2.7, fill: 1, spots: 110, beams: 0.26, sweep: 1.8, pulse: 0.8 },
-  dim: { spotA: '#7b3ff2', spotB: '#ff7a45', wallA: '#150b33', wallB: '#4b3391', key: 1.6, fill: 0.45, spots: 28, beams: 0.05, sweep: 0.2, pulse: 0.1 },
-};
 
 const BEAMS = [-6.4, -3.9, -1.4, 1.4, 3.9, 6.4];
 
@@ -38,37 +26,58 @@ const WALL_FRAGMENT = `
   uniform float uPulse;
   uniform vec3 uA;
   uniform vec3 uB;
+  uniform vec3 uSun;
+  uniform vec3 uStripe[3];
+  uniform vec3 uFrame;
   uniform vec2 uSize;
   uniform sampler2D uTitle;
   varying vec2 vUv;
+
+  float roundedBox(vec2 p, vec2 half_, float r) {
+    vec2 q = abs(p) - half_ + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+  }
+
   void main() {
     vec2 p = vec2(0.5 - vUv.x, vUv.y - 0.5) * uSize;
-    float h = vUv.y;
-    vec3 color = mix(uB * 0.55, uA, smoothstep(0.0, 0.75, h));
-
-    // raios lentos a sair do sol
-    vec2 s = p - vec2(0.0, -1.35);
+    vec2 s = p - vec2(0.0, -1.05);
     float r = length(s);
-    float rays = smoothstep(0.35, 0.65, sin(atan(s.y, s.x) * 14.0 + uTime * 0.25) * 0.5 + 0.5);
-    color += uB * rays * 0.12 * smoothstep(9.0, 2.0, r);
+    float px = fwidth(r) + 0.002;
 
-    // sol às fatias
-    float sun = smoothstep(2.42, 2.36, r);
-    float slats = step(0.0, sin(s.y * 9.0 - uTime * 0.6) + 0.2 + s.y * 0.75);
-    color = mix(color, mix(uB, vec3(1.0, 0.9, 0.7), 0.25 + s.y * 0.1) * 0.8, sun * slats);
+    // raios em cunha, a rodar devagar
+    float wave = sin(atan(s.y, s.x) * 14.0 + uTime * 0.12);
+    float edge = 14.0 * fwidth(s.x) / max(r, 0.5);
+    vec3 color = mix(uA, uB, smoothstep(-edge, edge, wave));
+    color *= 1.12 - 0.045 * r;
 
-    // anéis a expandir com a tensão
-    float ring = smoothstep(0.92, 1.0, sin(r * 1.6 - uTime * 2.4));
-    color += uB * ring * 0.35 * uPulse * step(2.42, r);
+    // sol + arcos às riscas atrás do apresentador
+    float beat = 1.0 + 0.02 * uPulse * sin(uTime * 5.0);
+    float d = r / beat;
+    for (int i = 0; i < 3; i++) {
+      float outer = 2.75 - float(i) * 0.24;
+      color = mix(color, mix(uStripe[i], uSun, 0.25), smoothstep(outer + px, outer - px, d));
+    }
+    color = mix(color, uSun * (0.82 + 0.10 * (2.03 - d)), smoothstep(2.03 + px, 2.03 - px, d));
 
-    // painéis LED: grelha de pontos + juntas
-    vec2 cell = fract(p * 9.0) - 0.5;
-    color *= 0.62 + 0.5 * smoothstep(0.5, 0.2, length(cell));
-    vec2 seam = abs(fract(p / 1.65 + 0.5) - 0.5);
-    color *= 0.7 + 0.3 * smoothstep(0.0, 0.012, min(seam.x, seam.y));
+    // anéis a expandir com a tensão (fora do sol, para não distrair)
+    float ring = smoothstep(0.94, 1.0, sin(r * 1.6 - uTime * 2.4));
+    color += uB * ring * 0.4 * uPulse * step(2.8, r);
+
+    // moldura de televisor: retângulos arredondados, madeira por fora
+    vec2 q = p - vec2(0.0, 0.1);
+    float tv = roundedBox(q, vec2(uSize.x * 0.5 - 2.6, uSize.y * 0.5 - 0.32), 1.5);
+    float e = fwidth(tv) + 0.002;
+    float grain = 0.88 + 0.12 * sin(p.x * 26.0 + sin(p.y * 2.0) * 1.6);
+    color = mix(color, uFrame * grain, smoothstep(-e, e, tv - 0.26));
+    color = mix(color, uStripe[1] * 0.95, smoothstep(e, -e, abs(tv - 0.20) - 0.07));
+    color = mix(color, uStripe[2] * 0.95, smoothstep(e, -e, abs(tv - 0.06) - 0.07));
+    color *= mix(1.0, 0.72, smoothstep(-0.9, 0.0, tv) * step(tv, 0.0));
+
+    // linhas de varrimento de um ecrã de tubo
+    color *= 0.94 + 0.06 * sin(p.y * 90.0) * step(tv, 0.0);
 
     // título (centro-alto)
-    vec2 t = (p - vec2(0.0, 1.95)) / vec2(9.6, 2.4) + 0.5;
+    vec2 t = (p - vec2(0.0, 2.05)) / vec2(9.6, 2.4) + 0.5;
     if (t.x > 0.0 && t.x < 1.0 && t.y > 0.0 && t.y < 1.0) {
       vec4 title = texture2D(uTitle, t);
       color = mix(color, title.rgb / max(title.a, 0.001), title.a);
@@ -82,9 +91,9 @@ function LedWall({ title, preset, reducedMotion }) {
   const material = useRef(null);
   const draw = useCallback(
     (ctx, w, h) => {
-      ctx.shadowColor = 'rgba(18,8,43,0.95)';
+      ctx.shadowColor = THEME.title.shadow;
       ctx.shadowBlur = 26;
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = THEME.title.fill;
       fitText(ctx, title, { x: w / 2, y: h / 2, maxWidth: w - 80, size: 170 });
     },
     [title]
@@ -94,14 +103,17 @@ function LedWall({ title, preset, reducedMotion }) {
     () => ({
       uTime: { value: 0 },
       uPulse: { value: 0 },
-      uA: { value: new Color(LIGHTING.lobby.wallA) },
-      uB: { value: new Color(LIGHTING.lobby.wallB) },
+      uA: { value: new Color(THEME.lighting.lobby.wallA) },
+      uB: { value: new Color(THEME.lighting.lobby.wallB) },
+      uSun: { value: new Color(THEME.lighting.lobby.sun) },
+      uStripe: { value: THEME.stripes.map((hex) => new Color(hex)) },
+      uFrame: { value: new Color(THEME.truss) },
       uSize: { value: new Vector2(WALL.radius * WALL.arc, WALL.height) },
       uTitle: { value: texture },
     }),
     [texture]
   );
-  const goal = useMemo(() => ({ a: new Color(preset.wallA), b: new Color(preset.wallB) }), [preset]);
+  const goal = useMemo(() => ({ a: new Color(preset.wallA), b: new Color(preset.wallB), sun: new Color(preset.sun) }), [preset]);
 
   useFrame((_, rawDelta) => {
     const u = material.current?.uniforms;
@@ -112,6 +124,7 @@ function LedWall({ title, preset, reducedMotion }) {
     u.uPulse.value = MathUtils.lerp(u.uPulse.value, reducedMotion ? 0 : preset.pulse, k);
     u.uA.value.lerp(goal.a, k);
     u.uB.value.lerp(goal.b, k);
+    u.uSun.value.lerp(goal.sun, k);
   });
 
   return (
@@ -135,12 +148,12 @@ function Floor({ preset }) {
   // poça de luz + reflexo falso da parede pintados na textura do chão
   const draw = useCallback((ctx, w, h) => {
     const glow = ctx.createRadialGradient(w / 2, h * 0.47, 0, w / 2, h * 0.47, w * 0.5);
-    glow.addColorStop(0, '#6a4bb8');
-    glow.addColorStop(0.35, '#3a2570');
-    glow.addColorStop(1, '#0d0620');
+    glow.addColorStop(0, THEME.floor.centre);
+    glow.addColorStop(0.35, THEME.floor.mid);
+    glow.addColorStop(1, THEME.floor.edge);
     ctx.fillStyle = glow;
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+    ctx.strokeStyle = THEME.floor.line;
     ctx.lineWidth = 2;
     for (let i = 0; i < 28; i++) {
       const a = (i / 28) * Math.PI * 2;
@@ -149,6 +162,15 @@ function Floor({ preset }) {
       ctx.lineTo(w / 2 + Math.cos(a) * w * 0.5, h / 2 + Math.sin(a) * h * 0.5);
       ctx.stroke();
     }
+    // arcos às riscas em volta do estrado, a repetir o cenário
+    THEME.stripes.forEach((color, i) => {
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = 0.8;
+      ctx.lineWidth = w * 0.007;
+      ctx.beginPath();
+      ctx.arc(w / 2, h * 0.478, w * (0.064 - i * 0.0085), 0, Math.PI * 2);
+      ctx.stroke();
+    });
   }, []);
   const texture = useCanvasTexture(1024, 1024, draw);
 
@@ -165,7 +187,9 @@ function Floor({ preset }) {
       {/* estrado do apresentador com aro luminoso */}
       <mesh position={[0, 0.15, -0.7]}>
         <cylinderGeometry args={[1.12, 1.22, 0.3, 48]} />
-        <meshStandardMaterial color="#2a1a57" roughness={0.4} metalness={0.3} />
+        <meshStandardMaterial attach="material-0" color={THEME.dais.side} roughness={0.5} />
+        <meshStandardMaterial attach="material-1" color={THEME.dais.top} roughness={0.45} />
+        <meshStandardMaterial attach="material-2" color={THEME.dais.side} />
       </mesh>
       <mesh position={[0, 0.29, -0.7]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[1.12, 0.035, 8, 64]} />
@@ -175,7 +199,7 @@ function Floor({ preset }) {
       {[8.4, 10.4].map((radius) => (
         <mesh key={radius} position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[radius, radius + 0.07, 96]} />
-          <meshBasicMaterial color="#ff7a45" transparent opacity={0.5} toneMapped={false} />
+          <meshBasicMaterial color={THEME.floor.ring} transparent opacity={0.6} toneMapped={false} />
         </mesh>
       ))}
     </group>
@@ -223,8 +247,8 @@ function LightRig({ preset, reducedMotion }) {
 
   return (
     <group>
-      <hemisphereLight ref={fill} args={['#cbb8ff', '#2a1a57', 0.9]} />
-      <directionalLight ref={key} position={[2.5, 6, 9]} intensity={2} color="#fff1e0" />
+      <hemisphereLight ref={fill} args={[THEME.sky, THEME.ground, 0.9]} />
+      <directionalLight ref={key} position={[2.5, 6, 9]} intensity={2} color={THEME.key} />
       {[-6, -2.2, 2.2, 6].map((x, i) => (
         <spotLight
           key={x}
@@ -242,7 +266,7 @@ function LightRig({ preset, reducedMotion }) {
       {/* teia */}
       <mesh position={[0, 6.75, -2.2]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[0.07, 0.07, 17, 8]} />
-        <meshStandardMaterial color="#4b3391" metalness={0.6} roughness={0.4} />
+        <meshStandardMaterial color={THEME.truss} metalness={0.3} roughness={0.4} />
       </mesh>
       {BEAMS.map((x, i) => (
         <group
@@ -254,7 +278,7 @@ function LightRig({ preset, reducedMotion }) {
         >
           <mesh position={[0, -0.12, 0]}>
             <cylinderGeometry args={[0.16, 0.22, 0.42, 14]} />
-            <meshStandardMaterial color="#1a0f3d" metalness={0.5} roughness={0.5} />
+            <meshStandardMaterial color={THEME.lamp} metalness={0.3} roughness={0.5} />
           </mesh>
           <mesh position={[0, -3.4, 0]}>
             <coneGeometry args={[1.15, 6.4, 24, 1, true]} />
@@ -267,17 +291,17 @@ function LightRig({ preset, reducedMotion }) {
 }
 
 export function Studio({ lighting, title, reducedMotion }) {
-  const preset = LIGHTING[lighting] || LIGHTING.lobby;
+  const preset = THEME.lighting[lighting] || THEME.lighting.lobby;
   return (
-    <group>
-      <color attach="background" args={['#12082b']} />
-      <fog attach="fog" args={['#12082b', 24, 60]} />
+    <>
+      <color attach="background" args={[THEME.background]} />
+      <fog attach="fog" args={[THEME.background, 24, 60]} />
       <LightRig preset={preset} reducedMotion={reducedMotion} />
       <LedWall title={title} preset={preset} reducedMotion={reducedMotion} />
       <Floor preset={preset} />
       {!reducedMotion && (
-        <Sparkles count={50} scale={[16, 6, 7]} position={[0, 3.4, 0]} size={3} speed={0.25} opacity={0.45} color="#ffd9a8" />
+        <Sparkles count={50} scale={[16, 6, 7]} position={[0, 3.4, 0]} size={3} speed={0.25} opacity={0.45} color={THEME.sparkles} />
       )}
-    </group>
+    </>
   );
 }

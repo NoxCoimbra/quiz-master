@@ -1,3 +1,4 @@
+import { DoutorPerguntas } from './DoutorPerguntas';
 import { PlaceholderHost } from './PlaceholderHost';
 import { readPersistedParam } from '../../display/displayMode';
 
@@ -10,10 +11,11 @@ import { readPersistedParam } from '../../display/displayMode';
 // ou ser React.lazy. Para adicionar um: criar o ficheiro aqui e registar o id.
 // Escolhe-se com /display?mode=animated&presenter=<id>.
 export const PRESENTERS = {
+  doutor: DoutorPerguntas,
   placeholder: PlaceholderHost,
 };
 
-export const DEFAULT_PRESENTER = 'placeholder';
+export const DEFAULT_PRESENTER = 'doutor';
 
 export const readPresenterId = () =>
   readPersistedParam('presenter', 'quiz.presenter', Object.keys(PRESENTERS), DEFAULT_PRESENTER);

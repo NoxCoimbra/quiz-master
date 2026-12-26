@@ -1,8 +1,8 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, DoubleSide, Object3D } from 'three';
+import { THEME } from './theme';
 
-const COLORS = ['#ff4757', '#1e90ff', '#2ed573', '#ffa502', '#a55eea', '#f9ca24'];
 const HEIGHT = 8;
 
 // pseudo-aleatório determinístico: a posição de cada papel é função do tempo
@@ -20,7 +20,7 @@ export function Confetti({ count = 160 }) {
     if (!mesh.current) return;
     if (start.current === null) {
       start.current = clock.elapsedTime;
-      for (let i = 0; i < count; i++) mesh.current.setColorAt(i, new Color(COLORS[i % COLORS.length]));
+      for (let i = 0; i < count; i++) mesh.current.setColorAt(i, new Color(THEME.confetti[i % THEME.confetti.length]));
       mesh.current.instanceColor.needsUpdate = true;
     }
     const time = clock.elapsedTime - start.current;

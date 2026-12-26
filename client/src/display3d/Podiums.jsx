@@ -5,17 +5,18 @@ import { Color, MathUtils } from 'three';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 import { t } from '../i18n';
 import { podiumSlot } from './layout';
+import { THEME } from './theme';
 import { fitText, themeColor, useCanvasTexture } from './useCanvasTexture';
 
 // Um pódio por equipa: painel com nome + pontos, "concorrente" (avatar ou
 // inicial na cor da equipa) e crachá de estado. O estado vem do realizador.
 
 const STATUS_COLOR = {
-  answered: '#ff7a45',
+  answered: THEME.badge.answered,
   correct: '#22c55e',
   wrong: '#ef4444',
   buzzed: '#ffd23f',
-  queued: '#38bdf8',
+  queued: THEME.badge.queued,
   focus: '#ffd23f',
 };
 const FADED = new Set(['missed', 'locked', 'out']);
@@ -25,7 +26,7 @@ const MAX_RISE = 1.7;
 const teamHex = (team) => themeColor(`--color-team-${Math.abs(team.colorId ?? 0) % 8}`);
 
 function drawBadge(ctx, status, label, s) {
-  ctx.fillStyle = STATUS_COLOR[status] || '#4b3391';
+  ctx.fillStyle = STATUS_COLOR[status] || THEME.badge.other;
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = s * 0.06;
   ctx.beginPath();
@@ -48,7 +49,7 @@ function drawBadge(ctx, status, label, s) {
     ctx.lineTo(s * 0.33, s * 0.67);
     ctx.stroke();
   } else {
-    ctx.fillStyle = status === 'buzzed' ? '#12082b' : '#ffffff';
+    ctx.fillStyle = status === 'buzzed' ? THEME.badge.dark : '#ffffff';
     fitText(ctx, label || '!', { x: s / 2, y: s * 0.53, maxWidth: s * 0.7, size: s * 0.6 });
   }
 }
@@ -71,7 +72,7 @@ function DeltaFlyer({ delta }) {
   const draw = useCallback(
     (ctx, w, h) => {
       ctx.lineWidth = 16;
-      ctx.strokeStyle = '#12082b';
+      ctx.strokeStyle = THEME.badge.dark;
       ctx.fillStyle = delta > 0 ? '#5dff97' : '#ff6b6b';
       const text = `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`;
       ctx.font = '110px "Titan One", system-ui, sans-serif';
@@ -146,7 +147,7 @@ function Contestant({ team, color, off }) {
     <group>
       <mesh position={[0, -0.6, -0.12]} scale={[1, 0.95, 0.7]}>
         <capsuleGeometry args={[0.3, 0.35, 6, 16]} />
-        <meshStandardMaterial color={off ? '#3a3550' : color} roughness={0.65} />
+        <meshStandardMaterial color={off ? THEME.podium.offFigure : color} roughness={0.65} />
       </mesh>
       <mesh position={[0, 0, 0.14]}>
         <circleGeometry args={[0.44, 40]} />
@@ -160,16 +161,16 @@ function FrontPanel({ team, color, off, faded }) {
   const score = useAnimatedNumber(team.score);
   const draw = useCallback(
     (ctx, w, h) => {
-      ctx.fillStyle = '#12082b';
+      ctx.fillStyle = THEME.podium.screen;
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = off ? '#6b6480' : color;
+      ctx.fillStyle = off ? THEME.podium.offBand : color;
       ctx.fillRect(0, 0, w, h * 0.36);
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = 'rgba(0,0,0,0.6)';
       ctx.shadowBlur = 8;
       fitText(ctx, team.name || '?', { x: w / 2, y: h * 0.19, maxWidth: w - 28, size: 84, font: '"Nunito"', weight: '900' });
       ctx.shadowBlur = 0;
-      ctx.fillStyle = off ? '#8a84a0' : '#ffb38f';
+      ctx.fillStyle = off ? THEME.podium.offText : THEME.podium.score;
       fitText(ctx, off ? t('DESLIGADO', 'OFFLINE') : String(score), { x: w / 2, y: h * 0.69, maxWidth: w - 40, size: off ? 72 : 170 });
     },
     [team.name, color, off, score]
@@ -241,7 +242,7 @@ function Podium({ team, index, count, state, rise, riseDelay }) {
     <group ref={root} position={slot.position} scale={0.01}>
       <mesh ref={column} scale={[1, 0.001, 1]}>
         <boxGeometry args={[1.12, 1, 0.56]} />
-        <meshStandardMaterial color={off ? '#4a4560' : color} roughness={0.45} metalness={0.15} />
+        <meshStandardMaterial color={off ? THEME.podium.offBody : color} roughness={0.45} metalness={0.15} />
       </mesh>
       <group ref={lift}>
         <group ref={contestant} position={[0, 1.62, -0.05]}>
@@ -251,7 +252,7 @@ function Podium({ team, index, count, state, rise, riseDelay }) {
           )}
         </group>
         <RoundedBox args={[1.3, 1.1, 0.62]} radius={0.07} smoothness={3} position={[0, 0.55, 0]}>
-          <meshStandardMaterial color="#2a1a57" roughness={0.4} metalness={0.25} />
+          <meshStandardMaterial color={THEME.podium.body} roughness={0.55} metalness={0.05} />
         </RoundedBox>
         <FrontPanel team={team} color={color} off={off} faded={faded} />
         <mesh position={[0, 0.045, 0.02]}>

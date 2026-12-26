@@ -8,11 +8,12 @@ import { resolveScene, sceneKey } from '../display/resolveScene';
 import { Card, SceneTitle } from '../ui/primitives';
 import { MediaFrame } from '../ui/MediaFrame';
 import { TimerRing } from '../ui/TimerRing';
+import { THEME } from './theme';
 
 // Camada DOM por cima do estúdio: todo o texto que se lê do sofá vive aqui.
 // As zonas livres têm de bater certo com as `region` do CameraRig.
 
-const PANEL = 'rounded-3xl border border-stage-line bg-stage-950/95 shadow-2xl';
+const PANEL = 'rounded-[2.2rem] border-[3px] border-stage-line bg-stage-950/95 shadow-2xl';
 const ANSWER_BG = ['bg-answer-0', 'bg-answer-1', 'bg-answer-2', 'bg-answer-3'];
 
 function LobbyHud() {
@@ -109,9 +110,10 @@ function Answers({ options, correct, stacked }) {
         return (
           <div
             key={i}
-            className={`flex items-center gap-4 rounded-2xl px-5 py-[1.1vh] font-bold leading-tight text-white shadow-lg transition-all duration-500 ${text} ${ANSWER_BG[i % 4]} ${
+            className={`flex items-center gap-4 rounded-2xl px-5 py-[1.1vh] font-bold leading-tight shadow-lg transition-all duration-500 ${text} ${ANSWER_BG[i % 4]} ${
               isCorrect ? 'ring-4 ring-white shadow-[0_0_44px_rgba(34,197,94,0.8)]' : ''
             } ${dim ? 'opacity-35 saturate-0' : ''}`}
+            style={{ color: THEME.answerText[i % 4] }}
           >
             <span className="flex size-[1.7em] shrink-0 items-center justify-center rounded-xl bg-black/25 font-display">
               {isCorrect ? '✓' : ANSWER_LABELS[i % ANSWER_LABELS.length]}
@@ -212,7 +214,7 @@ function HudScene({ scene, game, round, gameResult }) {
       return <IntroHud round={round} />;
     case 'countdown':
       return (
-        <div className="bg-[radial-gradient(circle_at_50%_52%,rgba(18,8,43,0.92)_0%,rgba(18,8,43,0.8)_18vmin,transparent_38vmin)]">
+        <div className="bg-[radial-gradient(circle_at_50%_52%,rgb(from_var(--color-stage-950)_r_g_b/0.94)_0%,rgb(from_var(--color-stage-950)_r_g_b/0.82)_18vmin,transparent_38vmin)]">
           <CountdownScene round={round} />
         </div>
       );
@@ -246,7 +248,7 @@ export function Hud({ scene, game, round, gameResult }) {
   // pergunta → reveal partilham key: o media não recomeça e as respostas transitam
   const key = scene === 'question' ? `question-${round.roundType}-${round.questionNumber}` : `${scene}-${sceneKey({ game, round })}`;
   return (
-    <div key={key} className="fixed inset-0 z-10 animate-scene-in">
+    <div key={key} className="fixed inset-0 z-10 animate-scene-in" style={THEME.hud}>
       <HudScene scene={scene} game={game} round={round} gameResult={gameResult} />
     </div>
   );
