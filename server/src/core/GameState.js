@@ -1,4 +1,5 @@
 const { newTeamId, normalizeName } = require('../utils/ids');
+const { validateRecipe, defaultRecipe } = require('../players/recipe');
 
 // Estado do jogo. Equipas SEMPRE indexadas por teamId (uuid) — nunca por socket.id.
 // O socket é um detalhe de transporte: cai, volta, é substituído; a equipa sobrevive.
@@ -30,8 +31,8 @@ class GameState {
     return changed;
   }
 
-  // team: { teamId, name, colorId, score, connected, socketId, avatarVersion, joinedAt }
-  joinOrResume({ name, teamId, avatar }, socketId) {
+  // team: { teamId, name, colorId, score, connected, socketId, avatarVersion, character, joinedAt }
+  joinOrResume({ name, teamId, avatar, character }, socketId) {
     const cleanName = String(name || '').trim().slice(0, 20);
 
     // 1) resume por teamId (telemóvel guardou a identidade)
@@ -50,6 +51,7 @@ class GameState {
       team.connected = true;
       this.socketToTeam.set(socketId, team.teamId);
       if (avatar) this.setAvatar(team.teamId, avatar);
+      if (character) this.setCharacter(team.teamId, character);
       return { ok: true, team, resumed: true, replacedSocketId };
     }
 
@@ -66,11 +68,13 @@ class GameState {
       connected: true,
       socketId,
       avatarVersion: 0,
+      character: defaultRecipe(id, this.activeTeams().map((t) => t.character)),
       joinedAt: Date.now(),
     };
     this.teams.set(id, team);
     this.socketToTeam.set(socketId, id);
     if (avatar) this.setAvatar(id, avatar);
+    if (character) this.setCharacter(id, character);
     return { ok: true, team, resumed: false, replacedSocketId: null };
   }
 
@@ -92,6 +96,15 @@ class GameState {
     if (buffer.length > MAX_AVATAR_BYTES) return false;
     team.avatarVersion += 1;
     this.avatars.set(teamId, { buffer, mime: match[1], version: team.avatarVersion });
+    return true;
+  }
+
+  // Receita inválida não impede ninguém de jogar: fica a personagem que já tinha.
+  setCharacter(teamId, input) {
+    const team = this.teams.get(teamId);
+    const result = validateRecipe(input);
+    if (!team || !result.ok) return false;
+    team.character = result.recipe;
     return true;
   }
 
@@ -141,6 +154,7 @@ class GameState {
         colorId: t.colorId,
         score: t.score,
         connected: t.connected,
+        character: t.character,
         avatarUrl: this.avatars.has(t.teamId)
           ? `/api/avatars/${t.teamId}?v=${t.avatarVersion}`
           : null,

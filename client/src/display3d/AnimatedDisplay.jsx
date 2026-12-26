@@ -51,7 +51,7 @@ export default function AnimatedDisplay({ onFail }) {
           <PerformanceMonitor onDecline={() => setDpr((value) => Math.max(0.75, value - 0.25))} />
           <CameraRig shot={show.shot} count={teams.length} focusIndex={focusIndex} reducedMotion={reducedMotion} />
           <Studio lighting={show.lighting} title={show.wallTitle ? roundName || 'QUIZ MASTER' : ''} reducedMotion={reducedMotion} />
-          <Podiums teams={teams} states={show.podiums} risers={show.risers} />
+          <Podiums teams={teams} states={show.podiums} risers={show.risers} finale={show.scene === 'victory'} />
           <Presenter mood={show.mood} talking={show.talking} lookAt={lookAt} />
           {show.scene === 'victory' && !reducedMotion && <Confetti />}
         </Canvas>

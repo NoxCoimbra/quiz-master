@@ -5,6 +5,8 @@ import { join } from '../net/socket';
 import { useStore, useYou } from '../state/store';
 import { useHello } from '../hooks/useHello';
 import { compressImage } from '../lib/compressImage';
+import { PRESETS } from '../lib/characters';
+import { CharacterPicker } from '../ui/CharacterPicker';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { LogoLockup } from '../ui/LogoLockup';
 import { Button } from '../ui/primitives';
@@ -23,6 +25,7 @@ export default function Join() {
 
   const [name, setName] = useState('');
   const [avatar, setAvatar] = useState(null);
+  const [characterId, setCharacterId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
   const fileRef = useRef(null);
@@ -61,7 +64,8 @@ export default function Join() {
     }
     setError(null);
     setSubmitting(true);
-    join({ name: clean, avatar });
+    // vai a receita completa: um dia pode vir de um editor em vez de um preset
+    join({ name: clean, avatar, character: PRESETS.find((p) => p.id === characterId)?.recipe });
   }
 
   return (
@@ -98,9 +102,11 @@ export default function Join() {
           className="w-full rounded-2xl border border-stage-line bg-stage-800 px-5 py-4 text-center text-xl font-bold text-white placeholder-white/30 outline-none focus:border-accent"
         />
 
+        <CharacterPicker value={characterId} onChange={setCharacterId} />
+
         {error && <p className="font-bold text-danger">{error}</p>}
 
-        <Button type="submit" disabled={submitting || !name.trim()} className="w-full py-4 text-xl">
+        <Button type="submit" disabled={submitting || !name.trim()} className="sticky bottom-4 z-10 w-full py-4 text-xl shadow-2xl">
           {submitting ? t('A entrar…', 'Joining…') : t('Entrar no Jogo', 'Join the Game')}
         </Button>
       </form>

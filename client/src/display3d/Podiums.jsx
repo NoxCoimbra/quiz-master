@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Billboard, RoundedBox } from '@react-three/drei';
 import { Color, MathUtils } from 'three';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 import { t } from '../i18n';
 import { podiumSlot } from './layout';
+import { PlayerCharacter } from './players/PlayerCharacter';
+import { playerMood } from './players/moods';
+import CATALOG from '../../../shared/players/catalog.json';
 import { THEME } from './theme';
 import { fitText, themeColor, useCanvasTexture } from './useCanvasTexture';
 
@@ -22,6 +25,28 @@ const STATUS_COLOR = {
 const FADED = new Set(['missed', 'locked', 'out']);
 const NO_BADGE = new Set(['idle', 'missed', 'focus']);
 const MAX_RISE = 1.7;
+
+// A personagem fica num degrau atrás do pódio, à altura certa para pousar as
+// mãos no tampo seja qual for o tipo de corpo.
+const FIGURE = { scale: 0.88, z: -0.66, hands: 1.175 };
+const stepFor = (recipe) => FIGURE.hands - 0.955 * FIGURE.scale * CATALOG.shapes.body[recipe.body].scale[1];
+
+// Modelo por carregar ou com erro: fica o disco com a inicial.
+class CharacterBoundary extends Component {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    console.error('Personagem indisponível:', error);
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 const teamHex = (team) => themeColor(`--color-team-${Math.abs(team.colorId ?? 0) % 8}`);
 
@@ -58,8 +83,8 @@ function StatusBadge({ status, label }) {
   const draw = useCallback((ctx, w) => drawBadge(ctx, status, label, w), [status, label]);
   const texture = useCanvasTexture(128, 128, draw);
   return (
-    <mesh position={[0.4, 0.42, 0.2]}>
-      <planeGeometry args={[0.46, 0.46]} />
+    <mesh position={[0.56, 1.14, 0.38]}>
+      <planeGeometry args={[0.42, 0.42]} />
       <meshBasicMaterial map={texture} transparent toneMapped={false} />
     </mesh>
   );
@@ -89,11 +114,11 @@ function DeltaFlyer({ delta }) {
     if (!group.current) return;
     age.current += Math.min(dt, 0.1);
     const rise = Math.min(1, age.current / 0.7);
-    group.current.position.y = 2.1 + (1 - (1 - rise) ** 3) * 0.55;
+    group.current.position.y = 2.35 + (1 - (1 - rise) ** 3) * 0.55;
     group.current.scale.setScalar(0.4 + rise * 0.6);
   });
   return (
-    <Billboard ref={group} position={[0, 2.1, 0.3]}>
+    <Billboard ref={group} position={[0, 2.35, 0.3]}>
       <mesh>
         <planeGeometry args={[1.3, 0.65]} />
         <meshBasicMaterial map={texture} transparent depthTest={false} toneMapped={false} />
@@ -116,7 +141,7 @@ function useImage(url) {
   return loaded?.url === url ? loaded.image : null;
 }
 
-function Contestant({ team, color, off }) {
+function Contestant({ team, color, off, pin = false }) {
   const image = useImage(team.avatarUrl);
   const initial = team.name?.charAt(0).toUpperCase() || '?';
   const draw = useCallback(
@@ -145,10 +170,12 @@ function Contestant({ team, color, off }) {
   const texture = useCanvasTexture(256, 256, draw);
   return (
     <group>
-      <mesh position={[0, -0.6, -0.12]} scale={[1, 0.95, 0.7]}>
-        <capsuleGeometry args={[0.3, 0.35, 6, 16]} />
-        <meshStandardMaterial color={off ? THEME.podium.offFigure : color} roughness={0.65} />
-      </mesh>
+      {!pin && (
+        <mesh position={[0, -0.6, -0.12]} scale={[1, 0.95, 0.7]}>
+          <capsuleGeometry args={[0.3, 0.35, 6, 16]} />
+          <meshStandardMaterial color={off ? THEME.podium.offFigure : color} roughness={0.65} />
+        </mesh>
+      )}
       <mesh position={[0, 0, 0.14]}>
         <circleGeometry args={[0.44, 40]} />
         <meshBasicMaterial map={texture} transparent toneMapped={false} />
@@ -184,7 +211,7 @@ function FrontPanel({ team, color, off, faded }) {
   );
 }
 
-function Podium({ team, index, count, state, rise, riseDelay }) {
+function Podium({ team, index, count, state, rise, riseDelay, finale }) {
   const root = useRef(null);
   const lift = useRef(null);
   const column = useRef(null);
@@ -231,26 +258,49 @@ function Podium({ team, index, count, state, rise, riseDelay }) {
       y -= 0.12;
       tilt = 0.28;
     } else if (faded) y -= 0.12;
-    contestant.current.position.y = MathUtils.lerp(contestant.current.position.y, y, k * 1.6);
-    contestant.current.rotation.z = MathUtils.lerp(contestant.current.rotation.z, tilt, k);
+    if (contestant.current) {
+      contestant.current.position.y = MathUtils.lerp(contestant.current.position.y, y, k * 1.6);
+      contestant.current.rotation.z = MathUtils.lerp(contestant.current.rotation.z, tilt, k);
+    }
 
     strip.current.color.lerp(glow, k);
     strip.current.opacity = active ? 0.8 + Math.sin(time * 6) * 0.2 : off || faded ? 0.25 : 0.85;
   });
 
+  const standIn = (
+    <group ref={contestant} position={[0, 1.62, -0.05]}>
+      <Contestant team={team} color={color} off={off || faded} />
+    </group>
+  );
+
   return (
     <group ref={root} position={slot.position} scale={0.01}>
-      <mesh ref={column} scale={[1, 0.001, 1]}>
-        <boxGeometry args={[1.12, 1, 0.56]} />
+      <mesh ref={column} position-z={-0.32} scale={[1, 0.001, 1]}>
+        <boxGeometry args={[1.12, 1, 1.2]} />
         <meshStandardMaterial color={off ? THEME.podium.offBody : color} roughness={0.45} metalness={0.15} />
       </mesh>
       <group ref={lift}>
-        <group ref={contestant} position={[0, 1.62, -0.05]}>
-          <Contestant team={team} color={color} off={off || faded} />
-          {!NO_BADGE.has(state.status) && (
-            <StatusBadge status={state.status} label={state.label} />
-          )}
-        </group>
+        {team.character ? (
+          <CharacterBoundary fallback={standIn}>
+            <Suspense fallback={standIn}>
+              <group position={[0, stepFor(team.character), FIGURE.z]} scale={FIGURE.scale}>
+                <PlayerCharacter recipe={team.character} mood={playerMood(state.status, finale)} dimmed={off || state.status === 'out'} />
+              </group>
+              <mesh position={[0, stepFor(team.character) / 2, FIGURE.z]}>
+                <boxGeometry args={[1.0, stepFor(team.character), 0.56]} />
+                <meshStandardMaterial color={off ? THEME.podium.offBody : color} roughness={0.45} />
+              </mesh>
+              {team.avatarUrl && (
+                <group position={[-0.55, 1.16, 0.24]} scale={0.5}>
+                  <Contestant team={team} color={color} off={off} pin />
+                </group>
+              )}
+            </Suspense>
+          </CharacterBoundary>
+        ) : (
+          standIn
+        )}
+        {!NO_BADGE.has(state.status) && <StatusBadge status={state.status} label={state.label} />}
         <RoundedBox args={[1.3, 1.1, 0.62]} radius={0.07} smoothness={3} position={[0, 0.55, 0]}>
           <meshStandardMaterial color={THEME.podium.body} roughness={0.55} metalness={0.05} />
         </RoundedBox>
@@ -265,7 +315,7 @@ function Podium({ team, index, count, state, rise, riseDelay }) {
   );
 }
 
-export function Podiums({ teams, states, risers }) {
+export function Podiums({ teams, states, risers, finale }) {
   const top = Math.max(1, ...teams.map((team) => team.score));
   const ranking = [...teams].sort((a, b) => b.score - a.score).map((team) => team.teamId);
   return (
@@ -279,6 +329,7 @@ export function Podiums({ teams, states, risers }) {
             index={i}
             count={teams.length}
             state={states[team.teamId] || { status: 'idle' }}
+            finale={finale && (teams.some(({ teamId }) => states[teamId]?.status === 'focus') ? 'winner' : 'draw')}
             rise={risers ? Math.max(0, team.score / top) * MAX_RISE : 0}
             // mesma cadência de LeaderboardBars (staggered)
             riseDelay={risers ? ((teams.length - 1 - rank) * 700 + (rank === 0 ? 600 : 0)) / 1000 : 0}
