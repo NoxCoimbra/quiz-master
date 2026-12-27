@@ -18,7 +18,7 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 ## 1. Antes do jogo
 
 ### Sala de espera (enquanto entram equipas)
-- **lobby-1** — Bem-vindos ao Burros com Pressa! O único sítio onde a vossa cultura geral é avaliada em público. E sem anestesia.
+- **lobby-1** — Bem-vindos ao Quizorama! O único sítio onde a vossa cultura geral é avaliada em público. E sem anestesia.
 - **lobby-2** — Apontem a câmara ao código. É o quadrado aos quadradinhos. Se esta parte já está a ser difícil… temos uma longa noite pela frente.
 - **lobby-3** — Ainda falta gente? Não faz mal, eu espero. Não tenho mais nada na vida. *(pausa)* A sério, não tenho.
 - **lobby-4** — Escolham um bom nome de equipa. É provável que seja a coisa mais inteligente que fazem hoje.
@@ -31,7 +31,7 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **entra-4** — Esse é que é o nome da equipa? Tiveram tempo para pensar e ficou esse. Muito bem.
 
 ### Arranque do jogo
-- **inicio-1** — Senhoras e senhores, vai começar o Burros com Pressa! Há perguntas, há pontos, e há amizades que não chegam ao fim da noite.
+- **inicio-1** — Senhoras e senhores, vai começar o Quizorama! Há perguntas, há pontos, e há amizades que não chegam ao fim da noite.
 - **inicio-2** — As regras são simples: eu pergunto, vocês erram, eu finjo surpresa. Vamos a isso!
 
 ---

@@ -56,7 +56,7 @@ export default function AnimatedDisplay({ onFail }) {
             <CameraRig shot={show.shot} count={teams.length} focusIndex={focusIndex} reducedMotion={reducedMotion} />
           )}
           {stage?.studio !== false && (
-            <Studio lighting={show.lighting} title={show.wallTitle ? roundName || 'BURROS COM PRESSA' : ''} reducedMotion={reducedMotion} dais={!stage} />
+            <Studio lighting={show.lighting} title={show.wallTitle ? roundName || 'QUIZORAMA' : ''} reducedMotion={reducedMotion} dais={!stage} />
           )}
           {stage ? (
             <Suspense fallback={null}>

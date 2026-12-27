@@ -44,8 +44,8 @@ export function LobbyScene() {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.12),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(249,115,22,0.08),transparent_60%)]">
       <div className="animate-slide-up text-center">
         <LogoLockup />
-        <div className="mt-2 text-sm font-bold uppercase tracking-[0.2em] text-accent">
-          {t('O quiz de quem responde antes de pensar', 'The quiz for people who answer before they think')}
+        <div className="mt-2 text-sm font-bold uppercase tracking-[0.4em] text-accent">
+          {t('O Grande Concurso', 'The Big Game Show')}
         </div>
       </div>
 

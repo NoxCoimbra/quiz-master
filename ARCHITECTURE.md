@@ -1,4 +1,4 @@
-# Burros com Pressa — Arquitetura
+# Quizorama — Arquitetura
 
 Jogo de quiz estilo BUZZ para festas em rede local (LAN). Um ecrã de TV, um
 painel de anfitrião, e jogadores nos telemóveis com 4 botões coloridos + um
