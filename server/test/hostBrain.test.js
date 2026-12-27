@@ -129,3 +129,20 @@ test('errar no botão vermelho ouve-se mesmo com 0 pontos (sem score:applied)', 
   on('buzz:queue', { activeTeamId: null, lockedOut: ['a', 'b'] });
   assert.deepEqual(said.map((s) => s[0].replace(/-\d$/, '')), ['buzz-errado', 'buzz-timeout']);
 });
+
+test('pausa: o que esperava pela animação continua de onde parou', async () => {
+  const { createPausableTimers } = await import(pathToFileURL(path.join(ROOT, 'client/src/sound/pausableTimers.js')).href);
+  let clock = 0;
+  const waits = [];
+  const timers = createPausableTimers({ now: () => clock, start: (fn, ms) => waits.push({ fn, ms }) - 1, stop: (id) => id !== null && (waits[id].fn = null) });
+  let fired = 0;
+  timers.set(() => (fired += 1), 3000);
+  clock = 1000;
+  timers.pause();
+  assert.equal(waits[0].fn, null);
+  clock = 60000;
+  timers.resume();
+  assert.equal(waits[1].ms, 2000);
+  waits[1].fn();
+  assert.equal(fired, 1);
+});
