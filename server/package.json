@@ -1,7 +1,7 @@
 {
   "name": "quiz-master-server",
   "version": "2.0.0",
-  "description": "Quiz Master backend server",
+  "description": "Burros com Pressa backend server",
   "main": "server.js",
   "engines": {
     "node": ">=20"

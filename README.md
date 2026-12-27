@@ -1,4 +1,4 @@
-# Quiz Master 🎮
+# Burros com Pressa 🎮
 
 Jogo de quiz estilo **BUZZ** para festas em rede local. Uma TV, um anfitrião, e
 até 8 equipas nos telemóveis com 4 botões coloridos + um botão vermelho.

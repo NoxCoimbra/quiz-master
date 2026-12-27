@@ -324,7 +324,7 @@ export default function Admin() {
       <header className="mb-4 flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl text-white">
-            Quiz <span className="text-accent">Master</span> · {t('Anfitrião', 'Host')}
+            Burros <span className="text-accent">com Pressa</span> · {t('Anfitrião', 'Host')}
           </h1>
           <p className="text-sm text-white/50">
             {game?.phase === 'lobby' && t('Sala aberta — à espera de equipas', 'Room open — waiting for teams')}
