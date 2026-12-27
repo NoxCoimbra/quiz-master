@@ -43,7 +43,11 @@ export function useSoundCues() {
     };
     const later = createPausableTimers(); // efeitos à espera da animação; morrem com a fase
 
-    const onAnswered = ({ teamId }) => bellOf(teamId);
+    const onAnswered = ({ teamId }) => {
+      // na votação do Batoteiro só ele não vota: campainhas próprias denunciavam-no
+      if (useStore.getState().round?.phase === Phase.VOTE) soundManager.play('lockin');
+      else bellOf(teamId);
+    };
     const onBuzzQueue = ({ queue, activeTeamId, lockedOut: out }) => {
       onLockedOut(out);
       const now = [...queue.map((e) => e.teamId), activeTeamId].filter(Boolean);
