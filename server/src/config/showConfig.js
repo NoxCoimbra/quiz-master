@@ -4,6 +4,9 @@
 // As fases com prazo próprio (perguntas, escolhas, votos…) continuam em gameConfig.js.
 
 module.exports = {
+  // entre duas pausas/retomas da mesma equipa: apanha duplos toques e brincadeiras
+  pauseCooldownMs: 3000,
+
   // ── tempos (ms) por fase em que ninguém tem nada a fazer ──────────────
   dwell: {
     // tempo de ler as regras em voz alta: base + por caráter, dentro dos limites

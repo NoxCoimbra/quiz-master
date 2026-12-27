@@ -13,7 +13,8 @@ module.exports = {
     BUZZ: 'player:buzz',
     PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote'|'challenge'|'bet', value }
     SAVE_PROFILE: 'player:saveProfile', // convidado guarda a equipa como perfil
-    HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound'|'pause'|'resume'|(as de admin:show), … } — só o anfitrião
+    HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound'|'setPlayMode'|(as de admin:show), … } — só o anfitrião
+    PAUSE: 'player:pause', // { paused: bool } — qualquer equipa nos modos show/remote; em hosted só o anfitrião. Resposta: host:ack
     DISPLAY_EVENT: 'display:event', // { name: 'mediaEnded'|'wheelDone' }
     ADMIN_START_ROUND: 'admin:startRound', // { roundType }
     // modo espetáculo: action = 'startShow'|'playAgain'|'skipPhase'|'skipRound'|'stopShow'
@@ -27,6 +28,7 @@ module.exports = {
     ADMIN_ADJUST_SCORE: 'admin:adjustScore', // { teamId, delta }
     ADMIN_REMOVE_TEAM: 'admin:removeTeam', // { teamId }
     ADMIN_RESET: 'admin:resetGame',
+    ADMIN_SET_PLAY_MODE: 'admin:setPlayMode', // { mode: 'show'|'hosted'|'remote' } — só no lobby
     ADMIN_SET_PRESENTER_LOOK: 'admin:setPresenterLook', // {look} — só no lobby
     ADMIN_RENAME_PROFILE: 'admin:renameProfile', // { profileId, name }
     ADMIN_DELETE_PROFILE: 'admin:deleteProfile', // { profileId }
@@ -47,12 +49,12 @@ module.exports = {
     PHASE: 'round:phase', // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }
     ANSWERED: 'question:answered', // { teamId, answeredCount, eligibleCount }
     ANSWER_ACK: 'answer:ack', // { accepted, reason?, phaseId }
-    HOST_ACK: 'host:ack', // { accepted, reason? } — resposta a player:hostAction
+    HOST_ACK: 'host:ack', // { accepted, reason? } — resposta a player:hostAction e player:pause
     SCORE: 'score:applied', // { teamId, delta, reason, balance }
     ROUND_ENDED: 'round:ended', // { summary }
     GAME_ENDED: 'game:ended', // { finalLeaderboard, winner }
     GAME_RESET: 'game:reset',
-    GAME_PAUSED: 'game:paused', // { paused: bool }
+    GAME_PAUSED: 'game:paused', // { paused: bool, pausedBy: { teamId, name } | null (admin) }
     ERROR: 'error', // { code, message }
     // específicos de rondas
     BUZZ_QUEUE: 'buzz:queue', // { queue: [teamId], activeTeamId, deadline }

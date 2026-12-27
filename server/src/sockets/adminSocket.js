@@ -38,6 +38,11 @@ function registerAdminHandlers(socket, game, on) {
   guarded(C2S.ADMIN_REMOVE_TEAM, (payload) => game.removeTeam(String(payload.teamId)));
   guarded(C2S.ADMIN_RESET, () => game.resetGame());
 
+  guarded(C2S.ADMIN_SET_PLAY_MODE, (payload) => {
+    const result = game.setPlayMode(payload.mode);
+    if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Não foi possível mudar o modo: ${result.code}` });
+  });
+
   guarded(C2S.ADMIN_SET_PRESENTER_LOOK, (payload) => {
     const result = game.setPresenterLook(payload?.look);
     if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Não foi possível mudar o apresentador: ${result.code}` });

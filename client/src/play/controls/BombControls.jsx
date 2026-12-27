@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { useStore } from '../../state/store';
 import { haptics } from '../../lib/haptics';
 import { FourAnswerButtons } from './FourAnswerButtons';
+import { TurnBanner } from '../parts';
+import { PhoneScreen, SpectatorScreen } from '../screens';
 import { t } from '../../i18n';
 
 // A Bomba: se tens a bomba, alarme + pergunta; senão, assiste e reza.
@@ -22,30 +24,24 @@ export function BombControls({ round }) {
 
   if (!isHolder) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
-        <div className="text-6xl animate-bounce">💣</div>
-        <h2 className="font-display text-2xl text-white">
-          {holder ? t(`${holder.name} tem a bomba!`, `${holder.name} has the bomb!`) : t('A bomba anda por aí…', 'The bomb is out there…')}
-        </h2>
-        <p className="text-white/60">{t('Rezem para que não vos chegue às mãos', "Pray it doesn't land in your hands")}</p>
-      </div>
+      <SpectatorScreen
+        team={holder}
+        badge="💣"
+        title={holder ? t(`${holder.name} tem a bomba!`, `${holder.name} has the bomb!`) : t('A bomba anda por aí…', 'The bomb is out there…')}
+        subtitle={t('Rezem para que não vos chegue às mãos', "Pray it doesn't land in your hands")}
+      />
     );
   }
 
   if (!round.phaseData?.question) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-danger/20 p-8 text-center animate-scene-in">
-        <div className="text-7xl animate-shake">💣</div>
-        <h2 className="font-display text-3xl text-danger">{t('TENS A BOMBA!', 'YOU HAVE THE BOMB!')}</h2>
-      </div>
+      <PhoneScreen title={t('TENS A BOMBA!', 'YOU HAVE THE BOMB!')} tone="danger" mood="wait" badge="💣" animate="animate-shake" />
     );
   }
 
   return (
-    <div className="flex flex-1 flex-col animate-scene-in">
-      <div className="animate-pulse bg-danger px-4 py-3 text-center font-display text-2xl text-white">
-        {t('💣 TENS A BOMBA — RESPONDE!', '💣 YOU HAVE THE BOMB — ANSWER!')}
-      </div>
+    <div className="tone-danger flex flex-1 flex-col">
+      <TurnBanner danger icon="💣">{t('TENS A BOMBA — RESPONDE!', 'YOU HAVE THE BOMB — ANSWER!')}</TurnBanner>
       <FourAnswerButtons round={round} />
     </div>
   );

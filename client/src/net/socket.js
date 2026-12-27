@@ -19,8 +19,8 @@ const phaseId = () => useStore.getState().round?.phaseId;
 
 export const hello = (role, extras = {}) => socket.emit(C2S.HELLO, { role, ...extras });
 export const requestSync = () => socket.emit(C2S.REQUEST_SYNC);
-export const join = ({ name, teamId, avatar, character, profileId, saveProfile }) =>
-  socket.emit(C2S.JOIN, { name, teamId, avatar, character, profileId, saveProfile });
+export const join = ({ name, teamId, character, profileId, saveProfile }) =>
+  socket.emit(C2S.JOIN, { name, teamId, character, profileId, saveProfile });
 export const saveProfile = () => socket.emit(C2S.SAVE_PROFILE);
 export const sendAnswer = (value) => socket.emit(C2S.ANSWER, { value, phaseId: phaseId() });
 export const sendBuzz = () => socket.emit(C2S.BUZZ, { phaseId: phaseId() });
@@ -31,6 +31,10 @@ export const hostAction = (action, roundType) => socket.emit(C2S.HOST_ACTION, { 
 // role: 'admin' (PIN) ou 'host' (anfitrião-jogador). phaseId 0 = nenhuma ronda no ar.
 export const showAction = (role, action, payload = {}) =>
   socket.emit(role === 'admin' ? C2S.ADMIN_SHOW : C2S.HOST_ACTION, { action, phaseId: phaseId() ?? 0, ...payload });
+export const setPlayMode = (role, mode) =>
+  role === 'admin' ? socket.emit(C2S.ADMIN_SET_PLAY_MODE, { mode }) : socket.emit(C2S.HOST_ACTION, { action: 'setPlayMode', mode });
+// diz-se o que se quer (e não "troca"): dois telemóveis a pausar ao mesmo tempo não se anulam
+export const sendPause = (paused) => socket.emit(C2S.PAUSE, { paused });
 export const displayEvent = (name, payload) => socket.emit(C2S.DISPLAY_EVENT, { name, payload });
 
 export const admin = {

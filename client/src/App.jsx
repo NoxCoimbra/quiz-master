@@ -10,10 +10,10 @@ import { t } from './i18n';
 
 function NotFound() {
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-4 text-center p-8">
+    <div className="app min-h-dvh flex flex-col items-center justify-center gap-4 text-center p-8">
       <div className="font-display text-6xl text-accent">404</div>
       <p className="text-white/70">{t('Esta página não existe.', "This page doesn't exist.")}</p>
-      <Link to="/" className="rounded-2xl bg-accent px-6 py-3 font-bold text-stage-950">
+      <Link to="/" className="key key-accent rounded-2xl px-6 py-3 font-bold">
         {t('Entrar no jogo', 'Join the game')}
       </Link>
     </div>

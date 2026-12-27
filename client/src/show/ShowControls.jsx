@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { ROUND_META } from '../config';
 import { useServerTimer } from '../hooks/useServerTimer';
-import { admin, hostAction, showAction } from '../net/socket';
+import { admin, showAction } from '../net/socket';
 import { useGame, useStore } from '../state/store';
 import { Button, Card } from '../ui/primitives';
+import { ModePicker } from './ModePicker';
 import { t } from '../i18n';
 
 // Modo espetáculo: o servidor conduz o jogo inteiro (server/src/core/ShowRunner.js).
@@ -29,7 +30,7 @@ function CustomPlaylist({ onStart }) {
     <div className="flex flex-col gap-3">
       <ol className="flex flex-col gap-1.5">
         {chosen.map((type, i) => (
-          <li key={type} className="flex items-center gap-2 rounded-xl bg-stage-800 px-3 py-2">
+          <li key={type} className="flex items-center gap-2 rounded-xl screen px-3 py-2">
             <span className="min-w-0 flex-1 truncate font-bold">
               {i + 1}. {icon(type)} {nameOf(type)}
             </span>
@@ -38,7 +39,7 @@ function CustomPlaylist({ onStart }) {
             <Button variant="ghost" className="px-3 py-1" aria-label={t('Tirar', 'Remove')} onClick={() => setChosen(chosen.filter((x) => x !== type))}>×</Button>
           </li>
         ))}
-        <li className="rounded-xl bg-stage-800 px-3 py-2 font-bold opacity-60">
+        <li className="rounded-xl screen px-3 py-2 font-bold opacity-60">
           {chosen.length + 1}. {icon(FINALE)} {nameOf(FINALE)}
         </li>
       </ol>
@@ -66,10 +67,10 @@ export function ShowLauncher({ role, allowCustom = false }) {
   if (!preset) return null;
 
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className="flex flex-col gap-4 max-sm:p-4">
       <div>
         <h2 className="font-display text-lg text-accent">{t('Começar o jogo', 'Start the show')}</h2>
-        <p className="text-sm text-white/60">
+        <p className="text-sm text-cream/85">
           {t('O jogo corre sozinho até ao vencedor.', 'The game runs by itself all the way to the winner.')}
         </p>
       </div>
@@ -92,12 +93,12 @@ export function ShowLauncher({ role, allowCustom = false }) {
           </Button>
         )}
       </div>
-      {!hasTeams && <p className="text-sm text-white/60">{t('À espera da primeira equipa', 'Waiting for the first team')}</p>}
+      {!hasTeams && <p className="text-sm text-cream/85">{t('À espera da primeira equipa', 'Waiting for the first team')}</p>}
       {custom ? (
         <CustomPlaylist onStart={(rounds) => showAction(role, 'startShow', { preset: 'custom', rounds })} />
       ) : (
         <>
-          <p className="text-sm text-white/60">{preset.rounds.map((r) => `${icon(r.type)} ${r.name}`).join(' · ')}</p>
+          <p className="text-sm text-cream/85">{preset.rounds.map((r) => `${icon(r.type)} ${r.name}`).join(' · ')}</p>
           <Button className="py-4 text-lg" disabled={!hasTeams} onClick={() => showAction(role, 'startShow', { preset: preset.id })}>
             ▶ {t('Começar o jogo', 'Start the show')}
           </Button>
@@ -129,7 +130,7 @@ export function ShowBar({ role }) {
         <Button className="py-4 text-lg" onClick={() => showAction(role, 'playAgain')}>
           ↻ {t('Jogar outra vez', 'Play again')}
         </Button>
-        <p className="text-center text-xs text-white/60">
+        <p className="text-center text-xs text-cream/85">
           {t('As mesmas equipas, perguntas novas, pontos a zero', 'Same teams, new questions, scores back to zero')}
         </p>
         {open ? (
@@ -144,17 +145,12 @@ export function ShowBar({ role }) {
   }
 
   const paused = !!game?.paused;
-  const setPaused = (on) => {
-    if (role === 'host') hostAction(on ? 'pause' : 'resume');
-    else if (on) admin.pause();
-    else admin.resume();
-  };
   const between = game?.phase === 'intermission';
   const stopArmed = stopArmedAt === show.index;
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="flex flex-wrap justify-between gap-x-3 text-sm text-white/60">
+      <p className="flex flex-wrap justify-between gap-x-3 text-sm text-cream/85">
         <span>
           {t('Ronda', 'Round')} {show.index + 1}/{show.playlist.length}
           {show.next && ` · ${t('a seguir', 'next')}: ${show.next.name}`}
@@ -166,10 +162,13 @@ export function ShowBar({ role }) {
           {open ? t('Fechar comandos', 'Hide controls') : t('👑 Comandos do jogo', '👑 Game controls')}
         </Button>
       )}
-      {open && <div className="grid grid-cols-2 gap-2">
-        <Button className="px-3" onClick={() => setPaused(!paused)}>
-          {paused ? t('▶ Retomar', '▶ Resume') : t('⏸ Pausar', '⏸ Pause')}
-        </Button>
+      {open && <div className="grid grid-cols-2 gap-3">
+        {/* no telemóvel a pausa é de todos: vive no cabeçalho (PauseControls) */}
+        {role === 'admin' && (
+          <Button className="px-3" onClick={paused ? admin.resume : admin.pause}>
+            {paused ? t('▶ Retomar', '▶ Resume') : t('⏸ Pausar', '⏸ Pause')}
+          </Button>
+        )}
         <Button variant="ghost" className="px-3" onClick={() => showAction(role, 'skipPhase')}>
           {t('Avançar já', 'Move on now')} ▸
         </Button>
@@ -178,7 +177,7 @@ export function ShowBar({ role }) {
         </Button>
         <Button
           variant={stopArmed ? 'danger' : 'ghost'}
-          className="px-3"
+          className={`px-3 ${role === 'host' ? 'col-span-2' : ''}`}
           onClick={() => {
             if (stopArmed) showAction(role, 'stopShow');
             setStopArmedAt(stopArmed ? null : show.index);
@@ -191,10 +190,10 @@ export function ShowBar({ role }) {
   );
 }
 
-// Painel de admin: antes de começar escolhe-se a lista; depois conduz-se.
+// Painel de admin: antes de começar escolhe-se o modo e a lista; depois conduz-se.
 export function AdminShowPanel() {
   const show = useStore((s) => s.show);
-  const phase = useGame()?.phase;
+  const { phase, playMode } = useGame() || {};
   if (show) {
     return (
       <Card className="mb-4 flex flex-col gap-3">
@@ -205,10 +204,11 @@ export function AdminShowPanel() {
       </Card>
     );
   }
-  if (phase === 'round') return null;
+  if (phase !== 'lobby') return null;
   return (
-    <div className="mb-4">
-      <ShowLauncher role="admin" allowCustom />
+    <div className="mb-5 flex flex-col gap-5">
+      <ModePicker role="admin" />
+      {playMode !== 'hosted' && <ShowLauncher role="admin" allowCustom />}
     </div>
   );
 }

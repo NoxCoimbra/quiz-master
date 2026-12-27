@@ -78,6 +78,18 @@ Páginas: `/records` e `/records/:id`.
 `clearAll()`. Suporta pausa/retoma. Isto elimina a classe de bugs de timers
 fantasma da versão anterior.
 
+### Modos de jogo (`game.playMode`)
+Escolhe-se no lobby (`admin:setPlayMode` ou `hostAction 'setPlayMode'`), fica para o "jogar outra vez":
+- `show` (omissão) — corre sozinho, todos na mesma sala;
+- `hosted` — o anfitrião arranca rondas e avança; nada anda sozinho. Arrancar uma ronda avulsa ou
+  parar um espetáculo passa o jogo para aqui;
+- `remote` — como `show`, para quem está fora de casa. Só com `PUBLIC_URL` (`remoteAvailable`);
+  o servidor nunca abre túneis. `npm run remote` traz os dois e `PLAY_MODE=remote`.
+
+**Pausa** (`player:pause { paused }`): em `show`/`remote` qualquer equipa pausa e retoma (com
+`pauseCooldownMs` por equipa); em `hosted` só o anfitrião. `game.pausedBy` = `{ teamId, name }`, ou
+`null` se foi o admin. Saltar e parar são sempre só do anfitrião/admin.
+
 ### Modo espetáculo (`src/core/ShowRunner.js`)
 "Começar o jogo" e mais ninguém carrega em nada: INTRO → perguntas → reveals →
 placar da ronda → classificação geral → ronda seguinte … → Contagem Final → vencedor.
@@ -93,7 +105,7 @@ placar da ronda → classificação geral → ronda seguinte … → Contagem Fi
   index, next, autoAdvance: { deadline, durationMs, remainingMs } | null }`; `null` = modo manual.
   `autoAdvance` só existe quando a fase não tem `deadline` seu; em pausa vem `remainingMs`.
 - **Comandos**: `admin:show` ou, no telemóvel do anfitrião, `player:hostAction` com as mesmas ações
-  (`startShow`, `skipPhase`, `skipRound`, `stopShow`, `playAgain`; e `pause`/`resume`).
+  (`startShow`, `skipPhase`, `skipRound`, `stopShow`, `playAgain`).
   Com o espetáculo a correr recusam-se rondas avulsas; parado, tudo volta a ser à mão.
 
 ### Contrato de rondas (`src/core/Round.js`)

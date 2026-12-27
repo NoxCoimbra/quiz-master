@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus } from 'lucide-react';
 import { sendAnswer } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
-import { TimerRing } from '../../ui/TimerRing';
+import { useMyTeam } from '../../state/store';
+import { TeamAvatar } from '../../ui/TeamAvatar';
 import { t } from '../../i18n';
+import { ControlHeader, Points } from '../parts';
 import { PhoneScreen } from '../screens';
 import { BEAT, formatSalto, useRevealStep } from '../../display3d/rounds/salto/model';
 
@@ -38,7 +40,7 @@ function StepButton({ label, onStep, children }) {
       onPointerLeave={stop}
       onPointerCancel={stop}
       onContextMenu={(event) => event.preventDefault()}
-      className="flex size-16 shrink-0 touch-none select-none items-center justify-center rounded-2xl border-2 border-stage-line bg-stage-800 text-white transition-transform active:scale-90"
+      className="key key-quiet flex size-16 shrink-0 touch-none select-none items-center justify-center rounded-2xl"
     >
       {children}
     </button>
@@ -50,6 +52,7 @@ export function SaltoControls({ round }) {
   const { min = 0, max = 100, step = 1, unit = '' } = round.phaseData?.question || {};
   const [value, setValue] = useState(min);
   const [sent, setSent] = useState(false);
+  const myTeam = useMyTeam();
   const steps = Math.round((max - min) / step);
 
   const moveTo = (index) => {
@@ -69,18 +72,23 @@ export function SaltoControls({ round }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-5 p-6 animate-scene-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="font-display text-lg text-accent">{t('O teu salto', 'Your jump')}</div>
-          <div className="text-sm text-white/50">{t('Perto da resposta — sem passar', 'Close to the answer — never over')}</div>
-        </div>
-        {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />}
-      </div>
+    <div className="flex flex-1 flex-col justify-center gap-5 p-5 animate-scene-in short:gap-2 short:py-2">
+      <ControlHeader title={t('O teu salto', 'Your jump')} hint={t('Perto da resposta — sem passar', 'Close to the answer — never over')} round={round} />
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-1 rounded-3xl border-2 border-stage-line bg-stage-900/80 px-4 py-6">
-        <div className="font-display text-7xl leading-none text-white tabular-nums">{formatSalto(value, '')}</div>
-        <div className="h-7 font-display text-2xl text-accent">{unit}</div>
+      <div className="screen flex flex-1 flex-col items-center justify-center gap-1 rounded-3xl border-[6px] border-wood px-3 py-6 short:flex-row short:gap-4 short:py-1">
+        <div className="max-w-full font-display text-[clamp(2.6rem,17vw,4.5rem)] leading-none text-cream tabular-nums short:text-5xl">{formatSalto(value, '')}</div>
+        <div className="min-h-7 max-w-full break-words text-center font-display text-xl text-accent">{unit}</div>
+        {/* a personagem anda pela pista com o palpite */}
+        <div className="mt-6 w-full px-1 short:hidden [@media(max-height:640px)]:hidden" aria-hidden="true">
+          <div className="relative h-13">
+            {myTeam && (
+              <div className="absolute bottom-0" style={{ left: `calc((100% - 3rem) * ${(value - min) / (max - min || 1)})` }}>
+                <TeamAvatar team={myTeam} size="md" />
+              </div>
+            )}
+          </div>
+          <div className="h-3 rounded-full border-t-4 border-accent-deep bg-cream" />
+        </div>
       </div>
 
       <div className="flex items-center gap-3">
@@ -97,9 +105,9 @@ export function SaltoControls({ round }) {
             onChange={(event) => moveTo(Number(event.target.value))}
             aria-label={t('Comprimento do salto', 'Jump length')}
             aria-valuetext={formatSalto(value, unit)}
-            className="h-12 w-full touch-pan-y accent-accent"
+            className="dial h-12 w-full touch-pan-y"
           />
-          <div className="flex justify-between text-sm font-bold text-white/50 tabular-nums">
+          <div className="flex justify-between text-sm font-bold text-cream/85 tabular-nums">
             <span>{formatSalto(min, unit)}</span>
             <span>{formatSalto(max, unit)}</span>
           </div>
@@ -113,7 +121,7 @@ export function SaltoControls({ round }) {
         type="button"
         onClick={jump}
         disabled={sent}
-        className="rounded-3xl bg-accent py-6 font-display text-4xl text-stage-950 shadow-lg transition-transform active:scale-95 disabled:opacity-60"
+        className="key key-accent rounded-3xl py-6 font-display text-4xl [--key-depth:10px] disabled:opacity-60 short:py-2 short:text-2xl"
       >
         {t('SALTAR', 'JUMP')}
       </button>
@@ -142,7 +150,7 @@ export function SaltoReveal({ round, mine }) {
         subtitle={t('Olha para a TV — onde acaba a plataforma?', 'Watch the TV — where does the platform end?')}
         tone="accent"
       >
-        <div className="font-display text-4xl text-white">{formatSalto(mine.guess, data.unit)}</div>
+        <div className="screen rounded-2xl px-6 py-2 font-display text-4xl">{formatSalto(mine.guess, data.unit)}</div>
       </PhoneScreen>
     );
   }
@@ -166,9 +174,10 @@ export function SaltoReveal({ round, mine }) {
           : t(`${mine.rank}.º lugar — só os 3 mais perto pontuam`, `Place: ${mine.rank} — only the closest 3 score`)
       }
       tone={mine.delta > 0 ? 'success' : 'neutral'}
+      confetti={mine.exact || mine.rank === 1}
       animate="animate-pop-in"
     >
-      {mine.delta > 0 && <div className="font-display text-4xl text-success">+{mine.delta}</div>}
+      <Points value={mine.delta} />
     </PhoneScreen>
   );
 }

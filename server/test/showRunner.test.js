@@ -9,7 +9,7 @@ const { fakeClock, seededRandom } = require('./helpers');
 const { dwell, presets, stuckMs } = gameConfig.show;
 const HOUR = 3600 * 1000;
 
-function createGame({ teams = 4, seed = 7 } = {}) {
+function createGame({ teams = 4, seed = 7, ...options } = {}) {
   const clock = fakeClock();
   const emitted = [];
   const io = {
@@ -24,7 +24,8 @@ function createGame({ teams = 4, seed = 7 } = {}) {
     cancel: clock.cancel,
     onError: (err, key) => game.abortRound(err, key),
   });
-  game = new Game(io, gameConfig, { random: seededRandom(seed), timers });
+  game = new Game(io, gameConfig, { random: seededRandom(seed), timers, ...options });
+  game.wallNow = clock.now;
   game.gameNow = clock.now; // o tempo de resposta e os relógios do duelo seguem o relógio falso
   const ids = [];
   for (let i = 0; i < teams; i++) ids.push(game.handleJoin({ name: `Equipa ${i + 1}` }, { id: `s${i}` }).team.teamId);
@@ -182,19 +183,23 @@ test('parar: a ronda continua à mão e nada avança sozinho', () => {
   assert.equal(game.startRound('salto').code, 'show_a_decorrer');
   assert.equal(game.showAction('stopShow').ok, true);
   assert.equal(game.snapshotFor('admin').show, null);
+  assert.equal(game.playMode, 'hosted');
   clock.advance(HOUR);
   assert.equal(game.round.phase, Phase.INTRO);
   assert.equal(roundsStarted().length, 1);
   assert.equal(game.startRound('salto').ok, true);
 });
 
-test('modo manual: sem espetáculo não há timers de avanço', () => {
+test('modo com anfitrião: sem espetáculo não há timers de avanço', () => {
   const { game, clock } = createGame();
   game.startRound('fastFinger');
   clock.advance(HOUR);
   assert.equal(game.round.phase, Phase.INTRO);
   assert.equal(clock.pending(), 0);
   assert.equal(start(game).code, 'ronda_a_decorrer');
+  game.adminEndRound();
+  assert.equal(game.phase, 'intermission');
+  assert.equal(start(game).code, 'modo_com_anfitriao');
 });
 
 test('reiniciar a meio: volta ao lobby e nada mexe depois', () => {
@@ -231,15 +236,11 @@ test('jogar outra vez: mesmas equipas, pontos a zero, perguntas novas', () => {
   }
 });
 
-test('anfitrião-jogador: conduz o espetáculo; os outros não; a pausa só existe nele', () => {
+test('anfitrião-jogador: conduz o espetáculo; os outros não', () => {
   const { game, clock, ids } = createGame();
   const [host, other] = ids;
-  assert.equal(game.handleHostAction(host, 'pause').reason, 'sem_show');
   assert.equal(game.handleHostAction(other, 'startShow', { preset: 'quick' }).reason, 'nao_es_anfitriao');
   assert.equal(game.handleHostAction(host, 'startShow', { preset: 'quick' }).accepted, true);
-  assert.equal(game.handleHostAction(host, 'pause').accepted, true);
-  assert.equal(game.paused, true);
-  assert.equal(game.handleHostAction(host, 'resume').accepted, true);
   // o anfitrião cai: o jogo segue e quem o substitui pode conduzir
   game.handleDisconnect('s0');
   clock.advance(30000);
@@ -301,4 +302,101 @@ test('dardo que acaba cedo segue logo para o placar', () => {
   [...game.round.lives.keys()].slice(1).forEach((id) => game.round.lives.set(id, 0));
   until(() => game.round?.phase === Phase.SCOREBOARD, 10000);
   assert.equal(game.round.questionNumber, 1);
+});
+
+// ── modo de jogo ─────────────────────────────────────────────────────
+
+test('modo de jogo: só valores da lista, por omissão "show", e vai no sync', () => {
+  const { game, ids } = createGame();
+  assert.equal(game.snapshotFor('player', ids[0]).game.playMode, 'show');
+  for (const junk of [undefined, null, 'x', 7, {}, 'toString']) {
+    assert.equal(game.setPlayMode(junk).code, 'modo_invalido');
+  }
+  assert.equal(game.setPlayMode('hosted').ok, true);
+  assert.equal(game.snapshotFor('admin').game.playMode, 'hosted');
+  assert.equal(start(game).code, 'modo_com_anfitriao');
+  assert.equal(createGame({ playMode: 'lixo' }).game.playMode, 'show');
+});
+
+test('remoto: só com URL público; o arranque remoto já o traz escolhido, também depois do reset', () => {
+  const local = createGame({ playMode: 'remote' }).game;
+  assert.equal(local.playMode, 'show');
+  assert.equal(local.setPlayMode('remote').code, 'sem_url_publico');
+  assert.equal(local.snapshotFor('admin').game.remoteAvailable, false);
+
+  const { game } = createGame({ playMode: 'remote', remoteAvailable: true });
+  assert.equal(game.playMode, 'remote');
+  assert.equal(game.setPlayMode('show').ok, true);
+  game.resetGame();
+  assert.equal(game.playMode, 'remote');
+});
+
+test('modo de jogo: só muda no lobby, só pelo anfitrião, e fica para o jogo seguinte', () => {
+  const { game, ids, until } = createGame({ remoteAvailable: true });
+  assert.equal(game.handleHostAction(ids[1], 'setPlayMode', { mode: 'remote' }).reason, 'nao_es_anfitriao');
+  assert.equal(game.handleHostAction(ids[0], 'setPlayMode', { mode: 'remote' }).accepted, true);
+  start(game, { preset: 'custom', rounds: ['reflex'] });
+  assert.equal(game.setPlayMode('hosted').code, 'so_no_lobby');
+  until(() => game.phase === 'ended');
+  assert.equal(game.setPlayMode('hosted').code, 'so_no_lobby');
+  game.showAction('playAgain');
+  assert.equal(game.playMode, 'remote');
+});
+
+// ── pausa por qualquer equipa ────────────────────────────────────────
+
+for (const mode of ['show', 'remote']) {
+  test(`pausa em "${mode}": qualquer equipa para, qualquer outra retoma, e o que faltava fica guardado`, () => {
+    const { game, clock, ids, emitted } = createGame({ remoteAvailable: true });
+    game.setPlayMode(mode);
+    assert.equal(game.handlePause(ids[2], true).reason, 'sem_show', 'no lobby não há o que pausar');
+    start(game);
+    clock.advance(4000);
+    const total = dwellOf(game).durationMs;
+    assert.equal(game.handlePause(ids[2], true).accepted, true);
+    const pausedBy = { teamId: ids[2], name: 'Equipa 3' };
+    assert.deepEqual(game.snapshotFor('display').game.pausedBy, pausedBy);
+    assert.deepEqual(emitted.filter((e) => e.event === 'game:paused').at(-1).payload, { paused: true, pausedBy });
+    clock.advance(HOUR);
+    assert.equal(game.round.phase, Phase.INTRO);
+    assert.equal(dwellOf(game).remainingMs, total - 4000);
+    assert.equal(game.handlePause(ids[3], false).accepted, true);
+    assert.equal(game.snapshotFor('display').game.pausedBy, null);
+    assert.equal(dwellOf(game).deadline, clock.now() + total - 4000);
+    // o resto continua a ser só do anfitrião
+    for (const action of ['skipPhase', 'skipRound', 'stopShow']) {
+      assert.equal(game.handleHostAction(ids[2], action).reason, 'nao_es_anfitriao');
+    }
+  });
+}
+
+test('pausa: a mesma equipa tem de esperar entre toques; repetir o mesmo pedido não faz nada', () => {
+  const { game, clock, ids } = createGame();
+  const { pauseCooldownMs } = gameConfig.show;
+  start(game);
+  assert.equal(game.handlePause(ids[1], true).accepted, true);
+  assert.equal(game.handlePause(ids[2], true).accepted, true, 'dois ao mesmo tempo: continua em pausa');
+  assert.equal(game.pausedBy.teamId, ids[1]);
+  assert.equal(game.handlePause(ids[1], false).reason, 'espera_um_pouco');
+  assert.equal(game.paused, true);
+  clock.advance(pauseCooldownMs);
+  assert.equal(game.handlePause(ids[1], false).accepted, true);
+  assert.equal(game.handlePause(ids[1], true).reason, 'espera_um_pouco');
+  assert.equal(game.paused, false);
+  assert.equal(game.handlePause(ids[2], true).accepted, true, 'o tempo de espera é por equipa');
+});
+
+test('pausa com anfitrião: é só dele', () => {
+  const { game, ids } = createGame();
+  game.setPlayMode('hosted');
+  assert.equal(game.handlePause(ids[0], true).reason, 'sem_ronda');
+  game.startRound('fastFinger');
+  assert.equal(game.handlePause(ids[1], true).reason, 'nao_es_anfitriao');
+  assert.equal(game.paused, false);
+  assert.equal(game.handlePause(ids[0], true).accepted, true);
+  assert.equal(game.handlePause(ids[1], false).reason, 'nao_es_anfitriao');
+  game.resume(); // o admin também pode
+  assert.equal(game.paused, false);
+  game.pause();
+  assert.equal(game.pausedBy, null);
 });

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Phase } from '../net/protocol';
 import { hostAction } from '../net/socket';
-import { useStore, useShow, useMyTeam } from '../state/store';
+import { useStore, useGame, useShow, useMyTeam } from '../state/store';
 import { ShowBar, ShowLauncher } from '../show/ShowControls';
+import { ModePicker } from '../show/ModePicker';
 import { StandingScreen } from './screens';
 import { ROUND_META } from '../config';
 import { Button } from '../ui/primitives';
@@ -32,7 +33,7 @@ export function HostBar({ round }) {
   const show = useShow();
   if (show) {
     return (
-      <div className="border-t border-stage-line bg-stage-900/80 p-3">
+      <div className="wood sticky bottom-0 z-20 border-t-4 border-accent px-4 pb-3 pt-3">
         <ShowBar role="host" />
       </div>
     );
@@ -40,22 +41,25 @@ export function HostBar({ round }) {
   const label = hostNextLabel(round);
   if (!label) return null;
   return (
-    <div className="border-t border-stage-line bg-stage-900/80 p-3">
-      <Button className="w-full py-4 text-lg" onClick={() => hostAction('next')}>
+    <div className="wood sticky bottom-0 z-20 border-t-4 border-accent px-4 pb-2 pt-3 short:flex short:items-center short:gap-4 short:py-2">
+      <Button className="w-full rounded-2xl py-4 font-display text-xl short:py-2" onClick={() => hostAction('next')}>
         {label} ▸
       </Button>
-      <div className="mt-1 text-center text-[10px] font-bold uppercase tracking-widest text-white/40">
+      <div className="mt-2 text-center text-sm font-bold text-cream short:mt-0 short:shrink-0">
         {t('👑 és o anfitrião', "👑 you're the host")}
       </div>
     </div>
   );
 }
 
+// No lobby escolhe-se primeiro o modo; as rondas à mão são só para "Com anfitrião".
 // Escolha de ronda (lobby, intervalo e fim de jogo). Rondas já jogadas ficam
 // esbatidas mas continuam jogáveis — repetir é decisão do anfitrião.
 export function HostRoundPicker({ title = t('Escolhe a próxima ronda', 'Choose the next round') }) {
   const catalog = useStore((s) => s.catalog);
   const show = useShow();
+  const { phase, playMode } = useGame() || {};
+  const manual = playMode === 'hosted';
   const teams = useStore((s) => s.teams);
   const myTeam = useMyTeam();
   const [starting, setStarting] = useState(null);
@@ -65,13 +69,14 @@ export function HostRoundPicker({ title = t('Escolhe a próxima ronda', 'Choose 
   if (show) return <StandingScreen teams={teams} myTeamId={myTeam?.teamId} />;
 
   return (
-    <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
+    <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5">
       <div className="text-center">
-        <div className="text-xs font-bold uppercase tracking-[0.3em] text-accent">{t('👑 És o anfitrião', "👑 You're the host")}</div>
-        <h1 className="mt-1 font-display text-2xl text-white">{title}</h1>
+        <div className="font-bold text-accent">{t('👑 És o anfitrião', "👑 You're the host")}</div>
+        <h1 className="mt-1 font-display text-2xl text-cream">{manual ? title : t('Prepara o jogo', 'Set up the game')}</h1>
       </div>
-      <ShowLauncher role="host" />
-      {rounds.map((r) => (
+      {phase !== 'intermission' && <ModePicker role="host" />}
+      {!manual && <ShowLauncher role="host" />}
+      {manual && rounds.map((r) => (
         <button
           key={r.type}
           disabled={!!starting}
@@ -79,17 +84,17 @@ export function HostRoundPicker({ title = t('Escolhe a próxima ronda', 'Choose 
             setStarting(r.type);
             hostAction('startRound', r.type);
           }}
-          className={`flex items-center gap-3 rounded-2xl border border-stage-line bg-stage-900/70 px-4 py-3 text-left transition-all active:scale-[0.98] ${
-            r.played ? 'opacity-50' : ''
-          } ${starting === r.type ? 'border-accent' : ''}`}
+          className={`key flex min-w-0 items-center gap-3 rounded-2xl border-l-8 px-3 py-3 text-left text-cream ${
+            r.played ? 'border-stage-line [--key-face:var(--color-stage-900)]' : 'border-accent'
+          } ${starting === r.type ? 'ring-4 ring-accent' : ''}`}
         >
-          <span className="text-2xl">{ROUND_META[r.type]?.icon || '🎲'}</span>
+          <span className="screen flex size-12 shrink-0 items-center justify-center rounded-xl text-2xl">{ROUND_META[r.type]?.icon || '🎲'}</span>
           <span className="min-w-0 flex-1">
-            <span className="block font-display text-lg text-white">{r.name}</span>
-            <span className="block truncate text-xs text-white/50">{r.tagline}</span>
+            <span className="block font-display text-lg leading-tight">{r.name}</span>
+            <span className="mt-0.5 block text-sm leading-snug text-cream/80">{r.tagline}</span>
           </span>
           {r.played && (
-            <span className="shrink-0 rounded-full bg-stage-800 px-2 py-0.5 text-[10px] font-bold uppercase text-white/40">
+            <span className="shrink-0 rounded-full bg-success px-2 py-0.5 text-xs font-bold text-white">
               {t('já jogada', 'played')}
             </span>
           )}

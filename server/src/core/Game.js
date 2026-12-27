@@ -45,10 +45,14 @@ const ROUND_CLASSES = {
   finalCountdown: FinalCountdownRound,
 };
 
+// Como se joga, escolhido no lobby. show e remote correm sozinhos (ShowRunner);
+// remote é para quem está fora de casa e precisa de um URL público.
+const PLAY_MODES = ['show', 'hosted', 'remote'];
+
 // O orquestrador: um jogo por processo. Dono do estado, da ronda ativa e dos
 // timers. Todos os inputs dos sockets passam por aqui já resolvidos para teamId.
 class Game {
-  constructor(io, gameConfig, { random = Math.random, timers = null, profiles = null } = {}) {
+  constructor(io, gameConfig, { random = Math.random, timers = null, profiles = null, remoteAvailable = false, playMode = 'show' } = {}) {
     this.io = io;
     this.config = gameConfig;
     this.random = random;
@@ -60,7 +64,12 @@ class Game {
     this.draw = createDrawPool(this.state.usedQuestionIds);
     this.round = null;
     this.phase = 'lobby'; // lobby | round | intermission | ended
+    this.remoteAvailable = remoteAvailable;
+    this.defaultPlayMode = this._playModeError(playMode) ? 'show' : playMode;
+    this.playMode = this.defaultPlayMode;
     this.paused = false;
+    this.pausedBy = null; // { teamId, name } | null (o admin, ou não está em pausa)
+    this.pauseActions = new Map(); // teamId -> hora da última pausa/retoma (cooldown)
     this.pausedAt = null;
     this.pausedTotalMs = 0;
     this.playedRounds = [];
@@ -74,6 +83,19 @@ class Game {
     this.enabledCategories =
       Array.isArray(categories) && categories.length > 0 ? new Set(categories.map(String)) : null;
     this.syncAll();
+  }
+
+  _playModeError(mode) {
+    if (!PLAY_MODES.includes(mode)) return 'modo_invalido';
+    return mode === 'remote' && !this.remoteAvailable ? 'sem_url_publico' : null;
+  }
+
+  setPlayMode(mode) {
+    const code = this.phase === 'lobby' ? this._playModeError(mode) : 'so_no_lobby';
+    if (code) return { ok: false, code };
+    this.playMode = mode;
+    this.syncAll();
+    return { ok: true };
   }
 
   setPresenterLook(look) {
@@ -137,7 +159,7 @@ class Game {
       draw: this.draw,
       random: this.random,
       now: () => this.gameNow(),
-      wallNow: () => Date.now(),
+      wallNow: () => this.wallNow(),
       enabledCategories: () => this.enabledCategories,
       emit: (event, payload) => this._broadcast(event, payload),
       emitToTeam: (teamId, event, payload) => {
@@ -151,12 +173,19 @@ class Game {
   }
 
   // ── controlo de rondas ─────────────────────────────────────────────
-  // Arranque manual (admin ou anfitrião). Durante um espetáculo é preciso pará-lo antes.
+  // Arranque manual (admin ou anfitrião). Durante um espetáculo é preciso pará-lo
+  // antes. Quem arranca rondas à mão está, por definição, a jogar com anfitrião.
   startRound(roundType, options = {}) {
     if (this.show.running) return { ok: false, code: 'show_a_decorrer' };
     const result = this.launchRound(roundType, options);
-    if (result.ok && this.show.show) this.show.stop(); // espetáculo já acabado: volta-se ao manual
+    if (result.ok && (this.playMode !== 'hosted' || this.show.show)) this._goManual();
     return result;
+  }
+
+  _goManual() {
+    this.playMode = 'hosted';
+    this.show.clear(); // também um espetáculo já acabado
+    this.syncAll();
   }
 
   launchRound(roundType, options = {}) {
@@ -256,18 +285,47 @@ class Game {
       case 'skipRound':
         return this.show.skipRound(index);
       case 'stopShow':
-        return this.show.stop();
+        if (!this.show.running) return { ok: false, code: 'sem_show' };
+        this._goManual(); // a ronda em curso continua de onde está
+        return { ok: true };
       default:
         return { ok: false, code: 'acao_invalida' };
     }
   }
 
-  pause() {
+  // Pausa pedida de um telemóvel. Quando o jogo anda sozinho qualquer equipa a
+  // pode pedir ou levantar; com anfitrião, é dele.
+  handlePause(teamId, paused) {
+    const team = this.state.getTeam(teamId);
+    if (!team) return { accepted: false, reason: 'sem_equipa' };
+    if (this.playMode === 'hosted') {
+      if (teamId !== this.state.hostTeamId) return { accepted: false, reason: 'nao_es_anfitriao' };
+      if (!this.round) return { accepted: false, reason: 'sem_ronda' };
+    } else if (!this.show.running) {
+      return { accepted: false, reason: 'sem_show' };
+    }
+    if (paused === this.paused) return { accepted: true };
+    const now = this.wallNow();
+    if (now - (this.pauseActions.get(teamId) ?? -Infinity) < this.config.show.pauseCooldownMs) {
+      return { accepted: false, reason: 'espera_um_pouco' };
+    }
+    this.pauseActions.set(teamId, now);
+    if (paused) this.pause({ teamId, name: team.name });
+    else this.resume();
+    return { accepted: true };
+  }
+
+  wallNow() {
+    return Date.now();
+  }
+
+  pause(pausedBy = null) {
     if (this.paused) return;
     this.paused = true;
+    this.pausedBy = pausedBy;
     this.pausedAt = Date.now();
     this.timers.pause();
-    this.io.emit(S2C.GAME_PAUSED, { paused: true });
+    this.io.emit(S2C.GAME_PAUSED, { paused: true, pausedBy });
     this.show.publish();
   }
 
@@ -275,7 +333,7 @@ class Game {
     if (!this.paused) return;
     this._endPause();
     this.timers.resume();
-    this.io.emit(S2C.GAME_PAUSED, { paused: false });
+    this.io.emit(S2C.GAME_PAUSED, { paused: false, pausedBy: null });
     this.syncAll(); // deadlines mudaram com o resume
   }
 
@@ -283,6 +341,7 @@ class Game {
     if (this.pausedAt !== null) this.pausedTotalMs += Date.now() - this.pausedAt;
     this.pausedAt = null;
     this.paused = false;
+    this.pausedBy = null;
   }
 
   // Outra vez com as mesmas equipas: pontos a zero e perguntas novas.
@@ -303,6 +362,8 @@ class Game {
     this.round = null;
     this.state.reset();
     this.phase = 'lobby';
+    this.playMode = this.defaultPlayMode;
+    this.pauseActions.clear();
     this._endPause();
     this.playedRounds = [];
     this.gameResult = null;
@@ -424,7 +485,7 @@ class Game {
   // jogo funcionar remotamente sem ninguém na página de admin. A 1.ª equipa a
   // entrar conduz: avança fases (next) e escolhe/arranca rondas. Nunca expõe
   // ajustes de pontos, remoção de equipas, reset ou filtros de temas. Conduz
-  // também o modo espetáculo; a pausa só a tem enquanto ele corre.
+  // também o modo espetáculo. A pausa não passa por aqui: ver handlePause.
   handleHostAction(teamId, action, payload = {}) {
     if (!teamId || teamId !== this.state.hostTeamId) {
       return { accepted: false, reason: 'nao_es_anfitriao' };
@@ -442,12 +503,7 @@ class Game {
       const result = this.startRound(String(payload.roundType || ''));
       return result.ok ? { accepted: true } : { accepted: false, reason: result.code };
     }
-    if (action === 'pause' || action === 'resume') {
-      if (!this.show.running) return { accepted: false, reason: 'sem_show' };
-      this[action]();
-      return { accepted: true };
-    }
-    const result = this.showAction(action, payload);
+    const result = action === 'setPlayMode' ? this.setPlayMode(payload.mode) : this.showAction(action, payload);
     return result.ok ? { accepted: true } : { accepted: false, reason: result.code };
   }
 
@@ -501,7 +557,10 @@ class Game {
       serverTime: Date.now(),
       game: {
         phase: this.phase,
+        playMode: this.playMode,
+        remoteAvailable: this.remoteAvailable,
         paused: this.paused,
+        pausedBy: this.pausedBy,
         maxTeams: this.config.maxTeams,
         playedRounds: this.playedRounds,
         result: this.gameResult,

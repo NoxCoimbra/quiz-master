@@ -42,6 +42,7 @@ class ShowRunner {
   start({ preset, rounds } = {}) {
     if (this.running) return { ok: false, code: 'show_a_decorrer' };
     if (this.game.round) return { ok: false, code: 'ronda_a_decorrer' };
+    if (this.game.playMode === 'hosted') return { ok: false, code: 'modo_com_anfitriao' };
     if (this.game.state.teams.size === 0) return { ok: false, code: 'sem_equipas' };
     const playlist = preset === 'custom' ? this._customPlaylist(rounds) : this._presetPlaylist(preset);
     if (!playlist) return { ok: false, code: 'lista_invalida' };
@@ -54,14 +55,6 @@ class ShowRunner {
     if (this.game.state.teams.size === 0) return { ok: false, code: 'sem_equipas' };
     this.game.newGame();
     return this._run(this.show.preset, this.show.playlist);
-  }
-
-  // Volta ao modo manual; a ronda em curso continua de onde está.
-  stop() {
-    if (!this.show) return { ok: false, code: 'sem_show' };
-    this.clear();
-    this.game.syncAll();
-    return { ok: true };
   }
 
   // phaseId: a fase que quem carregou estava a ver (0 = nenhuma ronda no ar) —
@@ -143,7 +136,10 @@ class ShowRunner {
     this._clearPhaseTimers();
     this.show.index = index;
     const result = this.game.launchRound(this.show.playlist[index]);
-    if (!result.ok) this.stop(); // já não há equipas
+    if (!result.ok) {
+      this.clear(); // já não há equipas: não há jogo para continuar
+      this.game.syncAll();
+    }
     return result;
   }
 
