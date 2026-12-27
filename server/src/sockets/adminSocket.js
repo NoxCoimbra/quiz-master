@@ -17,6 +17,11 @@ function registerAdminHandlers(socket, game, on) {
     if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Não foi possível iniciar: ${result.code}` });
   });
 
+  guarded(C2S.ADMIN_SHOW, (payload) => {
+    const result = game.showAction(payload.action, payload);
+    if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Modo espetáculo: ${result.code}` });
+  });
+
   guarded(C2S.ADMIN_NEXT, (payload) => game.adminNext(payload.phaseId));
   guarded(C2S.ADMIN_REVEAL, () => game.adminReveal());
   guarded(C2S.ADMIN_SKIP_QUESTION, () => game.adminSkip());
@@ -32,6 +37,11 @@ function registerAdminHandlers(socket, game, on) {
 
   guarded(C2S.ADMIN_REMOVE_TEAM, (payload) => game.removeTeam(String(payload.teamId)));
   guarded(C2S.ADMIN_RESET, () => game.resetGame());
+
+  guarded(C2S.ADMIN_SET_PLAY_MODE, (payload) => {
+    const result = game.setPlayMode(payload.mode);
+    if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Não foi possível mudar o modo: ${result.code}` });
+  });
 
   guarded(C2S.ADMIN_SET_PRESENTER_LOOK, (payload) => {
     const result = game.setPresenterLook(payload?.look);

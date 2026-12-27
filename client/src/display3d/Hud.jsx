@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ANSWER_LABELS, ROUND_META, teamColor } from '../config';
 import { Phase } from '../net/protocol';
-import { useStore } from '../state/store';
+import { useShow, useStore } from '../state/store';
 import { t } from '../i18n';
 import { JoinCard } from '../display/scenes';
 import { resolveScene, sceneKey } from '../display/resolveScene';
@@ -11,7 +11,7 @@ import { RecordTicker } from '../profiles/RecordTicker';
 import { soundManager } from '../sound/SoundManager';
 import { MediaFrame } from '../ui/MediaFrame';
 import { TimerRing } from '../ui/TimerRing';
-import { playMode } from './gameMode';
+import { nextAdvance, playMode } from './gameMode';
 import { stageFor } from './rounds';
 import { THEME } from './theme';
 
@@ -350,16 +350,14 @@ function StageVictoryHud({ gameResult, winnerId }) {
 // Modo espetáculo: se o servidor disser quando avança sozinho, um anel discreto
 // no canto conta o que falta. Nas fases com relógio próprio não aparece.
 function NextRing({ game, round }) {
-  const info = game?.show;
-  const at = info && typeof info === 'object' ? [info.deadline, info.nextAt, info.advanceAt].find(Number.isFinite) : null;
-  const remaining = useServerTimer(at || null);
-  if (!at || game.paused || round?.deadline || remaining <= 0) return null;
-  const total = info.durationMs || info.totalMs || Math.max(remaining, 5000);
+  const next = nextAdvance(useShow());
+  const remaining = useServerTimer(next?.deadline);
+  if (!next || game?.paused || round?.deadline || remaining <= 0) return null;
   // no lugar do relógio da fase, que nestes momentos está vazio
   return (
     <div
       className="absolute right-[calc(3vw+2.2rem)] top-[3.4vh] flex size-[5.2rem] items-center justify-center rounded-full opacity-85 tv-drop"
-      style={{ background: `conic-gradient(var(--color-accent) ${Math.min(1, remaining / total) * 360}deg, var(--color-stage-700) 0)` }}
+      style={{ background: `conic-gradient(var(--color-accent) ${Math.min(1, remaining / next.durationMs) * 360}deg, var(--color-stage-700) 0)` }}
       data-next-ring
     >
       <div className="flex size-[4.4rem] flex-col items-center justify-center rounded-full bg-stage-950 leading-none text-white">

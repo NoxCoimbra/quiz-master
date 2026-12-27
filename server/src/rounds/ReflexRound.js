@@ -138,6 +138,11 @@ class ReflexRound extends Round {
     this.ctx.timers.set('round:reflex:next', 1500, () => this.nextFlash());
   }
 
+  shiftClock(ms) {
+    super.shiftClock(ms);
+    if (this.lastResult) this.lastResult = { ...this.lastResult, at: this.lastResult.at + ms };
+  }
+
   getSnapshot() {
     return {
       ...this.phasePayload(),

@@ -202,6 +202,13 @@ class BatoteiroRound extends Round {
     this.setPhase(Phase.VOTE, { ...this.phaseData, done: this.voteDone });
   }
 
+  shiftClock(ms) {
+    super.shiftClock(ms);
+    if (!this.phaseData.done) return;
+    this.voteDone = { ...this.voteDone, resolvedAt: this.voteDone.resolvedAt + ms };
+    this.phaseData.done = this.voteDone;
+  }
+
   onTeamRemoved(teamId) {
     super.onTeamRemoved(teamId);
     this.votes.delete(teamId);

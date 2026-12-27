@@ -188,6 +188,13 @@ class GameState {
     return this.publicTeams().sort((a, b) => b.score - a.score);
   }
 
+  // Jogo novo com as mesmas equipas. As perguntas já vistas continuam gastas.
+  resetScores() {
+    for (const team of this.teams.values()) team.score = 0;
+    this.scoreLog = [];
+    this.usedCategories.clear();
+  }
+
   reset() {
     this.teams.clear();
     this.socketToTeam.clear();

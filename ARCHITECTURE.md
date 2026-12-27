@@ -78,6 +78,44 @@ Páginas: `/records` e `/records/:id`.
 `clearAll()`. Suporta pausa/retoma. Isto elimina a classe de bugs de timers
 fantasma da versão anterior.
 
+### Modos de jogo (`game.playMode`)
+Escolhe-se no lobby (`admin:setPlayMode` ou `hostAction 'setPlayMode'`), fica para o "jogar outra vez":
+- `show` (omissão) — corre sozinho, todos na mesma sala;
+- `hosted` — o anfitrião arranca rondas e avança; nada anda sozinho. Arrancar uma ronda avulsa ou
+  parar um espetáculo passa o jogo para aqui;
+- `remote` — como `show`, para quem está fora de casa. Só com `PUBLIC_URL` (`remoteAvailable`);
+  o servidor nunca abre túneis. `npm run remote` traz os dois e `PLAY_MODE=remote`.
+
+**Pausa** (`player:pause { paused }`): em `show`/`remote` qualquer equipa pausa e retoma (com
+`pauseCooldownMs` por equipa); em `hosted` só o anfitrião. `game.pausedBy` = `{ teamId, name }`, ou
+`null` se foi o admin. Saltar e parar são sempre só do anfitrião/admin.
+
+**Pausa e animações**: a TV anima a partir de carimbos de hora real: `round.startedAt` (em todas as
+fases) e, em algumas, `revealAt`, `explodedAt`, `done.resolvedAt` ou o `at` do Reflexo. Em pausa, o
+"agora" é `game.pausedAt`; ao retomar, `Round.shiftClock(ms)` empurra-os todos. Uma ronda com um
+carimbo novo junta-o a `STAMPS` (`Round.js`) ou estende `shiftClock`. Retomar manda `game:paused` e
+`state:sync`, nunca `round:phase`: é nesse evento que disparam os sons e as falas.
+
+### Modo espetáculo (`src/core/ShowRunner.js`)
+"Começar o jogo" e mais ninguém carrega em nada: INTRO → perguntas → reveals →
+placar da ronda → classificação geral → ronda seguinte … → Contagem Final → vencedor.
+- **Uma regra só**: uma fase sem nenhum timer `round:` está à espera de um humano; fica
+  no ar o tempo de `config/showConfig.js` (`dwell`, com exceções por ronda) e avança por
+  `game.adminNext()`. As rondas não sabem que o espetáculo existe — uma ronda nova só
+  precisa de um `reveal` próprio se a animação passar dos 6,5 s (ou de `revealMs` no phaseData).
+- **Voz**: o servidor não ouve a TV; `showConfig.voice` guarda a duração das falas, e o INTRO e o
+  placar esperam por elas (`marginMs` é a folga). `test/hostVoiceTiming.test.js` compara com os mp3.
+- **Nunca encrava**: um cão de guarda apanha fases que perderam o timer; uma fase com mais
+  de `stuckMs` é empurrada (Avançar → Saltar → Revelar → prazo a zero → fechar a ronda);
+  uma final saltada ou rebentada acaba o jogo com quem vai à frente.
+- **Listas** (`presets`): acabam sempre em `finalCountdown`; o admin também faz a sua (`custom`).
+- **Estado**: `show` no `state:sync` e em `show:update` — `{ running, status, preset, playlist,
+  index, next, autoAdvance: { deadline, durationMs, remainingMs } | null }`; `null` = modo manual.
+  `autoAdvance` só existe quando a fase não tem `deadline` seu; em pausa vem `remainingMs`.
+- **Comandos**: `admin:show` ou, no telemóvel do anfitrião, `player:hostAction` com as mesmas ações
+  (`startShow`, `skipPhase`, `skipRound`, `stopShow`, `playAgain`).
+  Com o espetáculo a correr recusam-se rondas avulsas; parado, tudo volta a ser à mão.
+
 ### Contrato de rondas (`src/core/Round.js`)
 Cada ronda estende `Round` e implementa o ciclo de vida (`onStart`,
 `onAdminNext`, `onAnswer`, `onBuzz`, `onPick`, `onDisplayEvent`) e leituras sem
@@ -157,6 +195,7 @@ npm test                          # testes unitários (node --test, relógio fal
 npm run test:e2e                  # rondas novas + finale, em tempo real (~3 min)
 node scripts/smoke.mjs <ronda>    # 1 ronda ponta-a-ponta por sockets reais
 node scripts/reconnect.mjs        # queda+religação, PIN, session:replaced
+node scripts/show.mjs quick       # modo espetáculo em tempo real, sem ninguém a avançar (quick|normal|marathon)
 node scripts/fullgame.mjs 8       # jogo simulado, 8 equipas (não cobre todas as rondas)
 TV=1 node scripts/fullgame.mjs 8  # o mesmo com uma TV real no Chromium, a vigiar a consola
 ```

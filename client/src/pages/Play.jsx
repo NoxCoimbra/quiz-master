@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pause } from 'lucide-react';
 import { useStore, useGame, useRound, useYou, useMyTeam, useIsHost } from '../state/store';
 import { Phase } from '../net/protocol';
 import { useHello } from '../hooks/useHello';
@@ -10,6 +9,8 @@ import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreCue } from '../play/ScoreCue';
 import { ScoreNumber } from '../ui/ScoreNumber';
 import { controlsFor, ROUND_VIEWS, SELF_MANAGED } from '../play/controls';
+import { usePause } from '../hooks/usePause';
+import { PauseKey, PausedBanner } from '../show/PauseControls';
 import { HostBar, HostRoundPicker } from '../play/HostControls';
 import { TargetPicker } from '../play/controls/TargetPicker';
 import { BatoteiroVote } from '../play/controls/BatoteiroControls';
@@ -265,6 +266,7 @@ export default function Play() {
   const drain = useStore((s) => s.drain);
   const batoteiroSecret = useStore((s) => s.batoteiroSecret);
   const isHost = useIsHost();
+  const pause = usePause();
 
   // sem identidade (ou identidade morta) → voltar ao registo
   useEffect(() => {
@@ -302,12 +304,11 @@ export default function Play() {
             <span className="text-xs font-bold text-cream/85">{t('pts', 'pts')}</span>
             <ScoreCue teamId={myTeam.teamId} />
           </div>
+          <PauseKey pause={pause} />
         </header>
       )}
 
-      {game?.paused && (
-        <div role="status" className="your-turn flex items-center justify-center gap-2 px-4 py-2 font-display text-lg"><Pause className="size-5 fill-current" aria-hidden="true" />{t('Jogo em pausa', 'Game paused')}</div>
-      )}
+      <PausedBanner pause={pause} />
 
       {/* em pausa o servidor recusa inputs: não deixar "gastar" um toque */}
       <main className={`flex flex-1 flex-col ${game?.paused ? 'pointer-events-none opacity-50' : ''}`}>

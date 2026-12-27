@@ -27,6 +27,14 @@ export const sendBuzz = () => socket.emit(C2S.BUZZ, { phaseId: phaseId() });
 export const sendPick = (kind, value) => socket.emit(C2S.PICK, { kind, value, phaseId: phaseId() });
 // anfitrião-jogador (jogo remoto sem admin): 'next' avança fases; 'startRound' escolhe a ronda
 export const hostAction = (action, roundType) => socket.emit(C2S.HOST_ACTION, { action, roundType, phaseId: phaseId() });
+// modo espetáculo: 'startShow' | 'playAgain' | 'skipPhase' | 'skipRound' | 'stopShow'.
+// role: 'admin' (PIN) ou 'host' (anfitrião-jogador). phaseId 0 = nenhuma ronda no ar.
+export const showAction = (role, action, payload = {}) =>
+  socket.emit(role === 'admin' ? C2S.ADMIN_SHOW : C2S.HOST_ACTION, { action, phaseId: phaseId() ?? 0, ...payload });
+export const setPlayMode = (role, mode) =>
+  role === 'admin' ? socket.emit(C2S.ADMIN_SET_PLAY_MODE, { mode }) : socket.emit(C2S.HOST_ACTION, { action: 'setPlayMode', mode });
+// diz-se o que se quer (e não "troca"): dois telemóveis a pausar ao mesmo tempo não se anulam
+export const sendPause = (paused) => socket.emit(C2S.PAUSE, { paused });
 export const displayEvent = (name, payload) => socket.emit(C2S.DISPLAY_EVENT, { name, payload });
 
 export const admin = {

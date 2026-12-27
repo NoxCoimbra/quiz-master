@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Trash2, Play, Eye, SkipForward, Pause, Square, RotateCcw, Info } from 'lucide-react';
 import { useStore, useGame, useRound, useCatalog } from '../state/store';
+import { AdminShowPanel } from '../show/ShowControls';
 import { Phase } from '../net/protocol';
 import { admin } from '../net/socket';
 import { useHello } from '../hooks/useHello';
@@ -332,6 +333,7 @@ export default function Admin() {
             {game?.phase === 'intermission' && t('Intervalo entre rondas', 'Break between rounds')}
             {game?.phase === 'ended' && t('Jogo terminado', 'Game over')}
             {game?.paused && t(' · ⏸ EM PAUSA', ' · ⏸ PAUSED')}
+            {game?.paused && game.pausedBy && `: ${game.pausedBy.name}`}
           </p>
         </div>
         <Button variant="danger" onClick={() => setConfirmReset(true)} className="flex shrink-0 items-center gap-2">
@@ -339,10 +341,13 @@ export default function Admin() {
         </Button>
       </header>
 
+      <AdminShowPanel />
+
       {game?.phase === 'lobby' && <PresenterPicker selected={game.presenterLook} />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <RoundLauncher catalog={catalog} />
+        {/* rondas avulsas só com anfitrião: nos outros modos o jogo anda sozinho */}
+        {game?.playMode === 'hosted' && <RoundLauncher catalog={catalog} />}
         <div className={`flex min-w-0 flex-col gap-4 ${game?.phase === 'round' ? 'order-first lg:order-none' : ''}`}>
           <GameControls round={round} paused={game?.paused} />
           <TeamsTable teams={teams} />

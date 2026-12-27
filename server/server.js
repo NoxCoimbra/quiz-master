@@ -47,7 +47,11 @@ const io = new Server(server, {
 });
 
 const profiles = new ProfileStore();
-const game = new Game(io, gameConfig, { profiles });
+const game = new Game(io, gameConfig, {
+  profiles,
+  remoteAvailable: getServerInfo(PORT).remote, // há um URL público (scripts/remote.sh)
+  playMode: process.env.PLAY_MODE,
+});
 setupSockets(io, game, { adminPin: ADMIN_PIN });
 
 // API antes do static/catch-all

@@ -206,7 +206,7 @@ class TheFloorRound extends Round {
   // Volta a anunciar a fase atual com dados novos, SEM mexer no prazo.
   refresh(phaseData) {
     this.phaseData = phaseData;
-    this.emitPhase();
+    this.emitPhase({ restart: false });
   }
 
   onPick(teamId, pick) {

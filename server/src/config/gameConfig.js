@@ -5,6 +5,7 @@
 module.exports = {
   maxTeams: 8,
   pickTimeoutSec: 12, // tempo para escolher categoria/vítima/passe antes do auto-pick
+  show: require('./showConfig'), // modo espetáculo: tempos entre fases e listas de rondas
   feedbackSec: 4, // tempo de exibição do REVEAL antes do admin poder avançar confortavelmente
 
   rounds: [

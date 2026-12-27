@@ -80,6 +80,32 @@ class TimerService {
     return this._timers.has(key);
   }
 
+  hasPrefix(prefix) {
+    return [...this._timers.keys()].some((key) => key.startsWith(prefix));
+  }
+
+  // Quanto falta (também em pausa), ou null se não existe.
+  remaining(key) {
+    const entry = this._timers.get(key);
+    if (!entry) return null;
+    return entry.remaining ?? Math.max(0, entry.deadline - this._now());
+  }
+
+  // O próximo timeout único com este prefixo (os intervals não contam).
+  nextKey(prefix) {
+    const keys = [...this._timers].filter(([key, entry]) => key.startsWith(prefix) && entry.interval === null);
+    keys.sort(([a], [b]) => this.remaining(a) - this.remaining(b));
+    return keys.length > 0 ? keys[0][0] : null;
+  }
+
+  // Dispara já um timeout, como se o prazo tivesse acabado agora.
+  fire(key) {
+    const entry = this._timers.get(key);
+    if (!entry) return;
+    this.clear(key);
+    this._run(key, entry.fn);
+  }
+
   get paused() {
     return this._paused;
   }
