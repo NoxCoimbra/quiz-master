@@ -109,7 +109,12 @@ function framing(now) {
 }
 
 export const SHOT = {
-  region: { x0: 0.03, x1: 0.97, y0: 0.23, y1: 0.99 },
+  // no fim da onda a faixa do vencedor (HUD) fica em baixo: a cena sobe um pouco
+  get region() {
+    const { round } = useStore.getState();
+    const banner = round?.phase === Phase.REVEAL && round.phaseData?.waveOver && phaseElapsedMs(round) > CHEER * 1000;
+    return { x0: 0.03, x1: 0.97, y0: 0.23, y1: banner ? 0.9 : 0.99 };
+  },
   depth: 2.4,
   get center() {
     return [0, framing(serverNow()).y, 0.7];

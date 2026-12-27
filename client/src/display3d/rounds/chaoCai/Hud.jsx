@@ -67,7 +67,8 @@ export function ChaoCaiHud({ round }) {
           showTimer={!isReveal}
         />
       </div>
-      {banner}
+      {/* em baixo: em cima estão as placas VERDADEIRO / FALSO */}
+      {banner && <div className="mt-auto flex justify-center">{banner}</div>}
     </div>
   );
 }
