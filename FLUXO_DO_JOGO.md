@@ -1,7 +1,11 @@
 # FLUXO DO JOGO — como é jogar, do lado das equipas 🎮
 
+> O jogo tem hoje **16 rondas**. Este guia cobre em detalhe as rondas abaixo; O Batoteiro, Palavras
+> Proibidas e A Cadeia estão descritas no painel de admin (ⓘ de cada ronda) e em `REPORT.md`. A
+> numeração das rondas mais antigas é a original e já não corresponde à ordem do jogo.
+
 Um jogo completo simulado com **4 equipas** — **Os Bugs**, **As Moléculas**, **Os Pixels**
-e **Os Cambistas** — a jogar as **12 rondas todas**, pela ordem configurada em
+e **Os Cambistas** — a jogar as rondas pela ordem configurada em
 `server/src/config/gameConfig.js`. Tudo o que está descrito é o comportamento real do código.
 *(Os placares de exemplo são ilustrativos.)*
 
@@ -77,47 +81,55 @@ aparece só 🔊 — o som é para a sala).
 
 **Placar**: Bugs 320 · Moléculas 300 · Cambistas 260 · Pixels 210
 
-## Ronda 3 — Botão Vermelho 🔴 (6 perguntas)
+## O Chão Cai 🕳️ (3 ondas · verdadeiro/falso · sem tema)
 
-**Quem joga**: quem carregar primeiro. **Botões**: o VERMELHO, depois as 4 cores.
+- Na TV: uma afirmação e dois lados do chão — **VERDADEIRO** e **FALSO**. No telemóvel: dois botões gigantes.
+- Quando o tempo acaba (8 s) cada equipa corre para o lado que escolheu e **o chão do lado errado abre-se**.
+  Quem não escolheu cai também.
+- Quem cai fica no fundo até à **onda seguinte**; depois voltam todos.
+- A onda acaba quando só resta uma equipa de pé, quando caem todas, ou ao fim de 6 perguntas.
+- **Pontos:** +10 por cada pergunta aguentada · **+30** para quem fica sozinho de pé · +15 a cada equipa
+  de pé se a onda chegar às 6 perguntas. Cair não tira pontos.
+- A ronda avança sozinha.
 
-1. Sorteio → **Moléculas** → escolhem **Quem Disse Isto?**.
-2. A pergunta aparece na TV: *"'I prefer not to speak. If I speak I am in big trouble.'
-   Quem disse?"*. Quem acha que sabe **esmaga o vermelho** — forma-se uma fila pela ordem
-   das buzinadas (20 s de janela).
-3. O primeiro da fila responde **sozinho** (8 s). Se **errar ou deixar passar o tempo: −15**
-   e a vez passa ao seguinte da fila; a pergunta vai valendo menos a cada salto
-   (**40 − 5 por falhado antes, mínimo 10**). Se ninguém carregar, ninguém pontua.
+---
 
-**Placar**: Bugs 380 · Moléculas 360 · Cambistas 300 · Pixels 240
+## O Que É Isto? 🔍 (6 imagens · sem tema)
 
-## Ronda 4 — Memória 🎬 (4 perguntas · sem tema)
+- A TV mostra uma imagem (bandeira, quadro, mapa) em **grande plano extremo**; a câmara vai recuando
+  durante 22 s. As opções NÃO aparecem na TV.
+- Quem souber carrega no **BOTÃO VERMELHO**: a imagem pára e essa equipa vê as 4 opções no telemóvel
+  (8 s para responder, sozinha).
+- **Certa:** de **50** pontos (logo no início) a **15** (imagem toda à vista).
+- **Errada ou sem resposta:** −10, a equipa fica bloqueada nessa imagem e a câmara continua a recuar.
+- Ninguém carrega → ninguém pontua. O anfitrião avança para a imagem seguinte.
 
-**Quem joga**: todos. **Botões**: 4 cores — mas só depois do vídeo.
+---
 
-1. A TV avisa: *"olhos no ecrã"*. Passa um vídeo **uma única vez** (ex.: o lance do Éder na
-   final do Euro 2016, cortado mesmo antes do remate). Os telemóveis ficam bloqueados
-   enquanto o vídeo corre.
-2. Quando acaba, aparece a pergunta: *"O que acontece a seguir?"* + 4 opções (20 s).
-3. **Certa: +35.** Sem bónus de velocidade — aqui vale a memória, não o dedo.
+## O Salto 🦘 (5 perguntas · resposta numérica)
 
-**Placar**: Bugs 450 · Moléculas 430 · Cambistas 370 · Pixels 310
+- A resposta é um **número** (um ano, uma altura, uma contagem). Cada equipa escolhe o palpite no telemóvel
+  com um slider e os botões −/+ e carrega em **SALTAR**.
+- Na TV o palpite é o **comprimento do salto**: a plataforma acaba exatamente na resposta certa, escondida
+  pelo nevoeiro. Saltam todos ao mesmo tempo; o nevoeiro recua e quem passou da borda **cai**.
+- **Pontos:** mais perto sem passar **+40** · 2.º +25 · 3.º +10 · em cheio **+20** extra · cair ou não saltar: 0.
+- O telemóvel só mostra o resultado no fim da animação, para não estragar o suspense da TV.
 
-## Ronda 5 — Sequência V/F ✓✗ (15 perguntas · SEM tema, mistura tudo)
+---
 
-**Quem joga**: todos. **Botões**: ✓ e ✗. **A ronda conduz-se sozinha** — 5 segundos por
-pergunta, 2 de intervalo, sem pausas.
+## O Território 🗺️ (até 6 duelos)
 
-1. As perguntas saem do pool misto todo: *"KALLAX é uma estante do IKEA"* → *"É ilegal
-   morrer no Parlamento britânico"* → *"A palavra 'bué' está no dicionário"* → *"Tresiba é
-   uma insulina de longa duração"*… Nunca há escolha de categoria nesta ronda, nem se mostra
-   de que "tema" veio a pergunta.
-2. Pontos: **base 10 × velocidade (até ×2) × sequência (+20 % por acerto seguido, teto ×2)**
-   → máximo 40 por pergunta. **Errar zera a sequência; não responder mantém-na** (o "skip"
-   clássico do BUZZ) mas não pontua.
-3. A TV vai mostrando as sequências acesas (🔥 As Moléculas levam 7 seguidas…).
+- O chão é uma grelha 4×4 repartida pelas equipas; cada território tem um **tema** sorteado (pares:
+  álbum → artista, clube → estádio, …).
+- Uma equipa sorteada **desafia um vizinho** (15 s para escolher). O duelo joga-se no tema do **desafiado**.
+- Durante 8 s as outras equipas **apostam** em quem ganha (+10 se acertarem).
+- **Duelo:** cada um tem 25 s no seu relógio, que só corre na sua vez. Aparece um item com 4 opções no
+  telemóvel de quem tem a vez: certa → a vez passa; errada → −3 s e novo item. O primeiro relógio a zero
+  perde o **território todo**. Quem ganha fica com o tema que NÃO foi jogado.
+- Joga-se até 6 duelos, mas menos com poucas equipas: sobram sempre pelo menos dois territórios.
+- **No fim:** +10 por casa · **+30** para o maior território (empate: todos os empatados).
 
-**Placar**: Bugs 670 · Moléculas 650 · Cambistas 520 · Pixels 500
+---
 
 ## Ronda 6 — Roleta da Sorte 🎡 (4 giros · sem tema)
 
@@ -218,22 +230,16 @@ Os **10 efeitos** (pesos entre parêntesis — afináveis em `gameConfig.js`):
 **Placar**: Bugs 705 · Moléculas 700 · Pixels 615 · Cambistas 585
 
 
-## Ronda 11 — O Ladrão de Pontos 🦝 (6 perguntas) — *o equalizador*
+## O Ladrão de Pontos 🥷 (6 perguntas · 2 temas de 3) — *o equalizador*
 
-**Quem joga**: todos. **Botões**: 4 cores + lista de vítimas para o vencedor.
+- Dois temas, escolhidos por equipas **diferentes**.
+- A pergunta aparece na TV; carrega-se no **BOTÃO VERMELHO** para responder. O primeiro responde
+  **sozinho** (8 s); os seguintes ficam em fila.
+- **Certa:** +15 e escolhe uma vítima no telemóvel para lhe **roubar 25** (15 s; se não escolher, rouba ao líder).
+- **Errada ou tempo esgotado:** −10, fica bloqueado nessa pergunta e a vez passa ao seguinte da fila.
+- Ninguém fica abaixo de 0. Ninguém carrega → ninguém pontua.
 
-É de propósito uma das últimas: com 6 roubos em jogo (até 150 pontos a mudar de mãos),
-é a ronda que **vira o jogo ou aperta o placar** mesmo antes da finale.
-
-1. Sorteio → calha aos **Cambistas** (últimos) → escolhem **Qual É a Capital?**.
-2. TV: mapa do Canadá em grande, *"Qual é a capital deste país?"*. Todos respondem (20 s);
-   **cada certa vale +15**.
-3. A **primeira** equipa a acertar vê no telemóvel a lista das outras: *"A quem roubas
-   25 pontos?"* (15 s). Se não escolher, **rouba automaticamente ao líder**. A vítima nunca
-   desce abaixo de 0.
-4. Toda a gente caça o líder: os Bugs sangram 25 três vezes; as Moléculas passam para a frente.
-
-**Placar**: Moléculas 760 · Bugs 690 · Pixels 660 · Cambistas 630
+---
 
 ## Ronda 12 — A Contagem Final ⏳ (a finale — decide o CAMPEÃO)
 
