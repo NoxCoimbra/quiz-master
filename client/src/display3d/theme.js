@@ -47,9 +47,9 @@ const RETRO_TV = {
   // Cores dos palcos próprios das rondas (display3d/rounds/<ronda>/)
   rounds: {
     chaoCai: { yes: '#2f8a4c', no: '#c9401c', wait: '#1a4459', pit: '#02080c', rim: MUSTARD, sign: DEEP, signText: CREAM },
-    oQueEIsto: {},
+    oQueEIsto: { frame: '#6b3f22', trim: MUSTARD, frameWin: '#2f8a4c', frameMiss: '#c9401c', screen: '#02080c', easel: '#6b4a2f', halo: CREAM },
     salto: {},
-    theFloor: {},
+    theFloor: { empty: '#22323b', dim: '#0b1a22', base: '#04121a', frame: CREAM, labelBg: 'rgba(8,28,40,0.88)', labelText: CREAM },
   },
 
   // Presets de luz escolhidos pelo realizador (useShowDirector).
