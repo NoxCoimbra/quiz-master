@@ -8,7 +8,6 @@ const s = await startStage({
   mode,
   out: process.argv[3] || `/tmp/stage-shots/oQueEIsto-${mode}`,
   port: 3933,
-  dist: '/workspace/quiz-master/client/dist-oQueEIsto',
   ...(process.argv[5] ? { lang: process.argv[5] } : {}),
 });
 // As opções são baralhadas ao carregar o banco, POR PROCESSO: o índice certo

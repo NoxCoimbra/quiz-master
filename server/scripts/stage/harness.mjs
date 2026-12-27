@@ -114,6 +114,8 @@ export async function startStage({
   const consoleErrors = [];
   page.on('console', (message) => message.type() === 'error' && consoleErrors.push(message.text()));
   page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
+  // a consola só diz "404": aqui fica o URL que falhou
+  page.on('response', (response) => response.status() >= 400 && consoleErrors.push(`HTTP ${response.status()} ${response.url()}`));
   await page.goto(`${url}/display?mode=${mode}`);
   await sleep(800);
   await page.mouse.click(viewport.width / 2, viewport.height / 2); // "toca no ecrã para começar"

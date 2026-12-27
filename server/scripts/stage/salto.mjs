@@ -5,7 +5,7 @@ const mode = process.argv[2] || 'animated';
 const out = process.argv[3] || `/tmp/stage-shots/salto-${mode}`;
 const lang = process.argv[4] || 'pt';
 const teams = Number(process.argv[5] || 6);
-const s = await startStage({ teams, mode, out, lang, port: 3922, dist: '/workspace/quiz-master/client/dist-salto' });
+const s = await startStage({ teams, mode, out, lang, port: 3922 });
 process.env.QUIZ_LANG = lang; // o banco deste processo tem de ser o mesmo do servidor
 const bank = (await import('../../src/questions/index.js')).default.banks.numeric;
 const fullOf = (id) => bank.find((q) => q.id === id);

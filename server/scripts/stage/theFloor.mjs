@@ -9,7 +9,6 @@ const s = await startStage({
   lang,
   out: process.argv[3] || `/tmp/stage-shots/theFloor-${mode}`,
   port: 3911,
-  dist: '/workspace/quiz-master/client/dist-theFloor',
 });
 const { banks } = (await import('../../src/questions/index.js')).default;
 const is = (phase, test = () => true) => (payload) => payload.phase === phase && test(payload.phaseData);
