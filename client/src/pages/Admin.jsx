@@ -7,6 +7,7 @@ import { useHello } from '../hooks/useHello';
 import { ROUND_META } from '../config';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { Button, Card, Modal } from '../ui/primitives';
+import { PresenterPicker } from '../ui/PresenterPicker';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreNumber } from '../ui/ScoreNumber';
 import { t } from '../i18n';
@@ -334,6 +335,8 @@ export default function Admin() {
           <RotateCcw className="size-4" /> {t('Reiniciar', 'Reset')}
         </Button>
       </header>
+
+      {game?.phase === 'lobby' && <PresenterPicker selected={game.presenterLook} />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <RoundLauncher catalog={catalog} />

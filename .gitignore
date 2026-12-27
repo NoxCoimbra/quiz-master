@@ -1,2 +1,4 @@
 .round-music-cache/
 node_modules/
+__pycache__/
+tools/players/.cache/

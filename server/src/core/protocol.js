@@ -8,7 +8,7 @@ module.exports = {
   C2S: {
     HELLO: 'client:hello', // { role: 'player'|'display'|'admin', pin?, teamId? }
     REQUEST_SYNC: 'client:requestSync',
-    JOIN: 'player:join', // { name, avatar? (data URL) }
+    JOIN: 'player:join', // { name, avatar? (data URL), character? (receita completa) }
     ANSWER: 'player:answer', // { value: number | boolean | number[] }
     BUZZ: 'player:buzz',
     PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote', value }
@@ -24,6 +24,7 @@ module.exports = {
     ADMIN_ADJUST_SCORE: 'admin:adjustScore', // { teamId, delta }
     ADMIN_REMOVE_TEAM: 'admin:removeTeam', // { teamId }
     ADMIN_RESET: 'admin:resetGame',
+    ADMIN_SET_PRESENTER_LOOK: 'admin:setPresenterLook', // {look} — só no lobby
     ADMIN_SET_CATEGORIES: 'admin:setCategories', // { categories: [nome] | null (=todas) }
   },
 
@@ -33,7 +34,7 @@ module.exports = {
     SYNC: 'state:sync', // snapshot completo personalizado
     JOINED: 'player:joined', // { teamId, resumed, team }
     SESSION_REPLACED: 'session:replaced',
-    TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl)
+    TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl; character = receita)
     ROUND_STARTED: 'round:started', // { type, name, tagline, rules }
     PHASE: 'round:phase', // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }
     ANSWERED: 'question:answered', // { teamId, answeredCount, eligibleCount }

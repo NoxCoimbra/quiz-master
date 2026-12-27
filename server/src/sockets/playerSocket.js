@@ -35,7 +35,7 @@ function registerPlayerHandlers(socket, game, on) {
 
   on(C2S.JOIN, (payload) => {
     const result = game.handleJoin(
-      { name: payload.name, teamId: payload.teamId, avatar: payload.avatar },
+      { name: payload.name, teamId: payload.teamId, avatar: payload.avatar, character: payload.character },
       socket
     );
     if (!result.ok) {

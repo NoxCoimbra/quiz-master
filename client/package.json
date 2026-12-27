@@ -12,6 +12,8 @@
   "dependencies": {
     "@fontsource/nunito": "^5.2.7",
     "@fontsource/titan-one": "^5.2.8",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "canvas-confetti": "^1.9.4",
     "lucide-react": "^0.561.0",
     "qrcode.react": "^4.2.0",
@@ -19,6 +21,7 @@
     "react-dom": "^19.2.0",
     "react-router-dom": "^7.10.1",
     "socket.io-client": "^4.8.1",
+    "three": "^0.188.0",
     "zustand": "^5.0.14"
   },
   "devDependencies": {
