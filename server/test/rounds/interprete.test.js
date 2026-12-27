@@ -117,3 +117,15 @@ test('intérprete: UMA pergunta por equipa — todos descrevem exatamente uma ve
   assert.equal(h.round.phase, Phase.SCOREBOARD);
   assert.deepEqual([...new Set(describers)].sort(), [...h.teamIds].sort(), 'todas descreveram, sem repetições');
 });
+
+test('intérprete: as palavras proibidas só chegam à TV no reveal', () => {
+  const h = createRoundHarness(InterpreteRound, 'interprete', { teams: 3 });
+  start(h);
+  const card = cardOf(h);
+  assert.equal(h.lastEvent('round:phase').phaseData.forbidden, undefined);
+  assert.equal(JSON.stringify(h.round.getSnapshot()).includes('forbidden'), false);
+  h.round.reveal();
+  const data = h.lastEvent('round:phase').phaseData;
+  for (const word of card.forbidden) assert.ok(data.forbidden.includes(word));
+  assert.equal(data.revealAt, h.clock.now());
+});

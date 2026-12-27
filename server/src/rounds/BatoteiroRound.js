@@ -97,7 +97,7 @@ class BatoteiroRound extends Round {
       };
     });
     // o batoteiro NÃO é revelado aqui — primeiro a votação
-    this.setPhase(Phase.REVEAL, { questionId: q.id, correct: q.correct, perTeam });
+    this.setPhase(Phase.REVEAL, { questionId: q.id, correct: q.correct, perTeam, revealAt: this.ctx.wallNow() });
     this.ctx.timers.set('round:toVote', 3500, () => this.openVote());
   }
 
@@ -105,7 +105,7 @@ class BatoteiroRound extends Round {
     if (this.phase !== Phase.REVEAL) return;
     if (!this.ctx.state.getTeam(this.batoteiroId)) {
       // o batoteiro saiu do jogo a meio — não há caça nesta pergunta
-      this.voteDone = { aborted: true };
+      this.voteDone = { aborted: true, resolvedAt: this.ctx.wallNow() };
       this.setPhase(Phase.VOTE, { done: this.voteDone });
       return;
     }
@@ -197,6 +197,7 @@ class BatoteiroRound extends Round {
       fooled: misses, // equipas que votaram noutra pessoa (não conta abstenções)
       catchPoints: this.config.catchPoints,
       votes: [...this.votes.entries()].map(([voterId, votedId]) => ({ voterId, votedId })),
+      resolvedAt: this.ctx.wallNow(), // a TV encena o desmascaramento a partir daqui (sobrevive a um reload)
     };
     this.setPhase(Phase.VOTE, { ...this.phaseData, done: this.voteDone });
   }

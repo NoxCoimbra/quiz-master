@@ -117,3 +117,26 @@ test('cadeia: timeout da vez elimina a equipa', () => {
   assert.ok(h.round.eliminatedIds.includes(first), 'dormiu → fora da lista');
   assert.equal(h.round.phase, Phase.QUESTION, 'a lista continua com os outros');
 });
+
+test('cadeia: lastMove diz à TV o que acabou de acontecer (certa, intruso, tempo)', () => {
+  const h = createRoundHarness(CadeiaRound, 'cadeia', { teams: 3 });
+  start(h);
+  const data = () => h.lastEvent('round:phase').phaseData;
+  assert.equal(data().lastMove, null);
+
+  const [good] = freeCorrect(h);
+  const first = h.round.currentTeamId();
+  h.round.onPick(first, { kind: 'chain', value: good });
+  assert.deepEqual(data().lastMove, { teamId: first, kind: 'certa', index: good });
+
+  const second = h.round.currentTeamId();
+  const [bad] = freeIntruder(h);
+  h.round.onPick(second, { kind: 'chain', value: bad });
+  assert.deepEqual(data().lastMove, { teamId: second, kind: 'intruso', index: bad });
+
+  const third = h.round.currentTeamId();
+  h.clock.advance(h.roundCfg.turnSec * 1000); // esgota o tempo → resta 1 → fecha
+  assert.equal(h.round.phase, Phase.REVEAL);
+  assert.deepEqual(data().lastMove, { teamId: third, kind: 'tempo' });
+  assert.equal(data().revealAt, h.clock.now());
+});
