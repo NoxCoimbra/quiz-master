@@ -283,7 +283,7 @@ module.exports = {
         'A equipa sorteada desafia um vizinho — o duelo joga-se no tema do DESAFIADO',
         'Cada um tem o seu relógio, que só corre na sua vez: acerta e a vez passa; erra e perdes 3 segundos',
         'O primeiro relógio a chegar a zero perde o território TODO para o adversário',
-        'Quem não está no duelo aposta em quem ganha',
+        'Quem não está no duelo aposta em quem ganha · joga-se até 6 duelos (menos com poucas equipas)',
       ],
       pointsInfo: [
         'No fim: +10 por cada casa do teu território',

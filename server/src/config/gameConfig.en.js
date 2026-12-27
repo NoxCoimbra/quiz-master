@@ -206,7 +206,7 @@ const rounds = {
       "The drawn team challenges a neighbour — the duel is played on the CHALLENGED team's topic",
       'Each side has its own clock, which only runs on its turn: get it right and the turn passes; get it wrong and you lose 3 seconds',
       'The first clock to hit zero loses its WHOLE territory to the opponent',
-      'Teams outside the duel bet on who wins',
+      'Teams outside the duel bet on who wins · up to 6 duels are played (fewer with few teams)',
     ],
     pointsInfo: [
       'At the end: +10 for each tile in your territory',

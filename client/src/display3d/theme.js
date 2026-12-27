@@ -48,7 +48,14 @@ const RETRO_TV = {
   rounds: {
     chaoCai: { yes: '#2f8a4c', no: '#c9401c', wait: '#1a4459', pit: '#02080c', rim: MUSTARD, sign: DEEP, signText: CREAM },
     oQueEIsto: { frame: '#6b3f22', trim: MUSTARD, frameWin: '#2f8a4c', frameMiss: '#c9401c', screen: '#02080c', easel: '#6b4a2f', halo: CREAM },
-    salto: {},
+    salto: {
+      skyTop: '#1c6f86', skyMid: '#7cc0bf', horizon: '#f7dfae', haze: '#f0c99a', sun: '#ffe9b8',
+      lightSky: '#fff4dc', lightGround: '#8a5a3c',
+      rock: '#b5562f', rockTop: '#cf7a45', rockDark: '#7d3a22', mesa: '#c98a5e', abyss: '#5b3a3a',
+      runway: '#8fa3a6', runwaySide: '#5d7074', runwayMark: '#6f8589', line: CREAM, edge: ORANGE,
+      fog: '#f3ead6', fogPuff: '#fff8e8', post: '#6b4a2f', board: CREAM, boardText: DEEP,
+      safe: '#2f8a4c', over: '#c9401c',
+    },
     theFloor: { empty: '#22323b', dim: '#0b1a22', base: '#04121a', frame: CREAM, labelBg: 'rgba(8,28,40,0.88)', labelText: CREAM },
   },
 
