@@ -35,7 +35,14 @@ function registerPlayerHandlers(socket, game, on) {
 
   on(C2S.JOIN, (payload) => {
     const result = game.handleJoin(
-      { name: payload.name, teamId: payload.teamId, avatar: payload.avatar, character: payload.character },
+      {
+        name: payload.name,
+        teamId: payload.teamId,
+        avatar: payload.avatar,
+        character: payload.character,
+        profileId: typeof payload.profileId === 'string' ? payload.profileId : null,
+        saveProfile: payload.saveProfile === true,
+      },
       socket
     );
     if (!result.ok) {
@@ -52,10 +59,16 @@ function registerPlayerHandlers(socket, game, on) {
         teamId: result.team.teamId,
         name: result.team.name,
         colorId: result.team.colorId,
+        profileId: result.team.profileId,
         score: result.team.score,
       },
     });
     game.syncSocket(socket);
+  });
+
+  on(C2S.SAVE_PROFILE, () => {
+    const result = game.saveProfile(game.state.resolveSocket(socket.id));
+    socket.emit(S2C.PROFILE_SAVED, { ok: result.ok, code: result.code, profileId: result.profileId });
   });
 
   on(C2S.ANSWER, (payload) => {

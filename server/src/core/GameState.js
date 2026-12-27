@@ -43,8 +43,7 @@ class GameState {
 
     // 2) resume por nome normalizado (telemóvel novo, mesmo nome de equipa)
     if (!team && cleanName) {
-      const norm = normalizeName(cleanName);
-      team = [...this.teams.values()].find((t) => normalizeName(t.name) === norm) || null;
+      team = this.teamByName(cleanName);
     }
 
     if (team) {
@@ -73,6 +72,7 @@ class GameState {
       connected: true,
       socketId,
       avatarVersion: 0,
+      profileId: null, // perfil guardado (ver src/profiles) — null = convidado
       character: defaultRecipe(id, this.activeTeams().map((t) => t.character)),
       joinedAt: Date.now(),
     };
@@ -137,6 +137,15 @@ class GameState {
     return teamId;
   }
 
+  teamByProfile(profileId) {
+    return this.activeTeams().find((t) => t.profileId === profileId) || null;
+  }
+
+  teamByName(name) {
+    const norm = normalizeName(name);
+    return this.activeTeams().find((t) => normalizeName(t.name) === norm) || null;
+  }
+
   removeTeam(teamId) {
     const team = this.teams.get(teamId);
     if (!team) return false;
@@ -167,6 +176,7 @@ class GameState {
         score: t.score,
         connected: t.connected,
         character: t.character,
+        profileId: t.profileId,
         avatarUrl: this.avatars.has(t.teamId)
           ? `/api/avatars/${t.teamId}?v=${t.avatarVersion}`
           : null,

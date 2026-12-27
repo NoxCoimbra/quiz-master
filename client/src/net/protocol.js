@@ -7,6 +7,7 @@ export const C2S = {
   ANSWER: 'player:answer',
   BUZZ: 'player:buzz',
   PICK: 'player:pick',
+  SAVE_PROFILE: 'player:saveProfile',
   HOST_ACTION: 'player:hostAction',
   DISPLAY_EVENT: 'display:event',
   ADMIN_START_ROUND: 'admin:startRound',
@@ -20,6 +21,8 @@ export const C2S = {
   ADMIN_REMOVE_TEAM: 'admin:removeTeam',
   ADMIN_RESET: 'admin:resetGame',
   ADMIN_SET_PRESENTER_LOOK: 'admin:setPresenterLook',
+  ADMIN_RENAME_PROFILE: 'admin:renameProfile',
+  ADMIN_DELETE_PROFILE: 'admin:deleteProfile',
   ADMIN_SET_CATEGORIES: 'admin:setCategories',
 };
 
@@ -27,6 +30,8 @@ export const S2C = {
   HELLO_ACK: 'hello:ack',
   SYNC: 'state:sync',
   JOINED: 'player:joined',
+  PROFILE_SAVED: 'profile:saved',
+  PROFILES_CHANGED: 'profiles:changed',
   SESSION_REPLACED: 'session:replaced',
   TEAMS: 'teams:update',
   ROUND_STARTED: 'round:started',

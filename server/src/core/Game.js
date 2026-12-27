@@ -4,6 +4,7 @@ const GameState = require('./GameState');
 const TimerService = require('./TimerService');
 const { createScoring } = require('./scoring');
 const { createDrawPool, categoryInfo } = require('../questions');
+const MatchRecorder = require('../profiles/MatchRecorder');
 const PRESENTER_LOOKS = require('../../../shared/presenters/looks.json');
 
 const FastFingerRound = require('../rounds/FastFingerRound');
@@ -46,13 +47,15 @@ const ROUND_CLASSES = {
 // O orquestrador: um jogo por processo. Dono do estado, da ronda ativa e dos
 // timers. Todos os inputs dos sockets passam por aqui já resolvidos para teamId.
 class Game {
-  constructor(io, gameConfig, { random = Math.random, timers = null } = {}) {
+  constructor(io, gameConfig, { random = Math.random, timers = null, profiles = null } = {}) {
     this.io = io;
     this.config = gameConfig;
     this.random = random;
     this.state = new GameState({ maxTeams: gameConfig.maxTeams });
     this.timers = timers || new TimerService({ onError: (err, key) => this.abortRound(err, key) });
-    this.scoring = createScoring(this.state, io);
+    this.profiles = profiles; // ProfileStore, ou null = sem perfis nem recordes
+    this.recorder = profiles && new MatchRecorder({ store: profiles, state: this.state, now: () => this.gameNow() });
+    this.scoring = createScoring(this.state, { emit: (event, payload) => this._broadcast(event, payload) });
     this.draw = createDrawPool(this.state.usedQuestionIds);
     this.round = null;
     this.phase = 'lobby'; // lobby | round | intermission | ended
@@ -105,6 +108,23 @@ class Game {
     return (this.pausedAt ?? Date.now()) - this.pausedTotalMs;
   }
 
+  // Emite para todos e deixa o registo do jogo ouvir.
+  _broadcast(event, payload) {
+    this.io.emit(event, payload);
+    this._record((recorder) => recorder.onEvent(event, payload));
+  }
+
+  // Um erro nas estatísticas (ou o disco cheio) nunca pode estragar o jogo.
+  _record(action) {
+    if (!this.recorder) return null;
+    try {
+      return action(this.recorder);
+    } catch (err) {
+      console.error('🛑 erro no registo do jogo (o jogo continua):', err);
+      return null;
+    }
+  }
+
   _roundCtx() {
     return {
       config: this.config,
@@ -116,10 +136,11 @@ class Game {
       now: () => this.gameNow(),
       wallNow: () => Date.now(),
       enabledCategories: () => this.enabledCategories,
-      emit: (event, payload) => this.io.emit(event, payload),
+      emit: (event, payload) => this._broadcast(event, payload),
       emitToTeam: (teamId, event, payload) => {
         const team = this.state.getTeam(teamId);
         if (team && team.socketId) this.io.to(team.socketId).emit(event, payload);
+        this._record((recorder) => recorder.onPrivateEvent(teamId, event));
       },
       endRound: (summary) => this.onRoundEnded(summary),
       endGame: (result) => this.endGame(result),
@@ -144,7 +165,7 @@ class Game {
     this.phase = 'round';
     this.gameResult = null;
     this.round = new RoundClass(this._roundCtx(), roundCfg);
-    this.io.emit(S2C.ROUND_STARTED, {
+    this._broadcast(S2C.ROUND_STARTED, {
       type: roundType,
       name: roundCfg.name,
       tagline: roundCfg.tagline,
@@ -173,15 +194,16 @@ class Game {
   onRoundEnded(summary) {
     this._teardownRound();
     this.phase = 'intermission';
-    this.io.emit(S2C.ROUND_ENDED, { summary });
+    this._broadcast(S2C.ROUND_ENDED, { summary });
     this.syncAll();
   }
 
   endGame(result) {
+    const highlights = this._record((recorder) => recorder.finish(result.winner?.teamId ?? null));
     this._teardownRound();
     this.phase = 'ended';
-    this.gameResult = result;
-    this.io.emit(S2C.GAME_ENDED, result);
+    this.gameResult = { ...result, highlights }; // { awards, unlocks } | null
+    this.io.emit(S2C.GAME_ENDED, this.gameResult);
     this.syncAll();
   }
 
@@ -232,6 +254,7 @@ class Game {
   }
 
   resetGame() {
+    this._record((recorder) => recorder.reset());
     this.timers.clearAll();
     this.timers.resume(); // reiniciar em pausa não pode deixar os timers congelados
     this.round = null;
@@ -260,15 +283,98 @@ class Game {
   }
 
   // ── inputs de jogadores ────────────────────────────────────────────
+  // payload.profileId = entrar com um perfil guardado; payload.saveProfile =
+  // equipa nova que quer ficar guardada.
   handleJoin(payload, socket) {
-    const result = this.state.joinOrResume(payload, socket.id);
+    let request = payload;
+    const alreadyIn = this.state.resolveSocket(socket.id); // duplo toque em "Entrar"
+    const profile = (payload.profileId && this.profiles?.get(payload.profileId)) || null;
+    if (!alreadyIn && payload.profileId) {
+      if (!profile) return { ok: false, code: 'perfil_inexistente' };
+      // o lugar deste perfil no jogo: a equipa dele, ou uma caída com o mesmo nome
+      const seat = this.state.teamByProfile(profile.id) || this.state.teamByName(profile.name);
+      if (seat?.connected) return { ok: false, code: 'perfil_em_uso' };
+      request = {
+        name: profile.name,
+        teamId: seat?.teamId,
+        character: payload.character || profile.character,
+        avatar: payload.avatar,
+      };
+    } else if (!alreadyIn && payload.saveProfile && this.profiles?.findByName(payload.name)) {
+      return { ok: false, code: 'perfil_existe' };
+    }
+
+    const result = this.state.joinOrResume(request, socket.id);
     if (!result.ok) return result;
+    if (!alreadyIn && profile) this._useProfile(result.team, profile, payload);
+    else if (!alreadyIn && payload.saveProfile) this.saveProfile(result.team.teamId);
     if (result.replacedSocketId) {
       this.io.to(result.replacedSocketId).emit(S2C.SESSION_REPLACED, {});
     }
     this.state.ensureHost();
     this.broadcastTeams();
     return result;
+  }
+
+  _useProfile(team, profile, { character, avatar }) {
+    team.profileId = profile.id;
+    // o que escolheu de novo ao entrar fica no perfil (já validado pelo estado)
+    this._updateProfile(profile, {
+      character: character ? team.character : null,
+      avatar: avatar ? this.state.getAvatar(team.teamId) : null,
+    });
+    const saved = avatar ? null : this.profiles.avatar(profile.id);
+    if (saved) this.state.setAvatar(team.teamId, `data:${saved.mime};base64,${saved.buffer.toString('base64')}`);
+  }
+
+  _updateProfile(profile, changes) {
+    if (!changes.character && !changes.avatar) return;
+    try {
+      this.profiles.update(profile.id, changes);
+    } catch (err) {
+      console.error('🛑 não foi possível guardar o perfil (o jogo continua):', err);
+    }
+  }
+
+  // Guarda uma equipa em jogo como perfil novo — ao entrar ou já no fim.
+  saveProfile(teamId) {
+    const team = this.state.getTeam(teamId);
+    if (!team || !this.profiles) return { ok: false, code: 'sem_equipa' };
+    if (team.profileId) return { ok: true, profileId: team.profileId };
+    try {
+      const result = this.profiles.create({
+        name: team.name,
+        character: team.character,
+        avatar: this.state.getAvatar(teamId),
+      });
+      if (!result.ok) return result;
+      team.profileId = result.profile.id;
+    } catch (err) {
+      console.error('🛑 não foi possível guardar o perfil (o jogo continua):', err);
+      return { ok: false, code: 'erro_ao_guardar' };
+    }
+    this._record((recorder) => recorder.onProfileLinked());
+    this.broadcastTeams();
+    this.io.emit(S2C.PROFILES_CHANGED, {});
+    return { ok: true, profileId: team.profileId };
+  }
+
+  renameProfile(profileId, name) {
+    const result = this.profiles?.rename(profileId, name) || { ok: false, code: 'perfil_inexistente' };
+    if (!result.ok) return result;
+    const team = this.state.teamByProfile(profileId);
+    if (team) team.name = result.profile.name;
+    this.broadcastTeams();
+    this.io.emit(S2C.PROFILES_CHANGED, {});
+    return result;
+  }
+
+  deleteProfile(profileId) {
+    const team = this.state.teamByProfile(profileId);
+    if (team) team.profileId = null; // continua a jogar, como convidado
+    this.profiles?.remove(profileId);
+    this.broadcastTeams();
+    this.io.emit(S2C.PROFILES_CHANGED, {});
   }
 
   // Ações de anfitrião-jogador: subconjunto SEGURO do admin (sem PIN) para o

@@ -8,6 +8,8 @@ const { Server } = require('socket.io');
 const gameConfig = require('./src/config/gameConfig');
 const { validateAll } = require('./src/questions');
 const Game = require('./src/core/Game');
+const ProfileStore = require('./src/profiles/ProfileStore');
+const profilesApi = require('./src/profiles/api');
 const setupSockets = require('./src/sockets');
 const { getServerInfo } = require('./src/services/lanInfo');
 const { LANG } = require('./src/config/lang');
@@ -44,13 +46,16 @@ const io = new Server(server, {
   cors: { origin: true, methods: ['GET', 'POST'] },
 });
 
-const game = new Game(io, gameConfig);
+const profiles = new ProfileStore();
+const game = new Game(io, gameConfig, { profiles });
 setupSockets(io, game, { adminPin: ADMIN_PIN });
 
 // API antes do static/catch-all
 app.get('/api/server-info', (_req, res) => {
   res.json({ ...getServerInfo(PORT), lang: LANG });
 });
+
+app.use('/api', profilesApi(profiles, game.state));
 
 app.get('/api/avatars/:teamId', (req, res) => {
   const avatar = game.state.getAvatar(req.params.teamId);
