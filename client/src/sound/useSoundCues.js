@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { socket } from '../net/socket';
 import { S2C, Phase } from '../net/protocol';
 import { soundManager } from './SoundManager';
+import { createPausableTimers } from './pausableTimers';
 import { useStore } from '../state/store';
 
 // Música de fundo de cada cena. null = silêncio: perguntas com som/vídeo, a
@@ -41,12 +42,8 @@ export function useSoundCues() {
       if (list.length > lockedOut) soundManager.play('wrong');
       lockedOut = list.length;
     };
-    let later = []; // efeitos à espera da animação; morrem com a fase
-    const after = (ms, cue) => later.push(setTimeout(() => soundManager.play(cue), ms));
-    const dropLater = () => {
-      later.forEach(clearTimeout);
-      later = [];
-    };
+    const later = createPausableTimers(); // efeitos à espera da animação; morrem com a fase
+    const after = (ms, cue) => later.set(() => soundManager.play(cue), ms);
 
     // Nas rondas em que a TV encena o resultado, o som não o pode denunciar antes.
     const stagedReveal = ({ roundType, phaseData: d }) => {
@@ -83,7 +80,7 @@ export function useSoundCues() {
     };
     const onPhase = (payload) => {
       const { phase, roundType, phaseData } = payload;
-      dropLater();
+      later.clear();
       if (phase === Phase.QUESTION) inBuzzQueue = new Set();
       if (roundType === 'pointThief') lockedOut = 0;
       if (roundType === 'oQueEIsto') {
@@ -116,12 +113,14 @@ export function useSoundCues() {
       if (!soundManager.playMusic('victory')) soundManager.play('victory');
     };
     const onPaused = ({ paused }) => {
-      if (paused) dropLater();
+      if (paused) later.pause();
+      else later.resume();
       soundManager.pauseMusic(paused);
     };
     // ronda terminada à força / reinício
     const onStop = () => {
-      dropLater();
+      later.clear();
+      later.resume(); // reiniciar em pausa não manda game:paused
       soundManager.stopMusic();
     };
     const onDrain = ({ eliminated, silent }) => {
@@ -147,7 +146,7 @@ export function useSoundCues() {
     socket.on(S2C.DART_HIT, onDartHit);
 
     return () => {
-      dropLater();
+      later.clear();
       socket.off(S2C.SCORE, onScore);
       socket.off(S2C.PHASE, onPhase);
       socket.off(S2C.ROUND_STARTED, onRoundStarted);

@@ -3,6 +3,7 @@ import { socket } from '../net/socket';
 import { S2C, Phase } from '../net/protocol';
 import { soundManager } from './SoundManager';
 import { createHostBrain } from './hostBrain';
+import { createPausableTimers } from './pausableTimers';
 import { useStore, serverNow } from '../state/store';
 import { getLang } from '../i18n';
 
@@ -17,11 +18,12 @@ export function useHost() {
 
     let speaking = 0; // prioridade da fala atual (0 = calado)
     let quietSince = 0;
-    let pending = null; // fala agendada
+    let pending = null; // fala agendada: { cancel, keep }
+    const timers = createPausableTimers();
     const lastSaid = new Map(); // id -> instante (para cooldown)
 
     const cancelPending = () => {
-      clearTimeout(pending?.timer);
+      pending?.cancel();
       pending = null;
     };
     const speak = (ids, { prio, cooldown = 0 }) => {
@@ -43,11 +45,12 @@ export function useHost() {
       });
     };
     const say = (ids, opts) => {
+      if (ids[0] === 'retoma' && pending) return undefined; // há um resultado por comentar
       if (!opts.delay) return speak(ids, opts);
       cancelPending();
       pending = {
         keep: opts.keep,
-        timer: setTimeout(() => {
+        cancel: timers.set(() => {
           pending = null;
           if (!opts.unless?.()) speak(ids, opts);
         }, opts.delay),
@@ -66,6 +69,13 @@ export function useHost() {
       if (pending?.keep) pending.keep = false;
       else cancelPending();
     };
+    const onPaused = ({ paused }) => {
+      if (paused) timers.pause();
+      else timers.resume();
+    };
+    const onReset = () => timers.resume(); // reiniciar em pausa não manda game:paused
+    socket.on(S2C.GAME_PAUSED, onPaused);
+    socket.on(S2C.GAME_RESET, onReset);
     socket.on(S2C.PHASE, dropStale);
     socket.on(S2C.ROUND_ENDED, stop);
     for (const [event, handler] of Object.entries(brain.handlers)) socket.on(event, handler);
@@ -91,6 +101,8 @@ export function useHost() {
     return () => {
       clearInterval(clock);
       stop();
+      socket.off(S2C.GAME_PAUSED, onPaused);
+      socket.off(S2C.GAME_RESET, onReset);
       socket.off(S2C.PHASE, dropStale);
       socket.off(S2C.ROUND_ENDED, stop);
       for (const [event, handler] of Object.entries(brain.handlers)) socket.off(event, handler);

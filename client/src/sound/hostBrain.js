@@ -425,7 +425,7 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
       newGame();
     },
     [S2C.GAME_PAUSED]({ paused }) {
-      stop();
+      // sem stop(): isso deitava fora a fala que espera pela animação. A prioridade corta a atual.
       say([paused ? 'pausa' : 'retoma'], { prio: KEY });
     },
   };
