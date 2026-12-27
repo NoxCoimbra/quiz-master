@@ -2,9 +2,14 @@
 // telemóvel simulados e joga as 11 rondas em sequência, terminando no finale.
 // Prova a escala (8 equipas), a sequência de rondas e o game:ended.
 // Uso: node scripts/fullgame.mjs [nTeams]
+// TV=1 abre também uma TV a sério no Chromium (precisa de npm run build) e falha se
+// ela tiver erros de consola ou cair na cena 2D de recurso; TV_SHOTS=pasta guarda
+// uma fotografia por cada cena nova.
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { io } from 'socket.io-client';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,6 +28,7 @@ const fail = (m) => {
   console.error('❌ FALHOU:', m);
   process.exit(1);
 };
+let currentRound = null;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // jogo completo em tempo real (chaoCai/reflexo/bomba/finale têm timers longos)
 const timeout = setTimeout(() => fail('timeout global 16min'), 960000);
@@ -46,6 +52,52 @@ await new Promise((res) => {
 });
 const display = connect();
 display.on('connect', () => display.emit('client:hello', { role: 'display' }));
+
+// TV verdadeira: uma página em /display, no modo por omissão
+const tv = process.env.TV ? await openTv() : null;
+async function openTv() {
+  const { chromium } = createRequire(import.meta.url)('playwright');
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+  const problems = [];
+  const scenes = new Map();
+  page.on('console', (m) => (m.type() === 'error' || m.text().includes('[tv3d]') || m.text().includes('[display]')) && problems.push(m.text()));
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  await page.goto(`${URL}/display`);
+  await wait(800);
+  await page.mouse.click(800, 450);
+  await wait(5000);
+  const shots = process.env.TV_SHOTS;
+  if (shots) mkdirSync(shots, { recursive: true });
+  let busy = false;
+  const watch = setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const { scene, stage, curtain } = await page.evaluate(() => ({ ...document.querySelector('[data-scene]')?.dataset }));
+      const name = `${currentRound || 'lobby'}-${scene}`;
+      if (!scene) problems.push('a TV saiu do modo animado');
+      if (!scenes.has(name) && curtain === 'reveal') {
+        scenes.set(name, stage);
+        if (shots) await page.screenshot({ path: path.join(shots, `${String(scenes.size).padStart(2, '0')}-${name}.png`) });
+      }
+    } catch (error) {
+      problems.push(`tv: ${error.message}`);
+    }
+    busy = false;
+  }, 250);
+  return {
+    async finish() {
+      await wait(8000); // a vitória
+      clearInterval(watch);
+      while (busy) await wait(50);
+      await browser.close();
+      log(`TV: ${[...scenes].map(([name, stage]) => `${name}@${stage}`).join(', ')}`);
+      if (problems.length) fail(`TV: ${[...new Set(problems)].join(' | ')}`);
+      log('TV: sem erros de consola e sem cenas de recurso');
+    },
+  };
+}
 
 // 8 jogadores
 const players = [];
@@ -78,7 +130,6 @@ if (new Set(players.map((p) => p.teamId)).size !== N) fail('teamIds não são ú
 log(`${N} equipas dentro`);
 
 // driver por ronda (reage a round:phase)
-let currentRound = null;
 let gameEnded = null;
 admin.on('game:ended', (r) => (gameEnded = r));
 
@@ -191,6 +242,7 @@ for (const roundType of ROUNDS) {
 
 if (!gameEnded) fail('o jogo não terminou com game:ended');
 if (!gameEnded.winner) fail('sem vencedor final');
+if (tv) await tv.finish();
 log(`🏆 vencedor: ${gameEnded.winner.name} com ${gameEnded.winner.score} pontos`);
 log(`classificação final: ${gameEnded.finalLeaderboard.map((t) => `${t.name}=${t.score}`).join(', ')}`);
 console.log(`✅ FULLGAME PASS — ${N} equipas, ${ROUNDS.length} rondas, jogo completo`);

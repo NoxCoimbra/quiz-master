@@ -252,9 +252,7 @@ export function VictoryScene({ gameResult }) {
             {t('Campeões da noite', 'Champions of the night')}
           </div>
           <SceneTitle title={winner.name} />
-          {winner.avatarUrl && (
-            <img src={winner.avatarUrl} alt="" className="size-40 rounded-3xl border-4 border-accent object-cover animate-pop-in" />
-          )}
+          <TeamAvatar team={winner} size="xl" />
         </div>
       )}
       {/* lado a lado: com 8 equipas não sobra altura por baixo */}

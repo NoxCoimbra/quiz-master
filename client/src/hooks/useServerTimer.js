@@ -10,6 +10,11 @@ export function useServerTimer(deadline) {
     if (!deadline) return undefined;
     let raf;
     const tick = () => {
+      // em pausa o relógio fica onde estava; ao retomar vem um deadline novo
+      if (useStore.getState().game?.paused) {
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       const offset = useStore.getState().clockOffset;
       const remaining = deadline - (Date.now() + offset);
       setRemainingMs(Math.max(0, remaining));

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
 // Texto/avatares dentro da cena: canvas 2D → textura. Usa as fontes self-hosted
@@ -24,23 +24,25 @@ function repaint(texture, draw) {
   texture.needsUpdate = true;
 }
 
-let fontsPromise = null;
-const loadFonts = () => {
-  fontsPromise ??= Promise.all([
-    document.fonts.load('64px "Titan One"'),
-    document.fonts.load('900 64px "Nunito"'),
-  ]).catch(() => {});
-  return fontsPromise;
-};
+// Pedidas logo ao abrir a TV: quando o 1.º palco monta já cá estão.
+let fontsReady = false;
+const fontsPromise = Promise.all([
+  document.fonts.load('64px "Titan One"'),
+  document.fonts.load('900 64px "Nunito"'),
+])
+  .catch(() => {})
+  .then(() => (fontsReady = true));
 
-// `draw(ctx, w, h)` tem de vir de useCallback: repinta quando muda.
+// `draw(ctx, w, h)` tem de vir de useCallback: repinta quando muda. Pinta-se
+// antes do 1.º frame (layout effect): um palco acabado de montar nunca aparece
+// com as texturas ainda pretas.
 export function useCanvasTexture(width, height, draw) {
   const [texture] = useState(() => createTexture(width, height));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     let alive = true;
     repaint(texture, draw);
-    loadFonts().then(() => alive && repaint(texture, draw));
+    if (!fontsReady) fontsPromise.then(() => alive && repaint(texture, draw));
     return () => {
       alive = false;
     };

@@ -3,6 +3,7 @@ import { Phase } from '../net/protocol';
 import { ANSWER_LABELS } from '../config';
 import { useStore } from '../state/store';
 import { displayEvent } from '../net/socket';
+import { TeamAvatar } from '../ui/TeamAvatar';
 import { t } from '../i18n';
 import { QuestionScene, SpeedRanking } from './QuestionScene';
 import { StageShell, SceneHeader } from './StageShell';
@@ -201,13 +202,7 @@ function PointThiefScene({ round }) {
 function TeamAvatarBig({ team }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      {team.avatarUrl ? (
-        <img src={team.avatarUrl} alt="" className="size-32 rounded-3xl border-4 border-stage-line object-cover" />
-      ) : (
-        <div className="flex size-32 items-center justify-center rounded-3xl bg-stage-700 font-display text-6xl">
-          {team.name.charAt(0).toUpperCase()}
-        </div>
-      )}
+      <TeamAvatar team={team} size="xl" />
       <div className="font-display text-xl">{team.name}</div>
     </div>
   );

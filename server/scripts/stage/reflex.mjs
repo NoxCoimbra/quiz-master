@@ -36,7 +36,7 @@ const still = async (name, { reload = false } = {}) => {
   }
   await s.sleep(150);
   await s.page.evaluate(() => {
-    const label = [...document.querySelectorAll('div')].filter((el) => /^(Jogo em pausa|Game paused)$/.test(el.textContent.trim())).pop();
+    const label = [...document.querySelectorAll('div')].filter((el) => /^(Jogo em pausa|Game paused|Pausa|Paused)\b/.test(el.textContent.trim())).pop();
     const curtain = label?.closest('.fixed');
     if (curtain) curtain.style.display = 'none';
   });

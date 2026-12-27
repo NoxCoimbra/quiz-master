@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Sparkles } from '@react-three/drei';
 import { AdditiveBlending, BackSide, Color, DoubleSide, MathUtils, Vector2 } from 'three';
-import { fitText, useCanvasTexture } from './useCanvasTexture';
+import { useCanvasTexture } from './useCanvasTexture';
 import { WALL } from './layout';
 import { THEME } from './theme';
 
@@ -87,31 +87,42 @@ const WALL_FRAGMENT = `
   }
 `;
 
-function LedWall({ title, preset, reducedMotion }) {
+function LedWall({ logo, preset, reducedMotion }) {
   const material = useRef(null);
+  // o mesmo letreiro do ui/LogoLockup: QUIZ creme, MASTER mostarda com relevo laranja
   const draw = useCallback(
     (ctx, w, h) => {
-      ctx.shadowColor = THEME.title.shadow;
-      ctx.shadowBlur = 26;
-      ctx.fillStyle = THEME.title.fill;
-      fitText(ctx, title, { x: w / 2, y: h / 2, maxWidth: w - 80, size: 170 });
+      if (!logo) return;
+      const size = 158;
+      ctx.font = `${size}px "Titan One", system-ui, sans-serif`;
+      ctx.textBaseline = 'middle';
+      const words = [['QUIZ ', THEME.title.fill, THEME.background], ['MASTER', THEME.title.accent, THEME.title.relief]];
+      let x = (w - words.reduce((sum, [word]) => sum + ctx.measureText(word).width, 0)) / 2;
+      for (const [word, fill, relief] of words) {
+        ctx.fillStyle = relief;
+        for (let depth = 13; depth > 0; depth--) ctx.fillText(word, x, h / 2 + depth);
+        ctx.fillStyle = fill;
+        ctx.fillText(word, x, h / 2);
+        x += ctx.measureText(word).width;
+      }
     },
-    [title]
+    [logo]
   );
   const texture = useCanvasTexture(1024, 256, draw);
+  const [first] = useState(preset); // depois disto as cores deslizam até ao preset
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
       uPulse: { value: 0 },
-      uA: { value: new Color(THEME.lighting.lobby.wallA) },
-      uB: { value: new Color(THEME.lighting.lobby.wallB) },
-      uSun: { value: new Color(THEME.lighting.lobby.sun) },
+      uA: { value: new Color(first.wallA) },
+      uB: { value: new Color(first.wallB) },
+      uSun: { value: new Color(first.sun) },
       uStripe: { value: THEME.stripes.map((hex) => new Color(hex)) },
       uFrame: { value: new Color(THEME.truss) },
       uSize: { value: new Vector2(WALL.radius * WALL.arc, WALL.height) },
       uTitle: { value: texture },
     }),
-    [texture]
+    [texture, first]
   );
   const goal = useMemo(() => ({ a: new Color(preset.wallA), b: new Color(preset.wallB), sun: new Color(preset.sun) }), [preset]);
 
@@ -142,9 +153,7 @@ function LedWall({ title, preset, reducedMotion }) {
   );
 }
 
-function Floor({ preset, dais }) {
-  const ring = useRef(null);
-  const goal = useMemo(() => new Color(preset.spotA), [preset]);
+function Floor() {
   // poça de luz + reflexo falso da parede pintados na textura do chão
   const draw = useCallback((ctx, w, h) => {
     const glow = ctx.createRadialGradient(w / 2, h * 0.47, 0, w / 2, h * 0.47, w * 0.5);
@@ -174,31 +183,12 @@ function Floor({ preset, dais }) {
   }, []);
   const texture = useCanvasTexture(1024, 1024, draw);
 
-  useFrame((_, delta) => {
-    ring.current?.color.lerp(goal, 1 - Math.exp(-4 * Math.min(delta, 0.1)));
-  });
-
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[16, 64]} />
         <meshStandardMaterial map={texture} roughness={0.32} metalness={0.25} />
       </mesh>
-      {/* estrado do apresentador com aro luminoso (os palcos das rondas dispensam-no) */}
-      {dais && (
-        <>
-        <mesh position={[0, 0.15, -0.7]}>
-          <cylinderGeometry args={[1.12, 1.22, 0.3, 48]} />
-          <meshStandardMaterial attach="material-0" color={THEME.dais.side} roughness={0.5} />
-          <meshStandardMaterial attach="material-1" color={THEME.dais.top} roughness={0.45} />
-          <meshStandardMaterial attach="material-2" color={THEME.dais.side} />
-        </mesh>
-        <mesh position={[0, 0.29, -0.7]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[1.12, 0.035, 8, 64]} />
-          <meshBasicMaterial ref={ring} toneMapped={false} />
-        </mesh>
-        </>
-      )}
       {/* aros incrustados no chão */}
       {[8.4, 10.4].map((radius) => (
         <mesh key={radius} position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -294,15 +284,15 @@ function LightRig({ preset, reducedMotion }) {
   );
 }
 
-export function Studio({ lighting, title, reducedMotion, dais = true }) {
+export function Studio({ lighting, logo, reducedMotion }) {
   const preset = THEME.lighting[lighting] || THEME.lighting.lobby;
   return (
     <>
       <color attach="background" args={[THEME.background]} />
       <fog attach="fog" args={[THEME.background, 24, 60]} />
       <LightRig preset={preset} reducedMotion={reducedMotion} />
-      <LedWall title={title} preset={preset} reducedMotion={reducedMotion} />
-      <Floor preset={preset} dais={dais} />
+      <LedWall logo={logo} preset={preset} reducedMotion={reducedMotion} />
+      <Floor />
       {!reducedMotion && (
         <Sparkles count={50} scale={[16, 6, 7]} position={[0, 3.4, 0]} size={3} speed={0.25} opacity={0.45} color={THEME.sparkles} />
       )}
