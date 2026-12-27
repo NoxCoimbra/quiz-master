@@ -1,10 +1,11 @@
-import { readPersistedParam } from '../../display/displayMode';
+import LOOKS from '../../../../shared/presenters/looks.json';
+import { useStore } from '../../state/store';
 
 // Visuais do Doutor Perguntas, gerados por tools/presenter (variants.py).
 // Cada um é um modelo próprio (cabelo, bigode, óculos, roupa) com os mesmos ossos,
 // clips e morphs; `orange` é o clássico com outras cores, por isso reutiliza o
 // modelo dele (cores copiadas de variants.py).
-// Escolhe-se com /display?mode=animated&presenter=doutor&look=<id>.
+// Os ids aceites vivem em shared/presenters/looks.json (o servidor valida por lá).
 export const DOUTOR_LOOKS = {
   classic: { model: 'doutor-perguntas.glb' },
   orange: {
@@ -20,7 +21,17 @@ export const DOUTOR_LOOKS = {
   disco: { model: 'doutor-disco.glb' },
 };
 
-export const DEFAULT_DOUTOR_LOOK = 'classic';
+const known = (id) => (LOOKS.looks.includes(id) && DOUTOR_LOOKS[id] ? id : LOOKS.default);
 
-export const readDoutorLook = () =>
-  readPersistedParam('look', 'quiz.presenterLook', Object.keys(DOUTOR_LOOKS), DEFAULT_DOUTOR_LOOK);
+export const doutorModelUrl = (look) => `${import.meta.env.BASE_URL}models/${DOUTOR_LOOKS[look].model}`;
+
+// O visual é o que o admin escolheu (estado do servidor). Um &look=<id> explícito no
+// URL ganha, só nesse ecrã e sem ficar guardado. null = ainda não chegou o estado.
+const urlLook = new URLSearchParams(window.location.search).get('look');
+const lookFrom = ({ game }) => {
+  if (urlLook) return known(urlLook);
+  return game ? known(game.presenterLook) : null;
+};
+
+export const usePresenterLook = () => useStore(lookFrom);
+export const currentPresenterLook = () => lookFrom(useStore.getState());

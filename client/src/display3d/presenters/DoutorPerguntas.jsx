@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useAnimations, useGLTF } from '@react-three/drei';
 import {
@@ -6,13 +6,11 @@ import {
 } from 'three';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { useReducedMotion } from '../useReducedMotion';
-import { DOUTOR_LOOKS, readDoutorLook } from './doutorLooks';
+import { DOUTOR_LOOKS, currentPresenterLook, doutorModelUrl } from './doutorLooks';
 
 // Doutor Perguntas: modelo com esqueleto, clips e morphs, gerado por
 // tools/presenter (ver README de lá). Aqui só se escolhe o clip por humor e se
 // junta por cima o que depende do momento: boca, piscar de olhos e olhar.
-
-const modelUrl = (look) => `${import.meta.env.BASE_URL}models/${DOUTOR_LOOKS[look].model}`;
 
 // once = toca uma vez e depois passa a Talk/Idle; loop = fica nesse clip.
 const MOODS = {
@@ -82,12 +80,11 @@ const SIDE = new Vector3(1, 0, 0);
 // As cores vêm do próprio modelo, por nome de material (Suit, Lapel, Trousers, Shirt,
 // Tie, Hair, Skin, Lens, Rim…); o visual e a prop `colors` substituem as que quiserem
 // (ex.: colors={{ Suit: '#8e3b46', Tie: '#f6ecd4' }}) sem voltar a exportar.
-export function DoutorPerguntas({ mood = 'idle', talking = false, lookAt = null, colors = null }) {
-  const [look] = useState(readDoutorLook);
+export function DoutorPerguntas({ look, mood = 'idle', talking = false, lookAt = null, colors = null }) {
   const root = useRef(null);
   const shadow = useRef(null);
   const reducedMotion = useReducedMotion();
-  const { scene, animations } = useGLTF(modelUrl(look), false, false);
+  const { scene, animations } = useGLTF(doutorModelUrl(look), false, false);
 
   const rig = useMemo(() => {
     const model = cloneRig(scene);
@@ -261,4 +258,5 @@ export function DoutorPerguntas({ mood = 'idle', talking = false, lookAt = null,
   );
 }
 
-useGLTF.preload(modelUrl(readDoutorLook()), false, false);
+const firstLook = currentPresenterLook();
+if (firstLook) useGLTF.preload(doutorModelUrl(firstLook), false, false);

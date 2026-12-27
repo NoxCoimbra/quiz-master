@@ -4,6 +4,7 @@ const GameState = require('./GameState');
 const TimerService = require('./TimerService');
 const { createScoring } = require('./scoring');
 const { createDrawPool, categoryInfo } = require('../questions');
+const PRESENTER_LOOKS = require('../../../shared/presenters/looks.json');
 
 const FastFingerRound = require('../rounds/FastFingerRound');
 const OrderingRound = require('../rounds/OrderingRound');
@@ -59,12 +60,21 @@ class Game {
     this.playedRounds = [];
     this.gameResult = null;
     this.enabledCategories = null; // null = todas; Set<nome> = só estas nas escolhas de tema
+    this.presenterLook = PRESENTER_LOOKS.default; // visual do apresentador 3D; o reset não lhe mexe
   }
 
   setEnabledCategories(categories) {
     this.enabledCategories =
       Array.isArray(categories) && categories.length > 0 ? new Set(categories.map(String)) : null;
     this.syncAll();
+  }
+
+  setPresenterLook(look) {
+    if (this.phase !== 'lobby') return { ok: false, code: 'so_no_lobby' };
+    if (!PRESENTER_LOOKS.looks.includes(look)) return { ok: false, code: 'visual_invalido' };
+    this.presenterLook = look;
+    this.syncAll();
+    return { ok: true };
   }
 
   // temas para o painel do admin: todas as categorias escolhíveis + estado
@@ -300,6 +310,7 @@ class Game {
         playedRounds: this.playedRounds,
         result: this.gameResult,
         hostTeamId: this.state.hostTeamId,
+        presenterLook: this.presenterLook,
       },
       teams: this.state.publicTeams(),
       round: this.round ? this.round.getSnapshot() : null,

@@ -19,6 +19,7 @@ export const C2S = {
   ADMIN_ADJUST_SCORE: 'admin:adjustScore',
   ADMIN_REMOVE_TEAM: 'admin:removeTeam',
   ADMIN_RESET: 'admin:resetGame',
+  ADMIN_SET_PRESENTER_LOOK: 'admin:setPresenterLook',
   ADMIN_SET_CATEGORIES: 'admin:setCategories',
 };
 

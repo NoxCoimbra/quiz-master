@@ -1,4 +1,4 @@
-// Opções da TV escolhidas por URL (?mode=, ?presenter=, ?look=) e lembradas em localStorage.
+// Opções da TV escolhidas por URL (?mode=, ?presenter=) e lembradas em localStorage.
 export function readPersistedParam(param, storageKey, allowed, fallback) {
   const fromUrl = new URLSearchParams(window.location.search).get(param);
   try {

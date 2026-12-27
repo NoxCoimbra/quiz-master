@@ -31,6 +31,8 @@ export const admin = {
   adjustScore: (teamId, delta) => socket.emit(C2S.ADMIN_ADJUST_SCORE, { teamId, delta }),
   removeTeam: (teamId) => socket.emit(C2S.ADMIN_REMOVE_TEAM, { teamId }),
   reset: () => socket.emit(C2S.ADMIN_RESET),
+  // visual do apresentador 3D — o servidor só aceita no lobby
+  setPresenterLook: (look) => socket.emit(C2S.ADMIN_SET_PRESENTER_LOOK, { look }),
   // null = todos os temas ativos; lista = só estes aparecem nas escolhas de tema
   setCategories: (categories) => socket.emit(C2S.ADMIN_SET_CATEGORIES, { categories }),
 };

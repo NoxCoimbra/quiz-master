@@ -22,6 +22,7 @@ module.exports = {
     ADMIN_ADJUST_SCORE: 'admin:adjustScore', // { teamId, delta }
     ADMIN_REMOVE_TEAM: 'admin:removeTeam', // { teamId }
     ADMIN_RESET: 'admin:resetGame',
+    ADMIN_SET_PRESENTER_LOOK: 'admin:setPresenterLook', // {look} — só no lobby
     ADMIN_SET_CATEGORIES: 'admin:setCategories', // { categories: [nome] | null (=todas) }
   },
 

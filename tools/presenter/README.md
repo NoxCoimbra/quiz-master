@@ -30,7 +30,8 @@ python tools/presenter/render.py /tmp/d.blend /tmp/out look disco body=Intro:1.4
 
 ## Looks
 
-`/display?mode=animated&look=<id>` picks one (remembered; unknown ids fall back to `classic`).
+The admin picks the look in the lobby (classic, disco or silver) and the server syncs it to every display.
+`/display?mode=animated&look=<id>` overrides it on that display only (not remembered; unknown ids fall back to `classic`).
 
 | id | the man |
 | --- | --- |
@@ -41,8 +42,9 @@ python tools/presenter/render.py /tmp/d.blend /tmp/out look disco body=Intro:1.4
 | `silver` | silver side-swept quiff, handlebar moustache, heavy black square frames, burgundy jacket, gold cravat with a pin, a little belly |
 | `disco` | afro, chevron moustache, round pink lenses, cream suit with flares, open orange collar, medallion on the tie bones, deeper skin, taller and leaner |
 
-A new look is a `look(...)` entry in `variants.py`, a GLB built with `--variant`, and a line in
-`client/src/display3d/presenters/doutorLooks.js`. Every look keeps the same bones, clips and morphs; a different
+A new look is a `look(...)` entry in `variants.py`, a GLB built with `--variant`, a line in
+`client/src/display3d/presenters/doutorLooks.js` and its id in `shared/presenters/looks.json` (`offered` = shown in the
+admin picker, which also needs a name in `PresenterPicker.jsx` and a thumbnail in `client/public/models/presenters/thumbs/`). Every look keeps the same bones, clips and morphs; a different
 build (`build=`) stretches the finished mesh and skeleton, and the clips carry over as rotations.
 
 ## What the game relies on
