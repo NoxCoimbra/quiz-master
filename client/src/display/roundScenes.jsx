@@ -11,6 +11,10 @@ import { MediaFrame } from '../ui/MediaFrame';
 import { TeamStrip } from './TeamStrip';
 import { Wheel } from './Wheel';
 import { Towers } from './Towers';
+import { ChaoCaiScene } from './rounds/ChaoCaiScene';
+import { OQueEIstoScene } from './rounds/OQueEIstoScene';
+import { SaltoScene } from './rounds/SaltoScene';
+import { TheFloorScene } from './rounds/TheFloorScene';
 
 const ANSWER_BG = ['bg-answer-0', 'bg-answer-1', 'bg-answer-2', 'bg-answer-3'];
 
@@ -19,6 +23,7 @@ function FastFingerScene({ round }) {
   return (
     <QuestionScene
       round={round}
+      extraContent={<BuzzRail round={round} />}
       extraReveal={<SpeedRanking ranking={round.phaseData?.ranking} />}
     />
   );
@@ -85,101 +90,50 @@ function OrderingScene({ round }) {
   );
 }
 
-// ── Memória: fase MEDIA em fullscreen; a TV reporta o fim do vídeo ────
-function MemoryScene({ round }) {
-  if (round.phase === Phase.MEDIA) {
-    return (
-      <div className="flex h-dvh flex-col items-center justify-center gap-6 p-10">
-        <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent animate-pulse">
-          {t('Atenção ao ecrã', 'Eyes on the screen')}
-        </div>
-        <div className="flex w-full justify-center">
-          <MediaFrame
-            media={round.phaseData?.media}
-            sizing="max-h-[75vh] max-w-[92vw]"
-            onEnded={() => displayEvent('mediaEnded')}
-          />
-        </div>
-      </div>
-    );
-  }
-  return <QuestionScene round={round} />;
-}
-
-// ── Sequência V/F: cartão gigante + streaks ───────────────────────────
-function StreakScene({ round }) {
-  const lastQuestion = useStore((s) => s.lastQuestion);
+// ── Fila de buzz ao vivo (Ladrão de Pontos) ───────────────────────────
+function BuzzRail({ round }) {
   const teams = useStore((s) => s.teams);
-  const question = round.phaseData?.question || lastQuestion;
-  const isReveal = round.phase === Phase.REVEAL;
-  const correct = round.phaseData?.correct;
-  const streaks = round.phaseData?.streaks || [];
-  const perTeam = round.phaseData?.perTeam;
-
-  const hotTeams = (isReveal ? (perTeam || []).filter((p) => p.streak >= 2).map((p) => ({ teamId: p.teamId, streak: p.streak })) : streaks)
-    .map((s) => ({ ...s, team: teams.find((t) => t.teamId === s.teamId) }))
-    .filter((s) => s.team);
-
+  const liveQueue = useStore((s) => s.buzzQueue);
+  const queueState = liveQueue || round.phaseData?.queueState || {};
+  const active = teams.find((t) => t.teamId === queueState.activeTeamId);
   return (
-    <StageShell
-      header={
-        <SceneHeader
-          label={t(`Verdadeiro ou Falso · ${round.questionNumber}/${round.totalQuestions}`, `True or False · ${round.questionNumber}/${round.totalQuestions}`)}
-          right={
-            !isReveal && round.deadline ? (
-              <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={92} />
-            ) : null
-          }
-        />
-      }
-      rail={<TeamStrip reveal={perTeam || null} />}
-      bodyClassName="gap-10"
-    >
-      <h1 className="max-w-4xl text-center font-display text-hero text-white animate-slide-up">
-        {question?.text}
-      </h1>
-
-      <div className="flex flex-wrap justify-center gap-4 lg:gap-8">
-          <div
-            className={`rounded-3xl px-10 py-6 font-display text-question transition-all duration-500 ${
-              isReveal
-                ? correct === true
-                  ? 'bg-success text-white ring-4 ring-white scale-110'
-                  : 'bg-stage-800 text-white/30'
-                : 'bg-success/80 text-white'
-            }`}
-          >
-            {t('✓ VERDADEIRO', '✓ TRUE')}
-          </div>
-          <div
-            className={`rounded-3xl px-10 py-6 font-display text-question transition-all duration-500 ${
-              isReveal
-                ? correct === false
-                  ? 'bg-danger text-white ring-4 ring-white scale-110'
-                  : 'bg-stage-800 text-white/30'
-                : 'bg-danger/80 text-white'
-            }`}
-          >
-            {t('✗ FALSO', '✗ FALSE')}
-          </div>
-      </div>
-
-      {hotTeams.length > 0 && (
-        <div className="flex flex-wrap justify-center gap-4">
-          {hotTeams.map(({ team, streak }) => (
-            <div key={team.teamId} className="flex items-center gap-2 rounded-full bg-stage-800 px-4 py-2 animate-pop-in">
-              <span>🔥</span>
-              <span className="font-bold">{team.name}</span>
-              <span className="font-display text-accent">{streak}</span>
-            </div>
-          ))}
+    <div className="flex items-center justify-center gap-3">
+      {active && (
+        <div className="flex items-center gap-3 rounded-full bg-accent px-5 py-2 animate-pop-in">
+          <span className="size-3 animate-pulse rounded-full bg-danger" />
+          <span className="font-display text-lg text-stage-950">
+            {t(`${active.name} a responder · +${queueState.currentValue} e rouba ${queueState.stealPoints}`, `${active.name} answering · +${queueState.currentValue} and steals ${queueState.stealPoints}`)}
+          </span>
         </div>
       )}
-    </StageShell>
+      {(queueState.queue || []).map(({ teamId, position }) => {
+        const team = teams.find((t) => t.teamId === teamId);
+        return team ? (
+          <div key={teamId} className="flex items-center gap-2 rounded-full bg-stage-800 px-4 py-2 animate-pop-in">
+            <span className="font-display text-accent">{t(`${position}º`, `#${position}`)}</span>
+            <span className="font-bold">{team.name}</span>
+          </div>
+        ) : null;
+      })}
+      {(queueState.lockedOut || []).map((teamId) => {
+        const team = teams.find((t) => t.teamId === teamId);
+        return team ? (
+          <div key={teamId} className="flex items-center gap-2 rounded-full bg-stage-900 px-4 py-2 opacity-50">
+            <span>🚫</span>
+            <span className="font-bold line-through">{team.name}</span>
+          </div>
+        ) : null;
+      })}
+      {!active && (queueState.queue || []).length === 0 && (
+        <div className="rounded-full bg-danger/20 px-5 py-2 font-display text-lg text-danger animate-pulse">
+          {t('🔴 Carreguem no botão vermelho!', '🔴 Hit the red button!')}
+        </div>
+      )}
+    </div>
   );
 }
 
-// ── O Ladrão de Pontos: reveal com "primeiro!" + cena de roubo ────────
+// ── O Ladrão de Pontos: buzz → certa → cena de roubo ──────────────────
 function PointThiefScene({ round }) {
   const teams = useStore((s) => s.teams);
 
@@ -198,7 +152,7 @@ function PointThiefScene({ round }) {
           <>
             <div className="text-8xl animate-bounce">🥷</div>
             <div className="text-center animate-slide-up">
-              <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">{t('Primeiro a acertar', 'First to get it right')}</div>
+              <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">{t('Acertou', 'Got it right')}</div>
               <h1 className="font-display text-hero text-white">{thiefName}</h1>
               <p className="mt-3 text-xl text-white/60">{t(`está a escolher a quem roubar ${amount} pontos…`, `is choosing who to steal ${amount} points from…`)}</p>
             </div>
@@ -229,11 +183,12 @@ function PointThiefScene({ round }) {
   return (
     <QuestionScene
       round={round}
+      extraContent={<BuzzRail round={round} />}
       extraReveal={
         thief ? (
           <div className="flex items-center gap-3 rounded-full bg-accent px-6 py-3 animate-pop-in">
             <span className="text-2xl">🥷</span>
-            <span className="font-display text-xl text-stage-950">{t(`${thief.name} foi a mais rápida — vai roubar!`, `${thief.name} was fastest — time to steal!`)}</span>
+            <span className="font-display text-xl text-stage-950">{t(`${thief.name} acertou — vai roubar!`, `${thief.name} got it — time to steal!`)}</span>
           </div>
         ) : round.phase === Phase.REVEAL ? (
           <div className="font-display text-xl text-white/50">{t('Ninguém acertou — ninguém rouba', 'Nobody got it — nobody steals')}</div>
@@ -241,52 +196,6 @@ function PointThiefScene({ round }) {
       }
     />
   );
-}
-
-// ── Botão Vermelho: fila de buzz ao vivo ──────────────────────────────
-function BuzzQueueScene({ round }) {
-  const teams = useStore((s) => s.teams);
-  const liveQueue = useStore((s) => s.buzzQueue);
-  const queueState = liveQueue || round.phaseData?.queueState || {};
-  const active = teams.find((t) => t.teamId === queueState.activeTeamId);
-
-  const rail = round.phase === Phase.QUESTION && (
-    <div className="flex items-center justify-center gap-3">
-      {active && (
-        <div className="flex items-center gap-3 rounded-full bg-accent px-5 py-2 animate-pop-in">
-          <span className="size-3 animate-pulse rounded-full bg-danger" />
-          <span className="font-display text-lg text-stage-950">
-            {t(`${active.name} a responder · vale ${queueState.currentValue}`, `${active.name} answering · worth ${queueState.currentValue}`)}
-          </span>
-        </div>
-      )}
-      {(queueState.queue || []).map(({ teamId, position }) => {
-        const team = teams.find((t) => t.teamId === teamId);
-        return team ? (
-          <div key={teamId} className="flex items-center gap-2 rounded-full bg-stage-800 px-4 py-2 animate-pop-in">
-            <span className="font-display text-accent">{t(`${position}º`, `#${position}`)}</span>
-            <span className="font-bold">{team.name}</span>
-          </div>
-        ) : null;
-      })}
-      {(queueState.lockedOut || []).map((teamId) => {
-        const team = teams.find((t) => t.teamId === teamId);
-        return team ? (
-          <div key={teamId} className="flex items-center gap-2 rounded-full bg-stage-900 px-4 py-2 opacity-50">
-            <span>🚫</span>
-            <span className="font-bold line-through">{team.name}</span>
-          </div>
-        ) : null;
-      })}
-      {!active && (queueState.queue || []).length === 0 && (
-        <div className="rounded-full bg-danger/20 px-5 py-2 font-display text-lg text-danger animate-pulse">
-          {t('🔴 Carreguem no botão vermelho!', '🔴 Hit the red button!')}
-        </div>
-      )}
-    </div>
-  );
-
-  return <QuestionScene round={round} extraContent={rail} />;
 }
 
 function TeamAvatarBig({ team }) {
@@ -350,6 +259,7 @@ function HighStakesScene({ round }) {
   return (
     <QuestionScene
       round={round}
+      extraContent={<BuzzRail round={round} />}
       extraReveal={
         reveal && (
           <div className="flex flex-wrap justify-center gap-4">
@@ -911,55 +821,6 @@ function InterpreteScene({ round }) {
   );
 }
 
-// ── Medidor de Confiança: reveal mostra a confiança de cada equipa ────
-function ConfiancaBars({ perTeam }) {
-  const teams = useStore((s) => s.teams);
-  const rows = (perTeam || []).filter((p) => p.answered);
-  if (rows.length === 0) {
-    return <div className="font-display text-2xl text-white/50 animate-slide-up">{t('Ninguém arriscou! 😴', 'Nobody took the risk! 😴')}</div>;
-  }
-  return (
-    <div className="flex flex-col gap-2 animate-slide-up">
-      {rows
-        .sort((a, b) => (b.confidence || 0) - (a.confidence || 0))
-        .map((p) => {
-          const team = teams.find((t) => t.teamId === p.teamId);
-          return (
-            <div key={p.teamId} className="flex items-center gap-3">
-              <span className="w-40 truncate text-right font-bold">{team?.name}</span>
-              <div className="h-4 w-64 overflow-hidden rounded-full bg-stage-900">
-                <div
-                  className={`h-full ${p.correct ? 'bg-success' : 'bg-danger'}`}
-                  style={{ width: `${p.confidence || 0}%` }}
-                />
-              </div>
-              <span className="w-14 font-display text-lg">{p.confidence}%</span>
-              <span className={`font-display text-xl ${p.delta > 0 ? 'text-success' : p.delta < 0 ? 'text-danger' : 'text-white/50'}`}>
-                {p.delta > 0 ? '+' : ''}
-                {p.delta}
-              </span>
-            </div>
-          );
-        })}
-    </div>
-  );
-}
-
-function ConfiancaScene({ round }) {
-  return (
-    <QuestionScene
-      round={round}
-      extraContent={
-        <div className="rounded-full border border-accent/40 bg-accent/10 px-6 py-2 font-display text-lg text-accent animate-pop-in">
-          {t('Respondam e digam quão certos estão — a confiança é a aposta', 'Answer and say how sure you are — your confidence is the bet')}
-        </div>
-      }
-      extraReveal={<ConfiancaBars perTeam={round.phaseData?.perTeam} />}
-    />
-  );
-}
-
-// ── A Cadeia: grelha de itens com intrusos, vez a vez ─────────────────
 function CadeiaGrid({ items, picked, correct = null }) {
   const teams = useStore((s) => s.teams);
   const pickedByIndex = Object.fromEntries((picked || []).map((p) => [p.index, p]));
@@ -1057,19 +918,19 @@ function CadeiaScene({ round }) {
 export const ROUND_SCENES = {
   fastFinger: FastFingerScene,
   ordering: OrderingScene,
-  memory: MemoryScene,
-  streak: StreakScene,
   pointThief: PointThiefScene,
-  buzzQueue: BuzzQueueScene,
   highStakes: HighStakesScene,
   dart: DartScene,
   batoteiro: BatoteiroScene,
   interprete: InterpreteScene,
-  confianca: ConfiancaScene,
   cadeia: CadeiaScene,
   bomb: BombScene,
   reflex: ReflexScene,
   wheel: WheelScene,
+  chaoCai: ChaoCaiScene,
+  oQueEIsto: OQueEIstoScene,
+  salto: SaltoScene,
+  theFloor: TheFloorScene,
   finalCountdown: FinalCountdownScene,
 };
 

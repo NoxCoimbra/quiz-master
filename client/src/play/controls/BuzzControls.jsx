@@ -9,7 +9,8 @@ import { t } from '../../i18n';
 
 const ordinalEn = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
 
-// Botão Vermelho: buzz → fila → quando és o ativo, respondes com os 4 botões.
+// Buzz → fila → quando és o ativo, respondes sozinho com os 4 botões.
+// Usado pelo Ladrão de Pontos (certa = pontos + roubo).
 export function BuzzControls({ round }) {
   const identity = useStore((s) => s.identity);
   const teams = useStore((s) => s.teams);
@@ -31,12 +32,14 @@ export function BuzzControls({ round }) {
     const answerRound = {
       ...round,
       deadline: queueState.answerDeadline,
-      durationMs: 8000,
+      durationMs: (queueState.answerTimeoutSec || 8) * 1000,
     };
     return (
       <div className="flex flex-1 flex-col animate-scene-in">
         <div className="bg-accent px-4 py-3 text-center font-display text-xl text-stage-950 animate-pulse">
-          {t(`É A VOSSA VEZ! Vale ${queueState.currentValue} pontos`, `YOUR TURN! Worth ${queueState.currentValue} points`)}
+          {queueState.stealPoints
+            ? t(`É A VOSSA VEZ! +${queueState.currentValue} e roubam ${queueState.stealPoints}`, `YOUR TURN! +${queueState.currentValue} and you steal ${queueState.stealPoints}`)
+            : t(`É A VOSSA VEZ! Vale ${queueState.currentValue} pontos`, `YOUR TURN! Worth ${queueState.currentValue} points`)}
         </div>
         <FourAnswerButtons round={answerRound} />
       </div>

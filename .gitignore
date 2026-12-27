@@ -2,3 +2,4 @@
 node_modules/
 __pycache__/
 tools/players/.cache/
+client/dist-*/

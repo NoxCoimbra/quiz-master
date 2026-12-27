@@ -22,6 +22,8 @@ const PHASE_LABELS = {
   [Phase.PASS_PICK]: t('Passagem da bomba', 'Bomb pass'),
   [Phase.WHEEL]: t('Roleta a girar', 'Wheel spinning'),
   [Phase.DART]: t('Dardo em jogo', 'Dart in play'),
+  [Phase.DUEL_PICK]: t('Desafio e apostas', 'Challenge and bets'),
+  [Phase.DUEL]: t('Duelo em curso', 'Duel in progress'),
   [Phase.REVEAL]: t('Resposta revelada', 'Answer revealed'),
   [Phase.SCOREBOARD]: t('Classificação da ronda', 'Round standings'),
 };

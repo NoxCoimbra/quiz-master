@@ -12,7 +12,7 @@ const CadeiaRound = require('../src/rounds/CadeiaRound');
 const FinalCountdownRound = require('../src/rounds/FinalCountdownRound');
 const { fakeClock, seededRandom, createRoundHarness } = require('./helpers');
 
-function gameInQuestion(t, roundType = 'confianca') {
+function gameInQuestion(t, roundType = 'chaoCai') {
   const clock = fakeClock();
   t.mock.method(Date, 'now', clock.now);
   t.mock.method(console, 'error', () => {});
@@ -34,7 +34,7 @@ function gameInQuestion(t, roundType = 'confianca') {
 test('input atrasado: uma reação à fase anterior é recusada, não aplicada à atual', (t) => {
   const { game, teamIds } = gameInQuestion(t);
   const old = game.round.phaseId;
-  const value = { option: 0, confidence: 0 };
+  const value = true;
   assert.equal(game.handleAnswer(teamIds[0], value, old).accepted, true);
   game.adminReveal();
   game.adminNext();
@@ -44,7 +44,7 @@ test('input atrasado: uma reação à fase anterior é recusada, não aplicada �
 });
 
 test('duplo toque do anfitrião em "Próxima" avança uma só fase', (t) => {
-  const { game, teamIds } = gameInQuestion(t, 'streak');
+  const { game, teamIds } = gameInQuestion(t, 'chaoCai');
   const { phaseId } = game.round;
   assert.equal(game.handleHostAction(teamIds[0], 'next', { phaseId }).accepted, true);
   assert.equal(game.round.phase, Phase.REVEAL);
@@ -57,7 +57,7 @@ test('pausa: recusa inputs e o tempo parado não conta como demora a responder',
   const before = game.gameNow();
   game.pause();
   clock.advance(60_000);
-  assert.equal(game.handleAnswer(teamIds[0], { option: 0, confidence: 0 }).reason, 'em_pausa');
+  assert.equal(game.handleAnswer(teamIds[0], true).reason, 'em_pausa');
   assert.equal(game.gameNow(), before);
   game.resume();
   clock.advance(500);
@@ -78,7 +78,7 @@ test('timer que rebenta fecha a ronda em vez de encravar o jogo', (t) => {
   clock.advance(60_000);
   assert.equal(game.phase, 'intermission');
   assert.equal(game.state.teams.size, 3);
-  assert.equal(game.startRound('streak').ok, true);
+  assert.equal(game.startRound('chaoCai').ok, true);
 });
 
 test('quem respondeu e caiu não fecha a pergunta por quem ainda está a pensar', () => {
@@ -122,8 +122,8 @@ test('ladrão: vítima removida durante a escolha não rebenta o roubo automáti
   h.round.onAdminNext();
   h.round.handleCategoryPick(h.round.phaseData.chooserTeamId, h.round.phaseData.options[0]);
   h.clock.advance(2500);
+  h.round.onBuzz(h.teamIds[0]);
   h.round.onAnswer(h.teamIds[0], h.round.currentQuestion.correct);
-  h.round.reveal();
   h.clock.advance(3500);
   assert.equal(h.round.phase, Phase.STEAL_PICK);
   h.state.removeTeam(h.teamIds[1]);

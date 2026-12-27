@@ -233,8 +233,8 @@ adminSocket.on('round:phase', (payload) => {
   }
 
   if (payload.phase === 'reveal') {
-    // rondas auto-conduzidas (streak, finale) avançam sozinhas; nas outras o admin avança
-    if (ROUND !== 'streak' && ROUND !== 'finalCountdown') {
+    // rondas auto-conduzidas (chaoCai, finale) avançam sozinhas; nas outras o admin avança
+    if (ROUND !== 'chaoCai' && ROUND !== 'finalCountdown') {
       setTimeout(() => adminSocket.emit('admin:next'), 300);
     }
   }
@@ -280,10 +280,8 @@ await new Promise((resolve) => {
 const EXPECTED = {
   fastFinger: { questions: 6, categoryPick: true }, // 2 blocos x 3
   ordering: { questions: 3, categoryPick: true },
-  memory: { questions: 4, categoryPick: false, media: true },
-  streak: { questions: 15, categoryPick: false },
+  chaoCai: { loose: true, minReveals: 3 }, // 3 ondas, n.º de perguntas por onda varia
   pointThief: { questions: 6, categoryPick: true }, // 2 blocos x 3
-  buzzQueue: { questions: 6, categoryPick: true },
   highStakes: { questions: 4, categoryPick: false, minQuestions: 4 },
   bomb: { minReveals: 3, categoryPick: true, loose: true },
   reflex: { loose: true, minReveals: 0, noReveal: true },

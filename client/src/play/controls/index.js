@@ -1,22 +1,25 @@
 import { FourAnswerButtons } from './FourAnswerButtons';
 import { OrderingControls } from './OrderingControls';
-import { TrueFalseButtons } from './TrueFalseButtons';
 import { BuzzControls } from './BuzzControls';
 import { BombControls } from './BombControls';
 import { ReflexoButton } from './ReflexoButton';
 import { BatoteiroControls } from './BatoteiroControls';
 import { InterpreteControls } from './InterpreteControls';
-import { ConfiancaControls } from './ConfiancaControls';
 import { CadeiaControls } from './CadeiaControls';
+import { ChaoCaiControls } from './ChaoCaiControls';
+import { OQueEIstoControls } from './OQueEIstoControls';
+import { SaltoControls } from './SaltoControls';
+import { TheFloorControls } from './TheFloorControls';
+import { chaoCaiView } from '../views/chaoCai';
+import { oQueEIstoView } from '../views/oQueEIsto';
+import { saltoView } from '../views/salto';
+import { theFloorView } from '../views/theFloor';
 
 // Registo de controlos por ronda (fase QUESTION). Rondas novas acrescentam aqui.
 export const ROUND_CONTROLS = {
   fastFinger: FourAnswerButtons,
   ordering: OrderingControls,
-  memory: FourAnswerButtons,
-  streak: TrueFalseButtons,
-  pointThief: FourAnswerButtons,
-  buzzQueue: BuzzControls,
+  pointThief: BuzzControls,
   highStakes: FourAnswerButtons,
   bomb: BombControls,
   reflex: ReflexoButton,
@@ -24,11 +27,27 @@ export const ROUND_CONTROLS = {
   dart: FourAnswerButtons,
   batoteiro: BatoteiroControls,
   interprete: InterpreteControls,
-  confianca: ConfiancaControls,
   cadeia: CadeiaControls,
+  chaoCai: ChaoCaiControls,
+  oQueEIsto: OQueEIstoControls,
+  salto: SaltoControls,
+  theFloor: TheFloorControls,
   finalCountdown: FourAnswerButtons,
 };
 
 export function controlsFor(roundType) {
   return ROUND_CONTROLS[roundType] || FourAnswerButtons;
 }
+
+// Rondas com fases ou ecrãs próprios no telemóvel. Cada vista recebe
+// { round, you, myTeam, teams, identity } e devolve um elemento — ou null para
+// deixar o Play.jsx mostrar o ecrã normal dessa fase.
+export const ROUND_VIEWS = {
+  chaoCai: chaoCaiView,
+  oQueEIsto: oQueEIstoView,
+  salto: saltoView,
+  theFloor: theFloorView,
+};
+
+// Rondas cujo controlo da fase QUESTION gere sozinho o "já respondi".
+export const SELF_MANAGED = ['bomb', 'pointThief', 'reflex', 'oQueEIsto', 'theFloor'];

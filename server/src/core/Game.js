@@ -8,10 +8,7 @@ const PRESENTER_LOOKS = require('../../../shared/presenters/looks.json');
 
 const FastFingerRound = require('../rounds/FastFingerRound');
 const OrderingRound = require('../rounds/OrderingRound');
-const MemoryRound = require('../rounds/MemoryRound');
-const StreakRound = require('../rounds/StreakRound');
 const PointThiefRound = require('../rounds/PointThiefRound');
-const BuzzQueueRound = require('../rounds/BuzzQueueRound');
 const HighStakesRound = require('../rounds/HighStakesRound');
 const BombRound = require('../rounds/BombRound');
 const ReflexRound = require('../rounds/ReflexRound');
@@ -19,27 +16,30 @@ const WheelRound = require('../rounds/WheelRound');
 const DartRound = require('../rounds/DartRound');
 const BatoteiroRound = require('../rounds/BatoteiroRound');
 const InterpreteRound = require('../rounds/InterpreteRound');
-const ConfiancaRound = require('../rounds/ConfiancaRound');
 const CadeiaRound = require('../rounds/CadeiaRound');
+const ChaoCaiRound = require('../rounds/ChaoCaiRound');
+const OQueEIstoRound = require('../rounds/OQueEIstoRound');
+const SaltoRound = require('../rounds/SaltoRound');
+const TheFloorRound = require('../rounds/TheFloorRound');
 const FinalCountdownRound = require('../rounds/FinalCountdownRound');
 
 // Registo de rondas — completo (16 rondas).
 const ROUND_CLASSES = {
   fastFinger: FastFingerRound,
   ordering: OrderingRound,
-  memory: MemoryRound,
-  streak: StreakRound,
   pointThief: PointThiefRound,
-  buzzQueue: BuzzQueueRound,
   highStakes: HighStakesRound,
   dart: DartRound,
   batoteiro: BatoteiroRound,
   interprete: InterpreteRound,
-  confianca: ConfiancaRound,
   cadeia: CadeiaRound,
   bomb: BombRound,
   reflex: ReflexRound,
   wheel: WheelRound,
+  chaoCai: ChaoCaiRound,
+  oQueEIsto: OQueEIstoRound,
+  salto: SaltoRound,
+  theFloor: TheFloorRound,
   finalCountdown: FinalCountdownRound,
 };
 

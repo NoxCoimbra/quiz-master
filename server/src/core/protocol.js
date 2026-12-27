@@ -11,7 +11,7 @@ module.exports = {
     JOIN: 'player:join', // { name, avatar? (data URL), character? (receita completa) }
     ANSWER: 'player:answer', // { value: number | boolean | number[] }
     BUZZ: 'player:buzz',
-    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote', value }
+    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote'|'challenge'|'bet', value }
     HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound', roundType? } — só o anfitrião
     DISPLAY_EVENT: 'display:event', // { name: 'mediaEnded'|'wheelDone' }
     ADMIN_START_ROUND: 'admin:startRound', // { roundType }

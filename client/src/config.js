@@ -7,9 +7,6 @@ export const ROUND_META = {
   fastFinger: { icon: '⚡', accent: 'text-accent' },
   ordering: { icon: '🔢', accent: 'text-info' },
   pointThief: { icon: '🥷', accent: 'text-danger' },
-  buzzQueue: { icon: '🔴', accent: 'text-danger' },
-  memory: { icon: '🧠', accent: 'text-info' },
-  streak: { icon: '🔥', accent: 'text-accent' },
   highStakes: { icon: '🎰', accent: 'text-accent' },
   dart: { icon: '🎯', accent: 'text-danger' },
   bomb: { icon: '💣', accent: 'text-danger' },
@@ -18,8 +15,11 @@ export const ROUND_META = {
   finalCountdown: { icon: '💀', accent: 'text-danger' },
   batoteiro: { icon: '🕵️', accent: 'text-accent' },
   interprete: { icon: '🗣️', accent: 'text-info' },
-  confianca: { icon: '📊', accent: 'text-info' },
   cadeia: { icon: '⛓️', accent: 'text-accent' },
+  chaoCai: { icon: '🕳️', accent: 'text-danger' },
+  oQueEIsto: { icon: '🔍', accent: 'text-info' },
+  salto: { icon: '🦘', accent: 'text-accent' },
+  theFloor: { icon: '🗺️', accent: 'text-info' },
 };
 
 // Cor de uma equipa como variável CSS — fonte única da paleta: @theme em index.css.

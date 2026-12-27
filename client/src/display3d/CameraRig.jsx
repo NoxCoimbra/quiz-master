@@ -44,7 +44,8 @@ export function CameraRig({ shot, count, focusIndex, reducedMotion }) {
   useFrame((state, rawDelta) => {
     const { camera, size, clock } = state;
     const delta = Math.min(rawDelta, 0.1);
-    const box = shotBox(shot, { count, focusIndex });
+    // um palco de ronda pode trazer a sua própria caixa em vez de um nome
+    const box = typeof shot === 'object' ? shot : shotBox(shot, { count, focusIndex });
     const { x0, x1, y0, y1 } = box.region;
 
     const tan = Math.tan(MathUtils.degToRad(camera.fov / 2));
