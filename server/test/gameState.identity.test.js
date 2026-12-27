@@ -86,3 +86,11 @@ test('avatar: data URL válido aceite, servido com versão', () => {
   assert.ok(state.publicTeams()[0].avatarUrl.includes(team.teamId));
   assert.equal(state.setAvatar(team.teamId, 'data:text/html;base64,PGI+'), false, 'mime não-imagem rejeitado');
 });
+
+test('duplo toque em "Entrar" no mesmo socket não cria duas equipas', () => {
+  const state = new GameState({ maxTeams: 8 });
+  const a = state.joinOrResume({ name: 'Alfa' }, 's1');
+  const b = state.joinOrResume({ name: 'Alfaa' }, 's1');
+  assert.equal(b.team.teamId, a.team.teamId);
+  assert.equal(state.teams.size, 1);
+});

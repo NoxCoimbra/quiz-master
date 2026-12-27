@@ -37,6 +37,9 @@ class GameState {
     // 1) resume por teamId (telemóvel guardou a identidade)
     let team = teamId ? this.teams.get(teamId) : null;
 
+    // este socket já tem equipa (duplo toque em "Entrar"): devolve a mesma
+    if (!team) team = this.teams.get(this.socketToTeam.get(socketId)) || null;
+
     // 2) resume por nome normalizado (telemóvel novo, mesmo nome de equipa)
     if (!team && cleanName) {
       const norm = normalizeName(cleanName);
@@ -44,6 +47,8 @@ class GameState {
     }
 
     if (team) {
+      const previousTeamId = this.socketToTeam.get(socketId);
+      if (previousTeamId && previousTeamId !== team.teamId) this.markDisconnected(socketId);
       const replacedSocketId = team.socketId && team.socketId !== socketId ? team.socketId : null;
       if (replacedSocketId) this.socketToTeam.delete(replacedSocketId);
       team.socketId = socketId;
@@ -130,6 +135,13 @@ class GameState {
 
   activeTeams() {
     return [...this.teams.values()];
+  }
+
+  // Equipas a quem faz sentido dar a vez (escolher tema, girar, descrever…):
+  // as ligadas — ou todas, se por momentos não houver nenhuma.
+  presentTeams() {
+    const connected = this.activeTeams().filter((t) => t.connected);
+    return connected.length > 0 ? connected : this.activeTeams();
   }
 
   publicTeams() {

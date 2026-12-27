@@ -44,7 +44,7 @@ class WheelRound extends Round {
   startSpin() {
     this.spinNumber += 1;
     this.questionNumber = this.spinNumber;
-    const spinner = pickChooser(this.ctx.state.activeTeams(), this.ctx.random);
+    const spinner = pickChooser(this.ctx.state.presentTeams(), this.ctx.random);
     if (!spinner) return this.finish();
     this.spinnerTeamId = spinner.teamId;
     this.effect = this.pickEffect();

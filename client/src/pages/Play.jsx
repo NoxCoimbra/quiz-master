@@ -265,7 +265,8 @@ export default function Play() {
         <div className="bg-accent/90 px-4 py-2 text-center font-bold text-stage-950">{t('⏸ Jogo em pausa', '⏸ Game paused')}</div>
       )}
 
-      <main className="flex flex-1 flex-col">
+      {/* em pausa o servidor recusa inputs: não deixar "gastar" um toque */}
+      <main className={`flex flex-1 flex-col ${game?.paused ? 'pointer-events-none opacity-50' : ''}`}>
         {resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret, isHost })}
       </main>
 

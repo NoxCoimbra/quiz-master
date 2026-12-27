@@ -3,6 +3,8 @@
 
 module.exports = {
   // cliente -> servidor
+  // answer/buzz/pick/next levam phaseId (o da round:phase a que reagem): se a
+  // fase já mudou, o servidor recusa em vez de os aplicar à fase seguinte.
   C2S: {
     HELLO: 'client:hello', // { role: 'player'|'display'|'admin', pin?, teamId? }
     REQUEST_SYNC: 'client:requestSync',
@@ -13,7 +15,7 @@ module.exports = {
     HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound', roundType? } — só o anfitrião
     DISPLAY_EVENT: 'display:event', // { name: 'mediaEnded'|'wheelDone' }
     ADMIN_START_ROUND: 'admin:startRound', // { roundType }
-    ADMIN_NEXT: 'admin:next',
+    ADMIN_NEXT: 'admin:next', // { phaseId? }
     ADMIN_REVEAL: 'admin:reveal',
     ADMIN_SKIP_QUESTION: 'admin:skipQuestion',
     ADMIN_END_ROUND: 'admin:endRound',
@@ -33,9 +35,9 @@ module.exports = {
     SESSION_REPLACED: 'session:replaced',
     TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl)
     ROUND_STARTED: 'round:started', // { type, name, tagline, rules }
-    PHASE: 'round:phase', // { roundType, phase, phaseData, deadline, serverTime, questionNumber, totalQuestions }
+    PHASE: 'round:phase', // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }
     ANSWERED: 'question:answered', // { teamId, answeredCount, eligibleCount }
-    ANSWER_ACK: 'answer:ack', // { accepted, reason? }
+    ANSWER_ACK: 'answer:ack', // { accepted, reason?, phaseId }
     HOST_ACK: 'host:ack', // { accepted, reason? } — resposta a player:hostAction
     SCORE: 'score:applied', // { teamId, delta, reason, balance }
     ROUND_ENDED: 'round:ended', // { summary }

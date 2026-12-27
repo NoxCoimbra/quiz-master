@@ -3,12 +3,22 @@
 // endRound() faz clearPrefix('round:'); reset faz clearAll().
 // Clock/scheduler injetáveis para testes determinísticos. Suporta pause/resume.
 class TimerService {
-  constructor({ now = Date.now, schedule = setTimeout, cancel = clearTimeout } = {}) {
+  constructor({ now = Date.now, schedule = setTimeout, cancel = clearTimeout, onError = null } = {}) {
+    this._onError = onError; // (err, key) — sem ele, a exceção propaga-se
     this._now = now;
     this._schedule = schedule;
     this._cancel = cancel;
     this._timers = new Map(); // key -> { handle, fn, deadline, interval, remaining }
     this._paused = false;
+  }
+
+  _run(key, fn) {
+    if (!this._onError) return fn();
+    try {
+      return fn();
+    } catch (err) {
+      return this._onError(err, key);
+    }
   }
 
   // Timeout único; substitui qualquer timer com a mesma chave.
@@ -20,7 +30,7 @@ class TimerService {
     } else {
       entry.handle = this._schedule(() => {
         this._timers.delete(key);
-        fn();
+        this._run(key, fn);
       }, ms);
     }
     this._timers.set(key, entry);
@@ -33,7 +43,7 @@ class TimerService {
     const tick = () => {
       entry.deadline = this._now() + ms;
       entry.handle = this._schedule(tick, ms);
-      fn();
+      this._run(key, fn);
     };
     if (this._paused) {
       entry.remaining = ms;
@@ -100,13 +110,13 @@ class TimerService {
         const tick = () => {
           entry.deadline = this._now() + entry.interval;
           entry.handle = this._schedule(tick, entry.interval);
-          entry.fn();
+          this._run(key, entry.fn);
         };
         entry.handle = this._schedule(tick, ms);
       } else {
         entry.handle = this._schedule(() => {
           this._timers.delete(key);
-          entry.fn();
+          this._run(key, entry.fn);
         }, ms);
       }
     }

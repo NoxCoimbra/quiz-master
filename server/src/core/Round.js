@@ -18,6 +18,10 @@ const Phase = Object.freeze({
   ENDED: 'ended',
 });
 
+// Identifica cada entrada numa fase. Único no processo: um input atrasado de uma
+// ronda anterior também não acerta por acaso numa fase desta.
+let lastPhaseId = 0;
+
 // Contrato base das rondas. O Game chama o ciclo de vida; as rondas nunca veem
 // socket ids nem timers soltos — tudo passa pelo ctx:
 //   ctx = { config (global), state, timers, scoring, draw, emit, emitToTeam, endRound, endGame, random }
@@ -26,6 +30,9 @@ class Round {
     this.ctx = ctx;
     this.config = config;
     this.phase = Phase.INTRO;
+    this.phaseId = ++lastPhaseId;
+    this.lastQuestion = null; // última pergunta pública (o REVEAL não a transporta)
+    this.turnPool = []; // ver drawInTurn
     this.phaseData = {};
     this.answers = new Map(); // teamId -> { value, at } — O mecanismo de dedup
     this.eligible = null; // Set<teamId> | null (null = todas as equipas)
@@ -102,6 +109,13 @@ class Round {
       this._deadlineKey = key;
       this._deadlineDurationMs = deadline.inMs;
     }
+    this.emitPhase();
+  }
+
+  // ÚNICA forma de anunciar uma fase: garante phaseId novo em cada uma.
+  emitPhase() {
+    this.phaseId = ++lastPhaseId;
+    if (this.phaseData.question) this.lastQuestion = this.phaseData.question;
     this.ctx.emit(S2C.PHASE, this.phasePayload());
   }
 
@@ -109,10 +123,11 @@ class Round {
     return {
       roundType: this.type,
       phase: this.phase,
+      phaseId: this.phaseId,
       phaseData: this.phaseData,
       deadline: this._deadlineKey ? this.ctx.timers.deadline(this._deadlineKey) : null,
       durationMs: this._deadlineKey ? this._deadlineDurationMs : null,
-      serverTime: this.ctx.now(),
+      serverTime: this.ctx.wallNow(),
       questionNumber: this.questionNumber,
       totalQuestions: this.totalQuestions,
     };
@@ -140,15 +155,39 @@ class Round {
     return { accepted: true };
   }
 
-  // Sem elegibilidade explícita conta só as equipas ligadas — assim o
-  // "todos responderam" não fica pendurado num telemóvel morto.
+  // De quem ainda se espera input: as equipas ligadas (e elegíveis) que faltam
+  // em `done` (Map/Set de teamIds). Compara IDENTIDADES e não contagens: quem
+  // respondeu e caiu não pode "tapar" o lugar de quem ainda está a pensar.
+  waitingFor(done, isEligible = () => true) {
+    return this.ctx.state
+      .activeTeams()
+      .filter((t) => t.connected && isEligible(t.teamId) && !done.has(t.teamId));
+  }
+
+  _isEligible(teamId) {
+    return !this.eligible || this.eligible.has(teamId);
+  }
+
   eligibleCount() {
-    if (this.eligible) return this.eligible.size;
-    return this.ctx.state.activeTeams().filter((t) => t.connected).length;
+    return this.answers.size + this.waitingFor(this.answers, (id) => this._isEligible(id)).length;
   }
 
   allAnswered() {
-    return this.eligibleCount() > 0 && this.answers.size >= this.eligibleCount();
+    return this.answers.size > 0 && this.waitingFor(this.answers, (id) => this._isEligible(id)).length === 0;
+  }
+
+  // Sorteio rotativo: todos têm a vez uma vez antes de alguém repetir. Quem está
+  // desligado guarda o lugar para quando voltar.
+  drawInTurn() {
+    const present = this.ctx.state.presentTeams().map((t) => t.teamId);
+    let candidates = present.filter((id) => this.turnPool.includes(id));
+    if (candidates.length === 0) {
+      this.turnPool = this.ctx.state.activeTeams().map((t) => t.teamId);
+      candidates = present;
+    }
+    const chosen = candidates[Math.floor(this.ctx.random() * candidates.length)];
+    this.turnPool = this.turnPool.filter((id) => id !== chosen);
+    return chosen;
   }
 
   // Pergunta sem o campo da resposta certa — o que vai para o ar
@@ -172,8 +211,8 @@ class Round {
   startCategoryPick({ minSupply, onChosen, questionType = 'choice', chooserTeamId = null, supplyFilters = {} }) {
     const chooser = chooserTeamId
       ? this.ctx.state.activeTeams().find((t) => t.teamId === chooserTeamId) ||
-        pickChooser(this.ctx.state.activeTeams(), this.ctx.random)
-      : pickChooser(this.ctx.state.activeTeams(), this.ctx.random);
+        pickChooser(this.ctx.state.presentTeams(), this.ctx.random)
+      : pickChooser(this.ctx.state.presentTeams(), this.ctx.random);
     let available = this.ctx.draw.categoriesWithSupply(questionType, minSupply, supplyFilters);
     // seletor de temas do admin: filtra as ofertas (se esvaziar, ignora o filtro)
     const enabled = this.ctx.enabledCategories ? this.ctx.enabledCategories() : null;
@@ -239,6 +278,16 @@ class Round {
   // ── leituras (sem efeitos secundários) ─────────────────────────────
   getSnapshot() {
     return this.phasePayload();
+  }
+
+  // Quem já agiu na fase atual (rondas com apostas/votos acrescentam os seus)
+  actedTeamIds() {
+    return this.phase === Phase.QUESTION ? [...this.answers.keys()] : [];
+  }
+
+  // O que os clientes acumulam por eventos e perdem ao religar a meio.
+  getResyncState() {
+    return { answeredTeamIds: this.actedTeamIds(), lastQuestion: this.lastQuestion };
   }
 
   getPrivateFor(teamId) {

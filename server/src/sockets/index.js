@@ -10,7 +10,18 @@ function setupSockets(io, game, { adminPin }) {
     socket.data.role = 'player';
     socket.data.isAdmin = false;
 
-    socket.on(C2S.HELLO, (payload = {}) => {
+    // Única porta de entrada de mensagens: payload é SEMPRE um objeto (pela rede
+    // pode vir null) e uma exceção fica contida neste evento.
+    const on = (event, handler) =>
+      socket.on(event, (raw) => {
+        try {
+          handler(raw && typeof raw === 'object' ? raw : {});
+        } catch (err) {
+          console.error(`🛑 erro em "${event}":`, err);
+        }
+      });
+
+    on(C2S.HELLO, (payload) => {
       const role = ROLES.includes(payload.role) ? payload.role : 'player';
 
       if (role === 'admin') {
@@ -33,11 +44,11 @@ function setupSockets(io, game, { adminPin }) {
       game.syncSocket(socket);
     });
 
-    socket.on(C2S.REQUEST_SYNC, () => game.syncSocket(socket));
+    on(C2S.REQUEST_SYNC, () => game.syncSocket(socket));
 
-    registerPlayerHandlers(socket, game);
-    registerAdminHandlers(socket, game);
-    registerDisplayHandlers(socket, game);
+    registerPlayerHandlers(socket, game, on);
+    registerAdminHandlers(socket, game, on);
+    registerDisplayHandlers(socket, game, on);
 
     socket.on('disconnect', () => {
       game.handleDisconnect(socket.id);

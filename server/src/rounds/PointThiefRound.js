@@ -57,7 +57,7 @@ class PointThiefRound extends Round {
   // blocos justamente para repartir a vantagem — repetir o escolhedor devolvia-a
   // inteira, e a dobrar. Com uma equipa só (ou se ela sair), cai no sorteio normal.
   blockChooserId() {
-    const teams = this.ctx.state.activeTeams();
+    const teams = this.ctx.state.presentTeams();
     const eligible = teams.filter((t) => t.teamId !== this.firstChooserId);
     const chooser = pickChooser(eligible.length > 0 ? eligible : teams, this.ctx.random);
     return chooser ? chooser.teamId : null;
@@ -164,9 +164,13 @@ class PointThiefRound extends Round {
       this.setPhase(Phase.STEAL_PICK, { ...this.phaseData, done: this.stealDone });
       return;
     }
-    // rouba ao líder (entre os candidatos)
-    const leader = [...candidates].sort((a, b) => b.score - a.score)[0];
-    this.executeSteal(leader.teamId);
+    // rouba ao líder (entre os candidatos que ainda estão em jogo)
+    const leader = candidates
+      .filter((c) => this.ctx.state.getTeam(c.teamId))
+      .sort((a, b) => b.score - a.score)[0];
+    if (leader && this.ctx.state.getTeam(this.thiefTeamId)) return this.executeSteal(leader.teamId);
+    this.stealDone = { skipped: true };
+    this.setPhase(Phase.STEAL_PICK, { ...this.phaseData, done: this.stealDone });
   }
 
   onPick(teamId, pick) {

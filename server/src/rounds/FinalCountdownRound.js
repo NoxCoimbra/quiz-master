@@ -1,5 +1,6 @@
 const { Round, Phase } = require('../core/Round');
 const { S2C } = require('../core/protocol');
+const { shuffle } = require('../utils/shuffle');
 
 // A Contagem Final (finale, BUZZ-faithful): a pontuação REAL de cada equipa
 // escoa continuamente. Acertar dá pontos, errar tira mais. Chegar a 0 = eliminação.
@@ -11,6 +12,7 @@ class FinalCountdownRound extends Round {
     this.qIndex = -1;
     this.currentQuestion = null;
     this.eliminated = new Set();
+    this.lastFallen = []; // equipas que caíram no mesmo instante, na última eliminação
     this.lastCorrectAt = new Map(); // teamId -> timestamp (desempate)
     this.ended = false;
     this.totalQuestions = 0; // desconhecido (joga até restar 1)
@@ -68,6 +70,7 @@ class FinalCountdownRound extends Round {
       if (team.score <= 0) newlyEliminated.push(team);
     }
 
+    if (newlyEliminated.length) this.lastFallen = newlyEliminated.map((t) => t.teamId);
     newlyEliminated.forEach((t) => this.eliminate(t.teamId, scores));
     this.ctx.emit(S2C.DRAIN_TICK, { scores, eliminated: newlyEliminated.map((t) => t.teamId), frozen });
 
@@ -125,6 +128,7 @@ class FinalCountdownRound extends Round {
       this.ctx.scoring.apply({ teamId, delta: -this.config.wrongPenalty, reason: 'contagem:errada', clampMin: 0 });
       const team = this.ctx.state.getTeam(teamId);
       if (team && team.score <= 0) {
+        this.lastFallen = [teamId];
         this.eliminate(teamId);
         this.ctx.emit(S2C.DRAIN_TICK, { scores: { [teamId]: 0 }, eliminated: [teamId] });
       }
@@ -169,7 +173,7 @@ class FinalCountdownRound extends Round {
   setPhaseNoDeadline(phase, data) {
     this.phase = phase;
     this.phaseData = data;
-    this.ctx.emit(S2C.PHASE, this.phasePayload());
+    this.emitPhase();
   }
 
   checkEnd() {
@@ -187,10 +191,12 @@ class FinalCountdownRound extends Round {
     this.ctx.timers.clearPrefix('round:');
 
     let winner = alive[0] || null;
-    // eliminação simultânea (0 vivos): desempata pelo último acerto mais recente
+    // eliminação simultânea (0 vivos): entre as que caíram JUNTAS, ganha a do
+    // acerto mais recente; se nenhuma acertou, sorteio — há sempre um vencedor
     if (!winner) {
-      const candidates = [...this.lastCorrectAt.entries()].sort((a, b) => b[1] - a[1]);
-      if (candidates.length) winner = this.ctx.state.getTeam(candidates[0][0]);
+      const fallen = this.lastFallen.map((id) => this.ctx.state.getTeam(id)).filter(Boolean);
+      const lastCorrect = (team) => this.lastCorrectAt.get(team.teamId) || 0;
+      [winner = null] = shuffle(fallen, this.ctx.random).sort((a, b) => lastCorrect(b) - lastCorrect(a));
     }
 
     const finalLeaderboard = this.ctx.state.leaderboard();

@@ -10,6 +10,10 @@ const get = useStore.getState;
 
 let cueSeq = 0;
 
+// Esta equipa deixou de ser nossa. joinResult também: senão o Join via o "ok"
+// antigo e saltava logo de volta para /play.
+const dropIdentity = () => set({ identity: null, you: null, joinResult: null });
+
 export function bindSocket() {
   set({ identity: loadIdentity() });
 
@@ -24,24 +28,32 @@ export function bindSocket() {
   socket.on(S2C.HELLO_ACK, (payload) => set({ helloAck: payload }));
 
   socket.on(S2C.SYNC, (snapshot) => {
+    const { round } = snapshot;
+    const eliminated = round?.roundType === 'finalCountdown' ? round.eliminated : null;
     set({
       clockOffset: snapshot.serverTime - Date.now(),
       game: snapshot.game,
       teams: snapshot.teams,
-      round: snapshot.round,
+      round,
       you: snapshot.you,
       hostTeamId: snapshot.game?.hostTeamId ?? null,
       catalog: snapshot.catalog || get().catalog,
       themes: snapshot.themes || get().themes,
       gameResult: snapshot.game?.result || null,
-      answeredCount: 0,
-      eligibleCount: 0,
+      // o que se acumula por eventos e se perdeu enquanto estivemos desligados
+      answeredTeamIds: round?.answeredTeamIds || [],
+      lastQuestion: round?.lastQuestion || null,
+      buzzQueue: round?.phaseData?.queueState || null,
+      reflexFlash: null, // o par atual vem no phaseData
+      reflexResult: null,
+      drain: eliminated ? { scores: {}, frozen: [], ...get().drain, eliminatedAll: eliminated } : null,
     });
-    // identidade morta (servidor não conhece o teamId): limpa para voltar ao Join
-    const identity = get().identity;
-    if (identity && snapshot.you === null) {
+    // identidade morta (servidor não a reconhece): limpa para voltar ao Join.
+    // Só como jogador — a TV e o admin nunca têm equipa, e abri-los no mesmo
+    // browser não pode expulsar o jogador.
+    if (snapshot.role === 'player' && get().identity && snapshot.you === null) {
       clearIdentity();
-      set({ identity: null });
+      dropIdentity();
     }
   });
 
@@ -55,8 +67,9 @@ export function bindSocket() {
   });
 
   socket.on(S2C.SESSION_REPLACED, () => {
-    // outro telemóvel assumiu esta equipa — este deixa de controlar
-    set({ you: null });
+    // outro separador/telemóvel assumiu esta equipa (ou fomos expulsos). Não se
+    // apaga o localStorage: pode ser o MESMO browser e a identidade é do outro.
+    dropIdentity();
   });
 
   socket.on(S2C.TEAMS, ({ teams, hostTeamId }) =>
@@ -72,8 +85,6 @@ export function bindSocket() {
     const next = {
       round: payload,
       clockOffset: payload.serverTime - Date.now(),
-      answeredCount: 0,
-      eligibleCount: 0,
       answeredTeamIds: [],
       buzzQueue: payload.phaseData?.queueState || null,
       dartTarget: null, // novo alvo chega por dart:target
@@ -98,16 +109,14 @@ export function bindSocket() {
     set(next);
   });
 
-  socket.on(S2C.ANSWERED, ({ teamId, answeredCount, eligibleCount }) => {
+  socket.on(S2C.ANSWERED, ({ teamId }) => {
     const prev = get().answeredTeamIds;
-    set({
-      answeredCount,
-      eligibleCount,
-      answeredTeamIds: prev.includes(teamId) ? prev : [...prev, teamId],
-    });
+    if (!prev.includes(teamId)) set({ answeredTeamIds: [...prev, teamId] });
   });
 
   socket.on(S2C.ANSWER_ACK, (ack) => {
+    // ack de uma resposta à fase anterior: não pode bloquear a pergunta nova
+    if (ack.phaseId && ack.phaseId !== get().round?.phaseId) return;
     // retry (roleta "Duas chances"): a 1.ª errada foi perdoada — NÃO fica respondido
     if (ack.retry) {
       set({ answerRetryCue: { seq: ++cueSeq } });
@@ -133,7 +142,8 @@ export function bindSocket() {
 
   socket.on(S2C.GAME_RESET, () => {
     clearIdentity();
-    set({ identity: null, you: null, round: null, lastRoundSummary: null, gameResult: null });
+    dropIdentity();
+    set({ round: null, lastRoundSummary: null, gameResult: null });
   });
 
   socket.on(S2C.GAME_PAUSED, ({ paused }) => {
