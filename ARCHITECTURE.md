@@ -72,24 +72,38 @@ classificados) é partilhada na base via `startCategoryPick`.
 
 Adicionar uma ronda = criar `src/rounds/XRound.js`, registá-la em
 `src/core/Game.js` (`ROUND_CLASSES`), adicionar config em
-`src/config/gameConfig.js`, e uma cena/controlo no cliente
-(`display/roundScenes.jsx`, `play/controls/index.js`).
+`src/config/gameConfig.js` (+ textos em inglês em `gameConfig.en.js`), e no cliente:
+- telemóvel: controlo da fase QUESTION em `play/controls/` (registo em
+  `play/controls/index.js`) e, se a ronda tiver fases ou ecrãs próprios, uma
+  vista em `play/views/` (`ROUND_VIEWS`);
+- TV clássica (2D): cena em `display/rounds/` (registo em `display/roundScenes.jsx`);
+- TV animada (3D, `/display?mode=animated`): opcional — um palco próprio em
+  `display3d/rounds/<ronda>/` (`Stage` + `Hud` + `direct`, registo em
+  `display3d/rounds/index.js`). Sem palco, a cena 2D aparece num painel sobre o estúdio.
 
-## As 12 rondas
+`O Chão Cai` (`chaoCai`) é a ronda de referência com as três camadas.
+Para ver uma cena sem montar uma festa: `node server/scripts/stage/<ronda>.mjs [animated|classic]`
+tira fotografias de cada fase (precisa de `npm run build`).
+
+## As 16 rondas
 
 | Ronda | Mecânica |
 |---|---|
-| O Dedo Mais Rapidinho | todos respondem; certa = base + bónus por velocidade |
+| O Dedo Mais Rápido | todos respondem; certa = base + bónus por velocidade |
 | Ordena Lá Isso | ordenar 4 itens; crédito parcial + bónus se perfeito |
-| O Ladrão de Pontos | o 1.º a acertar rouba pontos a uma equipa à escolha |
-| Botão Vermelho | fila de buzz; errar passa a vez ao próximo (por menos pontos) |
-| Memória | vídeo/imagem na TV → pergunta de memória |
-| Sequência V/F | verdadeiro/falso rápido com multiplicador de sequência (máx ×2) |
+| O Chão Cai | verdadeiro/falso por ondas; o lado errado cai e quem cai fica de fora até à onda seguinte |
+| O Que É Isto? | imagem em grande plano extremo que vai recuando; buzz para responder sozinho — quanto mais cedo, mais vale |
+| Roleta da Sorte | roleta de efeitos + pergunta que os resolve |
 | Apostas Altas | aposta secreta antes da pergunta; certa ganha, errada perde |
-| Lança o Dardo | 2 vidas cada; o 1.º a acertar lança um dardo num alvo em movimento; sobreviver paga, ser eliminado custa |
+| O Salto | resposta numérica; ganha quem ficar mais perto SEM passar — o palpite é o comprimento do salto |
+| Lança o Dardo | 2 vidas cada; o 1.º a acertar lança um dardo num alvo em movimento |
+| O Batoteiro | uma equipa recebe a resposta às escondidas; depois vota-se em quem foi |
+| Palavras Proibidas | uma equipa descreve em voz alta sem dizer as palavras proibidas |
+| A Cadeia | lista com intrusos, à vez; fechar a lista no momento certo paga, cedo demais custa |
+| O Território | chão dividido em territórios com tema; duelos de relógio contra um vizinho, quem perde entrega o território |
 | A Bomba | rastilho escondido; acerta para passar; explode = perde pontos |
 | Reflexo | pares no ecrã; carrega no vermelho quando combinam |
-| Roleta da Sorte | roleta de efeitos + pergunta que os resolve |
+| O Ladrão de Pontos | buzz para responder sozinho; certa = pontos + rouba a uma equipa à escolha; errar passa a vez |
 | A Contagem Final | a pontuação escoa em direto; 0 = eliminado; último vivo ganha |
 
 As regras e a pontuação de cada ronda (o que o anfitrião lê em voz alta) vivem
@@ -107,7 +121,7 @@ npm test                          # testes unitários (node --test, relógio fal
 npm run test:e2e                  # rondas novas + finale, em tempo real (~3 min)
 node scripts/smoke.mjs <ronda>    # 1 ronda ponta-a-ponta por sockets reais
 node scripts/reconnect.mjs        # queda+religação, PIN, session:replaced
-node scripts/fullgame.mjs 8       # jogo completo, 8 equipas, 11 rondas
+node scripts/fullgame.mjs 8       # jogo simulado, 8 equipas (não cobre todas as rondas)
 ```
 
 ## Caminho para app local (futuro)

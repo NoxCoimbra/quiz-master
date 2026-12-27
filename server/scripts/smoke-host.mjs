@@ -94,9 +94,7 @@ host.socket.on('round:phase', (payload) => {
   if (payload.phase === 'question') {
     for (const p of players) {
       setTimeout(() => {
-        p.socket.emit('player:answer', {
-          value: { option: Math.floor(Math.random() * 4), confidence: 50 },
-        });
+        p.socket.emit('player:answer', { value: Math.random() < 0.5 });
       }, 150 + Math.random() * 400);
     }
   }
@@ -114,12 +112,12 @@ host.socket.on('round:ended', () => {
 // 1) lobby → o anfitrião arranca a 1.ª ronda
 const startAck = await new Promise((resolve) => {
   host.socket.once('host:ack', resolve);
-  host.socket.emit('player:hostAction', { action: 'startRound', roundType: 'confianca' });
+  host.socket.emit('player:hostAction', { action: 'startRound', roundType: 'chaoCai' });
 });
 if (!startAck.accepted) fail(`startRound rejeitado: ${startAck.reason}`);
-log('ronda 1 (confianca) arrancada pelo anfitrião ✓');
+log('ronda 1 (chaoCai) arrancada pelo anfitrião ✓');
 
-// espera o fim da ronda (5 perguntas conduzidas pelo anfitrião)
+// espera o fim da ronda (3 ondas; auto-conduzida, o anfitrião só arranca e fecha)
 await new Promise((r) => {
   const t = setInterval(() => {
     if (roundEnded) {
@@ -133,7 +131,7 @@ log('ronda 1 completa — intermission ✓');
 // 2) intermission → o anfitrião escolhe a ronda seguinte
 const start2 = await new Promise((resolve) => {
   host.socket.once('host:ack', resolve);
-  host.socket.emit('player:hostAction', { action: 'startRound', roundType: 'streak' });
+  host.socket.emit('player:hostAction', { action: 'startRound', roundType: 'fastFinger' });
 });
 if (!start2.accepted) fail(`2.ª ronda rejeitada: ${start2.reason}`);
 await wait(600);
@@ -141,7 +139,7 @@ await wait(600);
 if (!['intro', 'countdown', 'question'].includes(phase)) {
   fail(`2.ª ronda não arrancou (fase: ${phase})`);
 }
-log(`ronda 2 (streak) arrancada na intermission ✓ (${phaseCount} fases vistas)`);
+log(`ronda 2 (fastFinger) arrancada na intermission ✓ (${phaseCount} fases vistas)`);
 
 console.log('✅ HOST-SMOKE PASS — jogo conduzido de ponta a ponta sem admin');
 process.exit(0);

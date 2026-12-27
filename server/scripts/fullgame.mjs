@@ -14,8 +14,8 @@ const URL = `http://localhost:${PORT}`;
 const N = Number(process.argv[2]) || 8;
 
 const ROUNDS = [
-  'fastFinger', 'ordering', 'pointThief', 'buzzQueue', 'memory',
-  'streak', 'highStakes', 'dart', 'bomb', 'reflex', 'wheel', 'finalCountdown',
+  'fastFinger', 'ordering', 'chaoCai', 'pointThief',
+  'highStakes', 'dart', 'bomb', 'reflex', 'wheel', 'finalCountdown',
 ];
 
 const log = (...a) => console.log('  [fullgame]', ...a);
@@ -24,7 +24,7 @@ const fail = (m) => {
   process.exit(1);
 };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-// jogo completo em tempo real (streak/reflexo/bomba/finale têm timers longos)
+// jogo completo em tempo real (chaoCai/reflexo/bomba/finale têm timers longos)
 const timeout = setTimeout(() => fail('timeout global 16min'), 960000);
 
 const server = spawn('node', [path.join(__dirname, '../server.js')], {
@@ -134,7 +134,7 @@ admin.on('round:phase', (p) => {
       if (holder && p.phaseData.question) setTimeout(() => holder.socket.emit('player:answer', { value: Math.floor(Math.random() * 4) }), 200);
       return;
     }
-    if (round === 'buzzQueue') {
+    if (round === 'pointThief') {
       players.forEach((pl) => setTimeout(() => pl.socket.emit('player:buzz'), 150 + Math.random() * 800));
       return;
     }
@@ -150,7 +150,7 @@ admin.on('round:phase', (p) => {
   }
 
   if (p.phase === 'reveal') {
-    if (round !== 'streak' && round !== 'finalCountdown') setTimeout(() => admin.emit('admin:next'), 250);
+    if (round !== 'chaoCai' && round !== 'finalCountdown') setTimeout(() => admin.emit('admin:next'), 250);
   }
 
   // scoreboard da ronda → admin:next dispara o round:ended (o finale termina o jogo sozinho)
