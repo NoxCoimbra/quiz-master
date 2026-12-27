@@ -74,6 +74,7 @@ class SoundManager {
     this.bedName = null; // o que DEVIA estar a tocar (vale mesmo antes do unlock)
     this.bed = null; // { name, src, gain }
     this.voice = null; // sessão de fala atual
+    this.held = null; // fala interrompida pela pausa do jogo
     this.speaking = false; // há MESMO voz a sair (para a boca do boneco 3D)
     this.speakingListeners = new Set();
   }
@@ -157,7 +158,11 @@ class SoundManager {
   // Quem chama decide prioridades (ver useHost); aqui só há uma voz de cada vez.
   async say(ids, { onEnd } = {}) {
     if (!this.enabled || !this.prefs.voice) return void onEnd?.();
-    this.stopVoice();
+    const previous = this.voice; // (a que está em espera pela pausa fica)
+    if (previous) {
+      this._silence();
+      this._endVoice(previous);
+    }
     const session = { audio: null, cancelled: false, onEnd };
     this.voice = session;
     for (const id of ids) {
@@ -194,16 +199,52 @@ class SoundManager {
     });
   }
 
-  stopVoice() {
-    const session = this.voice;
+  _endVoice(session) {
     if (!session) return;
-    this.voice = null;
     session.cancelled = true;
     session.audio?.pause();
     session.release?.();
+    session.onEnd?.();
+  }
+
+  _silence() {
+    this.voice = null;
     this._setSpeaking(false);
     this._duck(false);
-    session.onEnd?.();
+  }
+
+  stopVoice() {
+    this.dropHeldVoice();
+    const session = this.voice;
+    if (!session) return;
+    this._silence();
+    this._endVoice(session);
+  }
+
+  // Pausa do jogo: a fala fica em espera e pode continuar do mesmo ponto. O canal
+  // fica livre, para o apresentador poder comentar a própria pausa.
+  holdVoice() {
+    if (!this.voice || this.held) return;
+    this.held = this.voice;
+    this.held.audio?.pause();
+    this._silence();
+  }
+
+  // Cala o que se disse durante a pausa e continua a fala em espera (se houver).
+  resumeVoice() {
+    const session = this.held;
+    this.held = null;
+    this.stopVoice();
+    if (!session) return false;
+    this.voice = session;
+    session.audio?.play().catch(() => {});
+    return true;
+  }
+
+  dropHeldVoice() {
+    const session = this.held;
+    this.held = null;
+    this._endVoice(session);
   }
 
   // ── campainha de cada equipa ───────────────────────────────────────
