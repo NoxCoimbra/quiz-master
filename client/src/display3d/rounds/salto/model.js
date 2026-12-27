@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { serverNow } from '../../../state/store';
+import { stageNow } from '../../../state/stageClock';
 
 // O Salto — tudo o que TV 3D, TV clássica e telemóvel partilham: formato dos
 // números e a linha de tempo do reveal. A animação é função pura de `u`
@@ -44,7 +44,7 @@ export const fractionOf = (value, min, max) => (max > min ? clamp01((value - min
 export function revealProgress(round) {
   const data = round?.phaseData;
   if (!data?.revealAt || !data.revealMs) return 1;
-  return clamp01((serverNow() - data.revealAt) / data.revealMs);
+  return clamp01((stageNow() - data.revealAt) / data.revealMs);
 }
 
 // Frente do nevoeiro (x) em função de u.
@@ -134,7 +134,7 @@ export function useRevealStep(round, thresholds) {
     const marks = key.split(',').map(Number);
     let raf;
     const tick = () => {
-      const u = revealAt && revealMs ? clamp01((serverNow() - revealAt) / revealMs) : 1;
+      const u = revealAt && revealMs ? clamp01((stageNow() - revealAt) / revealMs) : 1;
       const now = marks.filter((at) => u >= at).length;
       setStep(now);
       if (now < marks.length) raf = requestAnimationFrame(tick);

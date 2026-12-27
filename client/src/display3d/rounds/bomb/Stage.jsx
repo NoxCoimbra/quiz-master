@@ -7,7 +7,6 @@ import { THEME } from '../../theme';
 import { useCanvasTexture } from '../../useCanvasTexture';
 import { Beam, Burst, Plate, PopText, secondsSince } from '../effects';
 import { makeMotion } from '../../players/cast';
-import { serverNow } from '../../../state/store';
 import { Figure, clamp01, phaseElapsedMs, smooth, teamHex } from '../shared';
 import { CLIP } from '../travel';
 import { LivingRoom } from './Scenery';
@@ -28,10 +27,10 @@ const SMOKE = [C.smoke, C.fire, C.smokeLight, C.spark, C.smoke];
 const CALM_SMOKE = [C.smoke, C.smokeLight];
 
 // Segundos desde o último toque de cabeça. A bomba e o corpo de quem a tem usam a
-// mesma conta: `origin` é a hora (do servidor) em que ela lhe caiu em cima.
-const sinceTouch = (origin) => (((serverNow() - origin) / 1000) % HOP.period + HOP.period) % HOP.period;
-const hopAt = (origin) => {
-  const u = sinceTouch(origin) / HOP.period;
+// mesma conta: `origin` é o elapsedTime do canvas em que ela lhe caiu em cima.
+const sinceTouch = (origin, time) => ((time - origin) % HOP.period + HOP.period) % HOP.period;
+const hopAt = (origin, time) => {
+  const u = sinceTouch(origin, time) / HOP.period;
   return 4 * u * (1 - u);
 };
 
@@ -54,14 +53,14 @@ function Bomb({ flight, juggleRef, spotRef, reducedMotion }) {
     const { from, to, seconds } = flight;
     const u = seconds ? clamp01((seconds() - TOSS.from) / (TOSS.to - TOSS.from)) : 1;
     const resting = u >= 1 || u <= 0;
-    if (seconds && u >= 1 && juggleRef.current.flight !== flight) Object.assign(juggleRef.current, { flight, origin: serverNow() - (seconds() - TOSS.to) * 1000 });
+    if (seconds && u >= 1 && juggleRef.current.flight !== flight) Object.assign(juggleRef.current, { flight, origin: time - (seconds() - TOSS.to) });
     const waiting = u <= 0 && !!seconds; // ainda na cabeça de quem a vai mandar
     // pousa mesmo no cocuruto de cada um, com ou sem chapéu
     const top = (seat) => juggleRef.current.tops[seat] ?? HEAD;
     const base = POUF + MathUtils.lerp(top(from), top(to), u) + 0.4;
     goal.set(
       MathUtils.lerp(from[0], to[0], u),
-      base + (resting ? (reducedMotion || waiting ? 0 : hopAt(juggleRef.current.origin) * HOP.height) : Math.sin(u * Math.PI) * TOSS.peak),
+      base + (resting ? (reducedMotion || waiting ? 0 : hopAt(juggleRef.current.origin, time) * HOP.height) : Math.sin(u * Math.PI) * TOSS.peak),
       MathUtils.lerp(from[1], to[1], u)
     );
     // fora do salto persegue o alvo (ex: o portador saiu do jogo a meio)
@@ -168,7 +167,7 @@ function Seat({ team, xz, mood, holding, sender, tossed, juggleRef, sooty, blast
   const motion = useRef(makeMotion());
   const color = teamHex(team);
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     if (!mover.current) return;
     let y = POUF;
     let spin = 0;
@@ -184,7 +183,7 @@ function Seat({ team, xz, mood, holding, sender, tossed, juggleRef, sooty, blast
         // aterra sentado, abana a cabeça e levanta-se
         action = { name: 'GetUp', time: time - BLAST_LIFT.seconds };
       } else if (sender) action = { name: 'Header', time: tossed() - TOSS.from + CLIP.header };
-      else if (holding) action = { name: 'Juggle', time: sinceTouch(juggleRef.current.origin) };
+      else if (holding) action = { name: 'Juggle', time: sinceTouch(juggleRef.current.origin, clock.elapsedTime) };
       else if (startled && time !== null) action = { name: 'Startle', time };
     }
     motion.current.action = action;

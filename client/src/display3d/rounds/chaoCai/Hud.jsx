@@ -6,14 +6,19 @@ import { Banner, QuestionBar } from '../hud';
 import { phaseElapsedMs } from '../shared';
 import { TOLD } from './layout';
 
-// Já se pode dizer a resposta? Pelo relógio do servidor.
+// Já se pode dizer a resposta? Pelo relógio do palco (pára com o jogo em pausa).
 function useTold(round) {
   const [toldFor, setToldFor] = useState(null);
   const phaseId = round?.phaseId ?? null;
   useEffect(() => {
     if (!round) return undefined;
-    const timer = setTimeout(() => setToldFor(phaseId), Math.max(0, TOLD * 1000 - phaseElapsedMs(round)));
-    return () => clearTimeout(timer);
+    let raf;
+    const tick = () => {
+      if (phaseElapsedMs(round) >= TOLD * 1000) setToldFor(phaseId);
+      else raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [round, phaseId]);
   return phaseId !== null && toldFor === phaseId;
 }

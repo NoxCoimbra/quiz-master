@@ -53,11 +53,12 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, re
   useFrame(({ clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1);
     // 1.º frame (ou TV recarregada): quem já caiu aparece logo afundado
-    motion.current ??= { top: dead ? -4 : height, fall: 0, sunkAt: null, plate: dead ? FLOAT_Y : height };
+    motion.current ??= { top: dead ? -4 : height, fall: 0, sunk: null, plate: dead ? FLOAT_Y : height };
     const now = motion.current;
     const time = clock.elapsedTime;
     if (dead) {
-      if (now.top > -3.9 && now.sunkAt === null) now.sunkAt = performance.now();
+      if (now.top > -3.9 && now.sunk === null) now.sunk = 0;
+      if (now.sunk !== null) now.sunk += delta;
       now.fall += GRAVITY * delta;
       now.top = reducedMotion ? -4 : Math.max(-4, now.top - now.fall * delta);
     } else {
@@ -70,7 +71,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, re
     rider.current.visible = now.top > -2.4;
     // na queda o chão foge primeiro: a personagem vai um pouco atrás
     rider.current.position.set(shiver, now.top + (dead ? Math.min(0.5, now.fall * 0.12) : 0), 0);
-    puppet.current.action = dead && now.sunkAt !== null ? { name: 'Fall', time: (performance.now() - now.sunkAt) / 1000 } : null;
+    puppet.current.action = dead && now.sunk !== null ? { name: 'Fall', time: now.sunk } : null;
     const bob = dead && !reducedMotion ? Math.sin(time * 1.6 + x) * 0.05 : 0;
     now.plate = dead ? Math.max(FLOAT_Y, now.top) : now.top;
     plate.current.position.set(shiver, now.plate - (dead ? 0 : 0.46) + bob, RADIUS + 0.05);
@@ -78,7 +79,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, re
     if (clamp.current) clamp.current.position.y = Math.max(0.12, now.top - LOWEST);
   });
 
-  const sinking = useCallback(() => (motion.current?.sunkAt ? (performance.now() - motion.current.sunkAt) / 1000 - 0.15 : null), []);
+  const sinking = useCallback(() => (motion.current?.sunk ? motion.current.sunk - 0.15 : null), []);
   const splash = useCallback(() => {
     const seconds = sinking();
     return seconds === null || seconds < 0 ? null : seconds;

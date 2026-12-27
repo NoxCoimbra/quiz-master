@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Phase } from '../../net/protocol';
-import { serverNow } from '../../state/store';
+import { stageNow as serverNow } from '../../state/stageClock'; // pára com o jogo em pausa
 import { PhoneScreen } from '../screens';
 import { t } from '../../i18n';
 

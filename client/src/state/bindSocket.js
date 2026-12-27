@@ -162,9 +162,9 @@ export function bindSocket() {
     profilesChanged();
   });
 
-  socket.on(S2C.GAME_PAUSED, ({ paused }) => {
+  socket.on(S2C.GAME_PAUSED, ({ paused, pausedAt = null }) => {
     const game = get().game;
-    if (game) set({ game: { ...game, paused } });
+    if (game) set({ game: { ...game, paused, pausedAt } });
   });
 
   socket.on(S2C.ERROR, (err) => set({ lastError: { ...err, at: Date.now() } }));

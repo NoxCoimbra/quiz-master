@@ -1,6 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState } from 'react';
-import { serverNow } from '../../state/store';
+import { stageNow } from '../../state/stageClock';
 import { useReducedMotion } from '../useReducedMotion';
 import { Figure, NameTag } from './shared';
 
@@ -10,7 +10,7 @@ import { Figure, NameTag } from './shared';
 
 // ms desde `at` (instante do servidor vindo no phaseData, ex: revealAt). Sem
 // instante devolve Infinity: mostra-se o estado final, nunca uma animação a meio.
-export const msSince = (at) => (at ? Math.max(0, serverNow() - at) : Infinity);
+export const msSince = (at) => (at ? Math.max(0, stageNow() - at) : Infinity);
 
 // Quantas das marcas (ms crescentes) já passaram desde `at`. Só re-renderiza
 // quando o número muda; com movimento reduzido salta logo para o fim.

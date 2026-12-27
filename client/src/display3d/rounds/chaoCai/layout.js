@@ -1,4 +1,5 @@
-import { serverNow, useStore } from '../../../state/store';
+import { stageNow } from '../../../state/stageClock';
+import { useStore } from '../../../state/store';
 import { Phase } from '../../../net/protocol';
 import { phaseElapsedMs, smooth } from '../shared';
 
@@ -113,19 +114,19 @@ export const SHOT = {
   get region() {
     const { round } = useStore.getState();
     const banner = round?.phase === Phase.REVEAL && round.phaseData?.waveOver && phaseElapsedMs(round) > CHEER * 1000;
-    return { x0: 0.03, x1: 0.97, y0: 0.23, y1: banner ? 0.9 : 0.99 };
+    return { x0: 0.03, x1: 0.97, y0: 0.23, y1: banner ? 0.92 : 0.99 };
   },
   depth: 2.4,
   get center() {
-    return [0, framing(serverNow()).y, 0.7];
+    return [0, framing(stageNow()).y, 0.7];
   },
   get width() {
-    return framing(serverNow()).width;
+    return framing(stageNow()).width;
   },
   get height() {
-    return framing(serverNow()).height;
+    return framing(stageNow()).height;
   },
   get elevation() {
-    return framing(serverNow()).elevation;
+    return framing(stageNow()).elevation;
   },
 };

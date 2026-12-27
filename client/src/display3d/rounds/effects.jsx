@@ -3,14 +3,14 @@ import { useFrame } from '@react-three/fiber';
 import { Billboard } from '@react-three/drei';
 import { AdditiveBlending, Color, DoubleSide, Object3D } from 'three';
 import { fitText, useCanvasTexture } from '../useCanvasTexture';
-import { serverNow } from '../../state/store';
+import { stageNow } from '../../state/stageClock';
 import { clamp01 } from './shared';
 
 // Efeitos partilhados pelos palcos da Bomba, do Reflexo e da Contagem Final.
 
 /* eslint-disable react-refresh/only-export-components */
 // Segundos desde uma hora do servidor (null = ainda não aconteceu).
-export const secondsSince = (at) => (at ? Math.max(0, (serverNow() - at) / 1000) : null);
+export const secondsSince = (at) => (at ? Math.max(0, (stageNow() - at) / 1000) : null);
 
 const hash = (n) => {
   const x = Math.sin(n * 91.7) * 43758.5453;

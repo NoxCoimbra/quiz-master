@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Billboard } from '@react-three/drei';
 import { MathUtils } from 'three';
-import { serverNow } from '../../state/store';
+import { stageNow } from '../../state/stageClock';
 import { THEME } from '../theme';
 import { fitText, useCanvasTexture } from '../useCanvasTexture';
 import { MotionContext, makeMotion } from '../players/cast';
@@ -17,7 +17,7 @@ import { planTravel, turnTo } from './travel';
 // real a que começou: uma TV que religa a meio retoma a animação no ponto certo.
 export function stageElapsedMs(round) {
   const revealAt = round?.phaseData?.revealAt;
-  return revealAt ? Math.max(0, serverNow() - revealAt) : phaseElapsedMs(round);
+  return revealAt ? Math.max(0, stageNow() - revealAt) : phaseElapsedMs(round);
 }
 
 // Quantos dos instantes `beats` (ms, crescentes) desta fase já passaram.
