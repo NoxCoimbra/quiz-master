@@ -257,8 +257,11 @@ export function VictoryScene({ gameResult }) {
           )}
         </div>
       )}
-      <LeaderboardBars teams={leaderboard} staggered />
-      <NightHighlights gameResult={gameResult} />
+      {/* lado a lado: com 8 equipas não sobra altura por baixo */}
+      <div className="flex w-full items-center justify-center gap-10">
+        <LeaderboardBars teams={leaderboard} staggered />
+        <NightHighlights gameResult={gameResult} />
+      </div>
     </StageShell>
   );
 }
