@@ -58,7 +58,7 @@ module.exports = {
     BOMB_EXPLODED: 'bomb:exploded', // { holderId, penalty }
     WHEEL_SPIN: 'wheel:spin', // { effectId, targetTeamId }
     REFLEX_FLASH: 'reflex:flash', // { left, right, flashNo, of, deadline }
-    REFLEX_RESULT: 'reflex:result', // { isMatch, winnerId?, penalizedIds }
+    REFLEX_RESULT: 'reflex:result', // { isMatch, winnerId?, penalizedIds, points, at }
     DRAIN_TICK: 'drain:tick', // { scores: {teamId: n}, eliminated: [teamId] }
     DART_TARGET: 'dart:target', // { targetTeamId } — alvo atual a saltar
     DART_HIT: 'dart:hit', // { throwerTeamId, targetTeamId, livesLeft, eliminated, penalty }

@@ -81,6 +81,7 @@ test('contagem: dreno leva à eliminação e o último vivo ganha o jogo', () =>
   }
   assert.ok(h.gameEnds.length > 0, 'jogo terminou');
   assert.equal(h.gameEnds[0].winner.teamId, t2);
+  assert.equal(h.gameEnds[0].endedBy, 'finalCountdown', 'a TV coroa o vencedor no palco da finale');
   assert.ok(h.state.getTeam(t1).score <= 0);
 });
 

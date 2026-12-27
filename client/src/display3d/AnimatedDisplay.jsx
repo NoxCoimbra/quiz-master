@@ -39,7 +39,8 @@ export default function AnimatedDisplay({ onFail }) {
   const focusIndex = teams.findIndex((team) => team.teamId === show.focusTeamId);
   const lookAt = focusIndex >= 0 ? podiumSlot(focusIndex, teams.length).position : show.gaze;
   // ronda com palco próprio: sai o apresentador e os pódios, entra o palco dela
-  const stage = show.scene === 'stage' ? stageFor(round?.roundType) : null;
+  // (e fica no fim do jogo, se a ronda trouxer plano de vitória)
+  const stage = stageFor(show.stageType);
 
   return (
     <>
@@ -60,7 +61,7 @@ export default function AnimatedDisplay({ onFail }) {
           )}
           {stage ? (
             <Suspense fallback={null}>
-              <stage.Stage key={round.roundType} round={round} teams={teams} reducedMotion={reducedMotion} />
+              <stage.Stage key={show.stageType} round={round} gameResult={gameResult} teams={teams} reducedMotion={reducedMotion} />
             </Suspense>
           ) : (
             <>

@@ -29,9 +29,13 @@ const spotlightTeam = (data) =>
   data?.spinnerTeamId || data?.throwerTeamId || null;
 
 export function direct({ game, round, gameResult }) {
-  if (gameResult || game?.phase === 'ended') {
+  const finale = round?.phase === Phase.SCOREBOARD && round.phaseData?.isFinale;
+  if (gameResult || game?.phase === 'ended' || finale) {
     const winnerId = gameResult?.winner?.teamId ?? null;
-    return { ...IDLE, scene: 'victory', shot: 'winner', lighting: 'celebrate', mood: 'celebrate', talkMs: 5000, focusTeamId: winnerId };
+    // a ronda que acabou o jogo pode coroar o vencedor no seu próprio palco
+    const endedBy = finale ? round.roundType : gameResult?.endedBy;
+    const victoryShot = stageFor(endedBy)?.victoryShot;
+    return { ...IDLE, scene: 'victory', stageType: victoryShot ? endedBy : null, shot: victoryShot || 'winner', lighting: 'celebrate', mood: 'celebrate', talkMs: 5000, focusTeamId: winnerId };
   }
   if (game?.phase === 'intermission') {
     return { ...IDLE, scene: 'intermission', shot: 'podiums', lighting: 'standings', mood: 'taunt', talkMs: 4000 };
@@ -61,7 +65,7 @@ export function direct({ game, round, gameResult }) {
 
   // rondas com palco 3D próprio: tudo o que não é fase comum passa-se lá
   const stage = round.phase === Phase.CATEGORY_PICK || round.phase === Phase.SCOREBOARD ? null : stageFor(round.roundType);
-  if (stage) return { ...IDLE, scene: 'stage', shot: 'wide', lighting: 'tense', ...stage.direct(round) };
+  if (stage) return { ...IDLE, scene: 'stage', stageType: round.roundType, shot: 'wide', lighting: 'tense', ...stage.direct(round) };
 
   // fases/rondas ainda não portadas
   const reveal = round.phase === Phase.REVEAL ? directReveal(round) : null;
