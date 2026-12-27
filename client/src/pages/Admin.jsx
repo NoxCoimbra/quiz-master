@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Trash2, Play, Eye, SkipForward, Pause, Square, RotateCcw, Info } from 'lucide-react';
-import { useStore, useGame, useRound, useCatalog } from '../state/store';
+import { useStore, useGame, useRound, useCatalog, useShow } from '../state/store';
+import { AdminShowPanel } from '../show/ShowControls';
 import { Phase } from '../net/protocol';
 import { admin } from '../net/socket';
 import { useHello } from '../hooks/useHello';
@@ -289,6 +290,7 @@ export default function Admin() {
   const game = useGame();
   const round = useRound();
   const catalog = useCatalog();
+  const show = useShow();
   const teams = useStore((s) => s.teams);
   const themes = useStore((s) => s.themes);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -339,10 +341,13 @@ export default function Admin() {
         </Button>
       </header>
 
+      <AdminShowPanel />
+
       {game?.phase === 'lobby' && <PresenterPicker selected={game.presenterLook} />}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <RoundLauncher catalog={catalog} />
+        {/* com o espetáculo a correr o servidor recusa rondas avulsas */}
+        {!show?.running && <RoundLauncher catalog={catalog} />}
         <div className="flex flex-col gap-4">
           <GameControls round={round} paused={game?.paused} />
           <TeamsTable teams={teams} />

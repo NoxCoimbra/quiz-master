@@ -11,6 +11,16 @@ e **Os Cambistas** — a jogar as rondas pela ordem configurada em
 
 ---
 
+## Dois modos
+
+- **"Começar o jogo"** (painel de admin ou telemóvel do anfitrião): escolhe-se a duração — Rápido,
+  Normal, Maratona ou, no painel, uma lista à medida — e o jogo corre sozinho até ao vencedor. Dá para
+  pausar, avançar já, saltar a ronda ou voltar ao modo manual. No fim, "Jogar outra vez" repete com as
+  mesmas equipas, perguntas novas e pontos a zero.
+- **Modo manual** (o que se descreve a seguir): o anfitrião escolhe cada ronda e carrega em Avançar.
+
+---
+
 ## Antes de começar
 
 - A **TV** mostra o ecrã grande (perguntas, media, placares). O **admin** (o Pedro) controla

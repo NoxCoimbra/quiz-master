@@ -40,6 +40,8 @@ export function bindSocket() {
       you: snapshot.you,
       hostTeamId: snapshot.game?.hostTeamId ?? null,
       catalog: snapshot.catalog || get().catalog,
+      show: snapshot.show || null,
+      showPresets: snapshot.showPresets || get().showPresets,
       themes: snapshot.themes || get().themes,
       gameResult: snapshot.game?.result || null,
       // o que se acumula por eventos e se perdeu enquanto estivemos desligados
@@ -80,6 +82,8 @@ export function bindSocket() {
     // apaga o localStorage: pode ser o MESMO browser e a identidade é do outro.
     dropIdentity();
   });
+
+  socket.on(S2C.SHOW, ({ show }) => set({ show }));
 
   socket.on(S2C.TEAMS, ({ teams, hostTeamId }) =>
     set(hostTeamId !== undefined ? { teams, hostTeamId } : { teams })

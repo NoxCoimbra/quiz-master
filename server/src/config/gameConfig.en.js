@@ -287,6 +287,8 @@ const wheelEffects = {
   },
 };
 
+const showPresets = { quick: 'Quick', normal: 'Normal', marathon: 'Marathon' };
+
 // Muta o config in-place (é o module.exports de gameConfig.js).
 function applyEnglish(config) {
   for (const round of config.rounds) {
@@ -299,6 +301,7 @@ function applyEnglish(config) {
       }
     }
   }
+  for (const preset of config.show.presets) preset.name = showPresets[preset.id] || preset.name;
   return config;
 }
 

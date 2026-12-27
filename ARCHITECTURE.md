@@ -78,6 +78,24 @@ Páginas: `/records` e `/records/:id`.
 `clearAll()`. Suporta pausa/retoma. Isto elimina a classe de bugs de timers
 fantasma da versão anterior.
 
+### Modo espetáculo (`src/core/ShowRunner.js`)
+"Começar o jogo" e mais ninguém carrega em nada: INTRO → perguntas → reveals →
+placar da ronda → classificação geral → ronda seguinte … → Contagem Final → vencedor.
+- **Uma regra só**: uma fase sem nenhum timer `round:` está à espera de um humano; fica
+  no ar o tempo de `config/showConfig.js` (`dwell`, com exceções por ronda) e avança por
+  `game.adminNext()`. As rondas não sabem que o espetáculo existe — uma ronda nova só
+  precisa de um `reveal` próprio se a animação passar dos 6,5 s (ou de `revealMs` no phaseData).
+- **Nunca encrava**: um cão de guarda apanha fases que perderam o timer; uma fase com mais
+  de `stuckMs` é empurrada (Avançar → Saltar → Revelar → prazo a zero → fechar a ronda);
+  uma final saltada ou rebentada acaba o jogo com quem vai à frente.
+- **Listas** (`presets`): acabam sempre em `finalCountdown`; o admin também faz a sua (`custom`).
+- **Estado**: `show` no `state:sync` e em `show:update` — `{ running, status, preset, playlist,
+  index, next, autoAdvance: { deadline, durationMs, remainingMs } | null }`; `null` = modo manual.
+  `autoAdvance` só existe quando a fase não tem `deadline` seu; em pausa vem `remainingMs`.
+- **Comandos**: `admin:show` ou, no telemóvel do anfitrião, `player:hostAction` com as mesmas ações
+  (`startShow`, `skipPhase`, `skipRound`, `stopShow`, `playAgain`; e `pause`/`resume`).
+  Com o espetáculo a correr recusam-se rondas avulsas; parado, tudo volta a ser à mão.
+
 ### Contrato de rondas (`src/core/Round.js`)
 Cada ronda estende `Round` e implementa o ciclo de vida (`onStart`,
 `onAdminNext`, `onAnswer`, `onBuzz`, `onPick`, `onDisplayEvent`) e leituras sem
@@ -136,6 +154,7 @@ npm test                          # testes unitários (node --test, relógio fal
 npm run test:e2e                  # rondas novas + finale, em tempo real (~3 min)
 node scripts/smoke.mjs <ronda>    # 1 ronda ponta-a-ponta por sockets reais
 node scripts/reconnect.mjs        # queda+religação, PIN, session:replaced
+node scripts/show.mjs quick       # modo espetáculo em tempo real, sem ninguém a avançar (quick|normal|marathon)
 node scripts/fullgame.mjs 8       # jogo simulado, 8 equipas (não cobre todas as rondas)
 ```
 

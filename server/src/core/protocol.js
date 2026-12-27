@@ -13,9 +13,11 @@ module.exports = {
     BUZZ: 'player:buzz',
     PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote'|'challenge'|'bet', value }
     SAVE_PROFILE: 'player:saveProfile', // convidado guarda a equipa como perfil
-    HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound', roundType? } — só o anfitrião
+    HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound'|'pause'|'resume'|(as de admin:show), … } — só o anfitrião
     DISPLAY_EVENT: 'display:event', // { name: 'mediaEnded'|'wheelDone' }
     ADMIN_START_ROUND: 'admin:startRound', // { roundType }
+    // modo espetáculo: action = 'startShow'|'playAgain'|'skipPhase'|'skipRound'|'stopShow'
+    ADMIN_SHOW: 'admin:show', // { action, preset?, rounds? (preset 'custom'), phaseId? (skipPhase), index? (skipRound) }
     ADMIN_NEXT: 'admin:next', // { phaseId? }
     ADMIN_REVEAL: 'admin:reveal',
     ADMIN_SKIP_QUESTION: 'admin:skipQuestion',
@@ -39,6 +41,7 @@ module.exports = {
     PROFILE_SAVED: 'profile:saved', // { ok, code?, profileId? } — resposta a player:saveProfile
     PROFILES_CHANGED: 'profiles:changed', // perfis criados/mudados: recarregar /api/profiles
     SESSION_REPLACED: 'session:replaced',
+    SHOW: 'show:update', // { show } — o mesmo objeto que state:sync leva em `show` (ShowRunner.snapshot)
     TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl; character = receita)
     ROUND_STARTED: 'round:started', // { type, name, tagline, rules }
     PHASE: 'round:phase', // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }

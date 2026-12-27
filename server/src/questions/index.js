@@ -84,7 +84,18 @@ function createDrawPool(usedIds) {
       .map(([category]) => category);
   }
 
-  return { available, draw, categoriesWithSupply };
+  // Jogos seguidos com as mesmas equipas: um tema quase todo gasto volta a estar
+  // disponível, para nenhuma ronda ficar sem perguntas ao fim de alguns jogos.
+  function recycle(minUnused = 1 / 3) {
+    for (const bank of Object.values(banks)) {
+      for (const items of Object.values(groupByCategory(bank))) {
+        const unused = items.filter((q) => !usedIds.has(q.id)).length;
+        if (unused < items.length * minUnused) items.forEach((q) => usedIds.delete(q.id));
+      }
+    }
+  }
+
+  return { available, draw, categoriesWithSupply, recycle };
 }
 
 // Info por categoria (para o seletor de temas do admin)

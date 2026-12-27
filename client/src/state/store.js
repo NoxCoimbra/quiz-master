@@ -15,6 +15,8 @@ export const useStore = create(() => ({
   round: null, // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }
   you: null, // { teamId, answered, answer, eligible, ... }
   catalog: [],
+  show: null, // modo espetáculo (null = manual): { running, status, preset, playlist, index, next, autoAdvance }
+  showPresets: [], // [{ id, name, minutes, rounds: [{ type, name }] }]
   themes: [], // [{type, category, count, enabled}] — só para o admin
   profilesVersion: 0, // sobe quando perfis ou recordes mudam: quem os mostra recarrega
   profileSaved: null, // último profile:saved { ok, code?, profileId? }
@@ -44,6 +46,7 @@ export const useTeams = () => useStore((s) => s.teams);
 export const useRound = () => useStore((s) => s.round);
 export const useYou = () => useStore((s) => s.you);
 export const useCatalog = () => useStore((s) => s.catalog);
+export const useShow = () => useStore((s) => s.show);
 
 export const useMyTeam = () =>
   useStore((s) => {

@@ -17,6 +17,11 @@ function registerAdminHandlers(socket, game, on) {
     if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Não foi possível iniciar: ${result.code}` });
   });
 
+  guarded(C2S.ADMIN_SHOW, (payload) => {
+    const result = game.showAction(payload.action, payload);
+    if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Modo espetáculo: ${result.code}` });
+  });
+
   guarded(C2S.ADMIN_NEXT, (payload) => game.adminNext(payload.phaseId));
   guarded(C2S.ADMIN_REVEAL, () => game.adminReveal());
   guarded(C2S.ADMIN_SKIP_QUESTION, () => game.adminSkip());

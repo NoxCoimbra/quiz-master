@@ -100,9 +100,8 @@ function registerPlayerHandlers(socket, game, on) {
   on(C2S.HOST_ACTION, (payload) => {
     const teamId = game.state.resolveSocket(socket.id);
     if (!teamId) return ack(S2C.HOST_ACK, payload, { accepted: false, reason: 'sem_equipa' });
-    const action = ['next', 'startRound'].includes(payload.action) ? payload.action : null;
-    if (!action) return ack(S2C.HOST_ACK, payload, { accepted: false, reason: 'acao_invalida' });
-    ack(S2C.HOST_ACK, payload, game.handleHostAction(teamId, action, { roundType: payload.roundType, phaseId: payload.phaseId }));
+    // uma ação desconhecida sai de lá como 'acao_invalida'
+    ack(S2C.HOST_ACK, payload, game.handleHostAction(teamId, payload.action, payload));
   });
 }
 

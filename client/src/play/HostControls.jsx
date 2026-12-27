@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Phase } from '../net/protocol';
 import { hostAction } from '../net/socket';
-import { useStore } from '../state/store';
+import { useStore, useShow, useMyTeam } from '../state/store';
+import { ShowBar, ShowLauncher } from '../show/ShowControls';
+import { StandingScreen } from './screens';
 import { ROUND_META } from '../config';
 import { Button } from '../ui/primitives';
 import { t } from '../i18n';
@@ -25,7 +27,16 @@ function hostNextLabel(round) {
 }
 
 // Barra fixa em baixo com o botão de avanço — só aparece quando há avanço possível.
+// Com o modo espetáculo a correr (ou acabado), a barra é a dos comandos dele.
 export function HostBar({ round }) {
+  const show = useShow();
+  if (show) {
+    return (
+      <div className="border-t border-stage-line bg-stage-900/80 p-3">
+        <ShowBar role="host" />
+      </div>
+    );
+  }
   const label = hostNextLabel(round);
   if (!label) return null;
   return (
@@ -44,8 +55,14 @@ export function HostBar({ round }) {
 // esbatidas mas continuam jogáveis — repetir é decisão do anfitrião.
 export function HostRoundPicker({ title = t('Escolhe a próxima ronda', 'Choose the next round') }) {
   const catalog = useStore((s) => s.catalog);
+  const show = useShow();
+  const teams = useStore((s) => s.teams);
+  const myTeam = useMyTeam();
   const [starting, setStarting] = useState(null);
   const rounds = (catalog || []).filter((r) => r.implemented);
+
+  // a próxima ronda já está escolhida: o anfitrião vê o mesmo que os outros
+  if (show) return <StandingScreen teams={teams} myTeamId={myTeam?.teamId} />;
 
   return (
     <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-5">
@@ -53,6 +70,7 @@ export function HostRoundPicker({ title = t('Escolhe a próxima ronda', 'Choose 
         <div className="text-xs font-bold uppercase tracking-[0.3em] text-accent">{t('👑 És o anfitrião', "👑 You're the host")}</div>
         <h1 className="mt-1 font-display text-2xl text-white">{title}</h1>
       </div>
+      <ShowLauncher role="host" />
       {rounds.map((r) => (
         <button
           key={r.type}
