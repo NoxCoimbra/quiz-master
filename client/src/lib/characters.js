@@ -9,8 +9,10 @@ const same = (a, b) =>
   Object.keys(CATALOG.slots).every((slot) => a[slot] === b[slot]) &&
   CATALOG.colors.every((key) => a.colors?.[key]?.toLowerCase() === b.colors[key].toLowerCase());
 
+export const presetFor = (recipe) => (recipe && PRESETS.find((p) => same(recipe, p.recipe))) || null;
+
 // Só os presets têm miniatura; uma receita personalizada devolve null.
 export function characterThumb(recipe) {
-  const preset = recipe && PRESETS.find((p) => same(recipe, p.recipe));
+  const preset = presetFor(recipe);
   return preset ? thumbUrl(preset.id) : null;
 }

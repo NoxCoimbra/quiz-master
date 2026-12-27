@@ -55,7 +55,7 @@ app.get('/api/server-info', (_req, res) => {
   res.json({ ...getServerInfo(PORT), lang: LANG });
 });
 
-app.use('/api', profilesApi(profiles, game.state));
+app.use('/api', profilesApi(profiles, gameConfig));
 
 app.get('/api/avatars/:teamId', (req, res) => {
   const avatar = game.state.getAvatar(req.params.teamId);

@@ -24,6 +24,7 @@ class MatchRecorder {
     this.round = null;
     this.question = null;
     this.phase = null;
+    this.finaleWinner = null; // só enquanto se fecha a Contagem Final
   }
 
   onEvent(event, payload) {
@@ -135,7 +136,8 @@ class MatchRecorder {
     if (!round || !this.game) return;
     this._syncTeams();
     // ronda fechada antes de alguém fazer alguma coisa: não aconteceu
-    const played = round.answers.length > 0 || Object.keys(round.tallies).length > 0;
+    // (a Contagem Final decide o jogo mesmo que ninguém responda)
+    const played = this.finaleWinner || round.answers.length > 0 || Object.keys(round.tallies).length > 0;
     if (!played) return;
     this.game.rounds.push({
       type: round.type,

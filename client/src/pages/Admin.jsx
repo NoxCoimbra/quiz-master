@@ -9,6 +9,7 @@ import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { Button, Card, Modal } from '../ui/primitives';
 import { PresenterPicker } from '../ui/PresenterPicker';
 import { TeamAvatar } from '../ui/TeamAvatar';
+import { ProfilesPanel } from '../profiles/ProfilesPanel';
 import { ScoreNumber } from '../ui/ScoreNumber';
 import { t } from '../i18n';
 
@@ -345,12 +346,13 @@ export default function Admin() {
         <div className="flex flex-col gap-4">
           <GameControls round={round} paused={game?.paused} />
           <TeamsTable teams={teams} />
+          <ProfilesPanel />
         </div>
         <ThemesPanel themes={themes} />
       </div>
 
       <Modal open={confirmReset} title={t('Reiniciar o jogo?', 'Reset the game?')} onClose={() => setConfirmReset(false)}>
-        <p className="mb-4 text-white/70">{t('Apaga equipas, pontos e progresso. Não há volta atrás.', 'Wipes teams, points and progress. No going back.')}</p>
+        <p className="mb-4 text-white/70">{t('Apaga equipas, pontos e progresso. Não há volta atrás. Os perfis e recordes ficam.', 'Wipes teams, points and progress. No going back. Profiles and records are kept.')}</p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirmReset(false)}>{t('Cancelar', 'Cancel')}</Button>
           <Button

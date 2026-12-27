@@ -45,6 +45,21 @@ guarda `{teamId, name}` em `localStorage`; ao religar reenvia o teamId e o
 servidor restaura pontos + estado de ronda. Um socket que cai só marca a equipa
 como desligada — nada se perde. Ver o drill em `server/scripts/reconnect.mjs`.
 
+### Perfis, recordes e conquistas (`src/profiles/`)
+O que sobrevive entre jogos, em `server/data/` (fora do git; `QUIZ_DATA_DIR` muda a pasta).
+- **`ProfileStore`**: perfis, fotos e um ficheiro JSON por jogo. Só guarda factos.
+- **`MatchRecorder`**: ouve os eventos que o `Game` já emite; as rondas não o conhecem.
+  Uma ronda nova tem estatísticas se seguir a convenção `QUESTION { question: { id,
+  category } }` → `REVEAL { perTeam: [{ teamId, answered, correct }] }`. Um erro aqui
+  é registado na consola e nunca interrompe o jogo.
+- **`stats.js` / `achievements.js`**: funções puras sobre os jogos guardados. Mudar uma
+  regra ou juntar uma conquista recalcula o passado inteiro.
+- **`api.js`**: leitura (`/api/profiles`, `/api/records`). Escreve-se só por socket.
+
+Só um jogo que chega ao fim da Contagem Final conta para vitórias; as respostas e
+rondas contam sempre. Jogos só com convidados não são guardados.
+Páginas: `/records` e `/records/:id`.
+
 ### Inputs atrasados e quedas
 - **`phaseId`**: cada `round:phase` traz um id único e os inputs devolvem-no. Uma
   reação a uma fase que já passou (ex: duplo toque em "Próxima") é recusada. Nas

@@ -3,8 +3,9 @@ const { profileStats, rivalries, hallOfFame, summarizeGame } = require('./stats'
 
 // Leitura pública de perfis e recordes. Escrever só pelos sockets: entrar no
 // jogo cria/atualiza um perfil, o admin (com PIN) renomeia e apaga.
-function profilesApi(store, state) {
+function profilesApi(store, config) {
   const router = Router();
+  const roundNames = Object.fromEntries(config.rounds.map((r) => [r.type, r.name]));
   let cache = { version: null, hall: null };
 
   const publicProfile = (p) => ({
@@ -22,12 +23,10 @@ function profilesApi(store, state) {
   };
 
   router.get('/profiles', (_req, res) => {
-    const playing = new Set(state.activeTeams().filter((t) => t.connected).map((t) => t.profileId));
     const summaries = new Map(hall().players.map((p) => [p.profileId, p]));
     res.json({
       profiles: store.list().map((p) => ({
         ...publicProfile(p),
-        playing: playing.has(p.id),
         games: summaries.get(p.id).games,
         wins: summaries.get(p.id).wins,
       })),
@@ -40,6 +39,7 @@ function profilesApi(store, state) {
     const games = store.listGames();
     const mine = games.filter((g) => g.teams.some((t) => t.profileId === profile.id));
     return res.json({
+      roundNames,
       profile: publicProfile(profile),
       stats: profileStats(profile.id, games),
       rivals: rivalries(profile.id, games, store.list()).map((r) => ({ ...r, profile: publicProfile(store.get(r.profileId)) })),
@@ -56,7 +56,7 @@ function profilesApi(store, state) {
   });
 
   router.get('/records', (_req, res) => {
-    res.json({ ...hall(), profiles: store.list().map(publicProfile) });
+    res.json({ ...hall(), roundNames, profiles: store.list().map(publicProfile) });
   });
 
   return router;

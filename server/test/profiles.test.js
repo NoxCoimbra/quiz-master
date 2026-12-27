@@ -240,6 +240,20 @@ test('Contagem Final fecha o jogo: vencedor, prémios da noite e conquistas nova
   assert.deepEqual(highlights.unlocks.filter((u) => ['estreia', 'vitoria'].includes(u.id)).map((u) => u.teamId), [a.teamId, a.teamId]);
 });
 
+test('Contagem Final sem uma única resposta também dá a vitória', (t) => {
+  const env = setup(t);
+  env.join({ name: 'Afonso', saveProfile: true }, 's1');
+  const b = env.join({ name: 'Bia', saveProfile: true }, 's2').team;
+  const { game, clock } = env;
+  game.startRound('finalCountdown');
+  game.adjustScore(b.teamId, 50);
+  game.adminNext();
+  for (let i = 0; game.phase === 'round' && i < 5000; i++) clock.advance(250);
+  const [record] = env.store.listGames();
+  assert.equal(record.winnerTeamId, b.teamId);
+  assert.equal(record.rounds[0].results[b.teamId].place, 1);
+});
+
 test('convidado que se guarda no fim leva o jogo consigo', (t) => {
   const env = setup(t);
   const a = env.join({ name: 'Afonso' }, 's1').team;
