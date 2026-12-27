@@ -3,13 +3,15 @@ import { sendBuzz } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
 import { BigRedButton } from '../../ui/BigRedButton';
-import { TimerRing } from '../../ui/TimerRing';
+import { TeamAvatar } from '../../ui/TeamAvatar';
+import { ControlHeader } from '../parts';
 import { t } from '../../i18n';
 
 // Lança o Dardo: o atirador vê o alvo a saltar NA TV e carrega no vermelho
 // no momento certo. O telemóvel mostra também o alvo atual (apoio rápido).
 export function DartThrowButton({ round }) {
   const teams = useStore((s) => s.teams);
+  const myId = useStore((s) => s.identity?.teamId);
   const dartTarget = useStore((s) => s.dartTarget);
   const target = teams.find((t) => t.teamId === dartTarget);
 
@@ -18,22 +20,23 @@ export function DartThrowButton({ round }) {
   }, []);
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 animate-scene-in">
-      <div className="flex items-center gap-3">
-        <span className="font-display text-2xl text-accent">{t('Tens o dardo', 'You have the dart')}</span>
-        {round.deadline && (
-          <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={52} />
-        )}
-      </div>
+    <div className="flex flex-1 flex-col gap-4 p-5 animate-scene-in short:gap-1 short:py-2">
+      <ControlHeader title={t('Tens o dardo', 'You have the dart')} hint={t('O alvo está em:', 'The target is on:')} round={round} />
 
-      <div className="flex h-14 items-center justify-center">
+      <div className="flex h-16 items-center justify-center">
         {target && (
-          <div key={target.teamId} className="rounded-full bg-stage-800 px-6 py-2 font-display text-2xl text-danger animate-pop-in">
-            → {target.name} ←
+          <div
+            key={target.teamId}
+            className={`screen flex max-w-full items-center gap-3 rounded-2xl border-4 py-1.5 pl-2 pr-4 font-display text-xl animate-pop-in ${target.teamId === myId ? 'border-danger text-danger' : 'border-accent text-cream'}`}
+          >
+            <TeamAvatar team={target} size="sm" />
+            <span className="min-w-0 truncate">{target.name}</span>
+            {target.teamId === myId && <span className="shrink-0 rounded-full bg-danger px-2 text-sm uppercase text-white">{t('és tu!', "that's you!")}</span>}
           </div>
         )}
       </div>
 
+      <div className="flex flex-1 items-center justify-center">
       <BigRedButton
         onPress={() => {
           haptics.lockIn();
@@ -45,6 +48,7 @@ export function DartThrowButton({ round }) {
           'Press when the target is on the team you want to hit — careful, the target passes over YOU too!'
         )}
       />
+      </div>
     </div>
   );
 }

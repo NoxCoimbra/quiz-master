@@ -25,26 +25,26 @@ export function MyNight({ gameResult, myTeamId }) {
   return (
     <div className="mt-2 flex w-full max-w-sm flex-col gap-4">
       {mine.length > 0 && (
-        <ul className="flex flex-col gap-2 text-left">
+        <ul className="stagger flex flex-col gap-2 text-left">
           {mine.map(({ key, icon, name, text }) => (
-            <li key={key} className="flex items-center gap-3 rounded-2xl bg-stage-800 px-4 py-3">
+            <li key={key} className="flex items-center gap-3 rounded-2xl border-2 border-stage-line bg-stage-900 px-4 py-3">
               <span className="text-3xl" aria-hidden="true">{icon}</span>
               <span>
                 <span className="block font-bold">{name}</span>
-                <span className="block text-sm text-white/70">{text}</span>
+                <span className="block text-sm text-cream/85">{text}</span>
               </span>
             </li>
           ))}
         </ul>
       )}
       {profileId ? (
-        <Link to={`/records/${profileId}`} className="rounded-2xl bg-accent px-5 py-4 font-bold text-stage-950">
+        <Link to={`/records/${profileId}`} className="key key-accent rounded-2xl px-5 py-4 font-display text-lg">
           {t('Ver o meu perfil', 'See my profile')}
         </Link>
       ) : (
         <>
-          <Button className="py-4" onClick={saveProfile}>{t('Guardar o meu perfil', 'Save my profile')}</Button>
-          <p className="text-sm text-white/70" role="status">
+          <Button className="py-4 font-display text-lg" onClick={saveProfile}>{t('Guardar o meu perfil', 'Save my profile')}</Button>
+          <p className="text-sm text-cream/85" role="status">
             {saved && !saved.ok
               ? SAVE_ERRORS[saved.code] || t('Não foi possível guardar. Tenta outra vez.', "Couldn't save. Try again.")
               : t('Este jogo fica a contar para os teus recordes.', 'This game will count towards your records.')}

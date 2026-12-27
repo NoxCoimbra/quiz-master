@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
+import { Ban, Bell, Mic } from 'lucide-react';
 import { sendBuzz } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
 import { BigRedButton } from '../../ui/BigRedButton';
 import { FourAnswerButtons } from './FourAnswerButtons';
-import { TimerRing } from '../../ui/TimerRing';
+import { ControlHeader, TurnBanner } from '../parts';
+import { PhoneScreen, SpectatorScreen } from '../screens';
 import { t } from '../../i18n';
 
 const ordinalEn = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
@@ -35,12 +37,12 @@ export function BuzzControls({ round }) {
       durationMs: (queueState.answerTimeoutSec || 8) * 1000,
     };
     return (
-      <div className="flex flex-1 flex-col animate-scene-in">
-        <div className="bg-accent px-4 py-3 text-center font-display text-xl text-stage-950 animate-pulse">
+      <div className="flex flex-1 flex-col">
+        <TurnBanner icon={<Bell className="size-6" strokeWidth={3} />}>
           {queueState.stealPoints
             ? t(`É A VOSSA VEZ! +${queueState.currentValue} e roubam ${queueState.stealPoints}`, `YOUR TURN! +${queueState.currentValue} and you steal ${queueState.stealPoints}`)
             : t(`É A VOSSA VEZ! Vale ${queueState.currentValue} pontos`, `YOUR TURN! Worth ${queueState.currentValue} points`)}
-        </div>
+        </TurnBanner>
         <FourAnswerButtons round={answerRound} />
       </div>
     );
@@ -48,31 +50,30 @@ export function BuzzControls({ round }) {
 
   if (lockedOut) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
-        <div className="text-6xl">🚫</div>
-        <h2 className="font-display text-2xl text-danger">{t('Já foi…', 'Too late…')}</h2>
-        <p className="text-white/60">{t('Erraram esta — sem segunda tentativa', 'You got this one wrong — no second try')}</p>
-      </div>
+      <PhoneScreen
+        title={t('Já foi…', 'Too late…')}
+        subtitle={t('Erraram esta — sem segunda tentativa', 'You got this one wrong — no second try')}
+        tone="danger"
+        badge={<Ban strokeWidth={3} />}
+      />
     );
   }
 
   if (queueEntry) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
-        <div className="font-display text-7xl text-accent animate-pop-in">{t(`${queueEntry.position}º`, ordinalEn(queueEntry.position))}</div>
-        <h2 className="font-display text-2xl text-white">{t('na fila', 'in line')}</h2>
-        <p className="text-white/60">
-          {activeTeam ? t(`${activeTeam.name} está a responder…`, `${activeTeam.name} is answering…`) : t('Aguarda a tua vez', 'Wait for your turn')}
-        </p>
-      </div>
+      <SpectatorScreen
+        team={activeTeam}
+        badge={<Mic strokeWidth={3} />}
+        title={t(`${queueEntry.position}º na fila`, `${ordinalEn(queueEntry.position)} in line`)}
+        subtitle={activeTeam ? t(`${activeTeam.name} está a responder…`, `${activeTeam.name} is answering…`) : t('Aguarda a tua vez', 'Wait for your turn')}
+      />
     );
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-6 p-6 animate-scene-in">
-      {round.deadline && (
-        <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={64} />
-      )}
+    <div className="flex flex-1 flex-col gap-4 p-5 animate-scene-in">
+      <ControlHeader title={`${t('Pergunta', 'Question')} ${round.questionNumber}/${round.totalQuestions}`} round={round} />
+      <div className="flex flex-1 items-center justify-center">
       <BigRedButton
         onPress={() => {
           haptics.lockIn();
@@ -84,6 +85,7 @@ export function BuzzControls({ round }) {
             : t('Carrega primeiro para responder!', 'Press first to answer!')
         }
       />
+      </div>
     </div>
   );
 }

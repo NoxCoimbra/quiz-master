@@ -1,7 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { sendAnswer } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
-import { TimerRing } from '../../ui/TimerRing';
+import { ControlHeader } from '../parts';
 import { t } from '../../i18n';
 
 // O Chão Cai: dois botões gigantes = os dois lados do chão.
@@ -14,27 +14,21 @@ export function ChaoCaiControls({ round }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="font-display text-lg text-accent">{t(`Onda ${wave}/${waves}`, `Wave ${wave}/${waves}`)}</div>
-          <div className="text-sm text-white/50">{t(`${alive.length} de pé`, `${alive.length} standing`)}</div>
-        </div>
-        {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />}
-      </div>
+    <div className="flex flex-1 flex-col justify-center gap-4 p-5 short:gap-2 short:py-2">
+      <ControlHeader title={t(`Onda ${wave}/${waves}`, `Wave ${wave}/${waves}`)} hint={t(`${alive.length} de pé — escolhe o teu lado`, `${alive.length} standing — pick your side`)} round={round} />
 
-      <div className="grid flex-1 grid-rows-2 gap-4 py-4">
+      <div className="stagger grid flex-1 grid-rows-2 gap-5 py-2 short:grid-cols-2 short:grid-rows-1">
         <button
           onClick={() => answer(true)}
-          className="flex items-center justify-center gap-3 rounded-3xl bg-success font-display text-4xl text-white shadow-lg transition-transform active:scale-95"
+          className="key key-success flex min-w-0 items-center justify-center gap-3 rounded-3xl font-display text-[clamp(1.6rem,9vw,2.4rem)] [--key-depth:12px] short:text-3xl"
         >
-          <Check className="size-10" strokeWidth={3} /> {t('VERDADEIRO', 'TRUE')}
+          <Check className="size-10 shrink-0" strokeWidth={3} /> {t('VERDADEIRO', 'TRUE')}
         </button>
         <button
           onClick={() => answer(false)}
-          className="flex items-center justify-center gap-3 rounded-3xl bg-danger font-display text-4xl text-white shadow-lg transition-transform active:scale-95"
+          className="key key-danger flex min-w-0 items-center justify-center gap-3 rounded-3xl font-display text-[clamp(1.6rem,9vw,2.4rem)] [--key-depth:12px] short:text-3xl"
         >
-          <X className="size-10" strokeWidth={3} /> {t('FALSO', 'FALSE')}
+          <X className="size-10 shrink-0" strokeWidth={3} /> {t('FALSO', 'FALSE')}
         </button>
       </div>
     </div>

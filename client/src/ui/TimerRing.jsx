@@ -10,15 +10,15 @@ export function TimerRing({ deadline, totalMs, size = 88 }) {
   const urgent = seconds <= 5 && seconds > 0;
 
   return (
-    <div className="relative" style={{ width: size, height: size }}>
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
       <svg viewBox="0 0 100 100" className="-rotate-90" width={size} height={size}>
-        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="8" />
+        <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(246,236,212,0.18)" strokeWidth="8" />
         <circle
           cx="50"
           cy="50"
           r={r}
           fill="none"
-          stroke={urgent ? 'var(--color-danger)' : 'var(--color-accent)'}
+          stroke={urgent ? 'var(--text-color-danger)' : 'var(--color-accent)'}
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -26,9 +26,10 @@ export function TimerRing({ deadline, totalMs, size = 88 }) {
         />
       </svg>
       <div
-        className={`absolute inset-0 flex items-center justify-center font-display text-3xl ${
-          urgent ? 'text-danger animate-pulse' : 'text-white'
+        className={`absolute inset-0 flex items-center justify-center font-display ${
+          urgent ? 'text-danger animate-pulse' : 'text-cream'
         }`}
+        style={{ fontSize: Math.min(30, size * 0.36) }}
       >
         {deadline ? seconds : '–'}
       </div>

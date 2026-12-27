@@ -1,4 +1,5 @@
 const { progressFor } = require('./achievements');
+const { cleanName } = require('../utils/names');
 
 // Estatísticas: funções puras sobre o registo de jogos (ver MatchRecorder).
 // Nada disto é guardado — mudar uma regra recalcula o passado inteiro.
@@ -157,9 +158,9 @@ const summarizeGame = (game) => ({
   status: game.status,
   rounds: game.rounds.map((r) => r.type),
   winnerTeamId: game.winnerTeamId,
-  teams: [...game.teams].sort(
-    (a, b) => (b.teamId === game.winnerTeamId) - (a.teamId === game.winnerTeamId) || b.score - a.score
-  ),
+  teams: game.teams
+    .map((t) => ({ ...t, name: cleanName(t.name) })) // jogos antigos têm nomes mais compridos
+    .sort((a, b) => (b.teamId === game.winnerTeamId) - (a.teamId === game.winnerTeamId) || b.score - a.score),
 });
 
 // Quadro de honra: um ranking por pergunta que toda a gente faz.

@@ -1,0 +1,99 @@
+import { useEffect } from 'react';
+import { socket } from '../net/socket';
+import { S2C, Phase } from '../net/protocol';
+import { soundManager } from './SoundManager';
+import { createHostBrain } from './hostBrain';
+import { useStore, serverNow } from '../state/store';
+import { getLang } from '../i18n';
+
+const BANTER_GAP_MS = 8000; // bocas (prio 1) só com este silêncio antes
+const LOBBY_EVERY_MS = 40000;
+
+// Dá voz ao apresentador: o hostBrain decide O QUE dizer, aqui decide-se SE cabe
+// (prioridades, silêncios mínimos, falas atrasadas que perderam o sentido).
+export function useHost() {
+  useEffect(() => {
+    if (getLang() !== 'pt') return undefined; // o guião só existe em português
+
+    let speaking = 0; // prioridade da fala atual (0 = calado)
+    let quietSince = 0;
+    let pending = null; // fala agendada
+    const lastSaid = new Map(); // id -> instante (para cooldown)
+
+    const cancelPending = () => {
+      clearTimeout(pending?.timer);
+      pending = null;
+    };
+    const speak = (ids, { prio, cooldown = 0 }) => {
+      const now = Date.now();
+      if (!soundManager.enabled || !soundManager.prefs.voice) return;
+      if (useStore.getState().game?.paused && ids[0] !== 'pausa') return;
+      if (cooldown && now - (lastSaid.get(ids[0]) || 0) < cooldown * 1000) return;
+      // uma fala essencial (3) corta qualquer outra; as restantes esperam vez
+      if (speaking && (prio < speaking || (prio === speaking && prio < 3))) return;
+      if (prio === 1 && now - quietSince < BANTER_GAP_MS) return;
+      lastSaid.set(ids[0], now);
+      soundManager.stopVoice(); // antes de marcar: o onEnd da anterior põe speaking a 0
+      speaking = prio;
+      soundManager.say(ids, {
+        onEnd: () => {
+          speaking = 0;
+          quietSince = Date.now();
+        },
+      });
+    };
+    const say = (ids, opts) => {
+      if (!opts.delay) return speak(ids, opts);
+      cancelPending();
+      pending = {
+        keep: opts.keep,
+        timer: setTimeout(() => {
+          pending = null;
+          if (!opts.unless?.()) speak(ids, opts);
+        }, opts.delay),
+      };
+      return undefined;
+    };
+    const stop = () => {
+      cancelPending();
+      soundManager.stopVoice();
+    };
+
+    const brain = createHostBrain({ say, stop, getState: useStore.getState });
+    // mudar de fase anula o que estava agendado para a anterior. `keep` protege
+    // o que é agendado pelo evento que vem logo antes da fase (início, explosão).
+    const dropStale = () => {
+      if (pending?.keep) pending.keep = false;
+      else cancelPending();
+    };
+    socket.on(S2C.PHASE, dropStale);
+    socket.on(S2C.ROUND_ENDED, stop);
+    for (const [event, handler] of Object.entries(brain.handlers)) socket.on(event, handler);
+
+    let warnedPhase = null;
+    let lobbyAt = 0;
+    const clock = setInterval(() => {
+      const { round, game } = useStore.getState();
+      if (game?.paused || !soundManager.enabled) return;
+      if (game?.phase === 'lobby' && Date.now() - lobbyAt > LOBBY_EVERY_MS) {
+        lobbyAt = Date.now();
+        brain.onLobbyIdle();
+      }
+      if (round?.phase === Phase.QUESTION && round.deadline && warnedPhase !== round.phaseId) {
+        const left = round.deadline - serverNow();
+        if (left <= 5500 && left > 3000) {
+          warnedPhase = round.phaseId;
+          brain.onTimeAlmostUp(round);
+        }
+      }
+    }, 250);
+
+    return () => {
+      clearInterval(clock);
+      stop();
+      socket.off(S2C.PHASE, dropStale);
+      socket.off(S2C.ROUND_ENDED, stop);
+      for (const [event, handler] of Object.entries(brain.handlers)) socket.off(event, handler);
+    };
+  }, []);
+}

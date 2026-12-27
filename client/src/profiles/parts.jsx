@@ -13,12 +13,12 @@ export function RecordsPage({ title, back = null, children }) {
     : { to: '/', label: t('Entrar no jogo', 'Join the game') };
   const { to, label } = back || home;
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-8 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:p-8">
+    <div className="app mx-auto flex min-h-dvh w-full max-w-6xl flex-col gap-8 p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] md:p-8">
       <header className="flex flex-col gap-4">
-        <Link to={to} className="flex min-h-11 items-center gap-2 self-start font-bold text-white/70 hover:text-white">
+        <Link to={to} className="flex min-h-11 items-center gap-2 self-start font-bold text-cream/90 hover:text-accent">
           <ArrowLeft className="size-5" /> {label}
         </Link>
-        {title && <h1 className="font-display text-hero text-white">{title}</h1>}
+        {title && <h1 className="font-display text-hero text-cream [text-shadow:0_0.06em_0_var(--color-accent-deep)]">{title}</h1>}
       </header>
       {children}
     </div>
@@ -29,8 +29,8 @@ export function Section({ title, hint, children }) {
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="font-display text-2xl text-white">{title}</h2>
-        {hint && <p className="mt-1 text-sm text-white/60">{hint}</p>}
+        <h2 className="font-display text-2xl text-accent">{title}</h2>
+        {hint && <p className="mt-1 text-sm text-cream/80">{hint}</p>}
       </div>
       {children}
     </section>
@@ -39,7 +39,7 @@ export function Section({ title, hint, children }) {
 
 export function Loading({ error }) {
   return (
-    <p className="text-white/60" role="status">
+    <p className="text-cream/80" role="status">
       {error ? t('Não foi possível carregar os recordes.', "Couldn't load the records.") : t('A carregar…', 'Loading…')}
     </p>
   );
@@ -54,10 +54,10 @@ export function MeterRow({ icon, label, value, valueText, detail }) {
         <span className="min-w-0 flex-1 truncate font-bold">{label}</span>
         <span className="font-bold tabular-nums">{valueText}</span>
       </div>
-      <div aria-hidden="true" className="h-2 rounded-r bg-stage-700">
-        <div className="h-full rounded-r bg-accent" style={{ width: `${value * 100}%` }} />
+      <div aria-hidden="true" className="screen h-3 overflow-hidden rounded-full">
+        <div className="h-full rounded-full bg-accent" style={{ width: `${value * 100}%` }} />
       </div>
-      <span className="text-xs text-white/60">{detail}</span>
+      <span className="text-sm text-cream/80">{detail}</span>
     </li>
   );
 }
@@ -67,17 +67,17 @@ export function GameList({ games, roundNames }) {
     <ul className="flex flex-col divide-y divide-stage-line/60">
       {games.map((game) => (
         <li key={game.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:gap-4">
-          <span className="w-32 shrink-0 text-sm text-white/60">{date(game.startedAt)}</span>
-          <span className="min-w-0 flex-1">
+          <span className="w-32 shrink-0 text-sm text-cream/80">{date(game.startedAt)}</span>
+          <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             {game.teams.map((team, i) => (
-              <span key={team.teamId} className={team.teamId === game.winnerTeamId ? 'font-bold' : 'text-white/75'}>
+              <span key={team.teamId} className={team.teamId === game.winnerTeamId ? 'font-bold' : 'text-cream/85'}>
                 {i > 0 && ' · '}
                 {team.teamId === game.winnerTeamId && '🏆 '}
                 {team.name} {team.score}
               </span>
             ))}
             {game.status !== 'finished' && (
-              <span className="text-sm text-white/60"> ({t('sem Contagem Final', 'no Final Countdown')})</span>
+              <span className="text-sm text-cream/80"> ({t('sem Contagem Final', 'no Final Countdown')})</span>
             )}
           </span>
           <span className="shrink-0 tracking-wide" aria-label={game.rounds.map((r) => roundName(roundNames, r)).join(', ')} role="img">

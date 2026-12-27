@@ -3,7 +3,9 @@ import { useStore, useGame, useRound } from '../state/store';
 import { useHello } from '../hooks/useHello';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useSoundCues } from '../sound/useSoundCues';
+import { useHost } from '../sound/useHost';
 import { SoundGate } from '../display/SoundGate';
+import { SoundToggles } from '../display/SoundToggles';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { PauseOverlay } from '../display/scenes';
 import { resolveScene, sceneKey } from '../display/resolveScene';
@@ -45,6 +47,7 @@ export default function Display() {
   useHello('display');
   useWakeLock();
   useSoundCues();
+  useHost();
 
   const game = useGame();
   // a falha de WebGL vale só para esta sessão: a escolha guardada mantém-se
@@ -58,6 +61,7 @@ export default function Display() {
     <div className="min-h-dvh overflow-hidden">
       <SoundGate />
       <ConnectionBanner />
+      <SoundToggles />
       {game?.paused && <PauseOverlay />}
       {animated ? (
         <AnimatedBoundary onFail={fallBack}>
