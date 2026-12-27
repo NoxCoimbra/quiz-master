@@ -78,6 +78,44 @@ Páginas: `/records` e `/records/:id`.
 `clearAll()`. Suporta pausa/retoma. Isto elimina a classe de bugs de timers
 fantasma da versão anterior.
 
+### Modos de jogo (`game.playMode`)
+Escolhe-se no lobby (`admin:setPlayMode` ou `hostAction 'setPlayMode'`), fica para o "jogar outra vez":
+- `show` (omissão) — corre sozinho, todos na mesma sala;
+- `hosted` — o anfitrião arranca rondas e avança; nada anda sozinho. Arrancar uma ronda avulsa ou
+  parar um espetáculo passa o jogo para aqui;
+- `remote` — como `show`, para quem está fora de casa. Só com `PUBLIC_URL` (`remoteAvailable`);
+  o servidor nunca abre túneis. `npm run remote` traz os dois e `PLAY_MODE=remote`.
+
+**Pausa** (`player:pause { paused }`): em `show`/`remote` qualquer equipa pausa e retoma (com
+`pauseCooldownMs` por equipa); em `hosted` só o anfitrião. `game.pausedBy` = `{ teamId, name }`, ou
+`null` se foi o admin. Saltar e parar são sempre só do anfitrião/admin.
+
+**Pausa e animações**: a TV anima a partir de carimbos de hora real: `round.startedAt` (em todas as
+fases) e, em algumas, `revealAt`, `explodedAt`, `done.resolvedAt` ou o `at` do Reflexo. Em pausa, o
+"agora" é `game.pausedAt`; ao retomar, `Round.shiftClock(ms)` empurra-os todos. Uma ronda com um
+carimbo novo junta-o a `STAMPS` (`Round.js`) ou estende `shiftClock`. Retomar manda `game:paused` e
+`state:sync`, nunca `round:phase`: é nesse evento que disparam os sons e as falas.
+
+### Modo espetáculo (`src/core/ShowRunner.js`)
+"Começar o jogo" e mais ninguém carrega em nada: INTRO → perguntas → reveals →
+placar da ronda → classificação geral → ronda seguinte … → Contagem Final → vencedor.
+- **Uma regra só**: uma fase sem nenhum timer `round:` está à espera de um humano; fica
+  no ar o tempo de `config/showConfig.js` (`dwell`, com exceções por ronda) e avança por
+  `game.adminNext()`. As rondas não sabem que o espetáculo existe — uma ronda nova só
+  precisa de um `reveal` próprio se a animação passar dos 6,5 s (ou de `revealMs` no phaseData).
+- **Voz**: o servidor não ouve a TV; `showConfig.voice` guarda a duração das falas, e o INTRO e o
+  placar esperam por elas (`marginMs` é a folga). `test/hostVoiceTiming.test.js` compara com os mp3.
+- **Nunca encrava**: um cão de guarda apanha fases que perderam o timer; uma fase com mais
+  de `stuckMs` é empurrada (Avançar → Saltar → Revelar → prazo a zero → fechar a ronda);
+  uma final saltada ou rebentada acaba o jogo com quem vai à frente.
+- **Listas** (`presets`): acabam sempre em `finalCountdown`; o admin também faz a sua (`custom`).
+- **Estado**: `show` no `state:sync` e em `show:update` — `{ running, status, preset, playlist,
+  index, next, autoAdvance: { deadline, durationMs, remainingMs } | null }`; `null` = modo manual.
+  `autoAdvance` só existe quando a fase não tem `deadline` seu; em pausa vem `remainingMs`.
+- **Comandos**: `admin:show` ou, no telemóvel do anfitrião, `player:hostAction` com as mesmas ações
+  (`startShow`, `skipPhase`, `skipRound`, `stopShow`, `playAgain`).
+  Com o espetáculo a correr recusam-se rondas avulsas; parado, tudo volta a ser à mão.
+
 ### Contrato de rondas (`src/core/Round.js`)
 Cada ronda estende `Round` e implementa o ciclo de vida (`onStart`,
 `onAdminNext`, `onAnswer`, `onBuzz`, `onPick`, `onDisplayEvent`) e leituras sem
@@ -92,13 +130,26 @@ Adicionar uma ronda = criar `src/rounds/XRound.js`, registá-la em
   `play/controls/index.js`) e, se a ronda tiver fases ou ecrãs próprios, uma
   vista em `play/views/` (`ROUND_VIEWS`);
 - TV clássica (2D): cena em `display/rounds/` (registo em `display/roundScenes.jsx`);
-- TV animada (3D, `/display?mode=animated`): opcional — um palco próprio em
+- TV animada (3D, o modo por omissão de `/display`): um palco próprio em
   `display3d/rounds/<ronda>/` (`Stage` + `Hud` + `direct`, registo em
-  `display3d/rounds/index.js`). Sem palco, a cena 2D aparece num painel sobre o estúdio.
+  `display3d/rounds/index.js`). Sem palco, a cena 2D aparece num painel sobre o
+  estúdio e fica um aviso `[tv3d]` na consola: é rede de segurança, não um destino.
+
+### TV animada (`client/src/display3d/`)
+- `useShowDirector.js` é o realizador: estado do servidor → cena, plano, humores, luz.
+- As fases comuns (lobby, intro, 3-2-1, tema, apostas, roubo, pontos, classificação,
+  vitória) passam-se todas no estúdio com os MESMOS atores: `formation.js` diz onde
+  fica cada um e `Podiums`/`HostSpot` levam-nos lá; as peças de cada fase (`sets/`)
+  entram e saem com `SetPiece`.
+- Entre o estúdio e um palco de ronda passa uma cortina (`useStageSwap`): o palco
+  antigo fica montado até ela fechar, e só abre com o novo já desenhado.
+- O modo clássico (2D) só com `?mode=classic` (não é lembrado) ou sem WebGL2.
+- `locomotion.jsx` é o único sítio das cenas comuns que diz às personagens que andam.
 
 `O Chão Cai` (`chaoCai`) é a ronda de referência com as três camadas.
 Para ver uma cena sem montar uma festa: `node server/scripts/stage/<ronda>.mjs [animated|classic]`
-tira fotografias de cada fase (precisa de `npm run build`).
+tira fotografias de cada fase (precisa de `npm run build`). `show.mjs` fotografa as
+fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada fase.
 
 ## As 16 rondas
 
@@ -128,6 +179,16 @@ de cada ronda.
 Conteúdo (pt-PT) em `server/src/questions/banks/`. O arranque valida schema +
 oferta vs procura + existência dos media (`validate.js`) e falha se algo faltar.
 
+## Som (só na TV)
+- `sound/SoundManager.js` — canais (música, fundo, efeitos, voz), campainhas e volumes.
+- `sound/useSoundCues.js` — evento do servidor → efeito; `bedFor` escolhe a música de fundo.
+- `sound/hostBrain.js` — decide o que o apresentador diz (puro, testado em Node);
+  `useHost.js` decide se cabe (prioridades e silêncios). Só existe em português.
+- `sound/stageCues.js` — efeitos sincronizados com as animações 3D. Se mudares os tempos de
+  um palco, `server/test/stageCues.test.js` avisa para atualizar aqui.
+- `sound/useHostSpeaking.js` — hook: há voz a sair agora? (para a boca do apresentador 3D).
+- Origem e licença de todos os sons: `CREDITS.md`.
+
 ## Testes
 
 ```bash
@@ -136,7 +197,9 @@ npm test                          # testes unitários (node --test, relógio fal
 npm run test:e2e                  # rondas novas + finale, em tempo real (~3 min)
 node scripts/smoke.mjs <ronda>    # 1 ronda ponta-a-ponta por sockets reais
 node scripts/reconnect.mjs        # queda+religação, PIN, session:replaced
+node scripts/show.mjs quick       # modo espetáculo em tempo real, sem ninguém a avançar (quick|normal|marathon)
 node scripts/fullgame.mjs 8       # jogo simulado, 8 equipas (não cobre todas as rondas)
+TV=1 node scripts/fullgame.mjs 8  # o mesmo com uma TV real no Chromium, a vigiar a consola
 ```
 
 ## Caminho para app local (futuro)

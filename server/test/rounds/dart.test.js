@@ -188,3 +188,15 @@ test('dardo: clique mal cronometrado acerta na própria equipa (selfHit)', () =>
   assert.equal(hit.livesLeft, 1);
   assert.equal(h.round.lives.get(t1), 1, 'perdeu uma vida própria');
 });
+
+test('dardo: o snapshot acompanha o alvo a saltar (TV que religa a meio)', () => {
+  const h = createRoundHarness(DartRound, 'dart', { teams: 3 });
+  startDart(h);
+  h.round.onAnswer(h.teamIds[0], correctOf(h));
+  for (let i = 0; i < 4; i++) {
+    assert.equal(h.round.getSnapshot().phaseData.targetTeamId, h.lastEvent('dart:target').targetTeamId);
+    h.clock.advance(h.roundCfg.dartHopMs);
+  }
+  h.round.onBuzz(h.teamIds[0]);
+  assert.equal(h.round.getSnapshot().phaseData.revealAt, h.clock.now());
+});

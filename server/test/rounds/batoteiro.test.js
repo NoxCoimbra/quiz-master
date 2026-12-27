@@ -204,3 +204,18 @@ test('batoteiro: joga as perguntas da config e termina no scoreboard', () => {
   }
   assert.equal(h.round.phase, Phase.SCOREBOARD);
 });
+
+test('batoteiro: o reveal e o veredicto trazem o instante; antes do veredicto nada denuncia o batoteiro', () => {
+  const h = createRoundHarness(BatoteiroRound, 'batoteiro', { teams: 3 });
+  h.round.onStart();
+  h.round.onAdminNext();
+  h.round.reveal();
+  const reveal = h.lastEvent('round:phase').phaseData;
+  assert.equal(reveal.revealAt, h.clock.now());
+  assert.equal(reveal.batoteiroId, undefined);
+  h.clock.advance(3500);
+  assert.equal(h.round.phase, Phase.VOTE);
+  assert.deepEqual(Object.keys(h.lastEvent('round:phase').phaseData), ['candidates']);
+  h.round.resolveVotes();
+  assert.equal(h.lastEvent('round:phase').phaseData.done.resolvedAt, h.clock.now());
+});

@@ -23,15 +23,19 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const NAMES = ['Os Bugs', 'As Moléculas', 'Os Pixels', 'Os Cambistas', 'Xutos', 'Equipa Maravilha', 'Os Sábios', 'Nazaré FC'];
+// 14 caracteres é o máximo que o servidor aceita (shared/players/limits.json)
+export const LONG_NAMES = ['Os Bugs da Noi', 'As Moléculas X', 'Pixels do Alto', 'Os Cambistas 4', 'Xutos & Pontap', 'Maravilhosos 8', 'Sábios de Trás', 'Otorrinolaring'];
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function startStage({
   teams = 4,
-  mode = 'animated', // 'animated' (3D) | 'classic' (2D)
+  mode = 'animated', // 'animated' (3D, a omissão da TV: sem ?mode=) | 'classic' (2D)
   out = '/tmp/stage-shots',
   port = 3900 + Math.floor(Math.random() * 90),
   lang = process.env.QUIZ_LANG || 'pt',
   viewport = { width: 1600, height: 900 },
+  names = NAMES, // nomes das equipas (para ensaiar nomes compridos)
+  film = false, // true = `film()` disponível: o relógio da página passa a ser comandado
   dist = process.env.CLIENT_DIST || null, // pasta de um build alternativo do cliente
 } = {}) {
   const PIN = '1234';
@@ -80,11 +84,12 @@ export async function startStage({
 
   // ── telemóveis ──
   const players = [];
-  for (let i = 0; i < teams; i++) {
+  const join = async () => {
+    const i = players.length;
     const socket = connect();
     const player = {
       socket,
-      name: NAMES[i % NAMES.length],
+      name: names[i % names.length],
       teamId: null,
       secrets: {},
       answer: (value) => socket.emit('player:answer', { value }),
@@ -106,17 +111,24 @@ export async function startStage({
         resolve();
       });
     });
-  }
+    return player;
+  };
+  for (let i = 0; i < teams; i++) await join();
 
   // ── TV ──
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--window-size=${viewport.width},${viewport.height}`] });
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   const consoleErrors = [];
-  page.on('console', (message) => message.type() === 'error' && consoleErrors.push(message.text()));
+  const fallbacks = []; // fases que caíram na cena 2D de recurso: tem de ficar vazio
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+    if (message.text().includes('[tv3d] cena 2D')) fallbacks.push(message.text());
+  });
   page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
   // a consola só diz "404": aqui fica o URL que falhou
   page.on('response', (response) => response.status() >= 400 && consoleErrors.push(`HTTP ${response.status()} ${response.url()}`));
-  await page.goto(`${url}/display?mode=${mode}`);
+  if (film) await page.clock.install();
+  await page.goto(`${url}/display${mode === 'animated' ? '' : `?mode=${mode}`}`);
   await sleep(800);
   await page.mouse.click(viewport.width / 2, viewport.height / 2); // "toca no ecrã para começar"
   await sleep(mode === 'animated' ? 6000 : 1500); // modelos a carregar em GL por software
@@ -134,12 +146,15 @@ export async function startStage({
   };
 
   let shotNo = 0;
+  let held = false;
   return {
     url,
     page,
     admin,
     players,
     consoleErrors,
+    fallbacks,
+    join, // mais uma equipa a entrar com a TV já aberta
     sleep,
     phase,
     get round() {
@@ -158,6 +173,36 @@ export async function startStage({
       await page.screenshot({ path: file });
       console.log('📸', file);
       return file;
+    },
+    // Sequência de fotogramas com o relógio da página parado e avançado à mão: `stepMs`
+    // de tempo de jogo entre cada um, por mais lento que seja o GL por software. O
+    // servidor continua em tempo real — as fases têm de ser compridas (rig.cjs, STAGE_SLOW).
+    async film(name, { frames = 12, stepMs = 150, skipMs = 0 } = {}) {
+      const dir = path.join(out, name);
+      mkdirSync(dir, { recursive: true });
+      await this.hold();
+      if (skipMs) await page.clock.runFor(skipMs);
+      for (let i = 0; i < frames; i++) {
+        await page.screenshot({ path: path.join(dir, `${String(i).padStart(2, '0')}.png`) });
+        await page.clock.runFor(stepMs);
+      }
+      console.log('🎬', dir);
+      return dir;
+    },
+    // Pára o relógio da página (chamar ANTES do que se quer filmar desde o 1.º instante).
+    async hold() {
+      if (held) return;
+      held = true;
+      // o relógio continua a andar até ao comando chegar: com a máquina ocupada, mais folga
+      for (const slack of [400, 1200, 4000]) {
+        const done = await page.evaluate(() => Date.now()).then((now) => page.clock.pauseAt(new Date(now + slack))).then(() => true, () => false);
+        if (done) return;
+      }
+      throw new Error('não consegui parar o relógio da página');
+    },
+    async resume() {
+      held = false;
+      await page.clock.resume();
     },
     async close() {
       await browser.close();

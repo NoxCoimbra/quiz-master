@@ -19,7 +19,9 @@ part ids, colour keys, materials (which colour, shade, gloss), body/head shapes,
 | `rig.py` | skeleton, trunk profile, skin-weight recipes |
 | `kit.py` | turns fields and small grids into pieces (triangles, weights, morphs, material names) |
 | `body.py` `faces.py` `clothes.py` | the parts |
-| `animate.py` | clips, portrait poses, FK/IK solver, spring follow-through for hair |
+| `animate.py` | FK/IK solver, desk clips, portrait poses, spring follow-through for hair |
+| `moves.py` | free-standing clips: locomotion, jumps, falls, physical actions, waiting, reactions |
+| `strips.py` `check.py` | judging motion: contact strips over a moving ruler; foot slip, loop closure and contact points in numbers |
 | `library.py` | builds all parts in parallel, cached in `.cache/` |
 | `assemble.py` | recipe → character for the renders; mirrored by `client/src/display3d/players/assemble.js` |
 | `build.py` | writes `client/public/models/players/parts.glb` |
@@ -35,6 +37,8 @@ pip install bpy==5.3.1 numpy pillow
 python tools/players/build.py                                                   # parts.glb, about 2 min cold
 python tools/players/render.py client/public/models/players/thumbs thumbs       # phone picker
 python tools/players/sheets.py /tmp/players                                     # sheet-presets.png, sheet-mix.png
+python tools/players/check.py                                                   # fails if a planted foot slides or a loop pops
+python tools/players/strips.py /tmp/strips Run Fall --who chef hippie           # every frame side by side, side and 3/4 view
 python tools/players/render.py /tmp/players clip Buzz:0.3 Lose:0 --who granny   # any clip frame on any preset
 ```
 
@@ -52,16 +56,42 @@ Clothes layer by growth over `rig.torso`: bottoms ≤ 0.028, tucked tops ≤ 0.0
 ## Add a preset
 
 Add it to `presets` in the catalogue (id, name in pt and en, recipe), give it a portrait in `POSES` in `animate.py`, render its
-thumbnail. No GLB build needed. The server test checks that every preset is valid.
+thumbnail. Names are short archetypes (A Diva, O Chef). No GLB build needed. The server test checks that every preset is valid.
 
 ## What the game relies on
 
 - glTF space: feet at y=0, faces +Z, about 2.5 units tall. Quantized with `KHR_mesh_quantization`, which three.js reads without a
   decoder, so nothing is fetched at runtime. Morph deltas stay float: the loader bundled with drei mis-scales sparse 16-bit ones.
-- Clips: `Idle` `Answered` `Win` `Lose` loop; `Buzz` `Correct` `Wrong` start and end at the idle pose, hands on the desk.
+- Clips: see below. Every clip keeps its name; stages and moods refer to them.
 - Morphs: `mouthOpen` `smile` `frown` `blink` `browsUp` `browsDown`.
-- `<PlayerCharacter recipe mood dimmed />` merges the chosen parts into two skinned meshes with vertex colours: two draw calls per
+- `<PlayerCharacter recipe mood stance motion dimmed />` merges the chosen parts into two skinned meshes with vertex colours: two draw calls per
   contestant whatever the mix. Identical recipes share geometry.
+
+## Clips
+
+24 fps baked keys (locomotion 48, `Fall` 30). Rest pose: *desk* = hands on a podium, *free* = arms at the sides (`STAND`).
+Extra fields travel in the GLB (`animations[].extras`): `loop`, `speed`, `beat` (the instant it happens), `exit` (may blend out).
+
+| Kind | Clips |
+| --- | --- |
+| Desk | `Idle` `Answered` `Win` `Lose` loop; `Buzz` `Correct` `Wrong` once |
+| Locomotion | `Walk` 0.75 s, stride 0.776, **1.03 u/s**; `Run` 0.5 s, stride 1.667, **3.33 u/s**; `Turn` little steps on the spot |
+| Air | `JumpStart` (leaves the ground at 0.42 s) → `JumpAir` loop → `Land`; `Fall` loop; `GetUp` from sitting |
+| Actions | `Throw` (hand opens at 0.50 s), `Header` (contact 0.30), `Juggle` loop (contact at 0), `PullLever` (starts down 0.55), `SlamButton` (contact 0.26), `Point`, `Wave`, `Shrug`, `Startle`, `Talk` loop |
+| Waiting | `Stand` loop; `LookAround` `Scratch` `Fidget` now and then; `Ready` (your turn), `Nervous` (tiptoe, nails), `Cower`, `Dizzy` loops |
+| Reactions | `Cheer` once, `Dance` loop; `Slump` once, `Sulk` loop |
+
+Speeds are model units per second at playback rate 1, for the average body. The game never sets a playback rate: it advances the
+walk/run cycle by the distance covered (divided by the character's scale), so feet stay planted at any speed.
+
+In the game (`client/src/display3d`):
+
+- `players/cast.js` says which clip each mood plays, at a desk and free-standing. Several clips for one mood = each character picks one.
+- `players/PlayerCharacter.jsx` layers them: action > locomotion > mood, with per-character pace, phase and fidgets. It listens to a
+  *motion* ref (`makeMotion()`): `{ speed, turning, action: { name, time, hold }, look }`, written every frame by whoever moves it.
+- `rounds/motion.jsx` `<Mover target turn via within leap fall action look clock from …>` is how a stage moves a character: it runs,
+  walks, jumps or falls there and turns back to the camera. `rounds/travel.js` is the maths, pure functions of elapsed time.
+- `node server/scripts/stage/film.mjs <round> <folder>` films key moves frame by frame in game time.
 
 ## Future: player-built characters
 

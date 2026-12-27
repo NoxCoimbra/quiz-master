@@ -9,10 +9,10 @@ const SIZES = {
   xl: 'size-28 text-5xl',
 };
 
-// Avatar da equipa: foto, miniatura da personagem ou inicial sobre a cor da equipa + ponto de ligação.
+// Avatar da equipa: miniatura da personagem ou inicial sobre a cor da equipa + ponto de ligação.
 export function TeamAvatar({ team, size = 'md', showConnection = false }) {
   const color = teamColor(team.colorId);
-  const image = team.avatarUrl || characterThumb(team.character);
+  const image = characterThumb(team.character);
   return (
     <div className="relative shrink-0">
       {image ? (
@@ -24,7 +24,7 @@ export function TeamAvatar({ team, size = 'md', showConnection = false }) {
         />
       ) : (
         <div
-          className={`flex items-center justify-center rounded-2xl font-display text-white ${SIZES[size]}`}
+          className={`flex items-center justify-center rounded-2xl font-display text-ink ${SIZES[size]}`}
           style={{ backgroundColor: color }}
         >
           {team.name?.charAt(0).toUpperCase() || '?'}

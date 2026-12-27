@@ -36,4 +36,4 @@ for _ in $(seq 1 40); do
 done
 [ -n "$PUBLIC_URL" ] || { echo "🛑 O ngrok não devolveu um URL público (ngrok config check?)"; exit 1; }
 
-PUBLIC_URL="$PUBLIC_URL" PORT="$PORT" node server/server.js
+PUBLIC_URL="$PUBLIC_URL" PLAY_MODE=remote PORT="$PORT" node server/server.js

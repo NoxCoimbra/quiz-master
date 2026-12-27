@@ -1,35 +1,67 @@
-import { ANSWER_LABELS, ROUND_META } from '../config';
+import { useEffect } from 'react';
+import { ANSWER_LABELS, ROUND_META, teamColor } from '../config';
 import { Phase } from '../net/protocol';
-import { useStore } from '../state/store';
+import { useShow, useStore } from '../state/store';
 import { t } from '../i18n';
-import { CountdownScene, JoinCard } from '../display/scenes';
-import { LeaderboardBars } from '../display/LeaderboardBars';
+import { JoinCard } from '../display/scenes';
 import { resolveScene, sceneKey } from '../display/resolveScene';
-import { Card, SceneTitle } from '../ui/primitives';
+import { useServerTimer } from '../hooks/useServerTimer';
+import { AWARDS } from '../profiles/awards';
+import { RecordTicker } from '../profiles/RecordTicker';
+import { soundManager } from '../sound/SoundManager';
 import { MediaFrame } from '../ui/MediaFrame';
 import { TimerRing } from '../ui/TimerRing';
+import { nextAdvance, playMode } from './gameMode';
 import { stageFor } from './rounds';
 import { THEME } from './theme';
 
-// Camada DOM por cima do estúdio: todo o texto que se lê do sofá vive aqui.
-// As zonas livres têm de bater certo com as `region` do CameraRig.
+// Camada DOM por cima do estúdio: todo o texto que se lê do sofá vive aqui, em
+// letras de letreiro (.tv-sign) e fichas de cartolina (.tv-card) — ver show.css.
+// As zonas livres têm de bater certo com as `region` do CameraRig/formation.js.
 
 const PANEL = 'rounded-[2.2rem] border-[3px] border-stage-line bg-stage-950/95 shadow-2xl';
 const ANSWER_BG = ['bg-answer-0', 'bg-answer-1', 'bg-answer-2', 'bg-answer-3'];
 
+// Letreiro do topo: etiqueta + título, e o relógio à direita quando há prazo.
+function SignHud({ kicker, title, round = null, children }) {
+  const { length } = String(title || '');
+  const size = length > 42 ? 'text-[clamp(1.4rem,2.3vw,3.4rem)]' : length > 30 ? 'text-[clamp(1.6rem,2.9vw,4.3rem)]' : 'text-[clamp(1.8rem,3.4vw,5rem)]';
+  return (
+    <div className="relative flex h-full flex-col items-center px-[3vw] py-[2vh]">
+      <div key={`${kicker}|${title}`} className="flex max-w-[80vw] flex-col items-center gap-[0.6vh] tv-drop">
+        <span className="tv-kicker px-6 py-1 text-[clamp(0.85rem,0.6vw+0.5rem,1.3rem)] font-extrabold uppercase tracking-[0.2em]">{kicker}</span>
+        <h1 className={`tv-sign text-center font-display leading-[1.1] ${size}`}>{title}</h1>
+      </div>
+      {round?.deadline && (
+        <div className="absolute right-[3vw] top-[2.5vh] rounded-full border-4 border-stage-line bg-stage-950 p-1.5 shadow-2xl tv-drop">
+          <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={96} />
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
 function LobbyHud() {
   const teams = useStore((s) => s.teams);
   const game = useStore((s) => s.game);
+  const mode = playMode(game);
   return (
-    <div className="flex h-full w-[36vw] flex-col items-center justify-center gap-8 pl-[3vw] animate-slide-up">
-      <JoinCard size={480} className="[&_svg]:size-[min(26vw,44vh)]" urlClassName="text-xl font-bold" />
-      <div className={`${PANEL} flex items-baseline gap-3 px-6 py-3`}>
-        <span className="font-display text-5xl text-accent">
+    <div className="flex h-full w-[36vw] flex-col items-center justify-center gap-[2.4vh] pl-[3vw]">
+      <JoinCard size={480} className="gap-3! p-6! ring-8 ring-accent-deep [&_svg]:size-[min(26vw,48vh)] tv-rise" urlClassName="text-xl font-bold" />
+      <div key={teams.length} className="tv-kicker flex items-baseline gap-3 px-7 py-1.5 tv-drop">
+        <span className="font-display text-4xl">
           {teams.length}
-          <span className="text-2xl text-white/50">/{game?.maxTeams ?? 8}</span>
+          <span className="text-2xl opacity-70">/{game?.maxTeams ?? 8}</span>
         </span>
-        <span className="text-xl text-white/80">{t('equipas prontas', 'teams ready')}</span>
+        <span className="text-xl font-extrabold">{t('equipas prontas', 'teams ready')}</span>
       </div>
+      {mode && (
+        <div key={mode.label} className="tv-card -rotate-2 px-5 py-1.5 text-lg font-extrabold uppercase tracking-[0.12em] tv-drop" data-play-mode={game.playMode}>
+          {mode.icon} {mode.label}
+        </div>
+      )}
+      <div className="tv-record"><RecordTicker /></div>
     </div>
   );
 }
@@ -37,27 +69,90 @@ function LobbyHud() {
 function IntroHud({ round }) {
   const meta = ROUND_META[round.roundType] || {};
   const { name, tagline, rules = [] } = round.phaseData || {};
+  const text = rules.length > 4 || rules.some((rule) => rule.length > 120) ? 'text-[clamp(1rem,1.25vw,1.9rem)]' : 'text-[clamp(1.1rem,1.55vw,2.4rem)]';
   return (
-    <div className="ml-auto flex h-full w-[56vw] flex-col items-center justify-center gap-7 pr-[4vw]">
-      <div className="flex items-center gap-3 rounded-full border border-accent/50 bg-stage-950/95 px-6 py-2 animate-pop-in">
-        <span className="text-3xl">{meta.icon || '·'}</span>
-        <span className="font-bold uppercase tracking-[0.3em] text-accent">{t('Nova ronda', 'New round')}</span>
+    <div className="ml-auto flex h-full w-[60vw] flex-col items-center justify-center gap-[2.6vh] pr-[4vw]">
+      <div className="flex w-full items-center justify-center gap-[2vw] tv-drop">
+        <div className="relative size-[clamp(6rem,10vw,13rem)] shrink-0">
+          <div className="tv-burst absolute inset-0 bg-accent" />
+          <div className="absolute inset-0 flex items-center justify-center text-[clamp(2.6rem,4.4vw,6rem)]">{meta.icon || '★'}</div>
+        </div>
+        <div className="flex flex-col items-start gap-[1vh]">
+          <span className="tv-kicker px-5 py-1 text-[clamp(0.85rem,0.9vw,1.3rem)] font-extrabold uppercase tracking-[0.25em]">{t('Nova ronda', 'New round')}</span>
+          <h1 className="tv-sign font-display text-[clamp(2.2rem,4.2vw,6.4rem)] leading-[1.02]">{name}</h1>
+        </div>
       </div>
-      <div className={`${PANEL} px-8 py-5`}>
-        <SceneTitle title={name} subtitle={tagline} />
-      </div>
-      <Card className="w-full bg-stage-950/95 animate-slide-up" style={{ animationDelay: '200ms' }}>
-        <ul className="flex flex-col gap-4">
-          {rules.map((rule, i) => (
-            <li key={i} className="flex items-start gap-4 text-[clamp(1.1rem,1.3vw+0.35rem,2rem)] leading-snug">
-              <span className="text-accent">▸</span>
-              <span>{rule}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {tagline && <p className="tv-sign text-center font-display text-[clamp(1.1rem,1.7vw,2.6rem)] leading-tight tv-rise" style={{ '--color-accent-deep': 'transparent' }}>{tagline}</p>}
+      <ul className="flex w-full flex-col gap-[1.5vh]">
+        {rules.map((rule, i) => (
+          <li key={i} className={`tv-card tv-deal flex items-center gap-5 px-6 py-[1.3vh] font-bold leading-snug ${text}`} style={{ '--tilt': `${[-0.7, 0.6, -0.4, 0.8][i % 4]}deg`, animationDelay: `${350 + i * 260}ms` }}>
+            <span className="flex size-[1.9em] shrink-0 items-center justify-center rounded-full bg-accent-deep font-display text-white">{i + 1}</span>
+            <span>{rule}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
+}
+
+function CountdownHud({ round }) {
+  const total = round.phaseData?.seconds || 3;
+  const remaining = useServerTimer(round.deadline);
+  const digit = Math.min(total, Math.max(1, Math.ceil(remaining / 1000) || total));
+  useEffect(() => {
+    soundManager.play('countdown');
+  }, [digit]);
+  return (
+    <div className="flex h-full flex-col items-center pt-[4vh]">
+      <span className="tv-kicker px-7 py-1 text-[clamp(1rem,1.2vw,1.8rem)] font-extrabold uppercase tracking-[0.3em] tv-drop">{t('Preparados?', 'Ready?')}</span>
+      <div key={digit} className="tv-sign tv-digit font-display text-[46vh] leading-[0.95] animate-countdown-pop">{digit}</div>
+    </div>
+  );
+}
+
+function CategoryHud({ round, landed }) {
+  const teams = useStore((s) => s.teams);
+  const { chosen, chooserTeamId, chooserName } = round.phaseData || {};
+  if (chosen) return <SignHud kicker={t('Tema escolhido', 'Topic chosen')} title={chosen} />;
+  const name = teams.find((team) => team.teamId === chooserTeamId)?.name || chooserName;
+  return landed
+    ? <SignHud kicker={t('Escolhe no telemóvel', 'Pick on your phone')} title={t(`${name} escolhe o tema`, `${name} picks the topic`)} round={round} />
+    : <SignHud kicker={t('Sorteio', 'Lucky draw')} title={t('Quem escolhe o tema?', 'Who picks the topic?')} round={round} />;
+}
+
+function StakesHud({ round }) {
+  const teams = useStore((s) => s.teams);
+  const answered = useStore((s) => s.answeredTeamIds);
+  const { category, stakes = [], stakedTeamIds = [] } = round.phaseData || {};
+  const locked = new Set([...answered, ...stakedTeamIds]).size;
+  return (
+    <SignHud kicker={t(`Aposta às escuras · ${round.questionNumber}/${round.totalQuestions}`, `Blind bet · ${round.questionNumber}/${round.totalQuestions}`)} title={category} round={round}>
+      <div className="mt-auto flex items-center gap-[1.6vw]">
+        {stakes.map((stake, i) => (
+          <span
+            key={stake}
+            className={`flex size-[clamp(4rem,11vh,8rem)] items-center justify-center rounded-full border-[6px] border-dashed border-white font-display text-[clamp(1.4rem,3.4vh,2.6rem)] shadow-[0_7px_0_rgb(0_0_0/0.35)] tv-rise ${ANSWER_BG[i % 4]}`}
+            style={{ color: THEME.answerText[i % 4], animationDelay: `${300 + i * 110}ms` }}
+          >
+            {stake}
+          </span>
+        ))}
+        <span key={locked} className="tv-card ml-[1vw] px-6 py-2 text-[clamp(1.1rem,1.4vw,2.1rem)] font-extrabold tv-drop">
+          🔒 {locked}/{teams.length} {t('cofres fechados', 'safes locked')}
+        </span>
+      </div>
+    </SignHud>
+  );
+}
+
+function StealHud({ round }) {
+  const teams = useStore((s) => s.teams);
+  const { thiefTeamId, thiefName, amount, done } = round.phaseData || {};
+  const nameOf = (id) => teams.find((team) => team.teamId === id)?.name || '?';
+  const thief = teams.some((team) => team.teamId === thiefTeamId) ? nameOf(thiefTeamId) : thiefName;
+  if (done?.skipped) return <SignHud kicker={t('O roubo falhou', 'The heist failed')} title={t('Ninguém foi roubado', 'Nobody got robbed')} />;
+  if (done) return <SignHud kicker={t('Mãos ao ar!', 'Hands up!')} title={t(`${thief} roubou ${done.amount} a ${nameOf(done.victimId)}`, `${thief} stole ${done.amount} from ${nameOf(done.victimId)}`)} />;
+  return <SignHud kicker={t(`A escolher a vítima · até ${amount} pontos`, `Picking a victim · up to ${amount} points`)} title={t(`A quem é que ${thief} vai roubar?`, `Who will ${thief} rob?`)} round={round} />;
 }
 
 // Linha entre os pódios e as respostas: o que é próprio de cada ronda.
@@ -178,23 +273,107 @@ function QuestionHud({ round }) {
   );
 }
 
-function StandingsHud({ kicker, title, teams, avatarUrl = null }) {
+// Prémios da noite e conquistas (gameResult.highlights) em fichas de cartolina.
+function AwardCards({ gameResult, className = '', max = 3 }) {
+  const teams = useStore((s) => s.teams);
+  const { awards = [], unlocks = [] } = gameResult?.highlights || {};
+  const teamOf = (id) => teams.find((team) => team.teamId === id);
+  const cards = [
+    ...awards.filter((a) => AWARDS[a.id] && teamOf(a.teamId)).map((a) => ({
+      key: a.id, icon: AWARDS[a.id].icon, title: AWARDS[a.id].title, team: teamOf(a.teamId), detail: AWARDS[a.id].format(a.value),
+    })),
+    ...unlocks.filter((u) => teamOf(u.teamId)).map((u) => ({
+      key: `${u.teamId}-${u.id}`, icon: u.icon, title: u.name, team: teamOf(u.teamId), detail: t('conquista nova', 'new achievement'),
+    })),
+  ].slice(0, max);
   return (
-    <div className="flex h-full w-[52vw] flex-col items-center justify-center gap-6 pl-[3vw]">
-      <div className={`${PANEL} flex items-center gap-6 px-8 py-4`}>
-        {avatarUrl && <img src={avatarUrl} alt="" className="size-24 rounded-2xl border-4 border-accent object-cover" />}
-        <SceneTitle kicker={kicker} title={title} />
+    <ul className={className}>
+      {cards.map((card, i) => (
+        <li key={card.key} className="tv-card tv-deal flex min-w-0 items-center gap-3 px-4 py-[1.1vh]" style={{ '--tilt': `${i % 2 ? 0.9 : -0.9}deg`, animationDelay: `${900 + i * 260}ms` }}>
+          <span className="text-[clamp(1.8rem,2.4vw,3.4rem)] leading-none" aria-hidden="true">{card.icon}</span>
+          <span className="min-w-0 leading-tight">
+            <span className="block truncate text-[clamp(0.8rem,0.95vw,1.4rem)] font-extrabold uppercase opacity-70">{card.title}</span>
+            <span className="block truncate font-display text-[clamp(1rem,1.3vw,2rem)]" style={{ color: `color-mix(in srgb, ${teamColor(card.team.colorId)} 62%, black)` }}>{card.team.name}</span>
+            <span className="block truncate text-[clamp(0.8rem,0.95vw,1.4rem)] font-bold">{card.detail}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// Vitória no estúdio: a classificação está nos pódios, aqui só o nome e os prémios.
+function VictoryHud({ gameResult }) {
+  const { winner } = gameResult || {};
+  return (
+    <SignHud kicker={winner ? t('Campeões da noite', 'Champions of the night') : t('Fim do jogo', 'Game over')} title={winner?.name ?? t('Empate no topo!', 'Tie at the top!')}>
+      <AwardCards gameResult={gameResult} max={5} className="mt-auto flex w-full justify-center gap-[1.2vw] [&>li]:min-w-[17vw] [&>li]:max-w-[24vw]" />
+    </SignHud>
+  );
+}
+
+// Vitória no palco da finale: o vencedor está à direita; à esquerda, os lugares e os prémios.
+function StageVictoryHud({ gameResult, winnerId }) {
+  const teams = useStore((s) => s.teams);
+  // podem acabar todos a zero: o vencedor (que o servidor diz qual é) vai sempre à cabeça
+  const board = [...(gameResult?.finalLeaderboard || teams)].sort((a, b) => (b.teamId === winnerId) - (a.teamId === winnerId) || b.score - a.score);
+  const winner = gameResult?.winner ?? board.find((team) => team.teamId === winnerId);
+  const small = board.length > 5;
+  return (
+    <div className="flex h-full w-[58vw] flex-col gap-[2vh] px-[3vw] py-[3vh]">
+      <div className="flex items-center gap-[1.5vw] tv-drop">
+        <div className="flex flex-col items-start gap-[0.8vh]">
+          <span className="tv-kicker px-6 py-1 text-[clamp(0.9rem,1vw,1.5rem)] font-extrabold uppercase tracking-[0.22em]">{t('Campeões da noite', 'Champions of the night')}</span>
+          <h1 className="tv-sign font-display text-[clamp(2.2rem,4.4vw,6.6rem)] leading-[1.02]">{winner?.name ?? t('Empate no topo!', 'Tie at the top!')}</h1>
+        </div>
       </div>
-      <div className={`${PANEL} flex w-full justify-center p-6 2xl:[zoom:1.15]`}>
-        <LeaderboardBars teams={teams} staggered />
+      <div className="flex min-h-0 flex-1 items-center gap-[2vw]">
+        <ol className="flex w-[27vw] flex-col gap-[1vh]">
+          {board.map((team, i) => (
+            <li
+              key={team.teamId}
+              className={`tv-deal flex items-center gap-4 rounded-full border-4 border-white/85 px-4 font-extrabold text-white shadow-[0_6px_0_rgb(0_0_0/0.35)] [text-shadow:0_2px_5px_rgb(0_0_0/0.65)] ${small ? 'py-[0.5vh] text-[clamp(1.05rem,1.4vw,2.1rem)]' : 'py-[1vh] text-[clamp(1.2rem,1.7vw,2.6rem)]'}`}
+              style={{ backgroundColor: teamColor(team.colorId), animationDelay: `${300 + (board.length - 1 - i) * 130}ms` }}
+            >
+              <span className="w-[1.6em] text-center font-display text-[1.15em]">{i === 0 ? '🏆' : `${i + 1}º`}</span>
+              <span className="min-w-0 flex-1 truncate">{team.name}</span>
+              <span className="font-display text-[1.15em]">{team.score}</span>
+            </li>
+          ))}
+        </ol>
+        <AwardCards gameResult={gameResult} max={5} className="flex w-[22vw] flex-col gap-[1.6vh]" />
       </div>
     </div>
   );
 }
 
-// Cena 2D existente num ecrã emoldurado. É desenhada em tamanho de ecrã inteiro
-// e encolhida por transform, para os seus vh/vw/breakpoints continuarem certos.
-function FallbackPanel({ children }) {
+// Modo espetáculo: se o servidor disser quando avança sozinho, um anel discreto
+// no canto conta o que falta. Nas fases com relógio próprio não aparece.
+function NextRing({ game, round }) {
+  const next = nextAdvance(useShow());
+  const remaining = useServerTimer(next?.deadline);
+  if (!next || game?.paused || round?.deadline || remaining <= 0) return null;
+  // no lugar do relógio da fase, que nestes momentos está vazio
+  return (
+    <div
+      className="absolute right-[calc(3vw+2.2rem)] top-[3.4vh] flex size-[5.2rem] items-center justify-center rounded-full opacity-85 tv-drop"
+      style={{ background: `conic-gradient(var(--color-accent) ${Math.min(1, remaining / next.durationMs) * 360}deg, var(--color-stage-700) 0)` }}
+      data-next-ring
+    >
+      <div className="flex size-[4.4rem] flex-col items-center justify-center rounded-full bg-stage-950 leading-none text-white">
+        <span className="text-[0.72rem] font-extrabold uppercase">{t('segue em', 'next in')}</span>
+        <span className="font-display text-2xl tabular-nums">{Math.ceil(remaining / 1000)}</span>
+      </div>
+    </div>
+  );
+}
+
+// Cena 2D existente num ecrã emoldurado: só para uma ronda futura que ainda não
+// tenha cena própria. As de hoje têm todas — o aviso denuncia uma regressão.
+function FallbackPanel({ label, children }) {
+  useEffect(() => {
+    console.warn(`[tv3d] cena 2D de recurso: ${label}`);
+  }, [label]);
   return (
     <div
       className="absolute inset-0 origin-[98%_50%] overflow-hidden rounded-[2rem] bg-stage-950/97 shadow-2xl ring-4 ring-accent/70"
@@ -205,60 +384,56 @@ function FallbackPanel({ children }) {
   );
 }
 
-function HudScene({ scene, game, round, gameResult }) {
-  const teams = useStore((s) => s.teams);
+function HudScene({ show, game, round, gameResult }) {
   const summary = useStore((s) => s.lastRoundSummary);
-  switch (scene) {
+  const roundName = useStore((s) => s.catalog.find((r) => r.type === s.round?.roundType)?.name);
+  switch (show.scene) {
     case 'lobby':
       return <LobbyHud />;
     case 'intro':
       return <IntroHud round={round} />;
     case 'countdown':
-      return (
-        <div className="bg-[radial-gradient(circle_at_50%_52%,rgb(from_var(--color-stage-950)_r_g_b/0.94)_0%,rgb(from_var(--color-stage-950)_r_g_b/0.82)_18vmin,transparent_38vmin)]">
-          <CountdownScene round={round} />
-        </div>
-      );
+      return <CountdownHud round={round} />;
+    case 'category':
+      return <CategoryHud round={round} landed={show.landed} />;
+    case 'stakes':
+      return <StakesHud round={round} />;
+    case 'steal':
+      return <StealHud round={round} />;
     case 'question':
       return <QuestionHud round={round} />;
     case 'stage': {
       const StageHud = stageFor(round.roundType).Hud;
       return <StageHud round={round} />;
     }
+    case 'recap':
+      return <SignHud kicker={roundName || t('Fim da ronda', 'End of round')} title={t('Os pares que apareceram', 'The pairs that showed up')} />;
     case 'scoreboard':
-      return <StandingsHud kicker={t('E os pontos…', 'And the points…')} title={t('Fim da ronda!', 'End of round!')} teams={teams} />;
+      return <SignHud kicker={roundName || t('Fim da ronda', 'End of round')} title={t('Pontos da ronda', 'Round points')} />;
     case 'intermission':
-      return (
-        <StandingsHud
-          kicker={summary?.name ? t(`Fim de "${summary.name}"`, `End of "${summary.name}"`) : t('Intervalo', 'Break')}
-          title={t('Classificação Geral', 'Overall Standings')}
-          teams={teams}
-        />
-      );
+      return <SignHud kicker={summary?.name ? t(`Fim de "${summary.name}"`, `End of "${summary.name}"`) : t('Intervalo', 'Break')} title={t('Classificação geral', 'Overall standings')} />;
     case 'victory':
-      return (
-        <StandingsHud
-          kicker={t('Campeões da noite', 'Champions of the night')}
-          title={gameResult?.winner?.name ?? t('Fim do jogo!', 'Game over!')}
-          teams={gameResult?.finalLeaderboard || teams}
-          avatarUrl={gameResult?.winner?.avatarUrl}
-        />
-      );
+      return show.stageType ? <StageVictoryHud gameResult={gameResult} winnerId={show.focusTeamId} /> : <VictoryHud gameResult={gameResult} />;
     default:
-      return <FallbackPanel>{resolveScene({ game, round, gameResult })}</FallbackPanel>;
+      return <FallbackPanel label={`${round?.roundType}/${round?.phase}`}>{resolveScene({ game, round, gameResult })}</FallbackPanel>;
   }
 }
 
-export function Hud({ scene, game, round, gameResult }) {
+export function Hud({ show, game, round, gameResult }) {
+  const { scene } = show;
   // pergunta → reveal partilham key: o media não recomeça e as respostas transitam
   // o HUD de um palco de ronda fica montado a ronda toda: é ele que anima as suas transições
   const key =
     scene === 'question' ? `question-${round.roundType}-${round.questionNumber}`
     : scene === 'stage' ? `stage-${round.roundType}`
+    : scene === 'victory' ? 'victory'
     : `${scene}-${sceneKey({ game, round })}`;
   return (
-    <div key={key} className="fixed inset-0 z-10 animate-scene-in" style={THEME.hud}>
-      <HudScene scene={scene} game={game} round={round} gameResult={gameResult} />
+    <div className="fixed inset-0 z-10">
+      <div key={key} className="absolute inset-0">
+        <HudScene show={show} game={game} round={round} gameResult={gameResult} />
+      </div>
+      {scene !== 'victory' && <NextRing game={game} round={round} />}
     </div>
   );
 }

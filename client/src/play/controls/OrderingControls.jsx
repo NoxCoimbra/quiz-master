@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Undo2 } from 'lucide-react';
 import { sendAnswer } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
+import { ANSWER_LABELS } from '../../config';
 import { AnswerButton } from '../../ui/AnswerButton';
-import { TimerRing } from '../../ui/TimerRing';
+import { ControlHeader } from '../parts';
 import { Button } from '../../ui/primitives';
 import { t } from '../../i18n';
 
@@ -26,17 +27,22 @@ export function OrderingControls({ round }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-bold uppercase tracking-widest text-white/50">
-          {t('Toca pela ordem certa', 'Tap in the right order')}
-        </span>
-        {round.deadline && (
-          <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />
-        )}
-      </div>
+    <div className="flex flex-1 flex-col justify-center gap-[clamp(0.5rem,2dvh,1rem)] px-5 py-[clamp(0.6rem,2.4dvh,1.25rem)] short:gap-2">
+      <ControlHeader
+        title={t('Toca pela ordem certa', 'Tap in the right order')}
+        hint={
+          <span className="mt-1.5 flex gap-2" role="img" aria-label={t(`${order.length} de 4 escolhidas`, `${order.length} of 4 picked`)}>
+            {[0, 1, 2, 3].map((slot) => (
+              <span key={slot} className={`flex size-8 items-center justify-center rounded-lg border-2 font-display ${order[slot] !== undefined ? 'border-accent bg-accent text-stage-950' : 'border-dashed border-cream/60 text-cream/75'}`}>
+                {order[slot] !== undefined ? ANSWER_LABELS[order[slot]] : slot + 1}
+              </span>
+            ))}
+          </span>
+        }
+        round={round}
+      />
 
-      <div className="flex flex-1 flex-col justify-center gap-3">
+      <div className="stagger flex flex-1 flex-col justify-center gap-[clamp(0.6rem,2dvh,1.1rem)] short:grid short:grid-cols-2 short:content-center">
         {options.map((option, i) => {
           const position = order.indexOf(i);
           return (
@@ -48,7 +54,7 @@ export function OrderingControls({ round }) {
                 onClick={() => tap(i)}
               />
               {position >= 0 && (
-                <span className="absolute -left-2 -top-2 flex size-8 items-center justify-center rounded-full bg-accent font-display text-lg text-stage-950 animate-pop-in">
+                <span className="badge-stamp pointer-events-none absolute -left-2 -top-3 z-10 flex size-9 items-center justify-center rounded-full border-2 border-stage-950 bg-cream font-display text-lg text-stage-950">
                   {position + 1}
                 </span>
               )}

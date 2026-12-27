@@ -3,6 +3,8 @@
 Poses are written in body terms (hips/chest/head angles in degrees, wrist targets, finger curls, face sliders) and turned
 into bone transforms by a small FK/IK solver; hair follows through with a damped spring.
 
+Clips made of keys live here; locomotion and the free-standing actions are in moves.py, which adds itself to CLIPS.
+
 Angles are (pitch, roll, yaw): +pitch = bow forward, +roll = tilt to THEIR left, +yaw = turn to THEIR left. Hand targets
 are chest-space rest coordinates of the wrist (x>0 is their left, -y is forward), or head-space where `XHead` is 1.
 """
@@ -154,7 +156,7 @@ FOLD_L = dict(L=(-0.085, -0.490, 1.045), Lf=(-0.88, 0.32, 0.30), Lt=(-0.05, 0.1,
 FOLD_R = dict(R=(0.075, -0.440, 0.960), Rf=(0.88, 0.40, 0.10), Rt=(0.0, 0.1, 0.99), Rpole=(-0.9, 0.0, -0.45), Rcurl=0.5)
 
 IDLE = dict(pos=(0, 0, 0), spin=0, hips=(0, 0, 0), spine=(0, 0, 0), chest=(2, 0, 0), head=(-2, 0, 0), eyes=(0, 0), shrug=(0, 0), **DESK, **mirrored(DESK),
-            footL=(0.02, 0, 0), footR=(-0.02, 0, 0), toeL=(0, 0, 12), toeR=(0, 0, -12), **{m: 0 for m in MORPHS})
+            footL=(0.02, 0, 0), footR=(-0.02, 0, 0), toeL=(0, 0, 12), toeR=(0, 0, -12), squash=1, **{m: 0 for m in MORPHS})
 
 
 def k(t, *shapes, **channels):
@@ -279,13 +281,14 @@ def sampler(times, values, period=None):
 
 
 def channels(clip):
+    """`base` is the pose a one-shot leaves from and returns to (default: at the desk); `hold` keeps its last key instead"""
     out = {}
-    for name, rest in IDLE.items():
+    for name, rest in clip.get('base', IDLE).items():
         keys = [(t, c[name]) for t, c in clip['keys'] if name in c]
-        if not clip.get('loop'):  # one-shots leave from and come back to the idle pose
+        if not clip.get('loop'):
             if not keys or keys[0][0] > 0:
                 keys.insert(0, (0.0, rest))
-            if keys[-1][0] < clip['dur']:
+            if keys[-1][0] < clip['dur'] and not clip.get('hold'):
                 keys.append((clip['dur'], rest))
         keys = keys or [(0.0, rest)]
         out[name] = sampler([a for a, _ in keys], [b for _, b in keys], clip['dur'] if clip.get('loop') else None)
@@ -298,6 +301,8 @@ def pose_at(clip, ch, t):
     p = {n: np.array(f(t), float) for n, f in ch.items()}
     for n, f in clip.get('add', {}).items():
         p[n] = p[n] + np.atleast_1d(f(t))
+    if 'fn' in clip:  # locomotion: the feet follow an exact path instead of keys
+        p.update({n: np.atleast_1d(np.asarray(v, float)) for n, v in clip['fn'](t).items()})
     return p
 
 
@@ -309,7 +314,7 @@ def follow_through(clip, ch, frames):
         for n, (b, q) in pts.items():
             tracks[n].append((X[b] + D[b] @ (q - REST[b]), D[b]))
     out = [dict() for _ in frames]
-    loop = clip.get('loop')
+    loop, fps = clip.get('loop'), clip.get('fps', FPS)
     for n, tr in tracks.items():
         N = len(tr) - 1 if loop else len(tr)
         pos = np.array([a for a, _ in tr[:N]])
@@ -318,10 +323,10 @@ def follow_through(clip, ch, frames):
         for _lap in range(3 if loop else 1):
             for i in range(N):
                 a, b, c = (pos[(i + o) % N] if loop else pos[int(np.clip(i + o, 0, N - 1))] for o in (-1, 0, 1))
-                acc = np.clip((a - 2 * b + c) * FPS * FPS, -40, 40)
+                acc = np.clip((a - 2 * b + c) * fps * fps, -40, 40)
                 for _ in range(8):
-                    v += (-stiff * x - damp * v - acc) / FPS / 8
-                    x += v / FPS / 8
+                    v += (-stiff * x - damp * v - acc) / fps / 8
+                    x += v / fps / 8
                 loc = tr[i][1].T @ x * gain
                 sign = 1 if n == 'top' else -1  # tall hair stands, long hair hangs
                 out[i][n] = np.clip((-loc[1] * sign, loc[0] * sign), -lim, lim)
@@ -331,12 +336,13 @@ def follow_through(clip, ch, frames):
 
 
 def bake(name):
-    """-> times, {bone: (n, 4) local quaternions}, {bone: (n, 3) local translations that move}, (n, morphs)"""
+    """-> times, {bone: (n, 4) local quaternions}, {bone: (n, 3) local translations that move}, (n, morphs), (n,) squash"""
     clip = CLIPS[name]
     ch = channels(clip)
-    frames = [i / FPS for i in range(round(clip['dur'] * FPS) + 1)]
+    fps = clip.get('fps', FPS)
+    frames = [i / fps for i in range(round(clip['dur'] * fps) + 1)]
     springs = follow_through(clip, ch, frames)
-    rots, locs, face = {}, {}, []
+    rots, locs, face, squash = {}, {}, [], []
     for t, s in zip(frames, springs):
         p = pose_at(clip, ch, t)
         D, X = solve(p, s)
@@ -347,8 +353,9 @@ def bake(name):
             track.append(-q if track and q @ track[-1] < 0 else q)
             locs.setdefault(b, []).append(pd.T @ (X[b] - px))
         face.append([float(np.clip(p[m][0], 0, 1.1)) for m in MORPHS])
+        squash.append(float(p['squash'][0]))
     locs = {b: np.array(v) for b, v in locs.items() if np.abs(np.array(v) - v[0]).max() > 1e-4 or np.abs(v[0] - (REST[b] - (REST[PARENT[b]] if PARENT[b] else 0))).max() > 1e-4}
-    return np.array(frames), {b: np.array(v) for b, v in rots.items()}, locs, np.array(face)
+    return np.array(frames), {b: np.array(v) for b, v in rots.items()}, locs, np.array(face), np.array(squash)
 
 
 def still(spec):

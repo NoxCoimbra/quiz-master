@@ -114,6 +114,10 @@ test('roleta: imposto (roxo) — girador certo cobra 10 a cada equipa', () => {
   assert.equal(h.state.getTeam(a).score, 40);
   assert.equal(h.state.getTeam(b).score, 0, 'paga só o que tem');
   assert.equal(h.state.getTeam(spinner).score, 24, 'base 10 + imposto cobrado 14');
+  const reveal = h.round.getSnapshot().phaseData;
+  const tax = reveal.effectLog.find((entry) => entry.effect === 'tax');
+  assert.deepEqual(tax.payers.map((p) => p.amount).sort(), [10, 4], 'o reveal diz quem pagou quanto');
+  assert.ok(reveal.effects.length && reveal.revealAt, 'snapshot chega para redesenhar a roda a meio');
 });
 
 test('roleta: chuva de pontos (amarelo) — certos +15, errar não castiga', () => {

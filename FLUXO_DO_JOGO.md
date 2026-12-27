@@ -11,6 +11,19 @@ e **Os Cambistas** — a jogar as rondas pela ordem configurada em
 
 ---
 
+## Três modos
+
+Quem cria o jogo (painel de admin ou telemóvel do anfitrião) escolhe primeiro como se joga:
+
+- **Sempre a andar**: escolhe-se a duração — Rápido, Normal, Maratona ou, no painel, uma lista à medida —
+  e o jogo corre sozinho até ao vencedor. **Qualquer equipa** pode pausar e retomar no telemóvel (o ecrã
+  diz quem pausou). O anfitrião pode ainda avançar já, saltar a ronda ou passar a modo manual. No fim,
+  "Jogar outra vez" repete com as mesmas equipas, perguntas novas e pontos a zero.
+- **Com anfitrião** (o que se descreve a seguir): o anfitrião escolhe cada ronda e carrega em Avançar.
+- **Remoto**: como o primeiro, para quem está fora de casa. Precisa de um endereço público: `npm run remote`.
+
+---
+
 ## Antes de começar
 
 - A **TV** mostra o ecrã grande (perguntas, media, placares). O **admin** (o Pedro) controla

@@ -24,9 +24,14 @@ const Phase = Object.freeze({
 // ronda anterior também não acerta por acaso numa fase desta.
 let lastPhaseId = 0;
 
+// Carimbos de hora real no phaseData, a partir dos quais a TV anima. Um carimbo
+// guardado noutro sítio obriga a ronda a estender shiftClock().
+const STAMPS = ['revealAt', 'explodedAt'];
+
 // Contrato base das rondas. O Game chama o ciclo de vida; as rondas nunca veem
 // socket ids nem timers soltos — tudo passa pelo ctx:
-//   ctx = { config (global), state, timers, scoring, draw, emit, emitToTeam, endRound, endGame, random }
+//   ctx = { config (global), state, timers, scoring, draw, emit, emitToTeam, endRound, endGame, random,
+//           now (relógio de jogo), wallNow (carimbos de animação), serverNow (hora real) }
 class Round {
   constructor(ctx, config) {
     this.ctx = ctx;
@@ -36,6 +41,7 @@ class Round {
     this.lastQuestion = null; // última pergunta pública (o REVEAL não a transporta)
     this.turnPool = []; // ver drawInTurn
     this.phaseData = {};
+    this.startedAt = null; // hora real a que a fase começou, descontadas as pausas
     this.answers = new Map(); // teamId -> { value, at } — O mecanismo de dedup
     this.eligible = null; // Set<teamId> | null (null = todas as equipas)
     this.questionNumber = 0;
@@ -115,8 +121,10 @@ class Round {
   }
 
   // ÚNICA forma de anunciar uma fase: garante phaseId novo em cada uma.
-  emitPhase() {
+  // restart: false = a mesma fase com dados novos (a animação não recomeça).
+  emitPhase({ restart = true } = {}) {
     this.phaseId = ++lastPhaseId;
+    if (restart) this.startedAt = this.ctx.wallNow();
     if (this.phaseData.question) this.lastQuestion = this.phaseData.question;
     this.ctx.emit(S2C.PHASE, this.phasePayload());
   }
@@ -129,10 +137,19 @@ class Round {
       phaseData: this.phaseData,
       deadline: this._deadlineKey ? this.ctx.timers.deadline(this._deadlineKey) : null,
       durationMs: this._deadlineKey ? this._deadlineDurationMs : null,
-      serverTime: this.ctx.wallNow(),
+      startedAt: this.startedAt,
+      serverTime: this.ctx.serverNow(),
       questionNumber: this.questionNumber,
       totalQuestions: this.totalQuestions,
     };
+  }
+
+  // Fim de uma pausa de `ms`: as animações da TV continuam de onde pararam. Os
+  // tempos de jogo (ctx.now) já descontam a pausa e não se mexem aqui.
+  shiftClock(ms) {
+    this.startedAt += ms;
+    this.phaseData = { ...this.phaseData };
+    for (const key of STAMPS) if (this.phaseData[key]) this.phaseData[key] += ms;
   }
 
   guard(...phases) {
@@ -264,7 +281,7 @@ class Round {
     // micro-fase: TV revela a categoria escolhida e segue automaticamente
     this.setPhase(
       Phase.CATEGORY_PICK,
-      { chosen: category, chooserTeamId: pick.chooserTeamId },
+      { chosen: category, chooserTeamId: pick.chooserTeamId, options: pick.options },
       { inMs: 2500, key: 'round:categoryReveal', onExpire: () => pick.onChosen(category) }
     );
   }

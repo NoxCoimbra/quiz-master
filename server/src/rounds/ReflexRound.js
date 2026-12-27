@@ -14,6 +14,7 @@ class ReflexRound extends Round {
     this.flashIndex = -1;
     this.currentFlash = null;
     this.resolved = false;
+    this.lastResult = null; // desfecho do flash atual (para quem religa a meio)
     this.buzzedThisFlash = new Set();
     this.history = []; // recap de fim de ronda: todos os flashes + desfecho
     this.totalQuestions = config.flashes;
@@ -59,6 +60,7 @@ class ReflexRound extends Round {
     if (this.flashIndex >= this.sequence.length) return this.finish({ recap: this.history });
     this.currentFlash = this.sequence[this.flashIndex];
     this.resolved = false;
+    this.lastResult = null;
     this.buzzedThisFlash = new Set();
     this.questionNumber = this.flashIndex + 1;
 
@@ -115,11 +117,15 @@ class ReflexRound extends Round {
       penalizedIds.push(...this.buzzedThisFlash);
     }
 
-    this.ctx.emit(S2C.REFLEX_RESULT, {
+    // `at` = hora real do desfecho: a TV anima a partir dela, mesmo depois de recarregar
+    this.lastResult = {
       isMatch: this.currentFlash.isMatch,
       winnerId: winnerTeamId,
       penalizedIds,
-    });
+      points: this.currentFlash.isMatch ? this.config.winPoints : -this.config.penaltyPoints,
+      at: this.ctx.wallNow(),
+    };
+    this.ctx.emit(S2C.REFLEX_RESULT, this.lastResult);
     this.history.push({
       left: this.currentFlash.left,
       right: this.currentFlash.right,
@@ -132,12 +138,17 @@ class ReflexRound extends Round {
     this.ctx.timers.set('round:reflex:next', 1500, () => this.nextFlash());
   }
 
+  shiftClock(ms) {
+    super.shiftClock(ms);
+    if (this.lastResult) this.lastResult = { ...this.lastResult, at: this.lastResult.at + ms };
+  }
+
   getSnapshot() {
     return {
       ...this.phasePayload(),
       // reconstrói o flash atual para quem (re)liga a meio
       reflex: this.currentFlash
-        ? { left: this.currentFlash.left, right: this.currentFlash.right, flashNo: this.flashIndex + 1, of: this.sequence.length }
+        ? { left: this.currentFlash.left, right: this.currentFlash.right, flashNo: this.flashIndex + 1, of: this.sequence.length, result: this.lastResult }
         : null,
     };
   }

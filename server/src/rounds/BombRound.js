@@ -200,6 +200,7 @@ class BombRound extends Round {
     const holder = this.ctx.state.getTeam(holderId);
     this.setPhase(Phase.REVEAL, {
       explosion: { ...this.exploded, holderName: holder ? holder.name : '?' },
+      explodedAt: this.ctx.wallNow(), // esta fase não tem prazo: a TV anima a explosão a partir daqui
       bombNumber: this.bombNumber,
       bombs: this.config.bombs,
       isLastBomb: this.bombNumber >= this.config.bombs,

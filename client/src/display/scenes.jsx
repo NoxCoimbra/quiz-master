@@ -44,9 +44,6 @@ export function LobbyScene() {
     <div className="flex min-h-dvh flex-col items-center justify-center gap-10 p-10 bg-[radial-gradient(ellipse_at_top,rgba(245,158,11,0.12),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(249,115,22,0.08),transparent_60%)]">
       <div className="animate-slide-up text-center">
         <LogoLockup />
-        <div className="mt-2 text-sm font-bold uppercase tracking-[0.4em] text-accent">
-          {t('Edição de Verão', 'Summer Edition')}
-        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-10 animate-slide-up">
@@ -252,9 +249,7 @@ export function VictoryScene({ gameResult }) {
             {t('Campeões da noite', 'Champions of the night')}
           </div>
           <SceneTitle title={winner.name} />
-          {winner.avatarUrl && (
-            <img src={winner.avatarUrl} alt="" className="size-40 rounded-3xl border-4 border-accent object-cover animate-pop-in" />
-          )}
+          <TeamAvatar team={winner} size="xl" />
         </div>
       )}
       {/* lado a lado: com 8 equipas não sobra altura por baixo */}

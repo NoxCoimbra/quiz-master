@@ -12,9 +12,9 @@ const TOP_CATEGORIES = 8;
 function Fact({ label, value, detail }) {
   return (
     <div className="flex flex-col">
-      <dt className="text-sm text-white/70">{label}</dt>
+      <dt className="text-sm text-cream/85">{label}</dt>
       <dd className="font-display text-3xl">{value}</dd>
-      {detail && <dd className="text-sm text-white/60">{detail}</dd>}
+      {detail && <dd className="text-sm text-cream/85">{detail}</dd>}
     </div>
   );
 }
@@ -24,9 +24,9 @@ function Best({ icon, title, name, detail, empty }) {
     <Card className="flex items-center gap-4">
       <span className="text-5xl" aria-hidden="true">{icon}</span>
       <div className="min-w-0">
-        <h2 className="text-sm text-white/70">{title}</h2>
+        <h2 className="text-sm text-cream/85">{title}</h2>
         <p className="font-display text-2xl">{name || '–'}</p>
-        <p className="text-sm text-white/70">{name ? detail : empty}</p>
+        <p className="text-sm text-cream/85">{name ? detail : empty}</p>
       </div>
     </Card>
   );
@@ -34,13 +34,13 @@ function Best({ icon, title, name, detail, empty }) {
 
 function Achievement({ icon, name, text, value, goal, unlocked }) {
   return (
-    <li className={`flex items-center gap-3 rounded-2xl p-3 ${unlocked ? 'bg-stage-700' : 'bg-stage-900'}`}>
-      <span className={`text-3xl ${unlocked ? '' : 'opacity-40 grayscale'}`} aria-hidden="true">{icon}</span>
+    <li className={`flex items-center gap-3 rounded-2xl p-3 ${unlocked ? 'border-2 border-accent bg-stage-800' : 'border-2 border-dashed border-stage-line bg-stage-900'}`}>
+      <span className={`text-3xl ${unlocked ? '' : 'opacity-60 grayscale'}`} aria-hidden="true">{icon}</span>
       <span className="min-w-0 flex-1">
-        <span className={`block font-bold ${unlocked ? 'text-white' : 'text-white/75'}`}>{name}</span>
-        <span className="block text-sm text-white/65">{text}</span>
+        <span className={`block font-bold ${unlocked ? 'text-cream' : 'text-cream/85'}`}>{name}</span>
+        <span className="block text-sm text-cream/85">{text}</span>
       </span>
-      <span className="shrink-0 text-sm font-bold tabular-nums text-white/75">
+      <span className="shrink-0 text-sm font-bold tabular-nums text-cream/85">
         {unlocked ? <span className="text-success" role="img" aria-label={t('Desbloqueada', 'Unlocked')}>✓</span> : `${value}/${goal}`}
       </span>
     </li>
@@ -121,7 +121,7 @@ export default function Profile() {
               </ul>
               {stats.byCategory.length > TOP_CATEGORIES && (
                 <details>
-                  <summary className="min-h-11 cursor-pointer content-center font-bold text-white/75">
+                  <summary className="min-h-11 cursor-pointer content-center font-bold text-cream/85">
                     {t(`Ver mais ${stats.byCategory.length - TOP_CATEGORIES}`, `Show ${stats.byCategory.length - TOP_CATEGORIES} more`)}
                   </summary>
                   <ul className="mt-2 flex flex-col gap-4">
@@ -151,7 +151,7 @@ export default function Profile() {
               <li key={r.profileId} className="flex items-center gap-3 border-b border-stage-line/60 py-2.5">
                 <ProfileAvatar profile={r.profile} size="sm" />
                 <span className="min-w-0 flex-1 truncate font-bold">{r.profile.name}</span>
-                <span className="text-sm text-white/75">
+                <span className="text-sm text-cream/85">
                   {t(`${r.ahead} à frente, ${r.behind} atrás`, `${r.ahead} ahead, ${r.behind} behind`)}
                 </span>
               </li>

@@ -103,3 +103,22 @@ test('reflexo: flash sem buzz expira sem pontos', () => {
   assert.equal(result.winnerId, null, 'ninguém carregou');
   assert.equal(h.state.getTeam(h.teamIds[0]).score, 0);
 });
+
+test('reflexo: o snapshot traz o desfecho do par atual (TV que recarrega a meio) e só depois de resolvido', () => {
+  const h = createRoundHarness(ReflexRound, 'reflex', { teams: 2, configOverrides: { matchRatio: 0 } });
+  startReflex(h);
+  const [t1] = h.teamIds;
+  h.round.onBuzz(t1);
+  assert.equal(h.round.getSnapshot().reflex.result, null, 'com a janela aberta não se denuncia nada');
+
+  h.clock.advance(3000); // fecha a janela
+  const { result } = h.round.getSnapshot().reflex;
+  assert.deepEqual(result, h.lastEvent('reflex:result'));
+  assert.equal(result.isMatch, false);
+  assert.deepEqual(result.penalizedIds, [t1]);
+  assert.equal(result.points, -10);
+  assert.equal(result.at, h.clock.now());
+
+  h.clock.advance(1500); // par seguinte: desfecho limpo
+  assert.equal(h.round.getSnapshot().reflex.result, null);
+});

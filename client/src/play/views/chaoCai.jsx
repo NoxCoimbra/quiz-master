@@ -1,4 +1,5 @@
 import { Phase } from '../../net/protocol';
+import { Points } from '../parts';
 import { PhoneScreen } from '../screens';
 import { t } from '../../i18n';
 
@@ -35,6 +36,7 @@ export function chaoCaiView({ round, identity }) {
           subtitle={mine.answered ? t('Lado errado', 'Wrong side') : t('Não escolheste um lado', "You didn't pick a side")}
           tone="danger"
           animate="animate-shake"
+          haptic="wrong"
         />
       );
     }
@@ -42,9 +44,11 @@ export function chaoCaiView({ round, identity }) {
       <PhoneScreen
         title={mine.waveBonus ? t('Ganhaste a onda!', 'You won the wave!') : t('Aguentaste!', 'Still standing!')}
         tone="success"
+        confetti={!!mine.waveBonus}
+        haptic="correct"
         animate="animate-pop-in"
       >
-        <div className="font-display text-4xl text-success">+{mine.delta}</div>
+        <Points value={mine.delta} />
       </PhoneScreen>
     );
   }

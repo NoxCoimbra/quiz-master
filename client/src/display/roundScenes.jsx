@@ -3,6 +3,7 @@ import { Phase } from '../net/protocol';
 import { ANSWER_LABELS } from '../config';
 import { useStore } from '../state/store';
 import { displayEvent } from '../net/socket';
+import { TeamAvatar } from '../ui/TeamAvatar';
 import { t } from '../i18n';
 import { QuestionScene, SpeedRanking } from './QuestionScene';
 import { StageShell, SceneHeader } from './StageShell';
@@ -201,13 +202,7 @@ function PointThiefScene({ round }) {
 function TeamAvatarBig({ team }) {
   return (
     <div className="flex flex-col items-center gap-2">
-      {team.avatarUrl ? (
-        <img src={team.avatarUrl} alt="" className="size-32 rounded-3xl border-4 border-stage-line object-cover" />
-      ) : (
-        <div className="flex size-32 items-center justify-center rounded-3xl bg-stage-700 font-display text-6xl">
-          {team.name.charAt(0).toUpperCase()}
-        </div>
-      )}
+      <TeamAvatar team={team} size="xl" />
       <div className="font-display text-xl">{team.name}</div>
     </div>
   );
@@ -677,8 +672,9 @@ function DartScene({ round }) {
 }
 
 // ── O Batoteiro: pergunta com aviso + votação + desmascaramento ───────
+// Só a CONTAGEM de votos: os pontos e quem ainda não votou denunciavam o
+// batoteiro (ganha menos por acertar e nunca vota).
 function BatoteiroVoteBoard({ round }) {
-  const teams = useStore((s) => s.teams);
   const answeredTeamIds = useStore((s) => s.answeredTeamIds);
   const candidates = round.phaseData?.candidates || [];
 
@@ -691,22 +687,14 @@ function BatoteiroVoteBoard({ round }) {
       </div>
       {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={72} />}
       <div className="flex flex-wrap items-end justify-center gap-3">
-        {candidates.map((candidate) => {
-          const team = teams.find((t) => t.teamId === candidate.teamId);
-          const voted = answeredTeamIds.includes(candidate.teamId);
-          return (
-            <div
-              key={candidate.teamId}
-              className="relative flex flex-col items-center gap-1 rounded-2xl border border-stage-line bg-stage-900/70 px-4 py-3"
-            >
-              <div className="font-bold">{candidate.name}</div>
-              <div className={`mt-1 text-xs font-bold uppercase tracking-widest ${voted ? 'text-success' : 'text-white/30'}`}>
-                {voted ? t('votou', 'voted') : t('a decidir', 'deciding')}
-              </div>
-              {team && <div className="text-sm text-white/50">{team.score} pts</div>}
-            </div>
-          );
-        })}
+        {candidates.map((candidate) => (
+          <div key={candidate.teamId} className="rounded-2xl border border-stage-line bg-stage-900/70 px-4 py-3 font-bold">
+            {candidate.name}
+          </div>
+        ))}
+      </div>
+      <div className="text-xl font-bold text-white/70">
+        {t('Votos entregues: ', 'Votes in: ')}{answeredTeamIds.length}
       </div>
     </StageShell>
   );

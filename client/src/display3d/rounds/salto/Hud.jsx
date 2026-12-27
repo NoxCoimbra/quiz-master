@@ -35,16 +35,19 @@ export function SaltoHud({ round }) {
 
   return (
     <div className="flex h-full flex-col gap-[1.5vh] px-[3vw] py-[2.5vh]">
-      <QuestionBar
-        kicker={`${t('O Salto · pergunta', 'The Jump · question')} ${round.questionNumber}/${round.totalQuestions}`}
-        text={question?.text}
-        round={round}
-        right={answer || null}
-        showTimer={!isReveal}
-      />
+      {/* data-tag-keepout: as etiquetas do palco não passam por baixo do HUD */}
+      <div data-tag-keepout="top">
+        <QuestionBar
+          kicker={`${t('O Salto · pergunta', 'The Jump · question')} ${round.questionNumber}/${round.totalQuestions}`}
+          text={question?.text}
+          round={round}
+          right={answer || null}
+          showTimer={!isReveal}
+        />
+      </div>
 
       {!isReveal && (
-        <div className="mt-auto flex items-center gap-4 self-center rounded-full border-2 border-stage-line bg-stage-950/92 px-7 py-2 font-display text-[clamp(1.1rem,1vw+0.6rem,1.9rem)] text-white animate-pop-in">
+        <div data-tag-keepout="panel" className="mt-auto flex items-center gap-4 self-center rounded-full border-2 border-stage-line bg-stage-950/92 px-7 py-2 font-display text-[clamp(1.1rem,1vw+0.6rem,1.9rem)] text-white animate-pop-in">
           <span className="tabular-nums">{formatSalto(scale.min, scale.unit)}</span>
           <span className="h-1 w-[16vw] rounded-full bg-[linear-gradient(90deg,var(--color-accent),transparent)]" />
           <span className="text-accent">?</span>
@@ -57,7 +60,7 @@ export function SaltoHud({ round }) {
       )}
 
       {shown >= 2 && (
-        <div className={`${PANEL} mt-auto w-[min(30vw,27rem)] self-end px-5 py-4 animate-slide-up`}>
+        <div data-tag-keepout="panel" className={`${PANEL} mt-auto w-[min(30vw,27rem)] self-end px-5 py-4 animate-slide-up`}>
           <div className="mb-2 text-[clamp(0.75rem,0.45vw+0.45rem,1.05rem)] font-bold uppercase tracking-[0.2em] text-accent">
             {ranking.some((p) => p.rank) ? t('Mais perto sem passar', 'Closest without going over') : t('Ninguém aterrou', 'Nobody landed')}
           </div>

@@ -9,7 +9,7 @@ import { HOST_POSITION, podiumHalfWidth, podiumSlot } from './layout';
 // com 1 ou 8 equipas e em qualquer proporção de TV.
 const FULL = { x0: 0, x1: 1, y0: 0, y1: 1 };
 
-function shotBox(shot, { count, focusIndex }) {
+function shotBox(shot, count) {
   const all = podiumHalfWidth(count) * 2;
   // os pódios das pontas estão mais perto da câmara → parecem mais largos
   const depth = count ? podiumSlot(0, count).position[2] + 0.35 : 0;
@@ -21,31 +21,27 @@ function shotBox(shot, { count, focusIndex }) {
       return { ...host, elevation: 0.02, azimuth: -0.12, region: { x0: 0.02, x1: 0.42, y0: 0.1, y1: 0.97 } };
     case 'fallback':
       return { ...host, elevation: 0.02, azimuth: -0.1, width: 1.9, height: 3, region: { x0: 0, x1: 0.16, y0: 0.2, y1: 0.95 } };
-    case 'screen':
-      return { center: [0, 4, -3], width: 9, height: 5.6, elevation: -0.06, region: FULL };
+    case 'countdown': // equipas em baixo, o número grande no céu do cenário
+      return { center: [0, 1.5, 0], width: all, depth, height: 3.2, elevation: 0.05, region: { x0: 0.02, x1: 0.98, y0: 0.56, y1: 0.985 } };
     case 'question':
       return { center: [0, 1.5, 0], width: all, depth, height: 3.1, elevation: 0.08, region: { x0: 0.02, x1: 0.98, y0: 0.27, y1: 0.69 } };
+    case 'questionStakes': // com os cofres pendurados por cima das cabeças
+      return { center: [0, 2.15, 0], width: all, depth, height: 4.35, elevation: 0.05, region: { x0: 0.02, x1: 0.98, y0: 0.255, y1: 0.77 } };
     case 'questionMedia':
       return { center: [0, 1.35, 0], width: all, depth, height: 2.8, elevation: 0.08, region: { x0: 0.02, x1: 0.98, y0: 0.7, y1: 0.99 } };
-    case 'podiums':
-      return { center: [0, 1.9, 0], width: 4.6, height: 4, elevation: 0.1, sweep: Math.max(0, all / 2 - 2.3), region: { x0: 0.52, x1: 0.99, y0: 0.12, y1: 0.95 } };
-    case 'winner': {
-      const [x, , z] = focusIndex >= 0 ? podiumSlot(focusIndex, count).position : HOST_POSITION;
-      return { center: [x, 2.3, z], width: 3, height: 4.4, elevation: -0.03, azimuth: x > 0 ? -0.15 : 0.15, region: { x0: 0.54, x1: 0.98, y0: 0.05, y1: 0.97 } };
-    }
     default: // wide
       return { center: [0, 2.4, 0], width: all + 1, depth, height: 6, elevation: 0.1, region: FULL };
   }
 }
 
-export function CameraRig({ shot, count, focusIndex, reducedMotion }) {
+export function CameraRig({ shot, count, reducedMotion }) {
   const rig = useRef(null);
 
   useFrame((state, rawDelta) => {
     const { camera, size, clock } = state;
-    const delta = Math.min(rawDelta, 0.1);
+    const delta = Math.min(rawDelta, 0.2);
     // um palco de ronda pode trazer a sua própria caixa em vez de um nome
-    const box = typeof shot === 'object' ? shot : shotBox(shot, { count, focusIndex });
+    const box = typeof shot === 'object' ? shot : shotBox(shot, count);
     const { x0, x1, y0, y1 } = box.region;
 
     const tan = Math.tan(MathUtils.degToRad(camera.fov / 2));
@@ -71,8 +67,10 @@ export function CameraRig({ shot, count, focusIndex, reducedMotion }) {
       offsetY: (y0 + y1) / 2 - 0.5,
     };
 
-    // 1.º frame ou movimento reduzido: corte seco, sem travelling
-    if (!rig.current || reducedMotion) rig.current = goal;
+    // 1.º frame (atrás da cortina): já no enquadramento, um pouco recuada, para
+    // o palco abrir com a grua a chegar. Movimento reduzido: sempre corte seco.
+    if (reducedMotion) rig.current = goal;
+    else if (!rig.current) rig.current = { ...goal, target: goal.target.clone(), distance: goal.distance * 1.22, elevation: goal.elevation + 0.05 };
     const now = rig.current;
     if (now !== goal) {
       const k = 1 - Math.exp(-2.6 * delta);
