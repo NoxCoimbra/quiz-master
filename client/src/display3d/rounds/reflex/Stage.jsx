@@ -2,7 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { THEME } from '../../theme';
 import { Beam, Burst, Plate, PopText, secondsSince } from '../effects';
+import { makeMotion } from '../../players/cast';
 import { Figure, clamp01, teamHex } from '../shared';
+import { CLIP } from '../travel';
 import { FixedCamera, Machine, Wall } from './Machine';
 import { slotX } from './layout';
 import { useReflexResult } from './useReflex';
@@ -15,41 +17,46 @@ import { useReflexResult } from './useReflex';
 
 const C = THEME.rounds.reflex;
 const TOSS = { from: 0.18, seconds: 0.95, height: 1.5 };
+// o resultado chega com o botão já a afundar: entra-se no clip mesmo antes do embate
+const SLAM_LEAD = CLIP.slam - 0.1;
+const SLAM_SECONDS = 0.8;
 const PLINTH = { width: 1.42, height: 0.76, depth: 0.5, z: 0.92 };
 
-function Contestant({ team, x, role, points, since, index, reducedMotion }) {
+function Contestant({ team, x, role, points, since, reducedMotion }) {
   const mover = useRef(null);
   const pivot = useRef(null);
   const button = useRef(null);
   const board = useRef(null);
-  const [mood, setMood] = useState('idle');
+  const [mood, setMood] = useState('buzz');
+  const motion = useRef(makeMotion());
   const color = teamHex(team);
 
-  useFrame(({ clock }, rawDelta) => {
+  useFrame((_, rawDelta) => {
     const time = role ? since() : null;
     const k = reducedMotion ? 1 : 1 - Math.exp(-22 * Math.min(rawDelta, 0.1));
     let y = 0;
     let flip = 0;
-    let crouch = 0;
     let kick = 0;
-    let nextMood = 'idle';
+    let action = null;
+    let nextMood = 'buzz'; // à espreita, aos saltinhos
     if (role === 'winner') {
-      nextMood = time < 0.3 ? 'buzz' : 'win';
-      if (!reducedMotion && time > 0.3) y = Math.abs(Math.sin((time - 0.3) * 6.5)) * 0.5;
+      nextMood = 'win';
+      if (time < SLAM_SECONDS) action = { name: 'SlamButton', time: time + SLAM_LEAD };
     } else if (role === 'fooled') {
-      nextMood = time < TOSS.from ? 'buzz' : 'wrong';
+      nextMood = time < 4 ? 'dizzy' : 'wrong';
+      const landed = time - TOSS.from - TOSS.seconds;
+      action = time < TOSS.from ? { name: 'SlamButton', time: time + SLAM_LEAD }
+        : landed < 0 ? { name: 'Fall', time: time - TOSS.from }
+        : { name: 'Land', time: landed };
       const u = clamp01((time - TOSS.from) / TOSS.seconds);
       if (!reducedMotion) {
         y = 4 * u * (1 - u) * TOSS.height;
         flip = u * Math.PI * 2;
         kick = u > 0 && u < 1 ? Math.max(0, 1 - u * 2.4) : 0;
       }
-    } else if (!reducedMotion) {
-      // à espreita: joelhos a dar, cada um ao seu ritmo
-      crouch = 0.5 + Math.sin(clock.elapsedTime * 5 + index * 1.9) * 0.5;
     }
+    motion.current.action = action;
     mover.current.position.y = y;
-    mover.current.scale.y = 1 - crouch * 0.035;
     pivot.current.rotation.x = -flip;
     board.current.rotation.x = kick * 0.7;
     const pressed = role ? 0.13 : 0;
@@ -70,7 +77,7 @@ function Contestant({ team, x, role, points, since, index, reducedMotion }) {
         <group position={[0, 0.98, 0]}>
           <group ref={pivot}>
             <group position={[0, -0.9, 0]}>
-              <Figure team={team} mood={mood} dimmed={!team.connected} tag={false} scale={0.8} />
+              <Figure team={team} mood={mood} motion={motion} dimmed={!team.connected} tag={false} scale={0.8} />
             </group>
           </group>
         </group>
@@ -126,7 +133,7 @@ export function ReflexStage({ round, teams, reducedMotion }) {
       </mesh>
       <Machine state={state} flashNo={round.phaseData?.flashNo} reducedMotion={reducedMotion} />
       {teams.map((team, i) => (
-        <Contestant key={team.teamId} team={team} index={i} x={slotX(i, teams.length)} role={roleOf(team.teamId)} points={result?.points ?? 0} since={since} reducedMotion={reducedMotion} />
+        <Contestant key={team.teamId} team={team} x={slotX(i, teams.length)} role={roleOf(team.teamId)} points={result?.points ?? 0} since={since} reducedMotion={reducedMotion} />
       ))}
     </>
   );

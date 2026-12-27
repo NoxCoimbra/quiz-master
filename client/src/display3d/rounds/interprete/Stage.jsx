@@ -8,7 +8,8 @@ import { t } from '../../../i18n';
 import { Confetti } from '../../Confetti';
 import { THEME } from '../../theme';
 import { fitText, useCanvasTexture } from '../../useCanvasTexture';
-import { Actor, Mover, msSince, tagHeight, useBeats } from '../acting';
+import { Actor, msSince, tagHeight, useBeats } from '../acting';
+import { Mover } from '../motion';
 import { clamp01, smooth } from '../shared';
 import { BACK, CARD, CENTRE, FIGURE, FLIP_MS, GAG, MIC, PODIUM, VERDICT, seats, spacingOf } from './layout';
 
@@ -19,6 +20,7 @@ import { BACK, CARD, CENTRE, FIGURE, FLIP_MS, GAG, MIC, PODIUM, VERDICT, seats, 
 // ninguém percebeu nada.
 
 const COLORS = THEME.rounds.interprete;
+const SPEAKER_HEAD = [PODIUM.x, PODIUM.height + 1.4, PODIUM.z];
 
 function SecretCard({ answer, open, revealAt, reducedMotion }) {
   const pivot = useRef(null);
@@ -276,26 +278,6 @@ function Bulb({ color, lit, reducedMotion }) {
   );
 }
 
-// O descritor "fala": inclina-se e balança ao ritmo, e um foco segue-o.
-function Speaker({ team, target, drop, mood, speaking, reducedMotion }) {
-  const body = useRef(null);
-  useFrame(({ clock }) => {
-    if (!body.current) return;
-    const time = clock.elapsedTime;
-    const on = speaking && !reducedMotion ? 1 : 0;
-    body.current.rotation.x = on * (0.06 + Math.sin(time * 7) * 0.035);
-    body.current.rotation.z = on * Math.sin(time * 3.1) * 0.05;
-    body.current.position.y = on * Math.abs(Math.sin(time * 5.5)) * 0.05;
-  });
-  return (
-    <Mover target={target} drop={drop} rotationY={speaking ? 0.42 : 0.1} reducedMotion={reducedMotion}>
-      <group ref={body}>
-        <Actor team={team} mood={mood} dimmed={!team.connected} scale={FIGURE} />
-      </group>
-    </Mover>
-  );
-}
-
 export function InterpreteStage({ round, teams, reducedMotion }) {
   const answeredTeamIds = useStore((s) => s.answeredTeamIds);
   const lastQuestion = useStore((s) => s.lastQuestion);
@@ -330,15 +312,21 @@ export function InterpreteStage({ round, teams, reducedMotion }) {
         <meshBasicMaterial color={flopped ? COLORS.wrong : COLORS.card} transparent opacity={0.09} blending={AdditiveBlending} depthWrite={false} side={DoubleSide} toneMapped={false} />
       </mesh>
       {describer && (
-        <Speaker
+        <Mover
           key={describer.teamId}
-          team={describer}
           target={[PODIUM.x, PODIUM.height + (flopped ? -1.25 : 0), PODIUM.z]}
-          drop={flopped}
-          mood={flopped ? 'lose' : glory ? 'win' : 'idle'}
-          speaking={!isReveal}
+          fall={flopped}
+          turn={isReveal ? 0.1 : 0.42}
           reducedMotion={reducedMotion}
-        />
+        >
+          <Actor
+            team={describer}
+            // fala com as mãos; no fim espera, aflito, pelo veredicto
+            mood={flopped ? 'dizzy' : glory ? 'win' : isReveal ? 'nervous' : 'talk'}
+            dimmed={!describer.connected}
+            scale={FIGURE}
+          />
+        </Mover>
       )}
       {!isReveal && SYMBOLS.map((symbol, i) => <Bubble key={symbol} symbol={symbol} index={i} reducedMotion={reducedMotion} />)}
 
@@ -350,7 +338,7 @@ export function InterpreteStage({ round, teams, reducedMotion }) {
         const color = judged ? (mine?.correct ? COLORS.right : COLORS.wrong) : answered ? COLORS.ready : COLORS.off;
         const mood = judged ? (mine?.correct ? 'win' : 'wrong') : answered ? 'answered' : 'idle';
         return (
-          <Mover key={team.teamId} target={[place.x, place.y, place.z]} rotationY={isReveal ? 0 : -0.3} reducedMotion={reducedMotion}>
+          <Mover key={team.teamId} target={[place.x, place.y, place.z]} turn={isReveal ? 0 : -0.3} look={judged ? null : SPEAKER_HEAD} reducedMotion={reducedMotion}>
             <Actor team={team} mood={mood} dimmed={!team.connected} scale={FIGURE} />
             <Bulb color={color} lit={judged ? !!mine?.correct : !!answered} reducedMotion={reducedMotion} />
           </Mover>

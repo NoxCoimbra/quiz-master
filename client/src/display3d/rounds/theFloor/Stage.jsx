@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Color, MathUtils } from 'three';
 import { Phase } from '../../../net/protocol';
 import { Confetti } from '../../Confetti';
 import { THEME } from '../../theme';
 import { fitText, useCanvasTexture } from '../../useCanvasTexture';
+import { Mover } from '../motion';
 import { Figure, TagLayer, clamp01, phaseElapsedMs, smooth, teamHex } from '../shared';
 import { BOARD_Z, GAP, PLINTH, TILE, TOP, anchorTiles, gridBefore, labelTiles, tileXZ } from './layout';
 
@@ -117,33 +118,41 @@ function TopicLabel({ topic, z }) {
 }
 
 // Uma equipa em cima do seu território. `sinkAtMs` = cai do tabuleiro (derrotada).
-function Piece({ team, target, mood, sinkAtMs, round, reducedMotion, spots }) {
+function Piece({ team, target, delay, mood, sinkAtMs, round, reducedMotion, spotsRef }) {
   const group = useRef(null);
-  const now = useRef(null);
+  const level = useRef(null); // sobe e desce com a casa, à mesma cadência
+  const spot = useRef({ x: target[0], z: target[2] });
+  const [x, y, z] = target;
 
   useFrame((_, rawDelta) => {
     if (!group.current) return;
     const delta = Math.min(rawDelta, 0.1);
-    now.current ??= { x: target[0], y: target[1], z: target[2] };
-    const k = reducedMotion ? 1 : 1 - Math.exp(-4 * delta);
-    now.current.x = MathUtils.lerp(now.current.x, target[0], k);
-    now.current.y = MathUtils.lerp(now.current.y, target[1], k);
-    now.current.z = MathUtils.lerp(now.current.z, target[2], k);
+    level.current = MathUtils.lerp(level.current ?? y, y, reducedMotion ? 1 : 1 - Math.exp(-5 * delta));
     let drop = 0;
     if (sinkAtMs !== null) {
       const seconds = Math.max(0, phaseElapsedMs(round) - sinkAtMs) / 1000;
       drop = reducedMotion ? (seconds > 0 ? 9 : 0) : 6 * seconds * seconds;
     }
     group.current.visible = drop < 3.2;
-    group.current.position.set(now.current.x, now.current.y - drop, now.current.z);
+    group.current.position.y = level.current - drop;
     // a etiqueta não cai com a personagem: fica no tabuleiro até ela desaparecer
-    spots[team.teamId] = { ...now.current, z: now.current.z + STAND_Z, visible: group.current.visible };
+    spotsRef.current[team.teamId] = { x: spot.current.x, y: level.current, z: spot.current.z + STAND_Z, visible: group.current.visible };
   });
 
   return (
     <group ref={group} visible={false}>
       <group position={[0, 0, STAND_Z]}>
-        <Figure team={team} mood={mood} dimmed={!team.connected} scale={0.72} tag={false} />
+        <Mover
+          target={[x, 0, z]}
+          delay={delay}
+          pace="walk"
+          within={2}
+          action={sinkAtMs === null ? null : () => ({ name: 'Fall', time: (phaseElapsedMs(round) - sinkAtMs) / 1000 })}
+          onPose={(pose) => Object.assign(spot.current, { x: pose.x, z: pose.z })}
+          reducedMotion={reducedMotion}
+        >
+          <Figure team={team} mood={mood} dimmed={!team.connected} scale={0.72} tag={false} />
+        </Mover>
       </group>
     </group>
   );
@@ -217,9 +226,9 @@ export function TheFloorStage({ round, teams, reducedMotion }) {
         const lost = !!result && id === result.loserTeamId;
         const [x, z] = tileXZ(lost ? anchors[id] : anchorsAfter[id] ?? anchors[id], grid);
         let mood = 'idle';
-        if (result) mood = lost ? 'lose' : id === result.winnerTeamId ? 'win' : 'idle';
+        if (result) mood = lost ? 'cower' : id === result.winnerTeamId ? 'win' : 'idle';
         else if (final) mood = biggest.includes(id) ? 'win' : 'idle';
-        else if (isDuel) mood = id === activeId ? 'buzz' : 'idle';
+        else if (isDuel) mood = id === activeId ? 'buzz' : duelists.includes(id) ? 'nervous' : 'idle';
         else if (duelists.includes(id)) mood = 'answered';
         else if (choosing && id === data.challengerTeamId) mood = 'buzz';
         return {
@@ -227,6 +236,8 @@ export function TheFloorStage({ round, teams, reducedMotion }) {
           target: [x, TOP + riseOf(id), z],
           mood,
           sinkAtMs: lost ? SINK_AT : null,
+          // só se muda depois de as casas virarem
+          delay: result ? (FLIP_AT + Math.min(3, result.tiles.length) * FLIP_EVERY) / 1000 : 0,
           duelist: duelists.includes(id),
         };
       });
@@ -235,7 +246,7 @@ export function TheFloorStage({ round, teams, reducedMotion }) {
   }, [data, round.phase, teams]);
 
   // onde está cada personagem neste momento (escrito pelas Piece, lido pelas etiquetas)
-  const [spots] = useState(() => ({}));
+  const spots = useRef({});
   const tags = useMemo(
     () =>
       (scene?.pieces || []).map(({ team, duelist }) => ({
@@ -246,7 +257,7 @@ export function TheFloorStage({ round, teams, reducedMotion }) {
         tall: 1.6,
         size: duelist ? 1.25 : 1,
         read: (out) => {
-          const spot = spots[team.teamId];
+          const spot = spots.current[team.teamId];
           if (!spot?.visible) return false;
           out.set(spot.x, spot.y, spot.z + BOARD_Z);
           return true;
@@ -278,8 +289,8 @@ export function TheFloorStage({ round, teams, reducedMotion }) {
       {scene.tiles.map(({ key, ...tile }) => (
         <Tile key={key} {...tile} round={round} reducedMotion={reducedMotion} />
       ))}
-      {scene.pieces.map(({ team, target, mood, sinkAtMs }) => (
-        <Piece key={team.teamId} team={team} target={target} mood={mood} sinkAtMs={sinkAtMs} spots={spots} round={round} reducedMotion={reducedMotion} />
+      {scene.pieces.map(({ team, target, mood, sinkAtMs, delay }) => (
+        <Piece key={team.teamId} team={team} target={target} delay={delay} mood={mood} sinkAtMs={sinkAtMs} spotsRef={spots} round={round} reducedMotion={reducedMotion} />
       ))}
       {scene.confetti && !reducedMotion && <Confetti count={data.final ? 140 : 70} />}
     </group>

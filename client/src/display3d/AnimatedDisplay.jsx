@@ -1,7 +1,8 @@
-import { Suspense, memo, useEffect, useRef, useState } from 'react';
+import { Suspense, memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { PerformanceMonitor, useProgress } from '@react-three/drei';
 import { useGame, useRound, useStore, useTeams } from '../state/store';
+import { pauseWithGame } from '../state/stageClock';
 import { CameraRig } from './CameraRig';
 import { Confetti } from './Confetti';
 import { Hud } from './Hud';
@@ -25,6 +26,13 @@ function ContextGuard({ onLost }) {
     canvas.addEventListener('webglcontextlost', handle);
     return () => canvas.removeEventListener('webglcontextlost', handle);
   }, [gl, onLost]);
+  return null;
+}
+
+// Jogo em pausa: tudo o que está no canvas fica parado, e retoma do mesmo ponto.
+function PauseClock() {
+  const clock = useThree((state) => state.clock);
+  useLayoutEffect(() => pauseWithGame(clock), [clock]);
   return null;
 }
 
@@ -88,6 +96,7 @@ export default function AnimatedDisplay({ onFail }) {
           fallback={null}
         >
           <color attach="background" args={[THEME.background]} />
+          <PauseClock />
           <ContextGuard onLost={onFail} />
           <PerformanceMonitor onDecline={() => setDpr((value) => Math.max(0.75, value - 0.25))} />
           <Scenery

@@ -35,6 +35,7 @@ export async function startStage({
   lang = process.env.QUIZ_LANG || 'pt',
   viewport = { width: 1600, height: 900 },
   names = NAMES, // nomes das equipas (para ensaiar nomes compridos)
+  film = false, // true = `film()` disponível: o relógio da página passa a ser comandado
   dist = process.env.CLIENT_DIST || null, // pasta de um build alternativo do cliente
 } = {}) {
   const PIN = '1234';
@@ -126,6 +127,7 @@ export async function startStage({
   page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
   // a consola só diz "404": aqui fica o URL que falhou
   page.on('response', (response) => response.status() >= 400 && consoleErrors.push(`HTTP ${response.status()} ${response.url()}`));
+  if (film) await page.clock.install();
   await page.goto(`${url}/display${mode === 'animated' ? '' : `?mode=${mode}`}`);
   await sleep(800);
   await page.mouse.click(viewport.width / 2, viewport.height / 2); // "toca no ecrã para começar"
@@ -144,6 +146,7 @@ export async function startStage({
   };
 
   let shotNo = 0;
+  let held = false;
   return {
     url,
     page,
@@ -170,6 +173,36 @@ export async function startStage({
       await page.screenshot({ path: file });
       console.log('📸', file);
       return file;
+    },
+    // Sequência de fotogramas com o relógio da página parado e avançado à mão: `stepMs`
+    // de tempo de jogo entre cada um, por mais lento que seja o GL por software. O
+    // servidor continua em tempo real — as fases têm de ser compridas (rig.cjs, STAGE_SLOW).
+    async film(name, { frames = 12, stepMs = 150, skipMs = 0 } = {}) {
+      const dir = path.join(out, name);
+      mkdirSync(dir, { recursive: true });
+      await this.hold();
+      if (skipMs) await page.clock.runFor(skipMs);
+      for (let i = 0; i < frames; i++) {
+        await page.screenshot({ path: path.join(dir, `${String(i).padStart(2, '0')}.png`) });
+        await page.clock.runFor(stepMs);
+      }
+      console.log('🎬', dir);
+      return dir;
+    },
+    // Pára o relógio da página (chamar ANTES do que se quer filmar desde o 1.º instante).
+    async hold() {
+      if (held) return;
+      held = true;
+      // o relógio continua a andar até ao comando chegar: com a máquina ocupada, mais folga
+      for (const slack of [400, 1200, 4000]) {
+        const done = await page.evaluate(() => Date.now()).then((now) => page.clock.pauseAt(new Date(now + slack))).then(() => true, () => false);
+        if (done) return;
+      }
+      throw new Error('não consegui parar o relógio da página');
+    },
+    async resume() {
+      held = false;
+      await page.clock.resume();
     },
     async close() {
       await browser.close();

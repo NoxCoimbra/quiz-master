@@ -179,16 +179,19 @@ function Lever({ pulled, reducedMotion }) {
   const arm = useRef(null);
   useFrame((_, rawDelta) => {
     if (!arm.current) return;
-    const goal = pulled ? 1.75 : -0.25;
-    arm.current.rotation.x = reducedMotion ? goal : MathUtils.lerp(arm.current.rotation.x, goal, 1 - Math.exp(-6 * Math.min(rawDelta, 0.1)));
+    // tomba para o lado de quem a puxa, com os braços dele (PullLever: 0,5 s de esforço)
+    const goal = pulled ? -1.5 : -0.2;
+    const { rotation } = arm.current;
+    const step = Math.min(rawDelta, 0.1) * (pulled ? 3.2 : 1.6);
+    rotation.z = reducedMotion ? goal : rotation.z + MathUtils.clamp(goal - rotation.z, -step, step);
   });
   return (
-    <group position={[LEVER_X, 3.1, WHEEL.z + 0.35]}>
-      <mesh rotation={[0, 0, Math.PI / 2]}>
+    <group position={[LEVER_X, TOWER.y + 0.28, WHEEL.z + 0.35]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.26, 0.26, 0.3, 20]} />
         <meshStandardMaterial color={COLORS.metal} roughness={0.4} metalness={0.3} />
       </mesh>
-      <group ref={arm} rotation={[-0.25, 0, 0]}>
+      <group ref={arm} rotation={[0, 0, -0.2]}>
         <mesh position={[0, 0.6, 0]}>
           <cylinderGeometry args={[0.07, 0.07, 1.2, 10]} />
           <meshStandardMaterial color={COLORS.metal} roughness={0.35} metalness={0.4} />

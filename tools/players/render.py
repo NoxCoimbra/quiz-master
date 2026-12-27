@@ -14,7 +14,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy  # noqa: E402
 import numpy as np  # noqa: E402
-from animate import solve, still  # noqa: E402
+from moves import solve, still  # noqa: E402
 from assemble import CATALOG, assemble, color, rest_face  # noqa: E402
 from kit import MORPHS, NB  # noqa: E402
 from library import load  # noqa: E402
@@ -114,7 +114,8 @@ def build(library, recipe, pose):
         B, t = np.einsum('vb,bij->vij', W, R), W @ x
         P = np.einsum('vij,vj->vi', B, P) + t
         N = np.einsum('vij,vj->vi', B, N)
-        P *= (sx, sx, sz)
+        tall = float(pose['squash'][0])
+        P *= (sx * tall ** -0.5, sx * tall ** -0.5, sz * tall)
         N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
         me = bpy.data.meshes.new('part')
         me.from_pydata(P.tolist(), [], T.tolist())

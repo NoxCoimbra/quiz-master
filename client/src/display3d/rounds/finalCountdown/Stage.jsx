@@ -7,6 +7,7 @@ import { t } from '../../../i18n';
 import { THEME } from '../../theme';
 import { useCanvasTexture } from '../../useCanvasTexture';
 import { Beam, Burst, Plate, PopText } from '../effects';
+import { makeMotion } from '../../players/cast';
 import { Figure, teamHex } from '../shared';
 import { Pit } from './Scenery';
 import { LOWEST, columnHeight, columnX } from './layout';
@@ -31,6 +32,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, ov
   const plate = useRef(null);
   const clamp = useRef(null);
   const motion = useRef(null);
+  const puppet = useRef(makeMotion());
   const color = teamHex(team);
   const dead = status === 'dead';
 
@@ -51,11 +53,12 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, ov
   useFrame(({ clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1);
     // 1.º frame (ou TV recarregada): quem já caiu aparece logo afundado
-    motion.current ??= { top: dead ? -4 : height, fall: 0, sunkAt: null, float: FLOAT_Y, plate: dead ? FLOAT_Y : height };
+    motion.current ??= { top: dead ? -4 : height, fall: 0, sunk: null, float: FLOAT_Y, plate: dead ? FLOAT_Y : height };
     const now = motion.current;
     const time = clock.elapsedTime;
     if (dead) {
-      if (now.top > -3.9 && now.sunkAt === null) now.sunkAt = performance.now();
+      if (now.top > -3.9 && now.sunk === null) now.sunk = 0;
+      if (now.sunk !== null) now.sunk += delta;
       now.fall += GRAVITY * delta;
       now.top = reducedMotion ? -4 : Math.max(-4, now.top - now.fall * delta);
     } else {
@@ -68,7 +71,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, ov
     rider.current.visible = now.top > -2.4;
     // na queda o chão foge primeiro: a personagem vai um pouco atrás
     rider.current.position.set(shiver, now.top + (dead ? Math.min(0.5, now.fall * 0.12) : 0), 0);
-    rider.current.rotation.z = dead && !reducedMotion ? Math.sin(time * 9) * 0.25 : 0;
+    puppet.current.action = dead && now.sunk !== null ? { name: 'Fall', time: now.sunk } : null;
     const bob = dead && !reducedMotion ? Math.sin(time * 1.6 + x) * 0.05 : 0;
     // no fim as chapas de quem caiu afundam-se: os lugares leem-se na lista do HUD
     now.float = MathUtils.lerp(now.float, over ? -1.4 : FLOAT_Y, reducedMotion ? 1 : 1 - Math.exp(-1.6 * delta));
@@ -78,7 +81,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, ov
     if (clamp.current) clamp.current.position.y = Math.max(0.12, now.top - LOWEST);
   });
 
-  const sinking = useCallback(() => (motion.current?.sunkAt ? (performance.now() - motion.current.sunkAt) / 1000 - 0.15 : null), []);
+  const sinking = useCallback(() => (motion.current?.sunk ? motion.current.sunk - 0.15 : null), []);
   const splash = useCallback(() => {
     const seconds = sinking();
     return seconds === null || seconds < 0 ? null : seconds;
@@ -97,7 +100,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, ov
         </mesh>
       </group>
       <group ref={rider}>
-        <Figure team={team} mood={mood} dimmed={!team.connected} tag={false} scale={0.76} />
+        <Figure team={team} mood={mood} motion={puppet} dimmed={!team.connected} tag={false} scale={0.76} />
         {spotlight && !dead && <Beam color={C.beam} radius={0.95} height={6} opacity={status === 'winner' ? 0.34 : 0.2} floor={0.02} />}
         {cue && <PopText key={cue.seq} text={`${cue.delta > 0 ? '+' : '−'}${Math.abs(cue.delta)}`} color={C[cue.kind]} y={2.3} width={1.35} reducedMotion={reducedMotion} />}
       </group>
@@ -154,7 +157,7 @@ export function FinalCountdownStage({ round, gameResult, teams, reducedMotion })
         else if (isReveal) mood = perTeam[id]?.answered ? (perTeam[id].correct ? 'correct' : 'wrong') : 'idle';
         else if (cue) mood = cue.kind;
         else if (locked) mood = 'answered';
-        else if (team.score <= DANGER) mood = 'lose';
+        else if (team.score <= DANGER) mood = 'nervous';
         return (
           <Column
             key={id}

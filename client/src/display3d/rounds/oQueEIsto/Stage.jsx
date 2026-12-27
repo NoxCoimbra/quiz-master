@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { AdditiveBlending, ClampToEdgeWrapping, Color, DoubleSide, LinearFilter, MathUtils, SRGBColorSpace, TextureLoader } from 'three';
+import { AdditiveBlending, ClampToEdgeWrapping, Color, DoubleSide, LinearFilter, SRGBColorSpace, TextureLoader } from 'three';
 import { Phase } from '../../../net/protocol';
 import { zoomProgress, zoomScale } from '../../../play/views/oQueEIsto';
 import { Confetti } from '../../Confetti';
 import { THEME } from '../../theme';
+import { Mover } from '../motion';
 import { Figure, teamHex } from '../shared';
 
 // O Que É Isto?: um ecrã gigante num cavalete ao centro do estúdio mostra a
@@ -132,20 +133,15 @@ function BigScreen({ round, url, zoom, frameColor }) {
 
 // Uma equipa na fila. Quem carregou dá um passo em frente, com halo e foco.
 function Watcher({ team, x, mood, dimmed, active, reducedMotion }) {
-  const group = useRef(null);
   const halo = useRef(null);
   const color = teamHex(team);
 
-  useFrame(({ clock }, rawDelta) => {
-    if (!group.current) return;
-    const k = reducedMotion ? 1 : 1 - Math.exp(-6 * Math.min(rawDelta, 0.1));
-    group.current.position.x = MathUtils.lerp(group.current.position.x, x, k);
-    group.current.position.z = MathUtils.lerp(group.current.position.z, ROW.z + (active ? 0.7 : 0), k);
+  useFrame(({ clock }) => {
     if (halo.current) halo.current.scale.setScalar(reducedMotion ? 1 : 1 + Math.sin(clock.elapsedTime * 6) * 0.08);
   });
 
   return (
-    <group ref={group} position={[x, 0, ROW.z]}>
+    <Mover target={[x, 0, ROW.z + (active ? 0.7 : 0)]} reducedMotion={reducedMotion}>
       <Figure team={team} mood={mood} dimmed={dimmed} scale={ROW.scale} />
       {active && (
         <>
@@ -159,7 +155,7 @@ function Watcher({ team, x, mood, dimmed, active, reducedMotion }) {
           </mesh>
         </>
       )}
-    </group>
+    </Mover>
   );
 }
 

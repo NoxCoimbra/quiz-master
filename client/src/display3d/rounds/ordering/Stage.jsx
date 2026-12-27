@@ -259,15 +259,6 @@ function Console({ team, answered, value, correctOrder, landed, delta }) {
   );
 }
 
-// Pulinhos de quem acertou tudo.
-function Sorter({ x, celebrating, reducedMotion, children }) {
-  const group = useRef(null);
-  useFrame(({ clock }) => {
-    if (group.current) group.current.position.y = celebrating && !reducedMotion ? Math.abs(Math.sin(clock.elapsedTime * 6 + x)) * 0.18 : 0;
-  });
-  return <group ref={group}>{children}</group>;
-}
-
 export function OrderingStage({ round, teams, reducedMotion }) {
   const answeredTeamIds = useStore((s) => s.answeredTeamIds);
   const lastQuestion = useStore((s) => s.lastQuestion);
@@ -303,11 +294,9 @@ export function OrderingStage({ round, teams, reducedMotion }) {
           : mine?.correct ? 'win' : mine?.correctPositions ? 'correct' : 'wrong';
         return (
           <group key={team.teamId} position={[slotX(index, teams.length), 0, 0]}>
-            <Sorter x={index} celebrating={settled && !!mine?.correct} reducedMotion={reducedMotion}>
-              <group position={[0, 0.16, 0]}>
-                <Figure team={team} mood={mood} dimmed={!team.connected} scale={0.78} tag={false} />
-              </group>
-            </Sorter>
+            <group position={[0, 0.16, 0]}>
+              <Figure team={team} mood={mood} stance="desk" dimmed={!team.connected} scale={0.78} tag={false} />
+            </group>
             <Console
               team={team}
               answered={answered}

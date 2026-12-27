@@ -6,7 +6,9 @@ import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 import { t } from '../i18n';
 import { NameTag } from './rounds/shared';
 import { MAX_RISE } from './formation';
-import { MovingCharacter, gaitFor, stepBounce } from './locomotion';
+import { MovingCharacter, walkTo } from './locomotion';
+import { makeMotion } from './players/cast';
+import { turnTo } from './rounds/travel';
 import { playerMood } from './players/moods';
 import CATALOG from '../../../shared/players/catalog.json';
 import { THEME } from './theme';
@@ -27,7 +29,7 @@ const STATUS_COLOR = {
 const FADED = new Set(['missed', 'locked', 'out']);
 const NO_BADGE = new Set(['idle', 'missed', 'focus']);
 const SUNK = -1.75; // o móvel todo debaixo do chão
-const WALK = 3.2; // m/s mínimos a caminhar
+const SLIDE = 3.2; // m/s mínimos de um pódio a deslizar
 
 // A personagem fica num degrau atrás do pódio, à altura certa para pousar as
 // mãos no tampo seja qual for o tipo de corpo.
@@ -263,7 +265,8 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
   const contestant = useRef(null);
   const strip = useRef(null);
   const live = useRef(null);
-  const [moving, setMoving] = useState(null);
+  const motion = useRef(makeMotion());
+  const [onFoot, setOnFoot] = useState(!!slot.bare || entrance);
   const color = teamHex(team);
   const off = !team.connected;
   const faded = FADED.has(state.status);
@@ -285,19 +288,26 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
       live.current = {
         x: walkIn ? side * (9.5 + index * 0.7) : x, y: walkIn ? 0 : y, z: walkIn ? 3.4 : z,
         turn: slot.rotationY, size: slot.size || 1,
-        deck: slot.bare || walkIn ? SUNK : 0, scale: goalScale, rise: walkIn ? 0 : rise, bare: slot.bare || walkIn ? 1 : 0, key: null, from: null,
+        deck: slot.bare || walkIn ? SUNK : 0, scale: goalScale, rise: walkIn ? 0 : rise, bare: slot.bare || walkIn ? 1 : 0, key: null, from: null, trip: null, spent: 0, face: slot.rotationY,
       };
     }
     const now = live.current;
     const key = `${x},${y},${z}`;
-    if (now.key !== key) Object.assign(now, { key, from: { x: now.x, y: now.y, z: now.z } });
+    if (now.key !== key) {
+      const from = { x: now.x, y: now.y, z: now.z };
+      // a pé se já está fora do pódio ou vai sair dele; senão desliza com o móvel
+      const feet = !reducedMotion && (now.bare > 0.5 || slot.bare);
+      Object.assign(now, { key, from, spent: 0, face: now.turn, trip: feet ? walkTo([from.x, from.y, from.z], slot.position) : null });
+    }
+    now.spent += delta;
+    const pose = now.trip?.at(now.spent - (now.bare < 0.5 && slot.bare ? 0.2 : 0), now.face, slot.rotationY);
 
-    // passada: velocidade mínima de caminhada, mais depressa se está longe
     const dx = x - now.x;
     const dz = z - now.z;
     const left = Math.hypot(dx, dz);
-    const stride = reducedMotion ? left : Math.min(left, Math.max(WALK, left * 2.6) * delta);
-    if (left > 0.001) {
+    const stride = reducedMotion ? left : Math.min(left, Math.max(SLIDE, left * 2.6) * delta);
+    if (pose) Object.assign(now, { x: pose.x, z: pose.z });
+    else if (left > 0.001) {
       now.x += (dx / left) * stride;
       now.z += (dz / left) * stride;
     }
@@ -305,9 +315,9 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
     const total = Math.hypot(x - now.from.x, z - now.from.z);
     const along = total > 0.01 ? 1 - Math.min(1, left / total) : 1;
     now.y = total > 0.01 ? now.from.y + (y - now.from.y) * along : now.y + (y - now.y) * ease(4);
-    const arc = slot.leap && walking ? Math.sin(along * Math.PI) * slot.leap : 0;
+    if (pose) now.y = pose.y;
     // a trocar de lugar na classificação: quem sobe passa pela frente
-    const overtaking = !slot.bare && walking && total > 1 && x < now.from.x ? Math.sin(along * Math.PI) * 1.5 : 0;
+    const overtaking = !slot.bare && !pose && walking && total > 1 && x < now.from.x ? Math.sin(along * Math.PI) * 1.5 : 0;
 
     now.size += ((slot.size || 1) - now.size) * ease(5);
     now.turn += (slot.rotationY - now.turn) * ease(5);
@@ -329,13 +339,13 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
     column.current.position.y = now.rise / 2;
 
     // em cima do pódio que desliza não se anda: vai-se à boleia
-    const gait = walking && now.bare > 0.5 ? gaitFor(stride / Math.max(delta, 0.001), !!slot.leap) : null;
-    if (gait !== moving) setMoving(gait);
-    const bounce = stepBounce(gait, time, index);
-    actor.current.position.set(0, MathUtils.lerp(step, 0, now.bare) + bounce + arc, MathUtils.lerp(FIGURE.z, 0, now.bare));
+    const feet = now.bare > 0.5;
+    if (feet !== onFoot) setOnFoot(feet);
+    Object.assign(motion.current, { speed: feet && pose ? pose.speed : 0, action: (feet && pose?.action) || null });
+    actor.current.position.set(0, MathUtils.lerp(step, 0, now.bare), MathUtils.lerp(FIGURE.z, 0, now.bare));
     actor.current.scale.setScalar(now.scale);
-    const heading = walking && now.bare > 0.5 ? Math.atan2(dx, dz) * 0.75 : now.turn * now.bare;
-    actor.current.rotation.y += (heading - actor.current.rotation.y) * ease(9);
+    const heading = feet && pose?.moving ? pose.turn : now.turn * now.bare;
+    actor.current.rotation.set(feet && pose ? pose.lean : 0, turnTo(actor.current.rotation.y, heading, ease(feet && pose?.moving ? 22 : 9)), 0, 'YXZ');
 
     // equipas sem personagem: o disco reage ao estado
     if (contestant.current) {
@@ -364,7 +374,7 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
           {team.character ? (
             <CharacterBoundary fallback={standIn}>
               <Suspense fallback={standIn}>
-                <MovingCharacter moving={moving} recipe={team.character} mood={slot.mood || playerMood(state.status, finale)} dimmed={off || state.status === 'out'} />
+                <MovingCharacter onFoot={onFoot} motion={motion} recipe={team.character} mood={slot.mood || playerMood(state.status, finale)} dimmed={off || state.status === 'out'} />
               </Suspense>
             </CharacterBoundary>
           ) : (

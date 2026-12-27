@@ -13,10 +13,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
-from animate import CLIPS, bake  # noqa: E402
+from animate import bake  # noqa: E402
 from assemble import CATALOG, ROOT, color  # noqa: E402
 from kit import MORPHS, NB  # noqa: E402
 from library import load  # noqa: E402
+from moves import CLIPS  # noqa: E402
 from rig import NAMES, PARENT, REST  # noqa: E402
 
 GLB = os.path.join(ROOT, 'client', 'public', 'models', 'players', 'parts.glb')
@@ -132,7 +133,7 @@ def main(path):
     skin = {'joints': list(range(NB)), 'skeleton': 0, 'inverseBindMatrices': w.add(ibm.reshape(-1, 16), 'MAT4')}
     animations, before = [], w.size
     for name in CLIPS:
-        times, rots, locs, face = bake(name)
+        times, rots, locs, face, squash = bake(name)
         clock = w.add(times.astype(np.float32), 'SCALAR', bounds=True)
         first = w.add(times[:1].astype(np.float32), 'SCALAR', bounds=True)
         samplers, chans = [], []
@@ -149,8 +150,12 @@ def main(path):
         for b, p in locs.items():
             p = yup(p).astype(np.float32)
             track(NAMES.index(b), 'translation', p, 'VEC3', moving=np.abs(p - p[0]).max() > 1e-4)
+        if np.abs(squash - 1).max() > 1e-3:  # squash and stretch: the whole body about the ground, volume kept
+            wide = squash ** -0.5
+            track(0, 'scale', np.stack([wide, squash, wide], 1).astype(np.float32), 'VEC3')
         track(morph_node, 'weights', face.astype(np.float32).reshape(-1), 'SCALAR')
-        animations.append({'name': name, 'samplers': samplers, 'channels': chans})
+        animations.append({'name': name, 'samplers': samplers, 'channels': chans,
+                           'extras': {x: CLIPS[name][x] for x in ('loop', 'speed', 'beat', 'exit') if x in CLIPS[name]}})
     sizes['clips'] = w.size - before
     mats = []
     for m in materials:

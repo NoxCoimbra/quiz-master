@@ -4,6 +4,7 @@ import { clamp01 } from '../shared';
 
 export const FIGURE = 0.76;
 export const ROW_Z = 1.0;
+export const STEP_UP = 0.75; // passo em frente de quem joga
 export const HOLE_Y = -0.92; // quem cai fica com a cabeça de fora
 export const RAIL_Y = 4.95;
 export const ANCHOR = { x: -5.75, y: 3.85 }; // onde a corrente sai do tambor
@@ -16,6 +17,7 @@ export const slotX = (index, count) => (index - (count - 1) / 2) * spacing(count
 
 // Jogada (ms desde o início da fase): o elo voa, encaixa e — se for intruso —
 // treme, parte-se e abre-se o buraco debaixo de quem o pôs.
+export const LET_GO = 260; // o elo sai da mão
 export const LAND = 750;
 export const SNAP = 1500;
 export const FALL = 1700;

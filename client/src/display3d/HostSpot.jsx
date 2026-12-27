@@ -12,6 +12,7 @@ import { fitBlock } from './sets/wrapText';
 // O apresentador no seu estrado com rodas: desliza até à marca de cada cena e
 // comenta num balão. O balão é 3D para o acompanhar na viagem.
 
+const BEHIND = 2.6; // m
 const BUBBLE = { width: 3, height: 0.94 };
 
 function Bubble({ text }) {
@@ -72,13 +73,17 @@ export function HostSpot({ mark, mood, talking, lookAt, line, glow, reducedMotio
     if (!group.current) return;
     const delta = Math.min(rawDelta, 0.2);
     const [x, , z] = mark.position;
-    now.current ??= { x, z, turn: mark.rotationY };
+    now.current ??= { x, z, turn: mark.rotationY, from: x, goal: x };
     const spot = now.current;
+    if (spot.goal !== x) Object.assign(spot, { goal: x, from: spot.x });
     const k = reducedMotion ? 1 : 1 - Math.exp(-3.2 * delta);
     spot.x = MathUtils.lerp(spot.x, x, k);
     spot.z = MathUtils.lerp(spot.z, z, k);
     spot.turn = MathUtils.lerp(spot.turn, mark.rotationY, k);
-    group.current.position.set(spot.x, 0, spot.z);
+    // atravessar o palco faz-se por trás das equipas, nunca pelo meio delas
+    const way = Math.abs(x - spot.from);
+    const behind = way > 2 && !reducedMotion ? Math.sin(MathUtils.clamp((spot.x - spot.from) / (x - spot.from), 0, 1) * Math.PI) ** 0.6 * BEHIND : 0;
+    group.current.position.set(spot.x, 0, spot.z - behind);
     group.current.rotation.y = spot.turn;
     ring.current.color.lerp(goal.current.set(glow), k);
   });

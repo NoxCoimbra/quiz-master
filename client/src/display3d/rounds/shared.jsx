@@ -12,7 +12,7 @@ export const teamHex = (team) => themeColor(`--color-team-${Math.abs(team.colorI
 
 // Milissegundos desde que a fase atual começou. As animações dos palcos são
 // função deste valor — a TV nunca decide nada, só desenha.
-export { phaseElapsedMs } from '../phaseClock';
+export { phaseElapsedMs } from '../../state/stageClock';
 
 export const clamp01 = (value) => Math.min(1, Math.max(0, value));
 export const smooth = (value) => {
@@ -87,8 +87,10 @@ export function NameTag({ team, y = 2.3, width = 1.2, dimmed = false }) {
 
 // Uma equipa em cena: personagem (ou boneco) + etiqueta. Pés em y=0, virada
 // para +Z, ~2 unidades de altura. Quem a move é o palco (grupo pai).
-//   mood  'idle' | 'answered' | 'buzz' | 'correct' | 'wrong' | 'win' | 'lose'
-export function Figure({ team, mood = 'idle', dimmed = false, tag = true, scale = 0.8 }) {
+//   mood    ver PlayerCharacter
+//   stance  'free' (de pé, braços soltos) | 'desk' (há um tampo à frente)
+//   motion  ref de makeMotion(); por omissão, o do <Mover>/<Puppet> que a envolve
+export function Figure({ team, mood = 'idle', stance = 'free', motion = null, dimmed = false, tag = true, scale = 0.8 }) {
   const standIn = <StandIn color={teamHex(team)} dimmed={dimmed} />;
   return (
     <group>
@@ -96,14 +98,14 @@ export function Figure({ team, mood = 'idle', dimmed = false, tag = true, scale 
         {team.character ? (
           <FigureBoundary fallback={standIn}>
             <Suspense fallback={standIn}>
-              <PlayerCharacter recipe={team.character} mood={mood} dimmed={dimmed} />
+              <PlayerCharacter recipe={team.character} mood={mood} stance={stance} motion={motion} dimmed={dimmed} />
             </Suspense>
           </FigureBoundary>
         ) : (
           standIn
         )}
       </group>
-      {tag && <NameTag team={team} y={2.75 * scale} dimmed={dimmed} />}
+      {tag && <NameTag team={team} y={2.98 * scale} dimmed={dimmed} />}
     </group>
   );
 }

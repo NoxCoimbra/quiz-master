@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { serverNow } from '../../../state/store';
+import { stageNow } from '../../../state/stageClock';
 
 // O Salto — tudo o que TV 3D, TV clássica e telemóvel partilham: formato dos
 // números e a linha de tempo do reveal. A animação é função pura de `u`
@@ -44,7 +44,7 @@ export const fractionOf = (value, min, max) => (max > min ? clamp01((value - min
 export function revealProgress(round) {
   const data = round?.phaseData;
   if (!data?.revealAt || !data.revealMs) return 1;
-  return clamp01((serverNow() - data.revealAt) / data.revealMs);
+  return clamp01((stageNow() - data.revealAt) / data.revealMs);
 }
 
 // Frente do nevoeiro (x) em função de u.
@@ -83,12 +83,10 @@ export function jumpScript(entry, data) {
 
 // Pose de uma equipa em u. `seconds` = duração total do reveal (para a queda).
 export function poseAt(script, u, seconds, reducedMotion) {
-  const pose = { x: START_X, y: 0, lean: 0, squash: 1, spin: 0, phase: 'cliff', visible: true };
+  const pose = { x: START_X, y: 0, lean: 0, spin: 0, phase: 'cliff', visible: true };
   if (!script.jumps) return pose;
 
   if (u < BEAT.windup) {
-    const k = u / BEAT.windup;
-    pose.squash = 1 - 0.16 * Math.sin(k * Math.PI * 0.5);
     pose.phase = 'windup';
     return pose;
   }
@@ -97,15 +95,11 @@ export function poseAt(script, u, seconds, reducedMotion) {
     pose.x = START_X + (script.landX - START_X) * p;
     pose.y = 4 * script.height * p * (1 - p);
     pose.lean = (0.5 - p) * 0.7;
-    pose.squash = 1.06;
     pose.phase = 'air';
     return pose;
   }
 
   pose.x = script.landX;
-  // amortece a aterragem durante um instante
-  const since = (u - script.landAt) / 0.025;
-  if (since < 1) pose.squash = 1 - 0.14 * Math.sin(since * Math.PI);
   if (u < script.seenAt) {
     pose.phase = 'fog';
     return pose;
@@ -122,7 +116,7 @@ export function poseAt(script, u, seconds, reducedMotion) {
   }
   const fall = (u - script.dropAt) * seconds;
   pose.y = -0.5 * 9 * fall * fall;
-  pose.spin = reducedMotion ? 0 : fall * 4.2;
+  pose.spin = reducedMotion ? 0 : fall * 1.1;
   pose.phase = 'fallen';
   pose.visible = pose.y > -16;
   return pose;
@@ -140,7 +134,7 @@ export function useRevealStep(round, thresholds) {
     const marks = key.split(',').map(Number);
     let raf;
     const tick = () => {
-      const u = revealAt && revealMs ? clamp01((serverNow() - revealAt) / revealMs) : 1;
+      const u = revealAt && revealMs ? clamp01((stageNow() - revealAt) / revealMs) : 1;
       const now = marks.filter((at) => u >= at).length;
       setStep(now);
       if (now < marks.length) raf = requestAnimationFrame(tick);

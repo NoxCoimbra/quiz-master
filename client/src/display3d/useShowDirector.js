@@ -7,7 +7,7 @@ import { useStore } from '../state/store';
 import { formation } from './formation';
 import { hostLine } from './hostLines';
 import { stageFor } from './rounds';
-import { phaseElapsedMs } from './phaseClock';
+import { phaseElapsedMs } from '../state/stageClock';
 
 // ── O realizador ──────────────────────────────────────────────────────
 // ÚNICO sítio que traduz estado do jogo em apresentação: que cena montar, onde
