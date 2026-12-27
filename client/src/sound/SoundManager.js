@@ -22,7 +22,19 @@ const CUE_FILES = {
   roundStart: 'round-start',
   countdown: 'countdown',
   drain: 'drain',
+  // movimentos das personagens e dos cenários (ver stageCues.js)
   fall: 'fall',
+  steps: 'steps',
+  rumble: 'rumble',
+  plank: 'plank',
+  splash: 'splash',
+  whoosh: 'whoosh',
+  jump: 'jump',
+  thud: 'thud',
+  clank: 'clank',
+  snap: 'snap',
+  lever: 'lever',
+  pop: 'pop',
   // música de anúncio por ronda (toca no INTRO, fade-out no 3…2…1)
   'round-fastFinger': 'round-fastFinger',
   'round-ordering': 'round-ordering',
@@ -404,7 +416,8 @@ class SoundManager {
     osc.stop(t0 + dur + 0.02);
   }
 
-  _noise({ start = 0, dur = 0.3, gain = 0.5 } = {}) {
+  // filter: { type, freq, to } — sem ele é ruído branco
+  _noise({ start = 0, dur = 0.3, gain = 0.5, filter = null } = {}) {
     if (!this.enabled) return;
     const t0 = this.ctx.currentTime + start;
     const bufferSize = this.ctx.sampleRate * dur;
@@ -416,7 +429,13 @@ class SoundManager {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(gain, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(g);
+    if (filter) {
+      const f = this.ctx.createBiquadFilter();
+      f.type = filter.type;
+      f.frequency.setValueAtTime(filter.freq, t0);
+      if (filter.to) f.frequency.exponentialRampToValueAtTime(filter.to, t0 + dur);
+      src.connect(f).connect(g);
+    } else src.connect(g);
     g.connect(this.master);
     src.start(t0);
   }
@@ -489,9 +508,51 @@ class SoundManager {
         this._tone(180, { dur: 0.09, type: 'sine', gain: 0.08, slideTo: 140 });
         break;
       case 'fall':
-        // apito a descer: alguém caiu (O Chão Cai, O Salto)
-        this._tone(1100, { dur: 0.75, type: 'sine', gain: 0.6, slideTo: 120 });
-        this._noise({ start: 0.72, dur: 0.18, gain: 0.35 });
+        // apito a descer: alguém caiu
+        this._tone(1100, { dur: 0.6, type: 'sine', gain: 0.6, slideTo: 160 });
+        break;
+      case 'steps': // corrida das personagens: ~1,4 s
+        for (let i = 0; i < 12; i++) {
+          this._noise({ start: i * 0.115, dur: 0.06, gain: 2.6, filter: { type: 'lowpass', freq: i % 2 ? 420 : 560 } });
+        }
+        break;
+      case 'rumble': // o chão treme antes de cair
+        this._noise({ dur: 0.65, gain: 1.4, filter: { type: 'lowpass', freq: 110, to: 220 } });
+        this._tone(48, { dur: 0.6, type: 'triangle', gain: 0.8, slideTo: 62 });
+        break;
+      case 'plank': // tábua a soltar-se
+        this._noise({ dur: 0.07, gain: 0.7, filter: { type: 'bandpass', freq: 900 } });
+        this._tone(230, { dur: 0.1, type: 'triangle', gain: 0.6, slideTo: 120 });
+        break;
+      case 'splash': // mergulho na espuma
+        this._noise({ dur: 0.45, gain: 0.8, filter: { type: 'lowpass', freq: 3200, to: 350 } });
+        this._tone(150, { dur: 0.14, type: 'sine', gain: 0.6, slideTo: 70 });
+        break;
+      case 'whoosh':
+        this._noise({ dur: 0.28, gain: 2.2, filter: { type: 'bandpass', freq: 500, to: 2600 } });
+        break;
+      case 'jump':
+        this._tone(240, { dur: 0.22, type: 'triangle', gain: 0.6, slideTo: 760 });
+        break;
+      case 'thud': // aterragem
+        this._tone(120, { dur: 0.16, type: 'sine', gain: 1, slideTo: 48 });
+        this._noise({ dur: 0.07, gain: 0.5, filter: { type: 'lowpass', freq: 500 } });
+        break;
+      case 'clank': // elo ou cadeado a fechar
+        [1870, 2790, 4130].forEach((f) => this._tone(f, { dur: 0.22, type: 'sine', gain: 0.2 }));
+        this._noise({ dur: 0.03, gain: 0.4 });
+        break;
+      case 'snap': // elo a partir
+        this._noise({ dur: 0.05, gain: 0.9 });
+        this._tone(2400, { dur: 0.18, type: 'square', gain: 0.18, slideTo: 500 });
+        break;
+      case 'lever':
+        this._tone(140, { dur: 0.35, type: 'sawtooth', gain: 0.25, slideTo: 90 });
+        this._tone(95, { start: 0.36, dur: 0.12, type: 'triangle', gain: 0.9 });
+        break;
+      case 'pop': // balão rebentado pelo dardo
+        this._noise({ dur: 0.06, gain: 1 });
+        this._tone(700, { dur: 0.07, type: 'square', gain: 0.35, slideTo: 180 });
         break;
       default:
         break;

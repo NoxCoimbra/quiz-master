@@ -184,6 +184,8 @@ oferta vs procura + existência dos media (`validate.js`) e falha se algo faltar
 - `sound/useSoundCues.js` — evento do servidor → efeito; `bedFor` escolhe a música de fundo.
 - `sound/hostBrain.js` — decide o que o apresentador diz (puro, testado em Node);
   `useHost.js` decide se cabe (prioridades e silêncios). Só existe em português.
+- `sound/stageCues.js` — efeitos sincronizados com as animações 3D. Se mudares os tempos de
+  um palco, `server/test/stageCues.test.js` avisa para atualizar aqui.
 - `sound/useHostSpeaking.js` — hook: há voz a sair agora? (para a boca do apresentador 3D).
 - Origem e licença de todos os sons: `CREDITS.md`.
 

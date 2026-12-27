@@ -7,7 +7,9 @@ sons sintetizados. Se um ficheiro não existir, o jogo usa o som por omissão �
 |---|---|
 | `round-start.mp3` | quando a ronda é anunciada (Start Round) |
 | `countdown.mp3` | cada dígito do 3…2…1 |
-| `fall.mp3` | alguém cai (O Chão Cai, O Salto) |
+| `fall.mp3` | alguém cai |
+| `steps` · `rumble` · `plank` · `splash` · `jump` · `thud` · `whoosh` | passos, chão a tremer, tábuas, mergulho, salto, aterragem, lançamento |
+| `clank` · `snap` · `lever` · `pop` | elo a fechar, elo a partir, alavanca da roleta, balão |
 | `drain.mp3` | cada segundo de dreno na Contagem Final (usa algo DISCRETO) |
 | `correct.mp3` | resposta certa (qualquer ronda) |
 | `wrong.mp3` | resposta errada |

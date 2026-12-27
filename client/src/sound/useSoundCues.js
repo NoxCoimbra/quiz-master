@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { socket } from '../net/socket';
 import { S2C, Phase } from '../net/protocol';
 import { soundManager } from './SoundManager';
+import { isStagedScore, stageCues } from './stageCues';
 import { createPausableTimers } from './pausableTimers';
 import { useStore } from '../state/store';
 
@@ -22,8 +23,6 @@ export function bedFor({ game, round, gameResult, lastQuestion }) {
   return `fundo-${round.roundType}`; // cada ronda tem a sua
 }
 
-const CHAO_FALL_MS = 2300; // DROP_AT em display3d/rounds/chaoCai/Stage.jsx
-
 const bellOf = (teamId) => {
   const team = useStore.getState().teams.find((t) => t.teamId === teamId);
   if (team) soundManager.playBell(team.colorId);
@@ -43,20 +42,6 @@ export function useSoundCues() {
       lockedOut = list.length;
     };
     const later = createPausableTimers(); // efeitos à espera da animação; morrem com a fase
-    const after = (ms, cue) => later.set(() => soundManager.play(cue), ms);
-
-    // Nas rondas em que a TV encena o resultado, o som não o pode denunciar antes.
-    const stagedReveal = ({ roundType, phaseData: d }) => {
-      const some = (test) => (d.perTeam || []).some(test);
-      if (roundType === 'chaoCai') {
-        if (some((p) => p.fell)) after(CHAO_FALL_MS, 'fall');
-        if (some((p) => p.inWave && p.correct)) after(CHAO_FALL_MS + 900, 'correct');
-      } else if (roundType === 'salto') {
-        const end = d.revealMs || 0;
-        if (some((p) => p.over)) after(end * 0.8, 'fall');
-        if (some((p) => p.correct)) after(end * 0.95, 'correct');
-      }
-    };
 
     const onAnswered = ({ teamId }) => bellOf(teamId);
     const onBuzzQueue = ({ queue, activeTeamId, lockedOut: out }) => {
@@ -67,7 +52,7 @@ export function useSoundCues() {
       now.forEach((id) => inBuzzQueue.add(id));
     };
     const onScore = ({ teamId, delta, reason }) => {
-      if (/^(chaoCai|salto):/.test(reason)) return; // ver stagedReveal
+      if (isStagedScore(reason)) return; // ouve-se com a animação (stageCues)
       // no Reflexo carregar É responder: não há outro evento com quem carregou
       if (reason.startsWith('reflex:')) bellOf(teamId);
       // o dreno da Contagem Final aplica pontos a cada segundo por equipa —
@@ -95,19 +80,18 @@ export function useSoundCues() {
         if (last && itemNumber !== duelItem) soundManager.play(last.correct ? 'correct' : 'wrong');
         duelItem = itemNumber;
       }
-      if (phase === Phase.REVEAL && phaseData.result?.tilesWon) soundManager.play('eliminated');
-      if (phase === Phase.REVEAL) stagedReveal(payload);
+      for (const [ms, cue] of stageCues(payload)) {
+        if (ms > 0) later.set(() => soundManager.play(cue), ms);
+        else soundManager.play(cue);
+      }
       // a música do anúncio só vive no INTRO — fade-out ao avançar (3…2…1 limpo)
       if (phase !== Phase.INTRO) soundManager.stopMusic();
-      if (phase === Phase.REVEAL) soundManager.play('reveal');
-      if (phase === Phase.WHEEL) soundManager.play('wheel');
     };
     const onRoundStarted = ({ type }) => {
       // música própria da ronda se existir; senão o sting genérico
       if (!soundManager.playMusic(`round-${type}`, { loop: true })) soundManager.play('roundStart');
     };
     const onExploded = () => soundManager.play('explosion');
-    const onBombPassed = () => soundManager.play('bombPass');
     const onSteal = () => soundManager.play('steal');
     const onGameEnded = () => {
       if (!soundManager.playMusic('victory')) soundManager.play('victory');
@@ -128,13 +112,11 @@ export function useSoundCues() {
       if (eliminated && eliminated.length) soundManager.play('eliminated');
       else soundManager.play('drain'); // pulso discreto do dreno (1×/s)
     };
-    const onDartHit = ({ eliminated }) => soundManager.play(eliminated ? 'eliminated' : 'buzz');
 
     socket.on(S2C.SCORE, onScore);
     socket.on(S2C.PHASE, onPhase);
     socket.on(S2C.ROUND_STARTED, onRoundStarted);
     socket.on(S2C.BOMB_EXPLODED, onExploded);
-    socket.on(S2C.BOMB_PASSED, onBombPassed);
     socket.on(S2C.STEAL_DONE, onSteal);
     socket.on(S2C.GAME_ENDED, onGameEnded);
     socket.on(S2C.DRAIN_TICK, onDrain);
@@ -143,7 +125,6 @@ export function useSoundCues() {
     socket.on(S2C.GAME_PAUSED, onPaused);
     socket.on(S2C.ROUND_ENDED, onStop);
     socket.on(S2C.GAME_RESET, onStop);
-    socket.on(S2C.DART_HIT, onDartHit);
 
     return () => {
       later.clear();
@@ -151,7 +132,6 @@ export function useSoundCues() {
       socket.off(S2C.PHASE, onPhase);
       socket.off(S2C.ROUND_STARTED, onRoundStarted);
       socket.off(S2C.BOMB_EXPLODED, onExploded);
-      socket.off(S2C.BOMB_PASSED, onBombPassed);
       socket.off(S2C.STEAL_DONE, onSteal);
       socket.off(S2C.GAME_ENDED, onGameEnded);
       socket.off(S2C.DRAIN_TICK, onDrain);
@@ -160,7 +140,6 @@ export function useSoundCues() {
       socket.off(S2C.GAME_PAUSED, onPaused);
       socket.off(S2C.ROUND_ENDED, onStop);
       socket.off(S2C.GAME_RESET, onStop);
-      socket.off(S2C.DART_HIT, onDartHit);
     };
   }, []);
 

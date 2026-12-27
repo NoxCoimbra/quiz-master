@@ -2,6 +2,7 @@
 // dizer. Sem áudio, sem React e sem relógio próprio — por isso testa-se em Node
 // (server/test/hostBrain.test.js). Os ids são os do GUIAO_APRESENTADOR.md.
 import { S2C, Phase } from '../net/protocol.js';
+import { T, unmaskAt } from './stageCues.js';
 
 // Quantas variantes há de cada grupo (grupo-1 … grupo-n)
 const VARIANTS = {
@@ -25,7 +26,7 @@ const OWN_REVEAL = ['bomb', 'dart', 'cadeia', 'finalCountdown', 'reflex', 'point
 
 // A TV encena o resultado: a fala espera por ele para não o denunciar.
 // Tempos dos palcos em display3d/rounds/*/layout.js (a TV clássica é mais rápida).
-const REVEAL_DELAY = { ordering: 5300, interprete: 1000, wheel: 1800, dart: 1300, cadeia: 1300, chaoCai: 3300, theFloor: 1700 };
+const REVEAL_DELAY = { ordering: 6400, interprete: 1000, wheel: 1800, dart: 1300, cadeia: 1300, chaoCai: 3300, theFloor: 1700 };
 const revealDelay = ({ roundType, phaseData }) =>
   roundType === 'salto' ? (phaseData?.revealMs || 0) * 0.95 : REVEAL_DELAY[roundType] || 0;
 
@@ -135,8 +136,11 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
     const prev = mem.chain?.text === data.list?.text ? mem.chain : { picked: 0, out: 0 };
     mem.chain = { text: data.list?.text, picked: picked.length, out: out.length };
     const newPick = picked.length > prev.picked ? picked[picked.length - 1] : null;
-    if (out.length > prev.out) return say([newPick && !newPick.correct ? pick('cadeia-intruso') : 'cadeia-tempo'], { prio: KEY });
-    if (newPick?.correct && chance(0.25)) say(['cadeia-certo'], { prio: BANTER });
+    if (out.length > prev.out) {
+      const stranger = newPick && !newPick.correct;
+      return say([stranger ? pick('cadeia-intruso') : 'cadeia-tempo'], { prio: KEY, delay: (stranger ? T.cadeia.fall : T.cadeia.timeoutFall) + 200 });
+    }
+    if (newPick?.correct && chance(0.25)) say(['cadeia-certo'], { prio: BANTER, delay: T.cadeia.land + 300 });
   }
 
   function chaoCaiReveal(data, delay) {
@@ -322,8 +326,7 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
         case Phase.VOTE: {
           if (!data.done) return fresh('batoteiro-votar') ? say(['batoteiro-votar'], { prio: KEY }) : undefined;
           const { aborted, caughtBy = [], fooled = 0, votes = [] } = data.done;
-          // setas dos votos + apagão até à máscara cair (display3d/rounds/batoteiro/layout.js)
-          const delay = 3600 + votes.length * 380;
+          const delay = unmaskAt(votes.length) + 400;
           if (aborted || (!caughtBy.length && !fooled)) return undefined;
           if (!caughtBy.length) return say(['batoteiro-escapou'], { prio: KEY, delay });
           return say([fooled ? 'batoteiro-dividido' : 'batoteiro-apanhado'], { prio: KEY, delay });
