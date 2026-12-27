@@ -1,8 +1,9 @@
+import { useEffect } from 'react';
 import { sendPick } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
 import { TeamAvatar } from '../../ui/TeamAvatar';
-import { TimerRing } from '../../ui/TimerRing';
+import { ControlHeader } from '../parts';
 
 // Escolha de equipa-alvo: vítima do Ladrão (kind='victim') ou passe da
 // Bomba (kind='pass'). Lista todas menos a própria.
@@ -13,17 +14,15 @@ export function TargetPicker({ kind, title, subtitle, deadline, totalMs, exclude
     (t) => t.teamId !== identity?.teamId && !excludeTeamIds.includes(t.teamId)
   );
 
-  return (
-    <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="font-display text-xl text-accent">{title}</h2>
-          {subtitle && <p className="text-sm text-white/60">{subtitle}</p>}
-        </div>
-        {deadline && <TimerRing deadline={deadline} totalMs={totalMs} size={56} />}
-      </div>
+  useEffect(() => {
+    haptics.yourTurn();
+  }, []);
 
-      <div className="flex flex-col gap-3">
+  return (
+    <div className="flex flex-1 flex-col justify-center gap-5 p-5">
+      <ControlHeader title={title} hint={subtitle} deadline={deadline} totalMs={totalMs} />
+
+      <div className="stagger flex flex-col gap-3.5 short:grid short:grid-cols-2">
         {candidates.map((team) => (
           <button
             key={team.teamId}
@@ -31,11 +30,11 @@ export function TargetPicker({ kind, title, subtitle, deadline, totalMs, exclude
               haptics.lockIn();
               sendPick(kind, team.teamId);
             }}
-            className="flex items-center gap-3 rounded-2xl border border-stage-line bg-stage-800 px-4 py-3 transition-all active:scale-95 hover:border-accent"
+            className="key flex min-w-0 items-center gap-3 rounded-2xl px-3 py-2.5 text-cream"
           >
             <TeamAvatar team={team} size="md" />
-            <span className="min-w-0 flex-1 truncate text-left font-bold text-lg">{team.name}</span>
-            <span className="font-display text-xl text-accent">{team.score}</span>
+            <span className="line-clamp-2 min-w-0 flex-1 text-left text-lg font-bold leading-tight [overflow-wrap:anywhere]">{team.name}</span>
+            <span className="screen rounded-lg px-2.5 py-0.5 font-display text-xl tabular-nums text-accent">{team.score}</span>
           </button>
         ))}
       </div>

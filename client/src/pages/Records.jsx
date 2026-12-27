@@ -17,15 +17,15 @@ function Ranking({ ranking, entries, profileOf, minimums }) {
     accuracy: t(`Precisa de ${minimums.answers} respostas`, `Needs ${minimums.answers} answers`),
   };
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="flex min-w-0 flex-col gap-4">
       <div>
         <h3 className="font-bold"><span aria-hidden="true">{icon}</span> {title}</h3>
-        {hint && <p className="text-sm text-white/60">{hint}</p>}
+        {hint && <p className="text-sm text-cream/85">{hint}</p>}
       </div>
       {first ? (
         <ol className="flex flex-col gap-2">
-          <li>
-            <Link to={`/records/${first.profileId}`} className="flex items-center gap-4 rounded-2xl hover:bg-white/5">
+          <li className="min-w-0">
+            <Link to={`/records/${first.profileId}`} className="flex min-w-0 items-center gap-4 rounded-2xl hover:bg-white/5">
               <ProfileAvatar profile={profileOf(first.profileId)} size="lg" />
               <span className="min-w-0">
                 <span className="block truncate font-display text-xl">{profileOf(first.profileId).name}</span>
@@ -34,15 +34,15 @@ function Ranking({ ranking, entries, profileOf, minimums }) {
             </Link>
           </li>
           {rest.map((entry, i) => (
-            <li key={entry.profileId} className="flex gap-3 text-white/80">
-              <span className="w-5 text-white/60">{i + 2}.</span>
+            <li key={entry.profileId} className="flex gap-3 text-cream/85">
+              <span className="w-5 text-cream/85">{i + 2}.</span>
               <span className="min-w-0 flex-1 truncate">{profileOf(entry.profileId).name}</span>
               <span className="tabular-nums">{format(entry.value)}</span>
             </li>
           ))}
         </ol>
       ) : (
-        <p className="text-white/60">{missing[id] || t('Ainda ninguém', 'Nobody yet')}</p>
+        <p className="text-cream/85">{missing[id] || t('Ainda ninguém', 'Nobody yet')}</p>
       )}
     </Card>
   );
@@ -56,9 +56,9 @@ function Kings({ entries }) {
           <ProfileAvatar profile={profile} size="sm" />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-bold">{icon} {label}</span>
-            <span className="block truncate text-sm text-white/70">{profile.name}</span>
+            <span className="block truncate text-sm text-cream/85">{profile.name}</span>
           </span>
-          <span className="shrink-0 text-sm text-white/70">{detail}</span>
+          <span className="shrink-0 text-sm text-cream/85">{detail}</span>
         </li>
       ))}
     </ul>
@@ -76,7 +76,7 @@ export default function Records() {
   if (profiles.length === 0) {
     return (
       <RecordsPage title={TITLE}>
-        <p className="max-w-prose text-lg text-white/75">
+        <p className="max-w-prose text-lg text-cream/85">
           {t(
             'Ainda não há perfis. Ao entrar no jogo, deixa ligado “Guardar o meu perfil” e os recordes começam a contar.',
             'No profiles yet. When joining the game, leave “Save my profile” on and records start counting.'
@@ -98,11 +98,11 @@ export default function Records() {
       <Section title={t('Jogadores', 'Players')}>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {byWins.map((p) => (
-            <li key={p.profileId}>
-              <Link to={`/records/${p.profileId}`} className="flex h-full items-center gap-4 rounded-2xl bg-stage-800 p-3 hover:bg-stage-700">
+            <li key={p.profileId} className="min-w-0">
+              <Link to={`/records/${p.profileId}`} className="flex h-full items-center gap-4 key key-thin rounded-2xl p-3 text-cream hover:brightness-110">
                 <ProfileAvatar profile={profileOf(p.profileId)} size="lg" />
-                <span className="min-w-0 text-sm text-white/75">
-                  <span className="block truncate font-display text-lg text-white">{profileOf(p.profileId).name}</span>
+                <span className="min-w-0 text-sm text-cream/85">
+                  <span className="block truncate font-display text-lg text-cream">{profileOf(p.profileId).name}</span>
                   <span className="block">{gamesText(p.games)}, {wins(p.wins)}</span>
                   {p.bestRound && <span className="block truncate">{roundIcon(p.bestRound)} {roundName(roundNames, p.bestRound)}</span>}
                   {p.bestCategory && <span className="block truncate">🎓 {p.bestCategory}</span>}

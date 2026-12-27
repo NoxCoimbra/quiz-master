@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Camera, Plus, Trophy } from 'lucide-react';
+import { Plus, Trophy } from 'lucide-react';
 import { join } from '../net/socket';
 import { useStore, useTeams, useYou } from '../state/store';
 import { loadLastProfile } from '../state/identity';
 import { useHello } from '../hooks/useHello';
-import { compressImage } from '../lib/compressImage';
 import { PRESETS, presetFor } from '../lib/characters';
 import { useApi } from '../profiles/api';
 import { games, sameName, wins } from '../profiles/format';
 import { ProfileAvatar } from '../profiles/ProfileAvatar';
+import { CharacterStage } from '../ui/CharacterStage';
 import { CharacterPicker } from '../ui/CharacterPicker';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { LogoLockup } from '../ui/LogoLockup';
@@ -23,7 +23,6 @@ const ERROR_MESSAGES = {
   perfil_existe: t('Já há um perfil com este nome', 'There is already a profile with this name'),
   perfil_inexistente: t('Este perfil foi apagado', 'This profile was deleted'),
 };
-const PHOTO_ERROR = t('Não foi possível usar essa foto', "Couldn't use that photo");
 
 // ── Quem joga? ────────────────────────────────────────────────────────
 function ProfileList({ profiles, onPick, onNew }) {
@@ -34,8 +33,8 @@ function ProfileList({ profiles, onPick, onNew }) {
   const sorted = [...profiles].sort((a, b) => (b.id === lastId) - (a.id === lastId) || b.games - a.games);
 
   return (
-    <div className="flex w-full max-w-sm flex-col gap-3 animate-slide-up">
-      <h2 className="mb-1 text-center font-display text-2xl">{t('Quem joga?', "Who's playing?")}</h2>
+    <div className="flex w-full max-w-sm flex-col gap-4 animate-slide-up">
+      <h2 className="mb-1 text-center font-display text-3xl">{t('Quem joga?', "Who's playing?")}</h2>
       {sorted.map((profile) => {
         const playing = isPlaying(profile.id);
         return (
@@ -44,12 +43,12 @@ function ProfileList({ profiles, onPick, onNew }) {
             type="button"
             disabled={playing}
             onClick={() => onPick(profile)}
-            className="flex items-center gap-4 rounded-2xl bg-stage-800 p-3 text-left transition-transform active:scale-[0.98] disabled:opacity-50"
+            className="key flex min-w-0 items-center gap-4 rounded-2xl p-3 text-left text-cream disabled:opacity-50"
           >
             <ProfileAvatar profile={profile} size="md" />
             <span className="min-w-0">
-              <span className="block truncate text-xl font-bold">{profile.name}</span>
-              <span className="block text-sm text-white/70">
+              <span className="line-clamp-2 text-xl font-bold leading-tight [overflow-wrap:anywhere]">{profile.name}</span>
+              <span className="block text-sm text-cream/80">
                 {playing ? t('Já está a jogar', 'Already playing') : `${games(profile.games)}, ${wins(profile.wins)}`}
               </span>
             </span>
@@ -59,9 +58,9 @@ function ProfileList({ profiles, onPick, onNew }) {
       <button
         type="button"
         onClick={onNew}
-        className="flex items-center gap-4 rounded-2xl border-2 border-dashed border-stage-line p-3 text-left text-xl font-bold transition-transform active:scale-[0.98]"
+        className="key key-accent flex items-center gap-4 rounded-2xl p-3 text-left font-display text-xl"
       >
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-stage-800">
+        <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-stage-950 text-accent">
           <Plus className="size-7" />
         </span>
         {t('Sou novo aqui', "I'm new here")}
@@ -70,56 +69,32 @@ function ProfileList({ profiles, onPick, onNew }) {
   );
 }
 
-// ── Nome, foto e personagem — de um perfil guardado ou de alguém novo ─
-function JoinForm({ profile, profiles, submitting, error, onError, onJoin, onPickProfile, onBack }) {
+// ── Nome e personagem — de um perfil guardado ou de alguém novo ───────
+function JoinForm({ profile, profiles, submitting, error, onJoin, onPickProfile, onBack }) {
   const [name, setName] = useState('');
-  const [avatar, setAvatar] = useState(null);
   const [characterId, setCharacterId] = useState(() => presetFor(profile?.character)?.id ?? null);
   const [save, setSave] = useState(true);
-  const fileRef = useRef(null);
 
-  const photo = avatar || profile?.avatarUrl;
   const namesake = !profile && profiles.find((p) => sameName(p.name, name));
   const blocked = !profile && (!name.trim() || (save && namesake));
-
-  async function onPickAvatar(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      setAvatar(await compressImage(file));
-    } catch {
-      onError(PHOTO_ERROR);
-    }
-  }
 
   function onSubmit(e) {
     e.preventDefault();
     // vai a receita completa: um dia pode vir de um editor em vez de um preset
     const character = PRESETS.find((p) => p.id === characterId)?.recipe;
-    onJoin(profile ? { profileId: profile.id, avatar, character } : { name: name.trim(), avatar, character, saveProfile: save });
+    onJoin(profile ? { profileId: profile.id, character } : { name: name.trim(), character, saveProfile: save });
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex w-full max-w-sm flex-col items-center gap-5 animate-slide-up">
-      <button
-        type="button"
-        onClick={() => fileRef.current?.click()}
-        aria-label={t('Escolher foto', 'Choose photo')}
-        className="group relative size-32 overflow-hidden rounded-full border-4 border-dashed border-stage-line bg-stage-800 transition-colors hover:border-accent"
-      >
-        {photo ? (
-          <img src={photo} alt="" className="size-full object-cover" />
-        ) : (
-          <span className="flex size-full flex-col items-center justify-center gap-1 text-white/60">
-            <Camera className="size-8" />
-            <span className="text-xs">{t('Foto (opcional)', 'Photo (optional)')}</span>
-          </span>
-        )}
-      </button>
-      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickAvatar} />
+    <form onSubmit={onSubmit} className="flex w-full max-w-sm flex-col items-center gap-5 animate-slide-up short:max-w-2xl">
+      <CharacterStage
+        key={characterId}
+        team={{ name: profile?.name || name.trim(), character: PRESETS.find((p) => p.id === characterId)?.recipe ?? profile?.character }}
+        size="min(42vw, 24dvh, 11rem)"
+      />
 
       {profile ? (
-        <h2 className="font-display text-3xl">{profile.name}</h2>
+        <h2 className="max-w-full break-words text-center font-display text-3xl">{profile.name}</h2>
       ) : (
         <>
           <input
@@ -127,27 +102,28 @@ function JoinForm({ profile, profiles, submitting, error, onError, onJoin, onPic
             onChange={(e) => setName(e.target.value)}
             maxLength={20}
             placeholder={t('O teu nome ou da equipa', 'Your name or team name')}
+            aria-label={t('O teu nome ou da equipa', 'Your name or team name')}
             autoComplete="off"
-            className="w-full rounded-2xl border border-stage-line bg-stage-800 px-5 py-4 text-center text-xl font-bold text-white placeholder-white/40 outline-none focus:border-accent"
+            className="field w-full px-3 py-4 text-center text-xl font-bold"
           />
           {namesake && (
             <button
               type="button"
               onClick={() => onPickProfile(namesake)}
-              className="flex w-full items-center gap-3 rounded-2xl bg-stage-700 p-3 text-left active:scale-[0.98]"
+              className="key key-quiet flex w-full items-center gap-3 rounded-2xl p-3 text-left"
             >
               <ProfileAvatar profile={namesake} size="md" />
               <span>
                 <span className="block font-bold">{t(`És o perfil ${namesake.name}?`, `Is that you, ${namesake.name}?`)}</span>
-                <span className="block text-sm text-white/75">{t('Toca para o usar, ou escolhe outro nome', 'Tap to use it, or choose another name')}</span>
+                <span className="block text-sm text-cream/85">{t('Toca para o usar, ou escolhe outro nome', 'Tap to use it, or choose another name')}</span>
               </span>
             </button>
           )}
-          <label className="flex w-full items-center gap-3 rounded-2xl bg-stage-800 p-4">
+          <label className="flex w-full items-center gap-3 rounded-2xl border-2 border-stage-line bg-stage-900 p-4">
             <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)} className="size-6 shrink-0 accent-accent" />
             <span>
               <span className="block font-bold">{t('Guardar o meu perfil', 'Save my profile')}</span>
-              <span className="block text-sm text-white/70">{t('Para os recordes e para a próxima vez', 'For the records and for next time')}</span>
+              <span className="block text-sm text-cream/80">{t('Para os recordes e para a próxima vez', 'For the records and for next time')}</span>
             </span>
           </label>
         </>
@@ -155,13 +131,13 @@ function JoinForm({ profile, profiles, submitting, error, onError, onJoin, onPic
 
       <CharacterPicker value={characterId} onChange={setCharacterId} />
 
-      {error && <p role="alert" className="font-bold text-danger">{error}</p>}
+      {error && <p role="alert" className="flex items-center gap-2 rounded-2xl bg-danger px-4 py-3 text-center font-bold text-white animate-shake">{error}</p>}
 
-      <Button type="submit" disabled={submitting || !!blocked} className="sticky bottom-4 z-10 w-full py-4 text-xl shadow-2xl disabled:bg-stage-700 disabled:text-white disabled:opacity-100">
+      <Button type="submit" disabled={submitting || !!blocked} className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] short:static z-10 w-full rounded-3xl py-4 font-display text-2xl [--key-depth:8px] disabled:text-cream disabled:opacity-100 disabled:[--key-face:var(--color-stage-700)]">
         {submitting ? t('A entrar…', 'Joining…') : t('Entrar no Jogo', 'Join the Game')}
       </Button>
       {onBack && (
-        <button type="button" onClick={onBack} className="min-h-11 font-bold text-white/75">
+        <button type="button" onClick={onBack} className="min-h-11 px-4 font-bold text-cream/90 underline underline-offset-4">
           {t('Não sou eu', 'Not me')}
         </button>
       )}
@@ -178,8 +154,13 @@ export default function Join() {
 
   // null = lista de perfis; { profile } = confirmar esse perfil ou (sem ele) alguém novo
   const [choice, setChoice] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(undefined); // joinResult que havia ao carregar em "Entrar"
+  const answered = attempt !== undefined && joinResult !== attempt;
+  const submitting = attempt !== undefined && !answered;
+  const error =
+    answered && !joinResult?.ok
+      ? ERROR_MESSAGES[joinResult?.code] || t('Não foi possível entrar. Tenta outra vez.', "Couldn't join. Try again.")
+      : null;
 
   // sessão retomada (identidade válida) → direto para o comando
   useEffect(() => {
@@ -187,17 +168,11 @@ export default function Join() {
   }, [you, navigate]);
 
   useEffect(() => {
-    if (!joinResult) return;
-    if (joinResult.ok) {
-      navigate('/play', { replace: true });
-    } else {
-      setSubmitting(false);
-      setError(ERROR_MESSAGES[joinResult.code] || t('Não foi possível entrar. Tenta outra vez.', "Couldn't join. Try again."));
-    }
+    if (joinResult?.ok) navigate('/play', { replace: true });
   }, [joinResult, navigate]);
 
   function choose(next) {
-    setError(null);
+    setAttempt(undefined);
     setChoice(next);
   }
 
@@ -208,7 +183,7 @@ export default function Join() {
   if (ready && !choice && profiles.length === 0) setChoice({ profile: null });
 
   return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-8 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <div className="app min-h-dvh flex flex-col items-center justify-center gap-7 p-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <ConnectionBanner />
       <div className="animate-slide-up text-center">
         <LogoLockup />
@@ -222,19 +197,17 @@ export default function Join() {
           profiles={profiles}
           submitting={submitting}
           error={error}
-          onError={setError}
           onPickProfile={(profile) => choose({ profile })}
           onBack={profiles.length > 0 ? () => choose(null) : null}
           onJoin={(payload) => {
-            setError(null);
-            setSubmitting(true);
+            setAttempt(joinResult);
             join(payload);
           }}
         />
       )}
 
       {profiles.length > 0 && !choice && (
-        <Link to="/records" className="flex min-h-11 items-center gap-2 font-bold text-white/75 hover:text-white">
+        <Link to="/records" className="flex min-h-11 items-center gap-2 font-bold text-cream/90 hover:text-accent">
           <Trophy className="size-5" /> {t('Ver o quadro de honra', 'See the hall of fame')}
         </Link>
       )}

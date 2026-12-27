@@ -1,5 +1,6 @@
 import { useStore } from '../../state/store';
-import { TimerRing } from '../../ui/TimerRing';
+import { Ban, Check } from 'lucide-react';
+import { ControlHeader } from '../parts';
 import { FourAnswerButtons } from './FourAnswerButtons';
 import { t } from '../../i18n';
 
@@ -18,29 +19,26 @@ export function InterpreteControls({ round, you }) {
 
   if (isDescriber && mySecret) {
     return (
-      <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl text-accent">{t('Descreves TU', 'YOU describe')}</h2>
-          {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />}
+      <div className="flex flex-1 flex-col justify-center gap-5 p-5">
+        <ControlHeader title={t('Descreves TU', 'YOU describe')} hint={t('Em voz alta, sem dizer o nome', 'Out loud, without saying the name')} round={round} />
+
+        <div className="screen rounded-3xl border-4 border-success px-4 py-5 text-center animate-flip-reveal">
+          <div className="flex items-center justify-center gap-1.5 font-bold text-cream/85"><Check className="size-5 text-success" strokeWidth={4} aria-hidden="true" />{t('A resposta certa é', 'The correct answer is')}</div>
+          <div className="mt-1 break-words font-display text-3xl text-success">{mySecret.correctText}</div>
         </div>
 
-        <div className="rounded-2xl border-2 border-success bg-success/10 px-5 py-4 text-center">
-          <div className="text-xs uppercase tracking-widest text-white/50">{t('A resposta certa é', 'The correct answer is')}</div>
-          <div className="mt-1 font-display text-3xl text-success">{mySecret.correctText}</div>
-        </div>
-
-        <div className="rounded-2xl border border-danger/60 bg-danger/10 px-5 py-4">
-          <div className="text-center text-xs uppercase tracking-widest text-danger">{t('Palavras proibidas', 'Forbidden words')}</div>
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
+        <div className="rounded-3xl border-4 border-danger bg-stage-900 px-4 py-4">
+          <div className="flex items-center justify-center gap-1.5 text-center font-bold text-danger"><Ban className="size-5" strokeWidth={3} aria-hidden="true" />{t('Palavras proibidas', 'Forbidden words')}</div>
+          <div className="stagger mt-3 flex flex-wrap justify-center gap-2">
             {(mySecret.forbidden || []).map((word) => (
-              <span key={word} className="rounded-full bg-danger/20 px-3 py-1 font-bold text-danger line-through">
+              <span key={word} className="max-w-full break-words rounded-xl bg-danger px-3 py-1 text-lg font-bold text-white line-through decoration-2">
                 {word}
               </span>
             ))}
           </div>
         </div>
 
-        <p className="text-center text-sm text-white/60">
+        <p className="text-center font-bold text-cream/85">
           {t(
             'Descreve EM VOZ ALTA para a sala — ganhas 10 pontos por cada equipa que acertar!',
             'Describe it OUT LOUD to the room — you earn 10 points for each team that gets it right!'
@@ -52,7 +50,7 @@ export function InterpreteControls({ round, you }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <div className="mx-6 mt-4 rounded-2xl border border-accent/40 bg-accent/10 px-4 py-2 text-center text-sm text-accent animate-pop-in">
+      <div className="mx-5 mt-4 rounded-2xl border-2 border-accent bg-stage-900 px-4 py-2 text-center font-bold text-accent animate-pop-in short:mt-2 short:py-1">
         {t(
           `Ouve ${round.phaseData?.describerName || 'quem descreve'} e responde`,
           `Listen to ${round.phaseData?.describerName || 'the describer'} and answer`
