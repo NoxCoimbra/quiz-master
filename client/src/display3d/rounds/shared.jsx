@@ -113,7 +113,7 @@ export function Figure({ team, mood = 'idle', stance = 'free', motion = null, di
           standIn
         )}
       </group>
-      {tag && <NameTag team={team} y={2.75 * scale} dimmed={dimmed} />}
+      {tag && <NameTag team={team} y={2.98 * scale} dimmed={dimmed} />}
     </group>
   );
 }

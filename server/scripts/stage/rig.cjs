@@ -22,6 +22,7 @@ if (process.env.STAGE_SLOW) {
     finalCountdown: { interQuestionMs: 240000, timeLimit: 600 },
     dart: { timeLimit: 600, dartTimeoutSec: 600 },
     wheel: { timeLimit: 600, effectRevealSec: 600, spinTriggerTimeoutSec: 600 },
+    reflex: { flashIntervalMs: 8000 },
     oQueEIsto: { answerTimeoutSec: 600 },
     theFloor: { clockSec: 600, resultSec: 240, matchupSec: 240 },
   };

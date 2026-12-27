@@ -322,7 +322,7 @@ export function InterpreteStage({ round, teams, reducedMotion }) {
           <Actor
             team={describer}
             // fala com as mãos; no fim espera, aflito, pelo veredicto
-            mood={flopped ? 'lose' : glory ? 'win' : isReveal ? 'nervous' : 'talk'}
+            mood={flopped ? 'dizzy' : glory ? 'win' : isReveal ? 'nervous' : 'talk'}
             dimmed={!describer.connected}
             scale={FIGURE}
           />

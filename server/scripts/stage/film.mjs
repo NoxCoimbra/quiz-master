@@ -227,17 +227,20 @@ const scenes = {
     await next;
     await s.hold();
     let done = result();
+    // a página fica atrás do servidor; salta-se até ao instante do desfecho
+    const lag = async ({ at }) => Math.max(0, at - (await s.page.evaluate(() => Date.now())) - 40);
+    const catchUp = async () => { while (Date.now() < (await s.page.evaluate(() => Date.now())) + 250) await s.sleep(50); };
+    await catchUp();
     s.players[2].buzz();
-    await done;
-    await s.film('1-esmaga', { frames: 12, stepMs: 120 });
+    await s.film('1-esmaga', { frames: 12, stepMs: 90, skipMs: await lag(await done) });
     await s.resume();
     next = flash(false);
     await next;
     await s.hold();
     done = result();
+    await catchUp();
     s.players[0].buzz();
-    await done;
-    await s.film('2-falsa-partida', { frames: 16, stepMs: 130 });
+    await s.film('2-falsa-partida', { frames: 16, stepMs: 110, skipMs: await lag(await done) });
   },
 };
 await scenes[round]();

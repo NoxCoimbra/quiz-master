@@ -184,7 +184,12 @@ export async function startStage({
     async hold() {
       if (held) return;
       held = true;
-      await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 400));
+      // o relógio continua a andar até ao comando chegar: com a máquina ocupada, mais folga
+      for (const slack of [400, 1200, 4000]) {
+        const done = await page.evaluate(() => Date.now()).then((now) => page.clock.pauseAt(new Date(now + slack))).then(() => true, () => false);
+        if (done) return;
+      }
+      throw new Error('não consegui parar o relógio da página');
     },
     async resume() {
       held = false;
