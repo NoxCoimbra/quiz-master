@@ -3,7 +3,6 @@ import { Component, Suspense, useCallback, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Billboard } from '@react-three/drei';
 import { Vector3 } from 'three';
-import { serverNow } from '../../state/store';
 import { PlayerCharacter } from '../players/PlayerCharacter';
 import { fitText, themeColor, useCanvasTexture } from '../useCanvasTexture';
 
@@ -11,15 +10,9 @@ import { fitText, themeColor, useCanvasTexture } from '../useCanvasTexture';
 
 export const teamHex = (team) => themeColor(`--color-team-${Math.abs(team.colorId ?? 0) % 8}`);
 
-// Milissegundos desde que a fase atual começou, pelo relógio do servidor. Com
-// prazo usa-se o prazo (sobrevive a pausas e a religações); sem prazo, o
-// serverTime da fase. As animações dos palcos são função deste valor — a TV
-// nunca decide nada, só desenha.
-export function phaseElapsedMs(round) {
-  if (!round) return 0;
-  if (round.deadline && round.durationMs) return Math.max(0, round.durationMs - (round.deadline - serverNow()));
-  return Math.max(0, serverNow() - (round.serverTime || serverNow()));
-}
+// Milissegundos desde que a fase atual começou. As animações dos palcos são
+// função deste valor — a TV nunca decide nada, só desenha.
+export { phaseElapsedMs } from '../phaseClock';
 
 export const clamp01 = (value) => Math.min(1, Math.max(0, value));
 export const smooth = (value) => {

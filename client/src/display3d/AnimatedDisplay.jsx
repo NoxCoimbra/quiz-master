@@ -1,17 +1,20 @@
-import { Suspense, useEffect, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
-import { PerformanceMonitor } from '@react-three/drei';
+import { Suspense, memo, useEffect, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { PerformanceMonitor, useProgress } from '@react-three/drei';
 import { useGame, useRound, useStore, useTeams } from '../state/store';
 import { CameraRig } from './CameraRig';
 import { Confetti } from './Confetti';
 import { Hud } from './Hud';
-import { Podiums } from './Podiums';
-import { Presenter } from './Presenter';
 import { Studio } from './Studio';
-import { podiumSlot } from './layout';
+import { StudioShow } from './StudioShow';
 import { stageFor } from './rounds';
+import { THEME } from './theme';
 import { useReducedMotion } from './useReducedMotion';
 import { useShowDirector } from './useShowDirector';
+import { useStageSwap } from './useStageSwap';
+import './show.css';
+
+const STUDIO = 'studio';
 
 // Se a GPU perder o contexto a meio da festa, a TV passa ao modo clássico.
 function ContextGuard({ onLost }) {
@@ -25,54 +28,84 @@ function ContextGuard({ onLost }) {
   return null;
 }
 
+// Avisa quando o palco acabado de montar já foi desenhado alguns frames (e, ao
+// abrir a TV, quando os modelos já chegaram).
+function FrameGate({ take, onReady }) {
+  const frames = useRef(0);
+  useFrame(() => {
+    if (useProgress.getState().active) return;
+    frames.current += 1;
+    if (frames.current === 4) onReady(take);
+  });
+  return null;
+}
+
+// O que está dentro do canvas. `frozen`: a cortina ainda vai a entrar e o palco
+// que sai de cena fica como estava, sem ver o estado da fase seguinte.
+const Scenery = memo(
+  function Scenery({ shown, show, round, gameResult, teams, lockedIds, reducedMotion }) {
+    const stage = shown === STUDIO ? null : stageFor(shown);
+    return (
+      <>
+        {stage?.camera !== false && <CameraRig shot={show.shot} count={teams.length} reducedMotion={reducedMotion} />}
+        {stage?.studio !== false && <Studio lighting={show.lighting} logo={show.wallTitle} reducedMotion={reducedMotion} />}
+        {stage ? (
+          <Suspense fallback={null}>
+            <stage.Stage round={round} gameResult={gameResult} teams={teams} reducedMotion={reducedMotion} />
+            {show.scene === 'victory' && !reducedMotion && <Confetti />}
+          </Suspense>
+        ) : (
+          <StudioShow show={show} teams={teams} round={round} lockedIds={lockedIds} reducedMotion={reducedMotion} />
+        )}
+      </>
+    );
+  },
+  (_, next) => next.frozen
+);
+
 // A TV animada: o mesmo estado da store, desenhado num estúdio 3D + HUD em DOM.
 export default function AnimatedDisplay({ onFail }) {
   const game = useGame();
   const round = useRound();
   const teams = useTeams();
   const gameResult = useStore((s) => s.gameResult);
-  const roundName = useStore((s) => s.catalog.find((r) => r.type === s.round?.roundType)?.name);
+  const lockedIds = useStore((s) => s.answeredTeamIds);
   const reducedMotion = useReducedMotion();
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, 1.5));
 
   const show = useShowDirector({ game, round, gameResult });
-  const focusIndex = teams.findIndex((team) => team.teamId === show.focusTeamId);
-  const lookAt = focusIndex >= 0 ? podiumSlot(focusIndex, teams.length).position : show.gaze;
-  // ronda com palco próprio: sai o apresentador e os pódios, entra o palco dela
+  // ronda com palco próprio: sai o estúdio com os pódios, entra o palco dela
   // (e fica no fim do jogo, se a ronda trouxer plano de vitória)
-  const stage = stageFor(show.stageType);
+  const { shown, take, frozen, curtain, onReady } = useStageSwap(show.stageType || STUDIO);
 
   return (
-    <>
-      <div className="fixed inset-0" aria-hidden="true">
+    <div style={THEME.hud} data-scene={show.scene} data-stage={shown} data-curtain={curtain}>
+      <div className="fixed inset-0" style={{ background: THEME.background }} aria-hidden="true">
         <Canvas
           dpr={dpr}
           camera={{ fov: 32, near: 0.3, far: 90, position: [0, 3, 16] }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
           fallback={null}
         >
+          <color attach="background" args={[THEME.background]} />
           <ContextGuard onLost={onFail} />
           <PerformanceMonitor onDecline={() => setDpr((value) => Math.max(0.75, value - 0.25))} />
-          {stage?.camera !== false && (
-            <CameraRig shot={show.shot} count={teams.length} focusIndex={focusIndex} reducedMotion={reducedMotion} />
-          )}
-          {stage?.studio !== false && (
-            <Studio lighting={show.lighting} title={show.wallTitle ? roundName || 'QUIZ MASTER' : ''} reducedMotion={reducedMotion} dais={!stage} />
-          )}
-          {stage ? (
-            <Suspense fallback={null}>
-              <stage.Stage key={show.stageType} round={round} gameResult={gameResult} teams={teams} reducedMotion={reducedMotion} />
-            </Suspense>
-          ) : (
-            <>
-              <Podiums teams={teams} states={show.podiums} risers={show.risers} finale={show.scene === 'victory'} />
-              <Presenter mood={show.mood} talking={show.talking} lookAt={lookAt} />
-            </>
-          )}
-          {show.scene === 'victory' && !reducedMotion && <Confetti />}
+          <Scenery
+            key={take}
+            shown={shown}
+            frozen={frozen}
+            show={show}
+            round={round}
+            gameResult={gameResult}
+            teams={teams}
+            lockedIds={lockedIds}
+            reducedMotion={reducedMotion}
+          />
+          <FrameGate key={`gate-${take}`} take={take} onReady={onReady} />
         </Canvas>
       </div>
-      <Hud scene={show.scene} game={game} round={round} gameResult={gameResult} />
-    </>
+      <div className="tv-curtain" data-state={curtain} aria-hidden="true" />
+      <Hud show={show} game={game} round={round} gameResult={gameResult} />
+    </div>
   );
 }

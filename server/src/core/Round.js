@@ -281,7 +281,7 @@ class Round {
     // micro-fase: TV revela a categoria escolhida e segue automaticamente
     this.setPhase(
       Phase.CATEGORY_PICK,
-      { chosen: category, chooserTeamId: pick.chooserTeamId },
+      { chosen: category, chooserTeamId: pick.chooserTeamId, options: pick.options },
       { inMs: 2500, key: 'round:categoryReveal', onExpire: () => pick.onChosen(category) }
     );
   }

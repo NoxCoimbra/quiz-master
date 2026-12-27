@@ -2,7 +2,7 @@
 
 Jogo de quiz estilo **BUZZ** para festas em rede local. Uma TV, um anfitrião, e
 até 8 equipas nos telemóveis com 4 botões coloridos + um botão vermelho.
-16 mini-jogos, em português ou inglês. A TV tem um modo animado em 3D (`/display?mode=animated`).
+16 mini-jogos, em português ou inglês. A TV (`/display`) é um estúdio 3D animado; sem WebGL2, ou com `?mode=classic`, usa o ecrã 2D.
 
 ## Arranque rápido
 

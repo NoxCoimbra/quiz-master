@@ -29,7 +29,7 @@ export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function startStage({
   teams = 4,
-  mode = 'animated', // 'animated' (3D) | 'classic' (2D)
+  mode = 'animated', // 'animated' (3D, a omissão da TV: sem ?mode=) | 'classic' (2D)
   out = '/tmp/stage-shots',
   port = 3900 + Math.floor(Math.random() * 90),
   lang = process.env.QUIZ_LANG || 'pt',
@@ -83,7 +83,8 @@ export async function startStage({
 
   // ── telemóveis ──
   const players = [];
-  for (let i = 0; i < teams; i++) {
+  const join = async () => {
+    const i = players.length;
     const socket = connect();
     const player = {
       socket,
@@ -109,17 +110,23 @@ export async function startStage({
         resolve();
       });
     });
-  }
+    return player;
+  };
+  for (let i = 0; i < teams; i++) await join();
 
   // ── TV ──
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--window-size=${viewport.width},${viewport.height}`] });
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   const consoleErrors = [];
-  page.on('console', (message) => message.type() === 'error' && consoleErrors.push(message.text()));
+  const fallbacks = []; // fases que caíram na cena 2D de recurso: tem de ficar vazio
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+    if (message.text().includes('[tv3d] cena 2D')) fallbacks.push(message.text());
+  });
   page.on('pageerror', (error) => consoleErrors.push(`pageerror: ${error.message}`));
   // a consola só diz "404": aqui fica o URL que falhou
   page.on('response', (response) => response.status() >= 400 && consoleErrors.push(`HTTP ${response.status()} ${response.url()}`));
-  await page.goto(`${url}/display?mode=${mode}`);
+  await page.goto(`${url}/display${mode === 'animated' ? '' : `?mode=${mode}`}`);
   await sleep(800);
   await page.mouse.click(viewport.width / 2, viewport.height / 2); // "toca no ecrã para começar"
   await sleep(mode === 'animated' ? 6000 : 1500); // modelos a carregar em GL por software
@@ -143,6 +150,8 @@ export async function startStage({
     admin,
     players,
     consoleErrors,
+    fallbacks,
+    join, // mais uma equipa a entrar com a TV já aberta
     sleep,
     phase,
     get round() {

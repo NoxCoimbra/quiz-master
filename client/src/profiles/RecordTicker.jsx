@@ -21,7 +21,8 @@ export function RecordTicker() {
   const profile = data.profiles.find((p) => p.id === best.profileId);
   return (
     <div key={id} className="flex items-center gap-4 rounded-2xl bg-stage-800/80 px-6 py-3 text-xl animate-slide-up">
-      <ProfileAvatar profile={profile} size="md" />
+      {/* na TV mostra-se a personagem, nunca uma foto */}
+      <ProfileAvatar profile={{ ...profile, avatarUrl: null }} size="md" />
       <span>
         <span className="block text-base text-white/70">{icon} {title}</span>
         <span className="block font-bold">{profile.name} · {format(best.value)}</span>
