@@ -56,6 +56,19 @@ function validateItem(item, bankName) {
         errors.push(`${where}: correct tem de ser uma permutação dos índices 0-3`);
       }
       break;
+    case 'numeric': {
+      const steps = (item.max - item.min) / item.step;
+      if (!(item.step > 0) || !(item.max > item.min)) {
+        errors.push(`${where}: precisa de min < max e passo > 0`);
+      } else if (item.answer < item.min || item.answer > item.max) {
+        errors.push(`${where}: a resposta (${item.answer}) tem de estar entre min e max`);
+      } else if (steps > 2000 || steps < 10) {
+        errors.push(`${where}: (max − min) / passo tem de dar entre 10 e 2000 posições (dá ${steps})`);
+      } else if (Math.abs((item.answer - item.min) / item.step - Math.round((item.answer - item.min) / item.step)) > 1e-9) {
+        errors.push(`${where}: a resposta não é atingível com este passo`);
+      }
+      break;
+    }
     case 'lista':
       if (!Array.isArray(item.items) || item.items.length < 7 || item.items.length > 12) {
         errors.push(`${where}: lista precisa de 7-12 itens`);
@@ -99,12 +112,11 @@ function choiceDemand(roundCfg) {
   switch (roundCfg.type) {
     case 'fastFinger': return roundCfg.blocks * roundCfg.questionsPerBlock;
     case 'pointThief': return roundCfg.blocks * roundCfg.questionsPerBlock;
-    case 'buzzQueue': return roundCfg.questionCount;
     case 'highStakes': return roundCfg.questionCount;
     case 'wheel': return roundCfg.spins;
     case 'dart': return roundCfg.questionCount;
     case 'batoteiro': return roundCfg.questionCount;
-    case 'confianca': return roundCfg.questionCount;
+    case 'oQueEIsto': return roundCfg.questionCount;
     case 'bomb': return roundCfg.bombs * 6; // estimativa: rastilho de 45-60s ≈ 6 perguntas por bomba
     case 'finalCountdown': return 15; // estimativa de perguntas até restar 1 equipa
     default: return 0;
@@ -122,9 +134,32 @@ function validateAgainstConfig(banks, gameConfig) {
     );
   }
 
-  const boolCfg = rounds.find((r) => r.type === 'streak');
-  if (boolCfg && boolCfg.questionCount > banks.boolean.length) {
-    errors.push(`streak pede ${boolCfg.questionCount} perguntas V/F mas só existem ${banks.boolean.length}`);
+  const chaoCfg = rounds.find((r) => r.type === 'chaoCai');
+  const boolDemand = chaoCfg ? chaoCfg.waves * chaoCfg.maxQuestionsPerWave : 0;
+  if (boolDemand > banks.boolean.length) {
+    errors.push(`chaoCai pede ${boolDemand} perguntas V/F mas só existem ${banks.boolean.length}`);
+  }
+
+  const saltoCfg = rounds.find((r) => r.type === 'salto');
+  if (saltoCfg && saltoCfg.questionCount > (banks.numeric || []).length) {
+    errors.push(`salto pede ${saltoCfg.questionCount} perguntas numéricas mas só existem ${(banks.numeric || []).length}`);
+  }
+
+  const oqeCfg = rounds.find((r) => r.type === 'oQueEIsto');
+  if (oqeCfg) {
+    const led = new Set(imageLedCategories(banks.choice, oqeCfg.imageLedRatio));
+    const supply = banks.choice.filter((q) => led.has(q.category) && q.media?.type === 'image').length;
+    if (supply < oqeCfg.questionCount) {
+      errors.push(`oQueEIsto pede ${oqeCfg.questionCount} perguntas de imagem mas só existem ${supply}`);
+    }
+  }
+
+  const floorCfg = rounds.find((r) => r.type === 'theFloor');
+  if (floorCfg) {
+    const topics = duelCategories(banks.pairs, floorCfg.minCategoryItems);
+    if (topics.length < gameConfig.maxTeams) {
+      errors.push(`theFloor precisa de >=${gameConfig.maxTeams} temas de pares com >=${floorCfg.minCategoryItems} itens (existem ${topics.length})`);
+    }
   }
 
   const orderingCfg = rounds.find((r) => r.type === 'ordering');
@@ -134,11 +169,6 @@ function validateAgainstConfig(banks, gameConfig) {
     if (viable.length < 1) {
       errors.push(`nenhuma categoria de ordenação tem ${orderingCfg.questionCount} perguntas`);
     }
-  }
-
-  const memoryCfg = rounds.find((r) => r.type === 'memory');
-  if (memoryCfg && memoryCfg.questionCount > banks.memory.length) {
-    errors.push(`memória pede ${memoryCfg.questionCount} perguntas mas só existem ${banks.memory.length}`);
   }
 
   const reflexCfg = rounds.find((r) => r.type === 'reflex');
@@ -188,6 +218,21 @@ function validateMedia(banks, mediaRoots) {
   return errors;
 }
 
+// Temas em que a imagem É a pergunta (bandeiras, quadros, mapas…): pelo menos
+// `ratio` das perguntas do tema trazem imagem. Usado pelo "O Que É Isto?".
+function imageLedCategories(choiceBank, ratio = 0.8) {
+  return Object.entries(groupByCategory(choiceBank))
+    .filter(([, qs]) => qs.filter((q) => q.media?.type === 'image').length / qs.length >= ratio)
+    .map(([category]) => category);
+}
+
+// Temas de pares com itens suficientes para um duelo inteiro do Território.
+function duelCategories(pairsBank, minItems) {
+  return Object.entries(groupByCategory(pairsBank))
+    .filter(([, items]) => items.length >= minItems)
+    .map(([category]) => category);
+}
+
 function groupByCategory(items) {
   const groups = {};
   for (const item of items) {
@@ -196,4 +241,12 @@ function groupByCategory(items) {
   return groups;
 }
 
-module.exports = { validateBanks, validateAgainstConfig, validateMedia, groupByCategory, choiceDemand };
+module.exports = {
+  validateBanks,
+  validateAgainstConfig,
+  validateMedia,
+  groupByCategory,
+  choiceDemand,
+  imageLedCategories,
+  duelCategories,
+};

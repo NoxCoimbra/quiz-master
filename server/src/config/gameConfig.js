@@ -51,63 +51,52 @@ module.exports = {
       maxTimeBonus: 20,
     },
     {
-      type: 'buzzQueue',
-      name: 'Botão Vermelho',
-      tagline: 'Carrega primeiro para responder — mas errar custa caro',
+      type: 'chaoCai',
+      name: 'O Chão Cai',
+      tagline: 'Verdadeiro ou falso — quem escolhe o lado errado vai ao fundo',
       rules: [
-        'Carrega no botão vermelho para entrar na fila',
-        'O primeiro da fila responde sozinho (8 segundos)',
-        'Se errar ou deixar passar o tempo, a vez passa ao seguinte',
+        'Verdadeiro ou falso: cada equipa escolhe o seu lado no telemóvel',
+        'O chão do lado ERRADO cai — e quem não responder cai também',
+        'Quem cai fica de fora até à onda seguinte; depois voltam todos',
+        'A onda acaba quando só resta uma equipa de pé (ou ao fim de 6 perguntas)',
       ],
       pointsInfo: [
-        'Certa: 40 pontos − 5 por cada equipa que falhou antes (mín. 10)',
-        'Errada ou tempo esgotado: −15',
-        'Ninguém carrega: ninguém pontua',
+        'Cada pergunta que aguentas de pé: +10',
+        'Ficar sozinho de pé: +30 · se a onda acabar com várias equipas de pé: +15 cada',
+        'Cair não tira pontos · são 3 ondas',
+      ],
+      waves: 3,
+      maxQuestionsPerWave: 6,
+      timeLimit: 8,
+      surviveQuestionPoints: 10,
+      waveWinPoints: 30,
+      waveSharePoints: 15,
+      interQuestionMs: 5000, // tempo para a TV mostrar a corrida + a queda
+      waveEndMs: 7500, // idem + festejo de quem ganhou a onda
+    },
+    {
+      type: 'oQueEIsto',
+      name: 'O Que É Isto?',
+      tagline: 'A imagem começa colada ao nariz — carrega quando souberes o que é',
+      rules: [
+        'A TV mostra uma imagem em grande plano extremo; a câmara vai recuando devagar',
+        'Carrega no botão VERMELHO quando souberes — a imagem pára e respondes sozinho',
+        'Quanto mais cedo carregares, mais vale a resposta',
+        'Errar custa pontos, bloqueia-te nessa imagem e a câmara continua a recuar',
+      ],
+      pointsInfo: [
+        'Certa: de 50 pontos (logo no início) até 15 (imagem toda à vista)',
+        'Errada ou sem resposta depois de carregar: −10',
+        'Ninguém carrega: ninguém pontua · nunca se fica abaixo de 0',
       ],
       questionCount: 6,
-      timeLimit: 20, // janela para carregar no botão
-      correctPoints: 40,
-      wrongPenalty: 15,
-      decreasePerHop: 5,
-      minPoints: 10,
+      revealSec: 22, // duração do recuo da câmara (sem contar as pausas de quem buzza)
       answerTimeoutSec: 8,
-    },
-    {
-      type: 'memory',
-      name: 'Memória',
-      tagline: 'Vê com atenção... e depois responde',
-      rules: [
-        'Vai passar um vídeo ou imagem na TV — olhos no ecrã!',
-        'A pergunta só aparece depois de o vídeo acabar',
-      ],
-      pointsInfo: ['Certa: 35 pontos', 'Errada ou sem resposta: 0', 'Máximo da ronda: 6 × 35 = 210'],
-      questionCount: 6,
-      pointsPerCorrect: 35,
-      timeLimit: 20,
-      maxMediaWaitSec: 90, // failsafe se a TV não reportar o fim do vídeo
-      imageSec: 8, // perguntas de imagem ("O Que Mudou"/mosaicos): tempo para decorar a versão A
-    },
-    {
-      type: 'streak',
-      name: 'Sequência V/F',
-      tagline: 'Verdadeiro ou falso a alta velocidade — acumula sequências',
-      rules: [
-        'Perguntas rápidas de verdadeiro ou falso (5 segundos cada)',
-        'A ronda avança sozinha — não adormeçam',
-        'Errar zera a sequência; não responder mantém-na (mas não pontua)',
-      ],
-      pointsInfo: [
-        'Base 10 × velocidade (até ×2) × sequência (+20% por acerto seguido, no máximo ×2)',
-        'Máximo por pergunta: 40',
-        'Errada ou sem resposta: 0',
-      ],
-      // 12 perguntas (era 15): com máx. 40/pergunta a ronda dominava o jogo inteiro
-      questionCount: 12,
-      timeLimit: 5,
-      basePoints: 10,
-      streakStep: 0.2, // multiplicador: 1 + streak * step
-      maxStreakMultiplier: 2, // teto do multiplicador de sequência
-      interQuestionMs: 2000,
+      maxPoints: 50,
+      minPoints: 15,
+      wrongPenalty: 10,
+      startZoom: 9, // ampliação inicial da imagem
+      imageLedRatio: 0.8, // só temas em que a imagem É a pergunta (>=80% com imagem)
     },
     {
       type: 'wheel',
@@ -171,6 +160,27 @@ module.exports = {
       stakes: [10, 25, 50, 100],
       betTimeoutSec: 12,
       timeLimit: 20,
+    },
+    {
+      type: 'salto',
+      name: 'O Salto',
+      tagline: 'Aproxima-te do número certo — mas sem passar',
+      rules: [
+        'A resposta é um NÚMERO: escolhe o teu palpite no telemóvel',
+        'O palpite é o comprimento do teu salto — a plataforma acaba exatamente na resposta certa',
+        'Ganha quem ficar MAIS PERTO sem passar; quem passar cai no abismo',
+        'Na pergunta seguinte voltam todos a saltar',
+      ],
+      pointsInfo: [
+        'Mais perto sem passar: +40 · 2.º: +25 · 3.º: +10',
+        'Acertar em cheio: +20 extra',
+        'Cair (passar da resposta) ou não saltar: 0',
+      ],
+      questionCount: 5,
+      timeLimit: 30,
+      points: [40, 25, 10],
+      exactBonus: 20,
+      revealMs: 16000, // duração da animação salto → nevoeiro → queda na TV
     },
     {
       type: 'dart',
@@ -243,25 +253,6 @@ module.exports = {
       describerPointsPerCorrect: 10,
     },
     {
-      type: 'confianca',
-      name: 'Medidor de Confiança',
-      tagline: 'Não basta saber — tens de saber QUANTO sabes',
-      rules: [
-        'Responde à pergunta E ajusta o medidor de confiança (0-100%)',
-        'Certa: ganhas até 40 pontos × a tua confiança',
-        'Errada: PERDES na mesma medida — 100% errado dói MUITO',
-        '0% de confiança = palpite grátis (não ganha nem perde)',
-      ],
-      pointsInfo: [
-        'Certa com 100%: +40 · com 50%: +20 · com 0%: 0',
-        'Errada com 100%: −40 · com 50%: −20 · com 0%: 0',
-        'Nunca se fica abaixo de 0',
-      ],
-      questionCount: 5,
-      timeLimit: 25,
-      maxPoints: 40,
-    },
-    {
       type: 'cadeia',
       name: 'A Cadeia',
       tagline: 'A lista está na TV — mas tem intrusos',
@@ -282,6 +273,35 @@ module.exports = {
       survivorPoints: 30,
       stopPenaltyBase: 10,
       stopPenaltyPerMissing: 10,
+    },
+    {
+      type: 'theFloor',
+      name: 'O Território',
+      tagline: 'Cada equipa tem o seu território e o seu tema — conquista os vizinhos em duelo',
+      rules: [
+        'O chão está dividido em territórios: cada equipa tem o seu, com um TEMA atribuído',
+        'A equipa sorteada desafia um vizinho — o duelo joga-se no tema do DESAFIADO',
+        'Cada um tem o seu relógio, que só corre na sua vez: acerta e a vez passa; erra e perdes 3 segundos',
+        'O primeiro relógio a chegar a zero perde o território TODO para o adversário',
+        'Quem não está no duelo aposta em quem ganha · joga-se até 6 duelos (menos com poucas equipas)',
+      ],
+      pointsInfo: [
+        'No fim: +10 por cada casa do teu território',
+        'Maior território: +30 de bónus',
+        'Apostar certo no vencedor de um duelo: +10',
+      ],
+      gridCols: 4,
+      gridRows: 4,
+      maxDuels: 6,
+      clockSec: 25,
+      wrongPenaltySec: 3,
+      challengeTimeoutSec: 15, // se o desafiador não escolher, desafia um vizinho ao acaso
+      matchupSec: 8, // "X desafia Y" na TV + janela de apostas
+      resultSec: 6,
+      tilePoints: 10,
+      biggestBonus: 30,
+      betPoints: 10,
+      minCategoryItems: 12, // um tema precisa de pares suficientes para um duelo inteiro
     },
     {
       type: 'bomb',
@@ -333,17 +353,17 @@ module.exports = {
     {
       type: 'pointThief',
       name: 'O Ladrão de Pontos',
-      tagline: 'O primeiro a acertar rouba pontos a quem quiser',
+      tagline: 'Carrega primeiro, acerta e rouba pontos a quem quiseres',
       rules: [
-        'Todas as equipas respondem',
+        'Carrega no botão VERMELHO para responder — o primeiro responde sozinho (8 segundos)',
+        'Se acertar, escolhe uma vítima no telemóvel e rouba-lhe pontos',
+        'Se errar ou deixar passar o tempo, perde pontos e a vez passa ao seguinte da fila',
         'DOIS temas: 3 perguntas cada, escolhidos por equipas diferentes',
-        'A PRIMEIRA a acertar escolhe uma vítima no telemóvel',
-        'Se não escolher a tempo, rouba automaticamente ao líder',
       ],
       pointsInfo: [
-        'Cada equipa certa: +15',
-        'A primeira a acertar rouba 25 pontos à vítima',
-        'A vítima nunca fica abaixo de 0',
+        'Certa: +15 e rouba 25 pontos à vítima (se não escolher a tempo, rouba ao líder)',
+        'Errada ou tempo esgotado: −10',
+        'Ninguém fica abaixo de 0',
       ],
       // 2 blocos em vez de um tema único (2026): com 6 perguntas todas do mesmo
       // tema, quem escolhia levava a ronda inteira à boleia — e nesta ronda o
@@ -351,8 +371,10 @@ module.exports = {
       // escolhedores diferentes, reparte a vantagem por duas equipas.
       blocks: 2,
       questionsPerBlock: 3,
-      timeLimit: 20,
-      basePoints: 15,
+      timeLimit: 20, // janela para carregar no botão
+      answerTimeoutSec: 8,
+      correctPoints: 15,
+      wrongPenalty: 10,
       stealPoints: 25,
       stealTimeoutSec: 15,
       autoStealOnTimeout: 'leader', // 'leader' | 'none'

@@ -7,7 +7,7 @@ import { useWakeLock } from '../hooks/useWakeLock';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreNumber } from '../ui/ScoreNumber';
-import { controlsFor } from '../play/controls';
+import { controlsFor, ROUND_VIEWS, SELF_MANAGED } from '../play/controls';
 import { HostBar, HostRoundPicker } from '../play/HostControls';
 import { TargetPicker } from '../play/controls/TargetPicker';
 import { BatoteiroVote } from '../play/controls/BatoteiroControls';
@@ -64,6 +64,10 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
     return <EliminatedScreen />;
   }
 
+  // rondas com ecrãs próprios (fases novas, estados de espectador, …)
+  const custom = ROUND_VIEWS[round.roundType]?.({ round, you, myTeam, teams, identity });
+  if (custom) return custom;
+
   switch (round.phase) {
     case Phase.INTRO:
       return <WaitingScreen title={t('Nova ronda!', 'New round!')} subtitle={t('Regras na TV — preparem-se', 'Rules on the TV — get ready')} />;
@@ -98,7 +102,7 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
     case Phase.QUESTION: {
       const Controls = controlsFor(round.roundType);
       // rondas com sub-estados próprios gerem tudo no controlo
-      const selfManaged = ['bomb', 'buzzQueue', 'reflex'].includes(round.roundType);
+      const selfManaged = SELF_MANAGED.includes(round.roundType);
       if (!selfManaged && you?.answered) {
         return <LockedInScreen deadline={round.deadline} totalMs={round.durationMs} />;
       }

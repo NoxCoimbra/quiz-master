@@ -57,7 +57,7 @@ test('anfitrião: não-anfitrião é rejeitado em qualquer ação', () => {
   const { game, join } = createGame();
   join('Alfa', 's1');
   const b = join('Beta', 's2');
-  assert.deepEqual(game.handleHostAction(b, 'startRound', { roundType: 'confianca' }), {
+  assert.deepEqual(game.handleHostAction(b, 'startRound', { roundType: 'chaoCai' }), {
     accepted: false,
     reason: 'nao_es_anfitriao',
   });
@@ -73,23 +73,23 @@ test('anfitrião: conduz um jogo completo sem admin — lobby → ronda → inte
   join('Beta', 's2');
 
   // lobby: o anfitrião escolhe e arranca a primeira ronda
-  assert.equal(game.handleHostAction(host, 'startRound', { roundType: 'confianca' }).accepted, true);
+  assert.equal(game.handleHostAction(host, 'startRound', { roundType: 'chaoCai' }).accepted, true);
   assert.equal(game.phase, 'round');
   assert.equal(game.round.phase, Phase.INTRO);
 
   // com ronda a decorrer não pode arrancar outra
-  assert.equal(game.handleHostAction(host, 'startRound', { roundType: 'streak' }).reason, 'ronda_a_decorrer');
+  assert.equal(game.handleHostAction(host, 'startRound', { roundType: 'fastFinger' }).reason, 'ronda_a_decorrer');
 
   // intro → countdown → pergunta 1
   assert.equal(game.handleHostAction(host, 'next').accepted, true);
   clock.advance(3000);
   assert.equal(game.round.phase, Phase.QUESTION);
 
-  // 5 perguntas: deixa expirar cada uma e o anfitrião avança no reveal
-  const cfg = gameConfig.rounds.find((r) => r.type === 'confianca');
-  for (let i = 0; i < cfg.questionCount; i++) {
+  // 3 ondas: ninguém responde → caem todos; o anfitrião avança no reveal
+  const cfg = gameConfig.rounds.find((r) => r.type === 'chaoCai');
+  for (let i = 0; i < cfg.waves; i++) {
     clock.advance(cfg.timeLimit * 1000);
-    assert.equal(game.round.phase, Phase.REVEAL, `pergunta ${i + 1} devia estar em reveal`);
+    assert.equal(game.round.phase, Phase.REVEAL, `onda ${i + 1} devia estar em reveal`);
     game.handleHostAction(host, 'next');
   }
   assert.equal(game.round.phase, Phase.SCOREBOARD);

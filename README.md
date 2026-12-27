@@ -2,7 +2,7 @@
 
 Jogo de quiz estilo **BUZZ** para festas em rede local. Uma TV, um anfitrião, e
 até 8 equipas nos telemóveis com 4 botões coloridos + um botão vermelho.
-11 mini-jogos, tudo em português.
+16 mini-jogos, em português ou inglês. A TV tem um modo animado em 3D (`/display?mode=animated`).
 
 ## Arranque rápido
 
@@ -15,14 +15,15 @@ npm run build && npm start
 # → segue o URL e o PIN de admin impressos na consola
 ```
 
+- **Recordes**: `/records` — perfis, conquistas e quem é melhor em quê
 - **TV**: `/display` · **Anfitrião**: `/admin` (PIN) · **Jogadores**: QR na TV → `/`
 
 ## Documentação
-- [ARCHITECTURE.md](ARCHITECTURE.md) — como tudo encaixa, as 11 rondas, como adicionar rondas
+- [ARCHITECTURE.md](ARCHITECTURE.md) — como tudo encaixa, as 16 rondas, como adicionar rondas
 - [client/docs/PARTY_CHECKLIST.md](client/docs/PARTY_CHECKLIST.md) — checklist para um evento real
 
 ## Testes
 ```bash
-cd server && npm test                    # 87 testes unitários
+cd server && npm test                    # testes unitários
 node scripts/fullgame.mjs 8              # jogo completo simulado, 8 equipas
 ```

@@ -4,13 +4,15 @@ const { C2S, S2C } = require('../core/protocol');
 // servidor rejeita silenciosamente ('valor_invalido') e a ronda parece partida
 // sem dar erro nenhum (foi o que aconteceu ao voto do Batoteiro e à Cadeia).
 // O teste sockets.contract.test.js cruza esta lista com os onPick das rondas.
-const PICK_KINDS = ['category', 'victim', 'pass', 'stake', 'spin', 'vote', 'chain', 'chainStop'];
+const PICK_KINDS = ['category', 'victim', 'pass', 'stake', 'spin', 'vote', 'chain', 'chainStop', 'challenge', 'bet'];
 
 // Sanidade dos valores vindos da rede: índice 0-7, booleano, array de índices,
 // ou o par {option, confidence} do Medidor de Confiança.
 function sanitizeValue(v) {
   if (typeof v === 'boolean') return v;
   if (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 7) return v;
+  // O Salto: palpite numérico (a ronda limita-o ao intervalo da pergunta)
+  if (typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= 1e9) return v;
   if (
     Array.isArray(v) &&
     v.length <= 8 &&
@@ -35,7 +37,14 @@ function registerPlayerHandlers(socket, game, on) {
 
   on(C2S.JOIN, (payload) => {
     const result = game.handleJoin(
-      { name: payload.name, teamId: payload.teamId, avatar: payload.avatar },
+      {
+        name: payload.name,
+        teamId: payload.teamId,
+        avatar: payload.avatar,
+        character: payload.character,
+        profileId: typeof payload.profileId === 'string' ? payload.profileId : null,
+        saveProfile: payload.saveProfile === true,
+      },
       socket
     );
     if (!result.ok) {
@@ -52,10 +61,16 @@ function registerPlayerHandlers(socket, game, on) {
         teamId: result.team.teamId,
         name: result.team.name,
         colorId: result.team.colorId,
+        profileId: result.team.profileId,
         score: result.team.score,
       },
     });
     game.syncSocket(socket);
+  });
+
+  on(C2S.SAVE_PROFILE, () => {
+    const result = game.saveProfile(game.state.resolveSocket(socket.id));
+    socket.emit(S2C.PROFILE_SAVED, { ok: result.ok, code: result.code, profileId: result.profileId });
   });
 
   on(C2S.ANSWER, (payload) => {

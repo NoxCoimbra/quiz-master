@@ -19,7 +19,9 @@ const phaseId = () => useStore.getState().round?.phaseId;
 
 export const hello = (role, extras = {}) => socket.emit(C2S.HELLO, { role, ...extras });
 export const requestSync = () => socket.emit(C2S.REQUEST_SYNC);
-export const join = ({ name, teamId, avatar }) => socket.emit(C2S.JOIN, { name, teamId, avatar });
+export const join = ({ name, teamId, avatar, character, profileId, saveProfile }) =>
+  socket.emit(C2S.JOIN, { name, teamId, avatar, character, profileId, saveProfile });
+export const saveProfile = () => socket.emit(C2S.SAVE_PROFILE);
 export const sendAnswer = (value) => socket.emit(C2S.ANSWER, { value, phaseId: phaseId() });
 export const sendBuzz = () => socket.emit(C2S.BUZZ, { phaseId: phaseId() });
 export const sendPick = (kind, value) => socket.emit(C2S.PICK, { kind, value, phaseId: phaseId() });
@@ -38,6 +40,10 @@ export const admin = {
   adjustScore: (teamId, delta) => socket.emit(C2S.ADMIN_ADJUST_SCORE, { teamId, delta }),
   removeTeam: (teamId) => socket.emit(C2S.ADMIN_REMOVE_TEAM, { teamId }),
   reset: () => socket.emit(C2S.ADMIN_RESET),
+  // visual do apresentador 3D — o servidor só aceita no lobby
+  setPresenterLook: (look) => socket.emit(C2S.ADMIN_SET_PRESENTER_LOOK, { look }),
+  renameProfile: (profileId, name) => socket.emit(C2S.ADMIN_RENAME_PROFILE, { profileId, name }),
+  deleteProfile: (profileId) => socket.emit(C2S.ADMIN_DELETE_PROFILE, { profileId }),
   // null = todos os temas ativos; lista = só estes aparecem nas escolhas de tema
   setCategories: (categories) => socket.emit(C2S.ADMIN_SET_CATEGORIES, { categories }),
 };

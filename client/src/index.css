@@ -126,7 +126,8 @@ body {
   font-family: var(--font-body);
   background:
     radial-gradient(90% 60% at 50% 0%, rgb(255 122 69 / 0.16) 0%, transparent 60%),
-    radial-gradient(120% 120% at 50% 0%, var(--color-stage-800) 0%, var(--color-stage-950) 72%);
+    radial-gradient(120% 120% at 50% 0%, var(--color-stage-800) 0%, var(--color-stage-950) 72%)
+    var(--color-stage-950);
   background-attachment: fixed;
   color: white;
   min-height: 100dvh;

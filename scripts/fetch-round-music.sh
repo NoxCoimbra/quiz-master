@@ -33,9 +33,7 @@ grab() { # nome-ficheiro "pesquisa youtube" inicio_s [duracao_s]
 # ficheiro                     pesquisa                                              início
 grab round-fastFinger      "Flash Queen official audio"                              0
 grab round-ordering        "ABC Jackson 5 official audio"                            44
-grab round-buzzQueue       "Danger Zone Kenny Loggins official audio"                0
-grab round-memory          "Memories Maroon 5 official audio"                        0
-grab round-streak          "The Streak Ray Stevens"                                  36
+grab round-chaoCai         "Danger Zone Kenny Loggins official audio"                0
 grab round-wheel           "Pedro Mafama Preco Certo"                                100
 grab round-highStakes      "Poker Face Lady Gaga official audio"                     0
 grab round-dart            "James Bond Theme Monty Norman original"                  0
@@ -45,9 +43,11 @@ grab round-pointThief      "Pink Panther Theme Henry Mancini original"          
 # rondas novas (2026) — mesma lógica de trocadilho das anteriores
 grab round-batoteiro       "Smooth Criminal Michael Jackson official audio"          14
 grab round-interprete      "Words Dont Come Easy F R David official audio"          17
-# nota: a pesquisa "Confident Demi Lovato" falhou no yt-dlp — usar o URL direto
-grab round-confianca       "https://www.youtube.com/watch?v=Tu5xLPhCFgY"             30
 grab round-cadeia          "Jailhouse Rock Elvis Presley official audio"             0
+# rondas 3D (2026)
+grab round-salto           "Jump Van Halen official audio"                           0
+grab round-oQueEIsto       "What Is Love Haddaway official audio"                    0
+grab round-theFloor        "Murder on the Dancefloor Sophie Ellis-Bextor official audio" 0
 grab round-finalCountdown  "The Final Countdown Europe official audio"               11
 grab victory               "We Are The Champions Queen official audio"               45 28
 

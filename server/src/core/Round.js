@@ -13,6 +13,8 @@ const Phase = Object.freeze({
   WHEEL: 'wheel', // Roleta: TV a animar o giro
   DART: 'dart', // Lança o Dardo: alvo a saltar, atirador carrega no vermelho
   VOTE: 'vote', // Batoteiro: todos votam em quem acham que fez batota
+  DUEL_PICK: 'duelPick', // Território: o desafiador escolhe o vizinho (e depois apostas)
+  DUEL: 'duel', // Território: duelo de relógios em curso
   REVEAL: 'reveal', // resposta certa + deltas por equipa
   SCOREBOARD: 'scoreboard', // classificação de fim de ronda
   ENDED: 'ended',

@@ -34,43 +34,6 @@ const rounds = {
       'Round max: 3 × 60 = 180',
     ],
   },
-  buzzQueue: {
-    name: 'Red Button',
-    tagline: 'Buzz first to answer — but getting it wrong costs you',
-    rules: [
-      'Hit the red button to join the queue',
-      'First in the queue answers alone (8 seconds)',
-      'Wrong answer or time out and the turn passes to the next team',
-    ],
-    pointsInfo: [
-      'Correct: 40 points − 5 for each team that missed before you (min 10)',
-      'Wrong or out of time: −15',
-      'Nobody buzzes: nobody scores',
-    ],
-  },
-  memory: {
-    name: 'Memory',
-    tagline: 'Watch closely... then answer',
-    rules: [
-      'A video or image will play on the TV — eyes on the screen!',
-      'The question only appears after the video ends',
-    ],
-    pointsInfo: ['Correct: 35 points', 'Wrong or no answer: 0', 'Round max: 6 × 35 = 210'],
-  },
-  streak: {
-    name: 'True/False Streak',
-    tagline: 'True or false at full speed — build your streak',
-    rules: [
-      'Rapid-fire true or false questions (5 seconds each)',
-      "The round moves on by itself — don't fall asleep",
-      'A wrong answer resets your streak; not answering keeps it (but scores nothing)',
-    ],
-    pointsInfo: [
-      'Base 10 × speed (up to ×2) × streak (+20% per correct in a row, max ×2)',
-      'Max per question: 40',
-      'Wrong or no answer: 0',
-    ],
-  },
   wheel: {
     name: 'Wheel of Fortune',
     tagline: 'Spin the wheel and let chaos decide',
@@ -145,21 +108,6 @@ const rounds = {
       'The describer gets 10 for EACH correct team + half of their speed bonus',
     ],
   },
-  confianca: {
-    name: 'Confidence Meter',
-    tagline: "Knowing isn't enough — you have to know HOW MUCH you know",
-    rules: [
-      'Answer the question AND set your confidence meter (0-100%)',
-      'Correct: you win up to 40 points × your confidence',
-      'Wrong: you LOSE by the same measure — 100% and wrong hurts A LOT',
-      '0% confidence = a free guess (no gain, no loss)',
-    ],
-    pointsInfo: [
-      'Correct at 100%: +40 · at 50%: +20 · at 0%: 0',
-      'Wrong at 100%: −40 · at 50%: −20 · at 0%: 0',
-      'You never drop below 0',
-    ],
-  },
   cadeia: {
     name: 'The Chain',
     tagline: 'The list is on the TV — but it has intruders',
@@ -205,19 +153,80 @@ const rounds = {
       'Not pressing: 0',
     ],
   },
-  pointThief: {
-    name: 'The Point Thief',
-    tagline: 'First to answer correctly steals points from whoever they want',
+  chaoCai: {
+    name: 'The Floor Drops',
+    tagline: 'True or false — pick the wrong side and down you go',
     rules: [
-      'Every team answers',
-      'TWO categories: 3 questions each, picked by different teams',
-      'The FIRST team to answer correctly picks a victim on their phone',
-      "If they don't pick in time, they automatically steal from the leader",
+      'True or false: each team picks its side on the phone',
+      'The floor on the WRONG side drops — and so does anyone who did not answer',
+      'If you fall you sit out until the next wave; then everyone is back',
+      'A wave ends when only one team is left standing (or after 6 questions)',
     ],
     pointsInfo: [
-      'Each correct team: +15',
-      'The first correct team steals 25 points from the victim',
-      'The victim never drops below 0',
+      'Each question you survive: +10',
+      'Last team standing: +30 · if the wave ends with several teams standing: +15 each',
+      'Falling costs nothing · there are 3 waves',
+    ],
+  },
+  oQueEIsto: {
+    name: 'What Is This?',
+    tagline: 'The picture starts right up against your nose — buzz when you know what it is',
+    rules: [
+      'The TV shows a picture in extreme close-up; the camera slowly pulls back',
+      'Hit the RED button when you know it — the picture freezes and you answer alone',
+      'The earlier you buzz, the more the answer is worth',
+      'A wrong answer costs points, locks you out of that picture, and the camera keeps pulling back',
+    ],
+    pointsInfo: [
+      'Correct: from 50 points (right at the start) down to 15 (whole picture showing)',
+      'Wrong or no answer after buzzing: −10',
+      'Nobody buzzes: nobody scores · you never drop below 0',
+    ],
+  },
+  salto: {
+    name: 'The Jump',
+    tagline: 'Get as close to the number as you can — without going over',
+    rules: [
+      'The answer is a NUMBER: set your guess on your phone',
+      'Your guess is how far you jump — the platform ends exactly at the right answer',
+      'CLOSEST without going over wins; go over and you fall into the abyss',
+      'Everyone jumps again on the next question',
+    ],
+    pointsInfo: [
+      'Closest without going over: +40 · 2nd: +25 · 3rd: +10',
+      'Spot on: +20 extra',
+      'Falling (going over) or not jumping: 0',
+    ],
+  },
+  theFloor: {
+    name: 'The Territory',
+    tagline: 'Every team has its territory and its topic — conquer your neighbours in a duel',
+    rules: [
+      'The floor is split into territories: each team has one, with a TOPIC assigned to it',
+      "The drawn team challenges a neighbour — the duel is played on the CHALLENGED team's topic",
+      'Each side has its own clock, which only runs on its turn: get it right and the turn passes; get it wrong and you lose 3 seconds',
+      'The first clock to hit zero loses its WHOLE territory to the opponent',
+      'Teams outside the duel bet on who wins · up to 6 duels are played (fewer with few teams)',
+    ],
+    pointsInfo: [
+      'At the end: +10 for each tile in your territory',
+      'Biggest territory: +30 bonus',
+      'Betting on the right duel winner: +10',
+    ],
+  },
+  pointThief: {
+    name: 'The Point Thief',
+    tagline: 'Buzz first, get it right and steal points from whoever you like',
+    rules: [
+      'Hit the RED button to answer — first in answers alone (8 seconds)',
+      'Get it right and you pick a victim on your phone and steal their points',
+      'Get it wrong or run out of time and you lose points; the turn passes to the next in the queue',
+      'TWO categories: 3 questions each, picked by different teams',
+    ],
+    pointsInfo: [
+      "Correct: +15 and steal 25 points from your victim (if you don't pick in time, you rob the leader)",
+      'Wrong or out of time: −10',
+      'Nobody drops below 0',
     ],
   },
   finalCountdown: {

@@ -7,7 +7,9 @@ import { useHello } from '../hooks/useHello';
 import { ROUND_META } from '../config';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { Button, Card, Modal } from '../ui/primitives';
+import { PresenterPicker } from '../ui/PresenterPicker';
 import { TeamAvatar } from '../ui/TeamAvatar';
+import { ProfilesPanel } from '../profiles/ProfilesPanel';
 import { ScoreNumber } from '../ui/ScoreNumber';
 import { t } from '../i18n';
 
@@ -21,6 +23,8 @@ const PHASE_LABELS = {
   [Phase.PASS_PICK]: t('Passagem da bomba', 'Bomb pass'),
   [Phase.WHEEL]: t('Roleta a girar', 'Wheel spinning'),
   [Phase.DART]: t('Dardo em jogo', 'Dart in play'),
+  [Phase.DUEL_PICK]: t('Desafio e apostas', 'Challenge and bets'),
+  [Phase.DUEL]: t('Duelo em curso', 'Duel in progress'),
   [Phase.REVEAL]: t('Resposta revelada', 'Answer revealed'),
   [Phase.SCOREBOARD]: t('Classificação da ronda', 'Round standings'),
 };
@@ -335,17 +339,20 @@ export default function Admin() {
         </Button>
       </header>
 
+      {game?.phase === 'lobby' && <PresenterPicker selected={game.presenterLook} />}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <RoundLauncher catalog={catalog} />
         <div className="flex flex-col gap-4">
           <GameControls round={round} paused={game?.paused} />
           <TeamsTable teams={teams} />
+          <ProfilesPanel />
         </div>
         <ThemesPanel themes={themes} />
       </div>
 
       <Modal open={confirmReset} title={t('Reiniciar o jogo?', 'Reset the game?')} onClose={() => setConfirmReset(false)}>
-        <p className="mb-4 text-white/70">{t('Apaga equipas, pontos e progresso. Não há volta atrás.', 'Wipes teams, points and progress. No going back.')}</p>
+        <p className="mb-4 text-white/70">{t('Apaga equipas, pontos e progresso. Não há volta atrás. Os perfis e recordes ficam.', 'Wipes teams, points and progress. No going back. Profiles and records are kept.')}</p>
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={() => setConfirmReset(false)}>{t('Cancelar', 'Cancel')}</Button>
           <Button

@@ -1,7 +1,14 @@
 const path = require('path');
 const { shuffle, weightedSample } = require('../utils/shuffle');
 const { loadAuthoredBanks } = require('./authoring');
-const { validateBanks, validateAgainstConfig, validateMedia, groupByCategory } = require('./validate');
+const {
+  validateBanks,
+  validateAgainstConfig,
+  validateMedia,
+  groupByCategory,
+  imageLedCategories,
+  duelCategories,
+} = require('./validate');
 
 // As perguntas vivem em perguntas/ (raiz do repo) num formato simples de editar
 // à mão — ver perguntas/README.md. O loader normaliza para o schema interno.
@@ -25,10 +32,13 @@ function validateAll(gameConfig) {
 // Fonte de perguntas de um jogo: nunca repete ids dentro do mesmo jogo.
 // usedIds é partilhado (vive no GameState) para o reset limpar tudo de uma vez.
 function createDrawPool(usedIds) {
-  function available({ type, category, tags, noMedia, excludeMediaTypes } = {}) {
+  function available({ type, category, categories, mediaType, tags, noMedia, excludeMediaTypes } = {}) {
     let pool = banks[type === 'pair' ? 'pairs' : type] || [];
     pool = pool.filter((q) => !usedIds.has(q.id));
     if (category) pool = pool.filter((q) => q.category === category);
+    // vários temas de uma vez / só um tipo de media (O Que É Isto? → só imagens)
+    if (categories) pool = pool.filter((q) => categories.includes(q.category));
+    if (mediaType) pool = pool.filter((q) => q.media?.type === mediaType);
     // rondas faladas (O Intérprete) não podem mostrar imagem/som: a media
     // responderia à pergunta sozinha, sem ninguém precisar da descrição
     if (noMedia) pool = pool.filter((q) => !q.media);
@@ -88,4 +98,12 @@ function categoryInfo() {
   return info;
 }
 
-module.exports = { banks, validateAll, createDrawPool, categoryInfo, MEDIA_ROOTS };
+module.exports = {
+  banks,
+  validateAll,
+  createDrawPool,
+  categoryInfo,
+  imageLedCategories: (ratio) => imageLedCategories(banks.choice, ratio),
+  duelCategories: (minItems) => duelCategories(banks.pairs, minItems),
+  MEDIA_ROOTS,
+};

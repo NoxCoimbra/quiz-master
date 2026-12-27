@@ -1,2 +1,6 @@
 .round-music-cache/
 node_modules/
+server/data/
+__pycache__/
+tools/players/.cache/
+client/dist-*/

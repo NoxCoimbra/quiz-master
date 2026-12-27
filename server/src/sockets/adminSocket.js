@@ -33,6 +33,17 @@ function registerAdminHandlers(socket, game, on) {
   guarded(C2S.ADMIN_REMOVE_TEAM, (payload) => game.removeTeam(String(payload.teamId)));
   guarded(C2S.ADMIN_RESET, () => game.resetGame());
 
+  guarded(C2S.ADMIN_SET_PRESENTER_LOOK, (payload) => {
+    const result = game.setPresenterLook(payload?.look);
+    if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Não foi possível mudar o apresentador: ${result.code}` });
+  });
+
+  guarded(C2S.ADMIN_RENAME_PROFILE, (payload) => {
+    const result = game.renameProfile(String(payload.profileId), payload.name);
+    if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Não foi possível mudar o nome: ${result.code}` });
+  });
+  guarded(C2S.ADMIN_DELETE_PROFILE, (payload) => game.deleteProfile(String(payload.profileId)));
+
   guarded(C2S.ADMIN_SET_CATEGORIES, (payload) => {
     const list = Array.isArray(payload.categories)
       ? payload.categories.filter((c) => typeof c === 'string').slice(0, 100)

@@ -135,6 +135,22 @@ Regras: 5-8 `opcoes` (o banco usa 6), uma com `*` · `proibidas` ≥ 3 (o banco 
 sem media. Os distratores têm de ser **confundíveis** com o alvo (mesmo nicho). As
 palavras do próprio nome do alvo são proibidas automaticamente — não gastes slots nelas.
 
+### Número (O Salto) — `numero/tema.js`
+```js
+module.exports = {
+  categoria: 'Números',
+  perguntas: [
+    // Torre Eiffel: 330 m com as antenas
+    { pergunta: 'Quantos metros de altura tem a Torre Eiffel (com antenas)?', resposta: 330, unidade: 'm', min: 0, max: 1000, passo: 5 },
+  ],
+}
+```
+Regras: `min` ≤ `resposta` ≤ `max` · `(max − min) / passo` entre 10 e 2000 · a resposta
+tem de ser atingível a partir de `min` em passos inteiros · `unidade` pode ser `''` (anos).
+`min`/`max` são os extremos do slider no telemóvel: intervalo **largo** e com a resposta
+**fora do meio** (umas em baixo, outras em cima). Só factos sólidos — nada de recordes
+disputados nem de números que mudam de ano para ano — e um comentário com o facto.
+
 ## Que rondas usam o quê
 
 | Pasta | Rondas |
@@ -146,6 +162,7 @@ palavras do próprio nome do alvo são proibidas automaticamente — não gastes
 | `pares/` | Reflexo (mistura tudo) |
 | `lista/` | A Cadeia (mistura tudo) |
 | `interprete/` | O Intérprete (mistura tudo) |
+| `numero/` | O Salto (mistura tudo) |
 
 ## Verificar depois de editar
 

@@ -1,7 +1,7 @@
 import { socket } from '../net/socket';
 import { S2C, Phase } from '../net/protocol';
 import { useStore } from './store';
-import { loadIdentity, saveIdentity, clearIdentity } from './identity';
+import { loadIdentity, saveIdentity, clearIdentity, saveLastProfile } from './identity';
 
 // ÚNICO sítio com socket.on: cada evento do servidor vira uma escrita na store.
 
@@ -13,6 +13,8 @@ let cueSeq = 0;
 // Esta equipa deixou de ser nossa. joinResult também: senão o Join via o "ok"
 // antigo e saltava logo de volta para /play.
 const dropIdentity = () => set({ identity: null, you: null, joinResult: null });
+
+const profilesChanged = () => set({ profilesVersion: get().profilesVersion + 1 });
 
 export function bindSocket() {
   set({ identity: loadIdentity() });
@@ -62,9 +64,16 @@ export function bindSocket() {
     if (payload.ok) {
       const identity = { teamId: payload.teamId, name: payload.team?.name };
       saveIdentity(identity);
+      if (payload.team?.profileId) saveLastProfile(payload.team.profileId);
       set({ identity });
     }
   });
+
+  socket.on(S2C.PROFILE_SAVED, (payload) => {
+    set({ profileSaved: payload });
+    if (payload.ok) saveLastProfile(payload.profileId);
+  });
+  socket.on(S2C.PROFILES_CHANGED, profilesChanged);
 
   socket.on(S2C.SESSION_REPLACED, () => {
     // outro separador/telemóvel assumiu esta equipa (ou fomos expulsos). Não se
@@ -136,14 +145,21 @@ export function bindSocket() {
     set({ teams, lastScoreCue: { seq: ++cueSeq, ...payload } });
   });
 
-  socket.on(S2C.ROUND_ENDED, ({ summary }) => set({ lastRoundSummary: summary, round: null }));
+  socket.on(S2C.ROUND_ENDED, ({ summary }) => {
+    set({ lastRoundSummary: summary, round: null });
+    profilesChanged();
+  });
 
-  socket.on(S2C.GAME_ENDED, (result) => set({ gameResult: result, round: null }));
+  socket.on(S2C.GAME_ENDED, (result) => {
+    set({ gameResult: result, round: null });
+    profilesChanged();
+  });
 
   socket.on(S2C.GAME_RESET, () => {
     clearIdentity();
     dropIdentity();
-    set({ round: null, lastRoundSummary: null, gameResult: null });
+    set({ round: null, lastRoundSummary: null, gameResult: null, profileSaved: null });
+    profilesChanged();
   });
 
   socket.on(S2C.GAME_PAUSED, ({ paused }) => {
@@ -169,4 +185,8 @@ export function bindSocket() {
   socket.on(S2C.DART_TARGET, ({ targetTeamId }) => set({ dartTarget: targetTeamId }));
   socket.on(S2C.BATOTEIRO_SECRET, (payload) => set({ batoteiroSecret: payload }));
   socket.on(S2C.INTERPRETE_SECRET, (payload) => set({ interpreteSecret: payload }));
+
+  // O socket abre no import de net/socket.js e o boot() ainda espera por outros
+  // chunks: se já ligou antes de chegarmos aqui, o 'connect' passou sem listener.
+  if (socket.connected) set({ connection: 'online' });
 }

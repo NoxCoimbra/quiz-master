@@ -25,9 +25,10 @@ const CUE_FILES = {
   // música de anúncio por ronda (toca no INTRO, fade-out no 3…2…1)
   'round-fastFinger': 'round-fastFinger',
   'round-ordering': 'round-ordering',
-  'round-buzzQueue': 'round-buzzQueue',
-  'round-memory': 'round-memory',
-  'round-streak': 'round-streak',
+  'round-chaoCai': 'round-chaoCai',
+  'round-salto': 'round-salto',
+  'round-oQueEIsto': 'round-oQueEIsto',
+  'round-theFloor': 'round-theFloor',
   'round-wheel': 'round-wheel',
   'round-highStakes': 'round-highStakes',
   'round-dart': 'round-dart',
