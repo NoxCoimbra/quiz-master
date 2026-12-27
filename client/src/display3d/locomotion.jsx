@@ -8,7 +8,7 @@ import { planTravel } from './rounds/travel';
 
 const LANE = 2.35; // corredor à frente de toda a gente
 const FAR = 1.6; // m: abaixo disto sobe-se logo para o estrado
-const SECONDS = 1.7; // por mais longe que seja, chega-se a horas
+const SECONDS = 1.7; // por mais longe que seja, chega-se a horas (com um salto pelo meio, 1,1)
 
 // Percurso de `from` a `to` ([x, y, z]). De ou para cima de um estrado (tambor da
 // escolha, posto do ladrão) corre-se pela frente dos outros e salta-se à beira dele.
@@ -23,7 +23,7 @@ export function walkTo(from, to) {
     via.push([from[0] + side * 1.25, 0, from[2] + 0.75]);
     if (far) via.push([to[0] - side * 0.5, 0, LANE]);
   }
-  return planTravel([from, ...via, to], { within: SECONDS });
+  return planTravel([from, ...via, to], { within: via.length ? 1.1 : SECONDS });
 }
 
 // `motion`: ref de makeMotion(), escrito a cada frame. `onFoot`: sem pódio à frente.

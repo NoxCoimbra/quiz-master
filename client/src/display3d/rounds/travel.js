@@ -132,7 +132,9 @@ export function planTravel(points, options = {}) {
   };
   let walk = [points[0]];
   const flush = () => {
-    if (walk.length > 1) add(groundLeg(walk, options));
+    if (walk.length < 2) return;
+    if (legs.length) start -= 0.24; // sai da aterragem já a correr
+    add(groundLeg(walk, options));
   };
   for (const to of points.slice(1)) {
     const from = walk[walk.length - 1];
