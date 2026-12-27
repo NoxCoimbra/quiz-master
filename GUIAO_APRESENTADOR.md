@@ -46,17 +46,17 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **regras-ordering** — Ordena Lá Isso! Aparecem quatro opções e vocês tocam-lhes pela ordem certa. Podem corrigir até ao quarto toque. Ao quarto, está entregue, e já não há choro. Cada posição certa dá pontos, e a ordem perfeita dá bónus de velocidade. É pôr quatro coisas em fila. Há crianças que fazem isto com cubos.
 - **fim-ordering** — E pronto. Espero que não arrumem a casa com o mesmo critério.
 
-### Botão Vermelho
-- **regras-buzzQueue** — Botão Vermelho! Quem carregar primeiro responde sozinho, com toda a gente a olhar. Se errar, perde pontos e a vez passa ao seguinte da fila. Portanto: carreguem depressa, mas só se souberem. *(pausa)* Pronto, vai ser uma ronda muito silenciosa.
-- **fim-buzzQueue** — Podem largar o botão. Já chega. Ele não vos fez mal nenhum.
+### O Chão Cai
+- **regras-chaoCai** — O Chão Cai! Verdadeiro ou falso: cada equipa escolhe um lado, e o chão do lado errado desaparece. Quem não responder cai também, por falta de opinião. Quem cai fica de fora até à onda seguinte, e depois voltam todos, porque eu gosto de repetir. São três ondas. Ficar sozinho de pé vale mais pontos. E é, para alguns de vocês, a única maneira de se destacarem.
+- **fim-chaoCai** — Acabaram as quedas. O chão pede desculpa. Eu, não.
 
-### Memória
-- **regras-memory** — Memória! Vai passar uma imagem ou um vídeo na televisão. Vejam com muita atenção, porque a pergunta só aparece depois. Olhos no ecrã. No grande! Esse pequenino que têm na mão pode esperar oito segundos, juro.
-- **fim-memory** — Fim da ronda da memória. Se já se esqueceram de como correu, dou-vos os parabéns: é melhor assim.
+### O Que É Isto?
+- **regras-oQueEIsto** — O Que É Isto? A imagem começa colada ao nariz e a câmara vai recuando devagar. Quando souberem o que é, carreguem no vermelho: a imagem pára e respondem sozinhos. Quanto mais cedo, mais vale. Se errarem, perdem pontos e ficam a ver os outros. É como olhar para uma fotografia do vosso primo: ao início não se percebe nada, e depois preferiam não ter percebido.
+- **fim-oQueEIsto** — Fim das imagens. Marquem consulta no oftalmologista. Digam que vão da minha parte.
 
-### Sequência V/F
-- **regras-streak** — Sequência! Verdadeiro ou falso, cinco segundos por pergunta, e isto não espera por ninguém. Acertos seguidos multiplicam os pontos; um erro, e a sequência volta a zero. Não responder não a estraga, mas também não pontua. Têm cinquenta por cento de hipóteses em cada uma. Uma moeda ao ar fazia o mesmo, e não comia os aperitivos todos.
-- **fim-streak** — Verdadeiro ou falso: esta ronda correu-vos bem? *(pausa)* Pois.
+### O Salto
+- **regras-salto** — O Salto! A resposta é um número, e o vosso palpite é o tamanho do salto. A plataforma acaba exatamente na resposta certa. Ganha quem ficar mais perto da borda sem passar. Quem exagerar cai no abismo. Portanto, nada de armarem-se em grandes. Eu sei que é pedir muito.
+- **fim-salto** — Acabaram os saltos. Uns voaram, outros caíram, e todos perderam alguma dignidade.
 
 ### Roleta da Sorte
 - **regras-wheel** — Roleta da Sorte! Uma equipa sorteada gira a roleta e sai um efeito. Se for roxo, é só para quem girou. Se for amarelo, vale para todos. Depois vem a pergunta, e quem acertar ganha sempre qualquer coisa. É a ronda ideal para quem não estudou e acredita em horóscopos.
@@ -78,9 +78,9 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **regras-interprete** — Palavras Proibidas! Uma equipa recebe um famoso ou uma personagem e tem de o descrever em voz alta, sem dizer o nome nem as palavras proibidas. Os outros escolhem entre seis candidatos. Quanto mais gente acertar, mais ganha quem descreve. Se alguém disser uma palavra proibida, gritem. Eu não consigo ouvir-vos. É, aliás, a melhor parte deste trabalho.
 - **fim-interprete** — Que descrições. A língua portuguesa pediu-me para vos dizer que está magoada.
 
-### Medidor de Confiança
-- **regras-confianca** — Medidor de Confiança! Respondem à pergunta e dizem quanta certeza têm, de zero a cem. Se acertarem, ganham na medida da confiança. Se errarem, perdem na mesma medida. Com zero, não acontece nada. É a ronda que separa quem sabe de quem fala alto nos jantares de família.
-- **fim-confianca** — Tanta confiança. Tão pouca razão. Já pensaram em fazer um podcast?
+### O Território
+- **regras-theFloor** — O Território! O chão está dividido, e cada equipa manda no seu pedaço e no seu tema. À vez, uma equipa desafia um vizinho, e o duelo joga-se no tema do vizinho. Cada um tem o seu relógio: acertam, e passa a vez; erram, e perdem segundos. O primeiro a ficar sem tempo perde o território todo. Quem está de fora aposta em quem ganha. É uma reunião de condomínio, mas com vencedores.
+- **fim-theFloor** — As fronteiras estão fechadas. Os que perderam o terreno podem dormir no carro.
 
 ### A Cadeia
 - **regras-cadeia** — A Cadeia! Há uma lista na televisão, mas tem intrusos. À vez, cada equipa escolhe um item. Se for verdadeiro, continua. Se for intruso, ou se adormecerem, estão fora. Se acharem que já não há certas, podem fechar a lista. Mas se ainda houver, pagam caro por cada uma. Resumindo: há mil maneiras de correr mal, e eu tenho lugar na primeira fila.
@@ -95,7 +95,7 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **fim-reflex** — Fim! Há gatos a dormir com melhores reflexos do que estes.
 
 ### O Ladrão de Pontos
-- **regras-pointThief** — O Ladrão de Pontos! Todos respondem, e quem acerta ganha. Mas a primeira equipa a acertar ainda rouba pontos a quem quiser. Se não escolher a tempo, rouba-se ao líder, por uma questão de justiça social. Podem roubar por estratégia ou por vingança. Aqui não julgamos. *(pausa)* Mentira. Eu julgo.
+- **regras-pointThief** — O Ladrão de Pontos! Carreguem no vermelho, e o primeiro responde sozinho, com toda a gente a olhar. Se acertar, escolhe uma vítima e rouba-lhe pontos. Se errar, perde pontos e a vez passa ao seguinte da fila. Quem não escolher vítima a tempo rouba ao líder, por uma questão de justiça social. Podem roubar por estratégia ou por vingança. Aqui não julgamos. *(pausa)* Mentira. Eu julgo.
 - **fim-pointThief** — Guardem as carteiras. E não se esqueçam de quem vos roubou. Eu tomei nota.
 
 ### A Contagem Final
@@ -121,10 +121,8 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **falta-um-1** — Só falta uma equipa. Está toda a gente à vossa espera. Sem pressão nenhuma.
 - **falta-um-2** — Já todos responderam menos uma equipa. Sabem que não há prémio para o mais lento, certo?
 
-### Pergunta com imagem, som ou vídeo
+### Pergunta com imagem
 - **media-imagem** — Olhem bem para esta imagem. Não, ela não vai olhar de volta.
-- **media-som** — Agora, silêncio! Ouçam com atenção. Quem cantar por cima, paga a próxima rodada.
-- **media-video** — Olhos na televisão. É um vídeo curto. Até vocês aguentam.
 
 ---
 
@@ -167,7 +165,7 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 
 ## 5. Momentos das rondas
 
-### Botão Vermelho
+### Botão vermelho (Ladrão de Pontos e O Que É Isto?)
 - **buzz-1** — Temos botão! Vamos lá ver se também temos resposta.
 - **buzz-2** — Que rapidez! Agora a parte difícil: saber.
 - **buzz-certo-1** — Certo! Rápidos e corretos. Quem são vocês e o que fizeram aos outros?
@@ -215,10 +213,15 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **aposta-ganha** — Arriscaram e ganharam! Agora vão achar que foi mérito.
 - **aposta-perdida** — Lá foi a aposta. Era bonita, enquanto durou.
 
-### Medidor de Confiança
-- **confianca-cem-errado** — Cem por cento de certeza. Cem por cento errados. Que beleza.
-- **confianca-zero-certo** — Certo, com zero de confiança! Sabiam e não acreditaram. Isto já é assunto para terapia.
-- **confianca-cem-certo** — Certos e cheios de certeza. Que irritantes.
+### O Chão Cai
+- **chao-onda** — Voltaram todos! O chão também. Vamos lá estragar isso outra vez.
+- **chao-cair-1** — Lá vão eles! Boa viagem. Mandem um postal.
+- **chao-cair-2** — Caíram! Era o outro lado. É sempre o outro lado.
+- **chao-cair-3** — Que queda! Tão elegante como a resposta.
+- **chao-todos** — Caíram todos! Não ficou ninguém. Finalmente, um bocado de sossego.
+- **chao-ninguem** — Ninguém caiu? Que desilusão. Eu paguei por aquele buraco.
+- **chao-sozinho** — Só uma equipa de pé! Os outros mandam cumprimentos, lá de baixo.
+- **chao-varios** — A onda acabou e ainda há gente de pé. Estou a perder qualidades.
 
 ### Palavras Proibidas
 - **interprete-vez** — Quem vai descrever, levante-se. Os outros, finjam que percebem.
@@ -233,8 +236,34 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **cadeia-fechou-bem** — Fecharam a lista na altura certa! Estou… impressionado. Que sensação estranha.
 - **cadeia-fechou-mal** — Fecharam cedo demais! Ainda havia certas. E agora vem a conta.
 
-### Sequência e Reflexo
-- **sequencia-quebrada** — E lá se foi a sequência. Era a única coisa boa que tinham.
+### O Que É Isto?
+- **zoom-inicio-1** — Olhem com atenção. Não, também não sei o que é. Mas eu não estou a jogar.
+- **zoom-inicio-2** — Está muito perto, eu sei. É de propósito.
+- **zoom-cedo** — Já? Ainda só se vê um borrão! Ou são génios, ou têm muita pressa de perder.
+- **zoom-certo-1** — Certo! Que olho. Pena só o usarem aqui.
+- **zoom-certo-2** — É isso mesmo! Estou a fingir que não fiquei impressionado.
+- **zoom-ninguem** — Ninguém soube? A imagem estava inteira. Só faltava a legenda.
+
+### O Salto
+- **salto-inicio** — Escolham o tamanho do salto. E lembrem-se: o abismo não devolve ninguém.
+- **salto-cairam-1** — Ambição a mais, plataforma a menos. Adeus!
+- **salto-cairam-2** — Passaram do limite. Como sempre, dirão os vossos amigos.
+- **salto-todos** — Foram todos parar ao abismo! Está cheio lá em baixo. Que convívio.
+- **salto-ninguem** — Ninguém caiu! Que gente tão cautelosa. Que gente tão aborrecida.
+- **salto-exato** — Em cheio! Mesmo na borda! Isso foi sabedoria, ou foi sorte? Foi sorte.
+
+### O Território
+- **duelo-escolher** — Escolham um vizinho para desafiar. Aquele que põe a música alta, por exemplo.
+- **duelo-frente** — Temos duelo! Os outros podem apostar. É feio, mas dá pontos.
+- **duelo-comeca** — Os relógios estão a contar! Respirem depois.
+- **duelo-aperto** — O tempo está a acabar! Já se ouvem as malas a fazer.
+- **duelo-fim-1** — Acabou o tempo! O território mudou de dono. As chaves, por favor.
+- **duelo-fim-2** — Despejados! E sem aviso prévio.
+- **duelo-fim-3** — Lá se foi o terreno. Ainda por cima, tinha tão boa vista.
+- **duelo-imperio** — Que terreno tão grande! Isto já não é uma equipa, é um império.
+- **territorio-final** — Vamos medir os terrenos. Quem tiver mais casas ganha mais. Parece a vida real.
+
+### Reflexo
 - **reflexo-errado-1** — Não combinava! O dedo foi mais rápido do que o cérebro. Não era difícil.
 - **reflexo-errado-2** — Calma com o botão! Isto não é um elevador.
 - **reflexo-perdido** — Esse combinava, e ninguém carregou. Eu esperava. Mas não esperava muito.

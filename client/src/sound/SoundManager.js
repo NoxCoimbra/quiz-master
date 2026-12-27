@@ -22,6 +22,7 @@ const CUE_FILES = {
   roundStart: 'round-start',
   countdown: 'countdown',
   drain: 'drain',
+  fall: 'fall',
   // música de anúncio por ronda (toca no INTRO, fade-out no 3…2…1)
   'round-fastFinger': 'round-fastFinger',
   'round-ordering': 'round-ordering',
@@ -36,14 +37,45 @@ const CUE_FILES = {
   'round-reflex': 'round-reflex',
   'round-pointThief': 'round-pointThief',
   'round-finalCountdown': 'round-finalCountdown',
+  'round-batoteiro': 'round-batoteiro',
+  'round-interprete': 'round-interprete',
+  'round-cadeia': 'round-cadeia',
+  // campainha de cada equipa, por colorId
+  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`bell-${i}`, `campainha-${i}`])),
+};
+
+const UI = '/media/sons/ui';
+// a gravação humana ganha à voz gerada (scripts/gerar-voz.py)
+const VOICE_DIRS = ['/media/sons/voz', '/media/sons/voz/tts'];
+
+// volume de cada canal; a música baixa enquanto o apresentador fala
+const LEVELS = { music: 0.7, bed: 0.3, sfx: 0.35, files: 0.8, voice: 1 };
+const DUCK = { music: 0.18, bed: 0.3, sfx: 0.6, files: 0.6, voice: 1 }; // × LEVELS
+const PREFS_KEY = 'quiz:som';
+
+const loadPrefs = () => {
+  try {
+    return { voice: true, bed: true, ...JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') };
+  } catch {
+    return { voice: true, bed: true };
+  }
 };
 
 class SoundManager {
   constructor() {
     this.ctx = null;
-    this.master = null;
     this.enabled = false;
     this.files = new Map(); // cue -> url de mp3 confirmado
+    this.lastPlayed = new Map(); // cue -> instante
+    this.bus = {}; // canal -> GainNode
+    this.prefs = loadPrefs(); // { voice, bed } — botões no canto da TV
+    this.missingVoice = new Set(); // urls de falas que não existem
+    this.bedBuffers = new Map(); // nome -> Promise<AudioBuffer|null>
+    this.bedName = null; // o que DEVIA estar a tocar (vale mesmo antes do unlock)
+    this.bed = null; // { name, src, gain }
+    this.voice = null; // sessão de fala atual
+    this.speaking = false; // há MESMO voz a sair (para a boca do boneco 3D)
+    this.speakingListeners = new Set();
   }
 
   unlock() {
@@ -54,44 +86,243 @@ class SoundManager {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     this.ctx = new AudioCtx();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = 0.35;
-    this.master.connect(this.ctx.destination);
+    // 8 equipas a tocar ao mesmo tempo + música + voz: o compressor evita distorção
+    const limiter = this.ctx.createDynamicsCompressor();
+    limiter.connect(this.ctx.destination);
+    for (const [name, level] of Object.entries(LEVELS)) {
+      const gain = this.ctx.createGain();
+      gain.gain.value = level;
+      gain.connect(limiter);
+      this.bus[name] = gain;
+    }
+    this.master = this.bus.sfx; // destino dos sons sintetizados
     this.enabled = true;
     this._discoverFiles();
+    this._syncBed();
   }
 
-  // Sonda /media/sons/ui/<nome>.mp3 para cada cue; só marca os que carregam mesmo
+  // Sonda cada ficheiro opcional; só marca os que carregam mesmo
   // (um 404/SPA-fallback não descodifica como áudio, por isso nunca dá falso positivo).
   _discoverFiles() {
     for (const [cue, name] of Object.entries(CUE_FILES)) {
-      const url = `/media/sons/ui/${name}.mp3`;
+      const url = `${UI}/${name}.mp3`;
       const probe = new Audio();
       probe.preload = 'metadata';
-      probe.addEventListener('canplaythrough', () => this.files.set(cue, url), { once: true });
+      probe.addEventListener('loadedmetadata', () => this.files.set(cue, url), { once: true });
       probe.addEventListener('error', () => {}, { once: true });
       probe.src = url;
     }
   }
 
+  _audioOn(url, busName) {
+    const audio = new Audio(url);
+    this.ctx.createMediaElementSource(audio).connect(this.bus[busName]);
+    return audio;
+  }
+
   _playFile(cue) {
     const url = this.files.get(cue);
     if (!url) return false;
-    const audio = new Audio(url);
-    audio.volume = 0.8;
-    audio.play().catch(() => {});
+    this._audioOn(url, 'files').play().catch(() => {});
     return true;
   }
 
+  // ── preferências (botões na TV) ────────────────────────────────────
+  toggle(pref) {
+    this.prefs = { ...this.prefs, [pref]: !this.prefs[pref] };
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs));
+    } catch {
+      /* modo privado: fica só para esta sessão */
+    }
+    if (pref === 'voice' && !this.prefs.voice) this.stopVoice();
+    if (pref === 'bed') this._syncBed();
+    return this.prefs;
+  }
+
+  _duck(on) {
+    for (const [name, bus] of Object.entries(this.bus)) {
+      bus.gain.setTargetAtTime(LEVELS[name] * (on ? DUCK[name] : 1), this.ctx.currentTime, on ? 0.08 : 0.3);
+    }
+  }
+
+  _setSpeaking(on) {
+    if (this.speaking === on) return;
+    this.speaking = on;
+    this.speakingListeners.forEach((listener) => listener());
+  }
+
+  // ── apresentador ───────────────────────────────────────────────────
+  // Diz as falas de seguida. As que não têm ficheiro são saltadas em silêncio.
+  // Quem chama decide prioridades (ver useHost); aqui só há uma voz de cada vez.
+  async say(ids, { onEnd } = {}) {
+    if (!this.enabled || !this.prefs.voice) return void onEnd?.();
+    this.stopVoice();
+    const session = { audio: null, cancelled: false, onEnd };
+    this.voice = session;
+    for (const id of ids) {
+      for (const dir of VOICE_DIRS) {
+        const url = `${dir}/${id}.mp3`;
+        if (this.missingVoice.has(url)) continue;
+        const played = await this._speak(session, url);
+        if (session.cancelled) return;
+        if (played) break;
+        this.missingVoice.add(url);
+      }
+    }
+    if (this.voice === session) this.voice = null;
+    this._duck(false);
+    onEnd?.();
+  }
+
+  _speak(session, url) {
+    return new Promise((resolve) => {
+      const audio = this._audioOn(url, 'voice');
+      session.audio = audio;
+      session.release = () => resolve(true);
+      audio.onplaying = () => {
+        if (session.cancelled) return;
+        this._duck(true);
+        this._setSpeaking(true);
+      };
+      audio.onended = () => {
+        if (!session.cancelled) this._setSpeaking(false);
+        resolve(true);
+      };
+      audio.onerror = () => resolve(false);
+      audio.play().catch(() => {}); // o erro de carregamento chega por onerror
+    });
+  }
+
+  stopVoice() {
+    const session = this.voice;
+    if (!session) return;
+    this.voice = null;
+    session.cancelled = true;
+    session.audio?.pause();
+    session.release?.();
+    this._setSpeaking(false);
+    this._duck(false);
+    session.onEnd?.();
+  }
+
+  // ── campainha de cada equipa ───────────────────────────────────────
+  playBell(colorId) {
+    if (!this.enabled) return;
+    const id = Math.abs(colorId ?? 0) % 8;
+    if (this._playFile(`bell-${id}`)) return;
+    switch (id) {
+      case 0: // buzina de concurso
+        this._tone(196, { dur: 0.4, type: 'sawtooth', gain: 0.5 });
+        this._tone(208, { dur: 0.4, type: 'square', gain: 0.25 });
+        break;
+      case 1: // ding-dong
+        this._tone(784, { dur: 0.35, type: 'sine', gain: 0.9 });
+        this._tone(622, { start: 0.22, dur: 0.5, type: 'sine', gain: 0.9 });
+        break;
+      case 2: // mola
+        this._tone(160, { dur: 0.16, type: 'triangle', gain: 1, slideTo: 640 });
+        this._tone(560, { start: 0.15, dur: 0.24, type: 'triangle', gain: 0.8, slideTo: 200 });
+        break;
+      case 3: // campainha de bicicleta
+        [0, 0.09, 0.26, 0.35].forEach((start) => {
+          this._tone(2093, { start, dur: 0.16, gain: 0.45 });
+          this._tone(2637, { start, dur: 0.12, gain: 0.3 });
+        });
+        break;
+      case 4: // laser
+        this._tone(1900, { dur: 0.16, type: 'square', gain: 0.35, slideTo: 220 });
+        this._tone(1900, { start: 0.17, dur: 0.2, type: 'square', gain: 0.35, slideTo: 140 });
+        break;
+      case 5: // pato de borracha
+        this._tone(620, { dur: 0.12, type: 'sawtooth', gain: 0.45, slideTo: 980 });
+        this._tone(900, { start: 0.15, dur: 0.16, type: 'sawtooth', gain: 0.45, slideTo: 480 });
+        break;
+      case 6: // sonar
+        this._tone(1175, { dur: 0.7, gain: 0.9 });
+        this._tone(1175, { start: 0.28, dur: 0.5, gain: 0.3 });
+        break;
+      default: // buzina de carro: pó-pó
+        [0, 0.17].forEach((start) => {
+          this._tone(415, { start, dur: 0.13, type: 'sawtooth', gain: 0.35 });
+          this._tone(523, { start, dur: 0.13, type: 'sawtooth', gain: 0.35 });
+        });
+    }
+  }
+
+  // ── música de fundo (loop sem costuras; muda com crossfade) ────────
+  setBed(name) {
+    if (name === this.bedName) return;
+    this.bedName = name;
+    this._syncBed();
+  }
+
+  _loadBed(name) {
+    if (!this.bedBuffers.has(name)) {
+      const load = async () => {
+        try {
+          const res = await fetch(`${UI}/${name}.mp3`);
+          return await this.ctx.decodeAudioData(await res.arrayBuffer());
+        } catch {
+          return null; // não existe (o servidor devolve HTML)
+        }
+      };
+      this.bedBuffers.set(name, load());
+    }
+    return this.bedBuffers.get(name);
+  }
+
+  _loadLoops() {
+    this.loops ??= fetch(`${UI}/fundos.json`).then((res) => res.json()).catch(() => ({}));
+    return this.loops;
+  }
+
+  async _syncBed() {
+    if (!this.enabled) return;
+    const wanted = this.prefs.bed ? this.bedName : null;
+    if (this.bed && this.bed.name !== wanted) {
+      const { src, gain } = this.bed;
+      this.bed = null;
+      gain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
+      src.stop(this.ctx.currentTime + 1.2);
+    }
+    if (!wanted || this.bed) return;
+    const [buffer, loops] = await Promise.all([this._loadBed(wanted), this._loadLoops()]);
+    // entretanto pode ter mudado de cena (ou outra chamada já a ter arrancado)
+    if (!buffer || this.bed || !this.prefs.bed || this.bedName !== wanted) return;
+    const src = this.ctx.createBufferSource();
+    const gain = this.ctx.createGain();
+    src.buffer = buffer;
+    src.loop = true;
+    // os nossos fundos trazem margem dos dois lados: repete-se só o miolo.
+    // Um mp3 trocado à mão tem outra duração → repete inteiro.
+    const length = loops.duracoes?.[wanted];
+    if (length && Math.abs(buffer.duration - length - 2 * loops.margem) < 0.15) {
+      src.loopStart = loops.margem / 2;
+      src.loopEnd = src.loopStart + length;
+    }
+    gain.gain.value = 0;
+    gain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.4);
+    src.connect(gain).connect(this.bus.bed);
+    src.start();
+    this.bed = { name: wanted, src, gain };
+  }
+
   // ── música (clips longos, um de cada vez, com fade-out) ────────────
-  playMusic(cue) {
-    const url = this.files.get(cue);
+  playMusic(cue, { loop = false } = {}) {
+    const url = this.enabled && this.files.get(cue);
     if (!url) return false;
     this.stopMusic({ fadeMs: 0 });
-    this.music = new Audio(url);
-    this.music.volume = 0.7;
+    this.music = this._audioOn(url, 'music');
+    this.music.loop = loop;
     this.music.play().catch(() => {});
     return true;
+  }
+
+  pauseMusic(paused) {
+    if (!this.music) return;
+    if (paused) this.music.pause();
+    else this.music.play().catch(() => {});
   }
 
   stopMusic({ fadeMs = 600 } = {}) {
@@ -152,6 +383,10 @@ class SoundManager {
   // ── cues nomeados ─────────────────────────────────────────────────
   play(cue) {
     if (!this.enabled) return;
+    // 8 equipas certas = 8 eventos no mesmo instante: chega um som
+    const now = performance.now();
+    if (now - (this.lastPlayed.get(cue) ?? -Infinity) < 80) return;
+    this.lastPlayed.set(cue, now);
     if (this._playFile(cue)) return; // ficheiro do Pedro ganha ao synth
     switch (cue) {
       case 'buzz':
@@ -211,6 +446,11 @@ class SoundManager {
       case 'drain':
         // dreno da Contagem Final: pulso grave e DISCRETO (o som final vem de ficheiro)
         this._tone(180, { dur: 0.09, type: 'sine', gain: 0.08, slideTo: 140 });
+        break;
+      case 'fall':
+        // apito a descer: alguém caiu (O Chão Cai, O Salto)
+        this._tone(1100, { dur: 0.75, type: 'sine', gain: 0.6, slideTo: 120 });
+        this._noise({ start: 0.72, dur: 0.18, gain: 0.35 });
         break;
       default:
         break;
