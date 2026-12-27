@@ -7,7 +7,8 @@ import { t } from '../i18n';
 // Durante uma pergunta mostra o "respondeu" ao vivo; num reveal mostra o delta.
 // layout="auto": faixa em baixo em ecrãs estreitos, rail vertical à direita em
 // lg+ (dentro do StageShell). layout="bottom": fica sempre em faixa (ex: lobby).
-export function TeamStrip({ reveal = null, layout = 'auto' }) {
+// hidePoints: não mostra pontos nem deltas (no Batoteiro denunciavam quem é).
+export function TeamStrip({ reveal = null, layout = 'auto', hidePoints = false }) {
   const teams = useStore((s) => s.teams);
   const answeredTeamIds = useStore((s) => s.answeredTeamIds);
   const hostTeamId = useStore((s) => s.hostTeamId);
@@ -49,7 +50,7 @@ export function TeamStrip({ reveal = null, layout = 'auto' }) {
             {team.teamId === hostTeamId && (
               <span className="absolute -left-1.5 -top-2 text-sm" title={t('anfitrião', 'host')}>👑</span>
             )}
-            {mine && mine.delta !== 0 && (
+            {mine && mine.delta !== 0 && !hidePoints && (
               <span
                 className={`absolute -top-4 font-display text-xl animate-score-pop ${
                   mine.delta > 0 ? 'text-success' : 'text-danger'
@@ -69,7 +70,7 @@ export function TeamStrip({ reveal = null, layout = 'auto' }) {
               >
                 {team.name}
               </div>
-              <ScoreNumber value={team.score} className="font-display text-accent" />
+              {!hidePoints && <ScoreNumber value={team.score} className="font-display text-accent" />}
             </div>
           </div>
         );

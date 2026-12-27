@@ -33,7 +33,7 @@ export function QuestionScene({ round, extraReveal = null, extraContent = null }
           }
         />
       }
-      rail={<TeamStrip reveal={reveal?.perTeam || null} />}
+      rail={<TeamStrip reveal={reveal?.perTeam || null} hidePoints={!!reveal && round.roundType === 'batoteiro'} />}
     >
       <h1 className="max-w-5xl text-center font-display text-question text-white animate-slide-up">
         {question?.text}
