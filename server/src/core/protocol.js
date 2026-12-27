@@ -46,7 +46,7 @@ module.exports = {
     SHOW: 'show:update', // { show } — o mesmo objeto que state:sync leva em `show` (ShowRunner.snapshot)
     TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl; character = receita)
     ROUND_STARTED: 'round:started', // { type, name, tagline, rules }
-    PHASE: 'round:phase', // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }
+    PHASE: 'round:phase', // { roundType, phase, phaseId, phaseData, deadline, startedAt, serverTime, questionNumber, totalQuestions }
     ANSWERED: 'question:answered', // { teamId, answeredCount, eligibleCount }
     ANSWER_ACK: 'answer:ack', // { accepted, reason?, phaseId }
     HOST_ACK: 'host:ack', // { accepted, reason? } — resposta a player:hostAction e player:pause
@@ -54,7 +54,7 @@ module.exports = {
     ROUND_ENDED: 'round:ended', // { summary }
     GAME_ENDED: 'game:ended', // { finalLeaderboard, winner }
     GAME_RESET: 'game:reset',
-    GAME_PAUSED: 'game:paused', // { paused: bool, pausedBy: { teamId, name } | null (admin) }
+    GAME_PAUSED: 'game:paused', // { paused: bool, pausedBy: { teamId, name } | null (admin), pausedAt: ms | null }
     ERROR: 'error', // { code, message }
     // específicos de rondas
     BUZZ_QUEUE: 'buzz:queue', // { queue: [teamId], activeTeamId, deadline }

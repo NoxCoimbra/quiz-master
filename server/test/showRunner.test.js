@@ -25,8 +25,7 @@ function createGame({ teams = 4, seed = 7, ...options } = {}) {
     onError: (err, key) => game.abortRound(err, key),
   });
   game = new Game(io, gameConfig, { random: seededRandom(seed), timers, ...options });
-  game.wallNow = clock.now;
-  game.gameNow = clock.now; // o tempo de resposta e os relógios do duelo seguem o relógio falso
+  game.wallNow = clock.now; // tempos de resposta, relógios do duelo e carimbos seguem o relógio falso
   const ids = [];
   for (let i = 0; i < teams; i++) ids.push(game.handleJoin({ name: `Equipa ${i + 1}` }, { id: `s${i}` }).team.teamId);
   // avança aos passos de 100 ms até a condição se cumprir
@@ -90,9 +89,9 @@ test('placar da ronda → classificação geral → próxima ronda, com o prazo 
   assert.equal(scoreboard.running, true);
   assert.equal(scoreboard.index, 0);
   assert.equal(scoreboard.next.type, scoreboard.playlist[1].type);
-  assert.equal(scoreboard.autoAdvance.durationMs, dwell.scoreboard);
+  assert.ok(scoreboard.autoAdvance.durationMs >= dwell.scoreboard);
   assert.ok(scoreboard.autoAdvance.deadline > clock.now());
-  clock.advance(dwell.scoreboard);
+  clock.advance(scoreboard.autoAdvance.durationMs);
   assert.equal(game.phase, 'intermission');
   assert.equal(dwellOf(game).durationMs, dwell.intermission);
   clock.advance(dwell.intermission);
@@ -356,7 +355,7 @@ for (const mode of ['show', 'remote']) {
     assert.equal(game.handlePause(ids[2], true).accepted, true);
     const pausedBy = { teamId: ids[2], name: 'Equipa 3' };
     assert.deepEqual(game.snapshotFor('display').game.pausedBy, pausedBy);
-    assert.deepEqual(emitted.filter((e) => e.event === 'game:paused').at(-1).payload, { paused: true, pausedBy });
+    assert.deepEqual(emitted.filter((e) => e.event === 'game:paused').at(-1).payload, { paused: true, pausedBy, pausedAt: clock.now() });
     clock.advance(HOUR);
     assert.equal(game.round.phase, Phase.INTRO);
     assert.equal(dwellOf(game).remainingMs, total - 4000);

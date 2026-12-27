@@ -302,6 +302,7 @@ function applyEnglish(config) {
     }
   }
   for (const preset of config.show.presets) preset.name = showPresets[preset.id] || preset.name;
+  config.show.voice = null; // o apresentador só fala português
   return config;
 }
 

@@ -1,4 +1,5 @@
 const { S2C } = require('./protocol');
+const { Phase } = require('./Round');
 
 // O realizador automático: com um espetáculo a correr, faz o que o anfitrião
 // faria — avança as fases que esperam por alguém e arranca a ronda seguinte.
@@ -164,7 +165,26 @@ class ShowRunner {
     this.timers.set(ADVANCE, ms, fn);
   }
 
+  // Quanto demora o apresentador nesta fase: nunca se avança a meio da frase dele.
+  _voiceMs(round) {
+    const { voice } = this.config;
+    if (!voice) return 0;
+    if (round.phase === Phase.INTRO) {
+      const opening = this.show.index === 0 ? voice.openingMs : 0;
+      return voice.leadMs + opening + voice.rulesMs[round.type] + voice.marginMs;
+    }
+    if (round.phase === Phase.SCOREBOARD) {
+      return voice.outroLeadMs + voice.outroMs[round.type] + voice.tableMs + voice.outroMarginMs;
+    }
+    return 0;
+  }
+
   _dwellFor(round) {
+    return Math.max(this._stageMs(round), this._voiceMs(round) || 0);
+  }
+
+  // Quanto demora a ler as regras no ecrã, a ver a animação ou a olhar para o placar.
+  _stageMs(round) {
     const { dwell, rounds, revealBeatMs } = this.config;
     const value = rounds[round.type]?.[round.phase] ?? dwell[round.phase] ?? dwell.default;
     if (typeof value === 'object') {

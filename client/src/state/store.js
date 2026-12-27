@@ -9,10 +9,10 @@ export const useStore = create(() => ({
   identity: null, // { teamId, name }
   joinResult: null, // último player:joined { ok, code?, teamId? }
 
-  game: null, // { phase, playMode, remoteAvailable, paused, pausedBy, maxTeams, playedRounds, result, hostTeamId, presenterLook }
+  game: null, // { phase, playMode, remoteAvailable, paused, pausedBy, pausedAt, maxTeams, playedRounds, result, hostTeamId, presenterLook }
   teams: [],
   hostTeamId: null, // equipa anfitriã (conduz o jogo sem página de admin)
-  round: null, // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }
+  round: null, // { roundType, phase, phaseId, phaseData, deadline, startedAt, serverTime, questionNumber, totalQuestions }
   you: null, // { teamId, answered, answer, eligible, ... }
   catalog: [],
   show: null, // modo espetáculo (null = manual): { running, status, preset, playlist, index, next, autoAdvance }

@@ -129,7 +129,7 @@ class Game {
   // Relógio de JOGO: para durante a pausa, para que o tempo parado não conte
   // como demora a responder. Os deadlines continuam em hora real (TimerService).
   gameNow() {
-    return (this.pausedAt ?? Date.now()) - this.pausedTotalMs;
+    return this.stampNow() - this.pausedTotalMs;
   }
 
   // Emite para todos e deixa o registo do jogo ouvir.
@@ -159,7 +159,8 @@ class Game {
       draw: this.draw,
       random: this.random,
       now: () => this.gameNow(),
-      wallNow: () => this.wallNow(),
+      wallNow: () => this.stampNow(),
+      serverNow: () => this.wallNow(),
       enabledCategories: () => this.enabledCategories,
       emit: (event, payload) => this._broadcast(event, payload),
       emitToTeam: (teamId, event, payload) => {
@@ -319,26 +320,34 @@ class Game {
     return Date.now();
   }
 
+  // Hora real para carimbar animações: parada na pausa, para que uma fase aberta
+  // em pausa comece do zero quando se retoma.
+  stampNow() {
+    return this.pausedAt ?? this.wallNow();
+  }
+
   pause(pausedBy = null) {
     if (this.paused) return;
     this.paused = true;
     this.pausedBy = pausedBy;
-    this.pausedAt = Date.now();
+    this.pausedAt = this.wallNow();
     this.timers.pause();
-    this.io.emit(S2C.GAME_PAUSED, { paused: true, pausedBy });
+    this.io.emit(S2C.GAME_PAUSED, { paused: true, pausedBy, pausedAt: this.pausedAt });
     this.show.publish();
   }
 
   resume() {
     if (!this.paused) return;
+    this.round?.shiftClock(this.wallNow() - this.pausedAt);
     this._endPause();
     this.timers.resume();
-    this.io.emit(S2C.GAME_PAUSED, { paused: false, pausedBy: null });
+    this.io.emit(S2C.GAME_PAUSED, { paused: false, pausedBy: null, pausedAt: null });
+    // nunca re-anunciar a fase: o som e as falas da TV disparam em round:phase
     this.syncAll(); // deadlines mudaram com o resume
   }
 
   _endPause() {
-    if (this.pausedAt !== null) this.pausedTotalMs += Date.now() - this.pausedAt;
+    if (this.pausedAt !== null) this.pausedTotalMs += this.wallNow() - this.pausedAt;
     this.pausedAt = null;
     this.paused = false;
     this.pausedBy = null;
@@ -554,13 +563,14 @@ class Game {
   snapshotFor(role, teamId = null) {
     const snapshot = {
       role,
-      serverTime: Date.now(),
+      serverTime: this.wallNow(),
       game: {
         phase: this.phase,
         playMode: this.playMode,
         remoteAvailable: this.remoteAvailable,
         paused: this.paused,
         pausedBy: this.pausedBy,
+        pausedAt: this.pausedAt, // hora real da pausa: durante ela, é o "agora" das animações
         maxTeams: this.config.maxTeams,
         playedRounds: this.playedRounds,
         result: this.gameResult,

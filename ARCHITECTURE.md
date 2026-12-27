@@ -90,6 +90,12 @@ Escolhe-se no lobby (`admin:setPlayMode` ou `hostAction 'setPlayMode'`), fica pa
 `pauseCooldownMs` por equipa); em `hosted` só o anfitrião. `game.pausedBy` = `{ teamId, name }`, ou
 `null` se foi o admin. Saltar e parar são sempre só do anfitrião/admin.
 
+**Pausa e animações**: a TV anima a partir de carimbos de hora real: `round.startedAt` (em todas as
+fases) e, em algumas, `revealAt`, `explodedAt`, `done.resolvedAt` ou o `at` do Reflexo. Em pausa, o
+"agora" é `game.pausedAt`; ao retomar, `Round.shiftClock(ms)` empurra-os todos. Uma ronda com um
+carimbo novo junta-o a `STAMPS` (`Round.js`) ou estende `shiftClock`. Retomar manda `game:paused` e
+`state:sync`, nunca `round:phase`: é nesse evento que disparam os sons e as falas.
+
 ### Modo espetáculo (`src/core/ShowRunner.js`)
 "Começar o jogo" e mais ninguém carrega em nada: INTRO → perguntas → reveals →
 placar da ronda → classificação geral → ronda seguinte … → Contagem Final → vencedor.
@@ -97,6 +103,8 @@ placar da ronda → classificação geral → ronda seguinte … → Contagem Fi
   no ar o tempo de `config/showConfig.js` (`dwell`, com exceções por ronda) e avança por
   `game.adminNext()`. As rondas não sabem que o espetáculo existe — uma ronda nova só
   precisa de um `reveal` próprio se a animação passar dos 6,5 s (ou de `revealMs` no phaseData).
+- **Voz**: o servidor não ouve a TV; `showConfig.voice` guarda a duração das falas, e o INTRO e o
+  placar esperam por elas (`marginMs` é a folga). `test/hostVoiceTiming.test.js` compara com os mp3.
 - **Nunca encrava**: um cão de guarda apanha fases que perderam o timer; uma fase com mais
   de `stuckMs` é empurrada (Avançar → Saltar → Revelar → prazo a zero → fechar a ronda);
   uma final saltada ou rebentada acaba o jogo com quem vai à frente.
