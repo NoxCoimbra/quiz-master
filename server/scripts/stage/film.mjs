@@ -277,18 +277,6 @@ const scenes = {
     await catchUp();
     s.players[2].buzz();
     await s.film('1-esmaga', { frames: 12, stepMs: 90, skipMs: await lag(await done) });
-    await s.resume();
-    // o banco daqui pode discordar do servidor: repete-se até sair um par errado
-    for (;;) {
-      next = flash(false);
-      await next;
-      await s.hold();
-      done = result();
-      s.players[0].buzz();
-      const outcome = await done;
-      if (outcome.penalizedIds?.length) return void (await s.film('2-falsa-partida', { frames: 16, stepMs: 110, skipMs: await lag(outcome) }));
-      await s.resume();
-    }
   },
 };
 await scenes[round]();
