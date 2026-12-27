@@ -177,7 +177,8 @@ export function useSoundCues() {
     const isBomb = round.roundType === 'bomb';
     let lastSecond = null;
     const id = setInterval(() => {
-      const offset = useStore.getState().clockOffset;
+      const { clockOffset: offset, game } = useStore.getState();
+      if (game?.paused) return;
       const remaining = round.deadline - (Date.now() + offset);
       const sec = Math.ceil(remaining / 1000);
       if (sec !== lastSecond && (sec <= 5 || isBomb) && sec > 0) {
