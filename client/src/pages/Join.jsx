@@ -5,6 +5,7 @@ import { join } from '../net/socket';
 import { useStore, useTeams, useYou } from '../state/store';
 import { loadLastProfile } from '../state/identity';
 import { useHello } from '../hooks/useHello';
+import { cleanName } from '../lib/names';
 import { PRESETS, presetFor } from '../lib/characters';
 import { useApi } from '../profiles/api';
 import { games, sameName, wins } from '../profiles/format';
@@ -12,6 +13,7 @@ import { ProfileAvatar } from '../profiles/ProfileAvatar';
 import { CharacterStage } from '../ui/CharacterStage';
 import { CharacterPicker } from '../ui/CharacterPicker';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
+import { NameInput } from '../ui/NameInput';
 import { LogoLockup } from '../ui/LogoLockup';
 import { Button } from '../ui/primitives';
 import { t } from '../i18n';
@@ -75,21 +77,22 @@ function JoinForm({ profile, profiles, submitting, error, onJoin, onPickProfile,
   const [characterId, setCharacterId] = useState(() => presetFor(profile?.character)?.id ?? null);
   const [save, setSave] = useState(true);
 
-  const namesake = !profile && profiles.find((p) => sameName(p.name, name));
-  const blocked = !profile && (!name.trim() || (save && namesake));
+  const typed = cleanName(name);
+  const namesake = !profile && profiles.find((p) => sameName(p.name, typed));
+  const blocked = !profile && (!typed || (save && namesake));
 
   function onSubmit(e) {
     e.preventDefault();
     // vai a receita completa: um dia pode vir de um editor em vez de um preset
     const character = PRESETS.find((p) => p.id === characterId)?.recipe;
-    onJoin(profile ? { profileId: profile.id, character } : { name: name.trim(), character, saveProfile: save });
+    onJoin(profile ? { profileId: profile.id, character } : { name: typed, character, saveProfile: save });
   }
 
   return (
     <form onSubmit={onSubmit} className="flex w-full max-w-sm flex-col items-center gap-5 animate-slide-up short:max-w-2xl">
       <CharacterStage
         key={characterId}
-        team={{ name: profile?.name || name.trim(), character: PRESETS.find((p) => p.id === characterId)?.recipe ?? profile?.character }}
+        team={{ name: profile?.name || typed, character: PRESETS.find((p) => p.id === characterId)?.recipe ?? profile?.character }}
         size="min(42vw, 24dvh, 11rem)"
       />
 
@@ -97,14 +100,13 @@ function JoinForm({ profile, profiles, submitting, error, onJoin, onPickProfile,
         <h2 className="max-w-full break-words text-center font-display text-3xl">{profile.name}</h2>
       ) : (
         <>
-          <input
+          <NameInput
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={20}
+            onChange={setName}
             placeholder={t('O teu nome ou da equipa', 'Your name or team name')}
             aria-label={t('O teu nome ou da equipa', 'Your name or team name')}
             autoComplete="off"
-            className="field w-full px-3 py-4 text-center text-xl font-bold"
+            className="px-3 py-4 text-center text-xl font-bold"
           />
           {namesake && (
             <button

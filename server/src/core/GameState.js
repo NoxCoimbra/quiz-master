@@ -1,4 +1,5 @@
 const { newTeamId, normalizeName } = require('../utils/ids');
+const { cleanName: clean } = require('../utils/names');
 const { validateRecipe, defaultRecipe } = require('../players/recipe');
 
 // Estado do jogo. Equipas SEMPRE indexadas por teamId (uuid) — nunca por socket.id.
@@ -33,7 +34,7 @@ class GameState {
 
   // team: { teamId, name, colorId, score, connected, socketId, avatarVersion, character, joinedAt }
   joinOrResume({ name, teamId, avatar, character }, socketId) {
-    const cleanName = String(name || '').trim().slice(0, 20);
+    const cleanName = clean(name);
 
     // 1) resume por teamId (telemóvel guardou a identidade)
     let team = teamId ? this.teams.get(teamId) : null;

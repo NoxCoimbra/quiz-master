@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { admin } from '../net/socket';
+import { cleanName } from '../lib/names';
+import { NameInput } from '../ui/NameInput';
 import { Button, Card, Modal } from '../ui/primitives';
 import { useApi } from './api';
 import { games, sameName, wins } from './format';
@@ -9,27 +11,27 @@ import { t } from '../i18n';
 
 function RenameForm({ profile, profiles, onClose }) {
   const [name, setName] = useState(profile.name);
-  const taken = profiles.some((p) => p.id !== profile.id && sameName(p.name, name));
+  const typed = cleanName(name);
+  const taken = profiles.some((p) => p.id !== profile.id && sameName(p.name, typed));
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        admin.renameProfile(profile.id, name.trim());
+        admin.renameProfile(profile.id, typed);
         onClose();
       }}
       className="flex flex-col gap-4"
     >
-      <input
+      <NameInput
         value={name}
-        onChange={(e) => setName(e.target.value)}
-        maxLength={20}
+        onChange={setName}
         aria-label={t('Nome do perfil', 'Profile name')}
-        className="field px-4 py-3 text-lg font-bold"
+        className="px-4 py-3 text-lg font-bold"
       />
       {taken && <p className="font-bold text-danger">{t('Já há um perfil com este nome.', 'There is already a profile with this name.')}</p>}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>{t('Cancelar', 'Cancel')}</Button>
-        <Button type="submit" disabled={taken || !name.trim()}>{t('Mudar nome', 'Rename')}</Button>
+        <Button type="submit" disabled={taken || !typed}>{t('Mudar nome', 'Rename')}</Button>
       </div>
     </form>
   );
