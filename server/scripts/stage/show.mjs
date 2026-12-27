@@ -186,8 +186,8 @@ if (wants('cuts')) {
     const levels = [];
     for (const frame of shots) levels.push(await brightness(frame.data));
     const first = shots[0];
-    const later = shots.find((frame) => frame.at >= first.at + 300);
-    for (const frame of [first, later, shots.find((shot) => shot.at >= first.at + 3500) || shots.at(-1)]) {
+    const at = (ms) => shots.find((frame) => frame.at >= first.at + ms) || shots.at(-1);
+    for (const frame of new Set([first, at(300), at(600), at(1200), at(4000)])) {
       const file = path.join(out, `passagem-${type}-${String(Math.round(frame.at - born)).padStart(4, '0')}ms.jpg`);
       writeFileSync(file, Buffer.from(frame.data, 'base64'));
       console.log('🎞️', file);

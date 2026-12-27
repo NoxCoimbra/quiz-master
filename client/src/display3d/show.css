@@ -26,6 +26,10 @@
   box-shadow: 0 7px 0 rgb(0 0 0 / 0.32), inset 0 0 0 4px rgb(0 0 0 / 0.06);
 }
 
+/* o recorde do lobby (profiles/RecordTicker) na mesma cartolina */
+.tv-record > div { background: var(--tv-cream); color: var(--color-stage-950); box-shadow: 0 6px 0 rgb(0 0 0 / 0.32); border-radius: 1.1rem; }
+.tv-record > div > span span { color: inherit; }
+
 @keyframes tv-deal {
   from { opacity: 0; transform: translate(-45vw, 12vh) rotate(-24deg); }
   70% { opacity: 1; }

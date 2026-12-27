@@ -33,7 +33,7 @@ function grandstand(teams) {
       const back = i >= 4;
       const side = i % 2 ? 1 : -1;
       const x = side * ((back ? 2.9 : 1.98) + (Math.floor(i / 2) % 2) * 1.85);
-      return [team.teamId, { position: [x, 0, back ? -1.2 : 0.9], rotationY: -x * 0.05, size: 1, rise: back ? 1.32 : 0 }];
+      return [team.teamId, { position: [x, 0, back ? -1.2 : 0.9], rotationY: -x * 0.05, size: 1, rise: back ? 1.04 : 0 }];
     })
   );
 }

@@ -115,7 +115,7 @@ export async function startStage({
   for (let i = 0; i < teams; i++) await join();
 
   // ── TV ──
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', `--window-size=${viewport.width},${viewport.height}`] });
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   const consoleErrors = [];
   const fallbacks = []; // fases que caíram na cena 2D de recurso: tem de ficar vazio

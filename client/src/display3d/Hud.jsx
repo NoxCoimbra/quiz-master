@@ -61,7 +61,7 @@ function LobbyHud() {
           {mode.icon} {mode.label}
         </div>
       )}
-      <RecordTicker />
+      <div className="tv-record"><RecordTicker /></div>
     </div>
   );
 }
