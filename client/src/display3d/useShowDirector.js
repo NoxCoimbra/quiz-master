@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Phase } from '../net/protocol';
+import { getLang } from '../i18n';
+import { soundManager } from '../sound/SoundManager';
+import { useHostSpeaking } from '../sound/useHostSpeaking';
 import { useStore } from '../state/store';
 import { formation } from './formation';
 import { hostLine } from './hostLines';
@@ -157,8 +160,9 @@ export function podiumStates({ round, gameResult, teams, answeredTeamIds, buzzQu
   return Object.fromEntries(teams.map((team) => [team.teamId, stateOf(team.teamId)]));
 }
 
-// Fala durante `ms` a partir do momento em que `key` muda.
-function useTalking(key, ms) {
+// Uma fala dura `ms` a partir do momento em que `key` muda. Conduz os humores
+// (a pose de quem apresenta, e depois a de quem espera) e, sem voz, também a boca.
+function useTimedLine(key, ms) {
   const [doneKey, setDoneKey] = useState(null);
   useEffect(() => {
     if (!ms) return undefined;
@@ -167,6 +171,11 @@ function useTalking(key, ms) {
   }, [key, ms]);
   return ms > 0 && doneKey !== key;
 }
+
+// Não vai haver voz: som por desbloquear, apresentador calado, ou outra língua
+// (só há falas em português). Aí a boca mexe por tempo, para não parecer parado.
+const FLAP_MS = 2500;
+const isMute = () => !soundManager.enabled || !soundManager.prefs.voice || getLang() !== 'pt';
 
 // Conta os instantes que já passaram desde o início da fase (relógio do servidor).
 function useBeats(key, round, marks, paused) {
@@ -263,7 +272,10 @@ export function useShowDirector({ game, round, gameResult }) {
   );
 
   const cueKey = `${cue.scene}-${round?.roundType}-${round?.phase}-${round?.questionNumber}-${beat}-${!!round?.phaseData?.done}`;
-  const talking = useTalking(cueKey, cue.talkMs) && !game?.paused;
+  const delivering = useTimedLine(cueKey, cue.talkMs) && !game?.paused;
+  const flapping = useTimedLine(`boca-${cueKey}`, Math.min(cue.talkMs, FLAP_MS)) && !game?.paused;
+  const speaking = useHostSpeaking();
+  const talking = speaking || (flapping && isMute());
 
   const question = cue.scene === 'question' ? round.phaseData?.question || lastQuestion : null;
   const visualMedia = !!question?.media && question.media.type !== 'audio';
@@ -308,7 +320,7 @@ export function useShowDirector({ game, round, gameResult }) {
     beat,
     shot,
     // em pausa o apresentador espera, calmo
-    mood: game?.paused ? 'idle' : cue.moodAfter && !talking ? cue.moodAfter : cue.mood,
+    mood: game?.paused ? 'idle' : cue.moodAfter && !delivering ? cue.moodAfter : cue.mood,
     talking,
     podiums,
     slots,

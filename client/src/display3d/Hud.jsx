@@ -355,13 +355,17 @@ function NextRing({ game, round }) {
   const remaining = useServerTimer(at || null);
   if (!at || game.paused || round?.deadline || remaining <= 0) return null;
   const total = info.durationMs || info.totalMs || Math.max(remaining, 5000);
-  const seconds = Math.ceil(remaining / 1000);
+  // no lugar do relógio da fase, que nestes momentos está vazio
   return (
-    <div className="absolute bottom-[1.6vh] right-[1.4vw] flex items-center gap-2 rounded-full bg-stage-950/80 py-1.5 pl-4 pr-1.5 text-lg font-extrabold text-white" data-next-ring>
-      <span>{t('Segue em', 'Next in')}</span>
-      <span className="flex size-11 items-center justify-center rounded-full" style={{ background: `conic-gradient(var(--color-accent) ${Math.min(1, remaining / total) * 360}deg, rgb(255 255 255 / 0.15) 0)` }}>
-        <span className="flex size-8 items-center justify-center rounded-full bg-stage-950 tabular-nums">{seconds}</span>
-      </span>
+    <div
+      className="absolute right-[calc(3vw+2.2rem)] top-[3.4vh] flex size-[5.2rem] items-center justify-center rounded-full opacity-85 tv-drop"
+      style={{ background: `conic-gradient(var(--color-accent) ${Math.min(1, remaining / total) * 360}deg, var(--color-stage-700) 0)` }}
+      data-next-ring
+    >
+      <div className="flex size-[4.4rem] flex-col items-center justify-center rounded-full bg-stage-950 leading-none text-white">
+        <span className="text-[0.72rem] font-extrabold uppercase">{t('segue em', 'next in')}</span>
+        <span className="font-display text-2xl tabular-nums">{Math.ceil(remaining / 1000)}</span>
+      </div>
     </div>
   );
 }

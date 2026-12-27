@@ -3,7 +3,9 @@ import { useStore, useGame, useRound, useTeams } from '../state/store';
 import { useHello } from '../hooks/useHello';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useSoundCues } from '../sound/useSoundCues';
+import { useHost } from '../sound/useHost';
 import { SoundGate } from '../display/SoundGate';
+import { SoundToggles } from '../display/SoundToggles';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { PauseOverlay } from '../display/scenes';
 import { resolveScene, sceneKey } from '../display/resolveScene';
@@ -78,6 +80,7 @@ export default function Display() {
   useHello('display');
   useWakeLock();
   useSoundCues();
+  useHost();
 
   const game = useGame();
   // animada por omissão; uma falha de WebGL vale só até ao próximo reload
@@ -91,6 +94,7 @@ export default function Display() {
     <div className="min-h-dvh overflow-hidden" style={animated ? THEME.hud : undefined}>
       <SoundGate />
       <ConnectionBanner />
+      <SoundToggles />
       {game?.paused && (animated ? <StudioPause game={game} /> : <PauseOverlay />)}
       {animated ? (
         <AnimatedBoundary onFail={fallBack}>
