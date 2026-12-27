@@ -210,6 +210,7 @@ class FinalCountdownRound extends Round {
     this.ctx.endGame({
       winner: winner ? this.ctx.state.publicTeams().find((t) => t.teamId === winner.teamId) : null,
       finalLeaderboard,
+      endedBy: this.type, // a TV animada fica no palco da contagem para coroar o vencedor
     });
   }
 

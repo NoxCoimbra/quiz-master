@@ -46,6 +46,19 @@ const RETRO_TV = {
 
   // Cores dos palcos próprios das rondas (display3d/rounds/<ronda>/)
   rounds: {
+    bomb: {
+      background: '#2a1710', wall: '#8a4a22', wallRing: '#c9762f', wallDot: '#e0a03a', wallCore: '#5a2d18', sky: '#ffe9c8', ground: '#5a3020',
+      floor: '#5c3520', rugA: '#d9822f', rugB: CREAM, rugC: '#8a3a1c', rugEdge: '#6b2f18', sofa: '#1f7a70', sofaBack: '#2a9d8f', lamp: '#ffdf9a',
+      piping: CREAM, bomb: '#1b1e26', band: ORANGE, fuse: '#d9c08a', spark: '#ffd24a', fire: '#f0562a', smoke: '#3b3a40', smokeLight: '#8d8783',
+    },
+    reflex: {
+      idle: '#1d6d78', match: '#25a05a', miss: '#d03a24', rayDark: 0.62, floor: '#0e3340', cabinet: '#6b3f22', trim: MUSTARD, face: '#fdf4dc', faceText: DEEP,
+      bulbOff: '#5a4326', bulb: '#ffd98a', button: '#d8321f', buttonBase: CREAM, plinth: '#143d4c', dust: ['#fff8e8', '#e9dcc0'], sky: '#fff4dc', ground: '#1a4a58',
+    },
+    finalCountdown: {
+      background: '#1a0409', wallDark: '#3a0a10', wallLight: '#6e1714', dial: '#f2b134', hand: CREAM, surface: '#ff6a1f', surfaceHot: '#ffd15a', surfaceDark: '#a31f12',
+      cap: CREAM, groove: 'rgba(0,0,0,0.38)', clamp: '#ffffff', stump: '#4a3a3c', beam: '#ffe2a8', correct: '#1f9a4c', wrong: '#d8321f', sky: '#ffd9b8', ground: '#7a1a10',
+    },
     chaoCai: { yes: '#2f8a4c', no: '#c9401c', wait: '#1a4459', pit: '#02080c', rim: MUSTARD, sign: DEEP, signText: CREAM },
     oQueEIsto: { frame: '#6b3f22', trim: MUSTARD, frameWin: '#2f8a4c', frameMiss: '#c9401c', screen: '#02080c', easel: '#6b4a2f', halo: CREAM },
     salto: {

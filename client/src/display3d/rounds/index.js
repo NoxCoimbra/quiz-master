@@ -1,5 +1,8 @@
+import bomb from './bomb';
 import chaoCai from './chaoCai';
+import finalCountdown from './finalCountdown';
 import oQueEIsto from './oQueEIsto';
+import reflex from './reflex';
 import salto from './salto';
 import theFloor from './theFloor';
 
@@ -12,8 +15,10 @@ import theFloor from './theFloor';
 //           { center, width, height, depth?, elevation, azimuth?, region }
 //   studio  false = o palco traz o seu próprio cenário e luzes (sem estúdio)
 //   camera  false = o palco move a câmara sozinho (sem CameraRig)
+//   victoryShot  (só a finale) plano do vencedor: o Stage fica montado no fim do
+//           jogo e recebe também { gameResult }, com round a null
 // Fases comuns (intro, 3-2-1, escolha de tema, classificação) continuam no
 // estúdio normal. Ronda sem entrada (ou null) = cena 2D num painel.
-const ROUND_STAGES = { chaoCai, oQueEIsto, salto, theFloor };
+const ROUND_STAGES = { bomb, chaoCai, finalCountdown, oQueEIsto, reflex, salto, theFloor };
 
 export const stageFor = (roundType) => ROUND_STAGES[roundType] || null;
