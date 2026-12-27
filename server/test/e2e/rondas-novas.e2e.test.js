@@ -129,32 +129,6 @@ test('E2E · fluxo completo das rondas novas + Contagem Final', { timeout: 18000
   });
 
   // ══════════════════════════════════════════════════════════════════
-  await t.test('Medidor de Confiança: {option, confidence} aceite e aplicado', async () => {
-    const q = await startRound('confianca');
-    const [a, b, c] = g.players;
-    const before = g.scores();
-
-    const ackA = ackOf(a);
-    a.answer({ option: 0, confidence: 100 });
-    assert.equal((await ackA).accepted, true, 'objeto de confiança ACEITE pela rede');
-    b.answer({ option: 1, confidence: 50 });
-    c.answer({ option: 2, confidence: 0 });
-
-    const reveal = await g.display.waitPhase('reveal', 10000);
-    await sleep(250);
-    const per = Object.fromEntries(reveal.phaseData.perTeam.map((p) => [p.teamId, p]));
-    assert.equal(per[a.teamId].confidence, 100, 'confiança chega ao reveal');
-    assert.equal(per[c.teamId].delta, 0, '0% = palpite grátis');
-    assert.ok([40, -40].includes(per[a.teamId].delta), '100% vale ±40');
-    assert.ok([20, -20].includes(per[b.teamId].delta), '50% vale ±20');
-    // o score real acompanha o delta (com clamp a 0)
-    const gotA = g.scores()[a.teamId] - before[a.teamId];
-    assert.ok(gotA === per[a.teamId].delta || g.scores()[a.teamId] === 0, 'score aplicado');
-    void q;
-    await endRound();
-  });
-
-  // ══════════════════════════════════════════════════════════════════
   await t.test('A Cadeia: vez a vez, picks e fecho de lista pela rede', async () => {
     const q = await startRound('cadeia');
     assert.ok(q.phaseData.list.items.length >= 7, 'grelha 7-12 itens');

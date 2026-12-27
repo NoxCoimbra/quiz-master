@@ -114,6 +114,7 @@ class DartRound extends Round {
         throwerTeamId: this.throwerTeamId,
         throwerName: thrower ? thrower.name : '?',
         candidates,
+        targetTeamId: this.targetOrder[this.targetIndex], // acompanha os saltos (snapshot)
         lives: this.livesSnapshot(),
       },
       {
@@ -127,6 +128,7 @@ class DartRound extends Round {
     this.ctx.emit(S2C.DART_TARGET, { targetTeamId: this.targetOrder[this.targetIndex] });
     this.ctx.timers.every('round:dart:hop', this.config.dartHopMs, () => {
       this.targetIndex = (this.targetIndex + 1) % this.targetOrder.length;
+      this.phaseData.targetTeamId = this.targetOrder[this.targetIndex];
       this.ctx.emit(S2C.DART_TARGET, { targetTeamId: this.targetOrder[this.targetIndex] });
     });
   }
@@ -209,6 +211,8 @@ class DartRound extends Round {
       winnerTeamId: this.throwerTeamId,
       dartResult,
       lives: this.livesSnapshot(),
+      // hora real do início: uma TV que religa a meio retoma a animação no ponto certo
+      revealAt: this.ctx.wallNow(),
     });
   }
 

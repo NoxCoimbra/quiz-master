@@ -14,7 +14,8 @@ Antes de começar o jogo, num evento real:
 - [ ] Anfitrião: abrir `/admin` no portátil, introduzir o PIN
 
 ## Entrada das equipas
-- [ ] Cada equipa aponta a câmara ao QR → escreve nome → escolhe foto (opcional)
+- [ ] Cada equipa aponta a câmara ao QR → escolhe o seu perfil, ou escreve um nome novo
+      (com **Guardar o meu perfil** ligado, conta para os recordes)
 - [ ] Confirmar que todas aparecem no lobby da TV e no painel de admin
 - [ ] Máximo 8 equipas (a 9.ª é recusada com "sala cheia")
 
@@ -36,4 +37,6 @@ Antes de começar o jogo, num evento real:
 | Vídeo não passa (Memória) | usar **Saltar** no admin para ir à pergunta |
 
 ## Depois
-- [ ] **Reiniciar** no admin limpa tudo para o próximo jogo (pede confirmação)
+- [ ] Acabar na **Contagem Final**: só assim o jogo dá uma vitória nos recordes
+- [ ] **Reiniciar** no admin limpa tudo para o próximo jogo (os perfis e recordes ficam)
+- [ ] Cópia de segurança dos recordes: guardar a pasta `server/data`

@@ -1,30 +1,37 @@
 @import "tailwindcss";
 
-/* Design system Quiz Master — EDIÇÃO DE VERÃO.
-   Palco escuro (contraste alto para TV) mas quente: índigo/violeta de fim de
-   tarde em vez do azul-noite, acento coral em vez do dourado.
+/* Design system Quiz Master — TELEVISÃO DOS ANOS 70.
+   A mesma paleta do estúdio animado (display3d/theme.js): azul-petróleo,
+   mostarda, laranja queimado, creme e madeira.
    Fontes self-hosted via @fontsource (sem dependência de internet na festa). */
 
+/* Telemóvel deitado: pouca altura, sobra largura. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 500px));
+
 @theme {
-  /* Palco — índigo quente de pôr-do-sol */
-  --color-stage-950: #12082b;
-  --color-stage-900: #1a0f3d;
-  --color-stage-800: #2a1a57;
-  --color-stage-700: #3a2570;
-  --color-stage-line: #4b3391;
+  /* Palco — azul-petróleo. stage-950 serve também de tinta sobre mostarda. */
+  --color-stage-950: #0f2a3a;
+  --color-stage-900: #13354a;
+  --color-stage-800: #1a4459;
+  --color-stage-700: #24586d;
+  --color-stage-line: #3f7c8c;
 
-  /* Acento coral + semânticas */
-  --color-accent: #ff7a45;
-  --color-accent-deep: #e85d2a;
-  --color-success: #22c55e;
-  --color-danger: #ef4444;
-  --color-info: #38bdf8;
+  /* Mostarda = acento; laranja queimado = segundo tom */
+  --color-accent: #f2b134;
+  --color-accent-deep: #e4572e;
+  --color-cream: #f6ecd4;
+  --color-teal: #2a9d8f;
+  --color-wood: #6b3f22;
+  --color-wood-dark: #4a2a16;
+  --color-ink: #081c28;
+  --color-info: #6fc6dc;
 
-  /* Botões de resposta (sempre por índice A/B/C/D) */
-  --color-answer-0: #2563eb;
-  --color-answer-1: #f97316;
-  --color-answer-2: #16a34a;
-  --color-answer-3: #eab308;
+  /* Botões de resposta (sempre por índice A/B/C/D). Rótulo branco nos três
+     primeiros, tinta escura na mostarda. */
+  --color-answer-0: #1d6fa5;
+  --color-answer-1: #c9461c;
+  --color-answer-2: #2a7f45;
+  --color-answer-3: #f2b134;
 
   /* Tipografia */
   --font-display: "Titan One", system-ui, sans-serif;
@@ -53,6 +60,19 @@
   --animate-collapse: collapse 1s var(--ease-scene) both;
   --animate-countdown-pop: countdown-pop 0.9s var(--ease-snap) both;
   --animate-tower-flash: tower-flash 0.9s ease-out forwards;
+}
+
+/* Certo/errado em dois tons: fundo escuro (leva texto branco) e, para letras,
+   contornos e anéis sobre o palco, um tom claro que se lê. As utilities
+   text-/border-/ring- escolhem sozinhas o tom claro. */
+@theme static {
+  --color-success: #1e8046;
+  --color-danger: #b8232f;
+  --text-color-success: #7fe0a4;
+  --text-color-danger: #ff9a86;
+  --border-color-success: #7fe0a4;
+  --border-color-danger: #ff9a86;
+  --ring-color-success: #7fe0a4;
 }
 
 /* Paleta das 8 equipas (colorId vem do servidor). `static` porque só o JS a
@@ -89,8 +109,8 @@
   80% { transform: translateX(5px); }
 }
 @keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(255 122 69 / 0.7); }
-  50% { box-shadow: 0 0 0 18px rgb(255 122 69 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(242 177 52 / 0.7); }
+  50% { box-shadow: 0 0 0 18px rgb(242 177 52 / 0); }
 }
 @keyframes flip-reveal {
   from { transform: rotateY(90deg); opacity: 0; }
@@ -120,14 +140,11 @@
 html {
   touch-action: manipulation;
   overscroll-behavior-y: none;
+  background: var(--color-stage-950);
 }
 
 body {
   font-family: var(--font-body);
-  background:
-    radial-gradient(90% 60% at 50% 0%, rgb(255 122 69 / 0.16) 0%, transparent 60%),
-    radial-gradient(120% 120% at 50% 0%, var(--color-stage-800) 0%, var(--color-stage-950) 72%);
-  background-attachment: fixed;
   color: white;
   min-height: 100dvh;
   user-select: none;
@@ -135,6 +152,350 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Raios de sol do estúdio, parados e de baixo contraste: o texto fica por cima. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 40%, transparent 35%, rgb(8 28 40 / 0.75) 100%),
+    repeating-conic-gradient(from 5deg at 50% 38%, #0f2a3a 0 10deg, #153b4c 10deg 20deg);
+}
+
 #root {
   min-height: 100dvh;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-cream);
+    outline-offset: 3px;
+  }
+}
+
+/* Fora de layers de propósito: branco sobre mostarda não se lê (1.9:1), por isso
+   a 4.ª resposta leva sempre tinta escura, também na TV clássica. */
+.bg-answer-3.text-white {
+  color: var(--color-ink);
+}
+
+@layer components {
+  /* Raiz das páginas de telemóvel, admin e recordes. */
+  .app {
+    color: var(--color-cream);
+    overflow-x: clip;
+  }
+
+  .wood {
+    background:
+      linear-gradient(rgb(255 255 255 / 0.06), rgb(0 0 0 / 0.18)),
+      repeating-linear-gradient(90deg, #6b3f22 0 22px, #643a1f 22px 25px, #704325 25px 41px, #623a1f 41px 44px);
+  }
+
+  /* Campo encastrado: inputs e mostradores */
+  .screen {
+    background-color: var(--color-ink);
+    box-shadow: inset 0 3px 10px rgb(0 0 0 / 0.6);
+  }
+
+  .field {
+    border: 3px solid var(--color-stage-line);
+    border-radius: 1rem;
+    background-color: var(--color-ink);
+    color: var(--color-cream);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .field::placeholder {
+    color: rgb(246 236 212 / 0.65);
+  }
+  .field:focus {
+    border-color: var(--color-accent);
+  }
+
+  /* ── Tecla: todos os botões têm espessura e afundam ao carregar ──
+     --key-face = cor da tecla. Só mexe em transform e sombra: nada salta à volta. */
+  .key {
+    --key-face: var(--color-stage-800);
+    --key-edge: color-mix(in oklab, var(--key-face) 58%, black);
+    --key-depth: 6px;
+    background-color: var(--key-face);
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.22),
+      0 var(--key-depth) 0 var(--key-edge),
+      0 calc(var(--key-depth) + 5px) 12px rgb(0 0 0 / 0.35);
+    transition: transform 0.09s ease-out, box-shadow 0.09s ease-out, opacity 0.2s, background-color 0.15s;
+  }
+  .key:active:not(:disabled),
+  .key[data-pressed="true"] {
+    transform: translateY(calc(var(--key-depth) - 1px));
+    box-shadow:
+      inset 0 2px 0 rgb(255 255 255 / 0.12),
+      0 1px 0 var(--key-edge);
+  }
+  .key-thin {
+    --key-depth: 4px;
+  }
+  .key-accent {
+    --key-face: var(--color-accent);
+    color: var(--color-stage-950);
+  }
+  .key-quiet {
+    --key-face: var(--color-stage-700);
+    color: var(--color-cream);
+  }
+  .key-danger {
+    --key-face: var(--color-danger);
+    color: white;
+  }
+  .key-success {
+    --key-face: var(--color-success);
+    color: white;
+  }
+  .key-0 { --key-face: var(--color-answer-0); color: white; }
+  .key-1 { --key-face: var(--color-answer-1); color: white; }
+  .key-2 { --key-face: var(--color-answer-2); color: white; }
+  .key-3 { --key-face: var(--color-answer-3); color: var(--color-ink); }
+
+  /* ── Televisor com a personagem, à frente de raios a rodar ── */
+  .tv {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--tv-size);
+    height: var(--tv-size);
+    flex-shrink: 0;
+  }
+  .tv-rays {
+    --ray: rgb(242 177 52 / 0.3);
+    position: absolute;
+    inset: -38%;
+    border-radius: 50%;
+    background: repeating-conic-gradient(var(--ray) 0 12deg, transparent 12deg 24deg);
+    mask-image: radial-gradient(closest-side, black 45%, transparent 100%);
+    animation: rays-spin 26s linear infinite;
+    will-change: transform;
+  }
+  .tv-set {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .tv-case {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 24%;
+    border: calc(var(--tv-size) * 0.045) solid var(--color-cream);
+    outline: calc(var(--tv-size) * 0.04) solid var(--color-accent-deep);
+    outline-offset: 0;
+    background-color: var(--color-teal);
+    box-shadow: 0 calc(var(--tv-size) * 0.085) 0 calc(var(--tv-size) * 0.03) var(--color-wood-dark), 0 18px 28px rgb(0 0 0 / 0.4);
+  }
+  .tv[data-mood="idle"] .tv-set { animation: tv-bob 2.6s ease-in-out infinite; }
+  .tv[data-mood="wait"] .tv-set { animation: tv-sway 1.6s ease-in-out infinite; }
+  .tv[data-mood="win"] .tv-set { animation: tv-jump 0.7s var(--ease-scene) 3 backwards, tv-bob 1.6s 2.1s ease-in-out infinite; }
+  .tv[data-mood="win"] .tv-rays { --ray: rgb(127 224 164 / 0.42); animation-duration: 9s; }
+  .tv[data-mood="lose"] .tv-set { animation: tv-drop 0.7s ease-out both; }
+  .tv[data-mood="lose"] .tv-rays { --ray: rgb(228 87 46 / 0.42); animation-duration: 40s; }
+  .tv[data-mood="lose"] img { filter: saturate(0.45) brightness(0.8); }
+  .tv[data-mood="out"] .tv-rays { --ray: rgb(246 236 212 / 0.08); animation-duration: 60s; }
+  .tv[data-mood="out"] img { filter: grayscale(1) brightness(0.65); }
+  .tv[data-mood="out"] .tv-set { animation: tv-bob 5s ease-in-out infinite; }
+
+  .badge-stamp {
+    animation: badge-stamp 0.45s 0.12s var(--ease-snap) backwards;
+  }
+
+  /* Ecrã tingido pelo resultado */
+  .tone-success { background: radial-gradient(90% 70% at 50% 40%, rgb(30 128 70 / 0.6), transparent); }
+  .tone-danger { background: radial-gradient(90% 70% at 50% 40%, rgb(184 35 47 / 0.5), transparent); }
+
+  /* Filhos a entrar um a um. `backwards`: no fim larga o transform, senão as
+     teclas deixavam de afundar. Clicáveis desde o 1.º instante. */
+  .stagger > * { animation: pop-in 0.32s var(--ease-snap) backwards; }
+  .stagger > :nth-child(2) { animation-delay: 45ms; }
+  .stagger > :nth-child(3) { animation-delay: 90ms; }
+  .stagger > :nth-child(4) { animation-delay: 135ms; }
+  .stagger > :nth-child(5) { animation-delay: 180ms; }
+  .stagger > :nth-child(6) { animation-delay: 225ms; }
+  .stagger > :nth-child(n + 7) { animation-delay: 260ms; }
+
+  /* Faixas do genérico a varrer o ecrã entre fases; nunca apanham toques. */
+  .wipe {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: max(38vw, 11rem);
+    pointer-events: none;
+    background: linear-gradient(90deg, var(--color-accent-deep) 34%, var(--color-accent) 34% 62%, var(--color-cream) 62% 84%, var(--color-teal) 84%);
+    animation: wipe 0.5s cubic-bezier(0.45, 0, 0.4, 1) both;
+  }
+
+  .confetti {
+    position: absolute;
+    inset: 0;
+    z-index: -1; /* atrás do texto: os pais são `isolate` */
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .confetti i {
+    position: absolute;
+    top: -6%;
+    width: 10px;
+    height: 16px;
+    border-radius: 2px;
+    animation: confetti-fall 2.4s linear infinite;
+  }
+
+  .score-fly {
+    animation: score-fly 1.9s var(--ease-scene) both;
+  }
+
+  .dots i {
+    display: inline-block;
+    width: 0.4em;
+    height: 0.4em;
+    margin-inline: 0.12em;
+    border-radius: 50%;
+    background: currentColor;
+    animation: dot-hop 1.1s ease-in-out infinite;
+  }
+  .dots i:nth-child(2) { animation-delay: 0.15s; }
+  .dots i:nth-child(3) { animation-delay: 0.3s; }
+
+  /* Luz de "no ar" */
+  .on-air::before {
+    content: "";
+    display: inline-block;
+    width: 0.7em;
+    height: 0.7em;
+    margin-right: 0.5em;
+    border-radius: 50%;
+    background: var(--color-accent-deep);
+    box-shadow: 0 0 0 3px rgb(228 87 46 / 0.35);
+    animation: lamp 1.4s ease-in-out infinite;
+  }
+
+  .your-turn {
+    background-color: var(--color-accent);
+    color: var(--color-stage-950);
+    animation: turn-in 0.35s var(--ease-snap) backwards;
+  }
+
+  /* Onda à volta do botão vermelho: anel próprio a crescer (transform/opacity). */
+  .buzz-wave {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 6px solid var(--color-accent);
+    pointer-events: none;
+    animation: buzz-wave 1.5s ease-out infinite;
+  }
+
+  .dial {
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .dial::-webkit-slider-runnable-track {
+    height: 16px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--color-teal), var(--color-accent) 60%, var(--color-accent-deep));
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.45);
+  }
+  .dial::-webkit-slider-thumb {
+    appearance: none;
+    width: 36px;
+    height: 36px;
+    margin-top: -10px;
+    border-radius: 50%;
+    border: 5px solid var(--color-cream);
+    background: var(--color-accent-deep);
+    box-shadow: 0 4px 0 rgb(0 0 0 / 0.35);
+  }
+  .dial::-moz-range-track {
+    height: 16px;
+    border-radius: 8px;
+    background: linear-gradient(90deg, var(--color-teal), var(--color-accent) 60%, var(--color-accent-deep));
+  }
+  .dial::-moz-range-thumb {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 5px solid var(--color-cream);
+    background: var(--color-accent-deep);
+  }
+}
+
+@keyframes rays-spin { to { transform: rotate(360deg); } }
+@keyframes tv-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.2deg); }
+  50% { transform: translateY(-5%) rotate(1.2deg); }
+}
+@keyframes tv-sway {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(3.5deg) translateY(-2%); }
+}
+@keyframes tv-jump {
+  0%, 100% { transform: translateY(0) scale(1.06, 0.94); }
+  45% { transform: translateY(-16%) scale(0.97, 1.04) rotate(4deg); }
+}
+@keyframes tv-drop {
+  0% { transform: translateY(-14%) rotate(0); }
+  45% { transform: translateY(4%) rotate(9deg); }
+  70% { transform: translateY(0) rotate(4deg); }
+  100% { transform: translateY(2%) rotate(6deg); }
+}
+@keyframes badge-stamp {
+  from { opacity: 0; transform: scale(2.6) rotate(-30deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes wipe {
+  from { transform: translateX(-60vw) translateX(-100%) skewX(-14deg); }
+  to { transform: translateX(160vw) skewX(-14deg); }
+}
+@keyframes confetti-fall {
+  from { transform: translateY(-10vh) rotate(0); }
+  to { transform: translateY(115vh) rotate(720deg); }
+}
+@keyframes score-fly {
+  0% { opacity: 0; transform: translateY(24px) scale(0.5); }
+  18% { opacity: 1; transform: translateY(0) scale(1.2); }
+  30%, 75% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-18px) scale(0.9); }
+}
+@keyframes dot-hop {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.55; }
+  30% { transform: translateY(-0.45em); opacity: 1; }
+}
+@keyframes lamp { 50% { opacity: 0.35; } }
+@keyframes turn-in { from { transform: translateY(-100%); } }
+@keyframes buzz-wave {
+  from { transform: scale(0.92); opacity: 0.8; }
+  to { transform: scale(1.32); opacity: 0; }
+}
+@keyframes hold { from { opacity: 1; } to { opacity: 1; } }
+
+/* Menos movimento: tudo muda de estado no instante, nada se mexe.
+   Só nas páginas .app; a TV trata do seu (display3d/useReducedMotion). */
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .app *::before,
+  .app *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .app .wipe,
+  .app .confetti,
+  .app .buzz-wave {
+    display: none;
+  }
+  /* o "+10" tem de aparecer e sair, só que parado */
+  .app .score-fly {
+    opacity: 0;
+    animation: hold 1.9s linear !important;
+  }
 }

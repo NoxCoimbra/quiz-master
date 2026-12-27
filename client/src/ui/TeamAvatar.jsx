@@ -1,4 +1,5 @@
 import { teamColor } from '../config';
+import { characterThumb } from '../lib/characters';
 import { t } from '../i18n';
 
 const SIZES = {
@@ -8,21 +9,22 @@ const SIZES = {
   xl: 'size-28 text-5xl',
 };
 
-// Avatar da equipa: foto ou inicial sobre a cor da equipa + ponto de ligação.
+// Avatar da equipa: miniatura da personagem ou inicial sobre a cor da equipa + ponto de ligação.
 export function TeamAvatar({ team, size = 'md', showConnection = false }) {
   const color = teamColor(team.colorId);
+  const image = characterThumb(team.character);
   return (
     <div className="relative shrink-0">
-      {team.avatarUrl ? (
+      {image ? (
         <img
-          src={team.avatarUrl}
+          src={image}
           alt={team.name}
           className={`rounded-2xl object-cover ${SIZES[size]}`}
           style={{ border: `3px solid ${color}` }}
         />
       ) : (
         <div
-          className={`flex items-center justify-center rounded-2xl font-display text-white ${SIZES[size]}`}
+          className={`flex items-center justify-center rounded-2xl font-display text-ink ${SIZES[size]}`}
           style={{ backgroundColor: color }}
         >
           {team.name?.charAt(0).toUpperCase() || '?'}

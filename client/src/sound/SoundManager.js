@@ -22,12 +22,14 @@ const CUE_FILES = {
   roundStart: 'round-start',
   countdown: 'countdown',
   drain: 'drain',
+  fall: 'fall',
   // música de anúncio por ronda (toca no INTRO, fade-out no 3…2…1)
   'round-fastFinger': 'round-fastFinger',
   'round-ordering': 'round-ordering',
-  'round-buzzQueue': 'round-buzzQueue',
-  'round-memory': 'round-memory',
-  'round-streak': 'round-streak',
+  'round-chaoCai': 'round-chaoCai',
+  'round-salto': 'round-salto',
+  'round-oQueEIsto': 'round-oQueEIsto',
+  'round-theFloor': 'round-theFloor',
   'round-wheel': 'round-wheel',
   'round-highStakes': 'round-highStakes',
   'round-dart': 'round-dart',
@@ -37,7 +39,6 @@ const CUE_FILES = {
   'round-finalCountdown': 'round-finalCountdown',
   'round-batoteiro': 'round-batoteiro',
   'round-interprete': 'round-interprete',
-  'round-confianca': 'round-confianca',
   'round-cadeia': 'round-cadeia',
   // campainha de cada equipa, por colorId
   ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`bell-${i}`, `campainha-${i}`])),
@@ -48,7 +49,7 @@ const UI = '/media/sons/ui';
 const VOICE_DIRS = ['/media/sons/voz', '/media/sons/voz/tts'];
 
 // volume de cada canal; a música baixa enquanto o apresentador fala
-const LEVELS = { music: 0.7, bed: 0.22, sfx: 0.35, files: 0.8, voice: 1 };
+const LEVELS = { music: 0.7, bed: 0.3, sfx: 0.35, files: 0.8, voice: 1 };
 const DUCK = { music: 0.18, bed: 0.3, sfx: 0.6, files: 0.6, voice: 1 }; // × LEVELS
 const PREFS_KEY = 'quiz:som';
 
@@ -72,7 +73,9 @@ class SoundManager {
     this.bedBuffers = new Map(); // nome -> Promise<AudioBuffer|null>
     this.bedName = null; // o que DEVIA estar a tocar (vale mesmo antes do unlock)
     this.bed = null; // { name, src, gain }
-    this.voice = null; // { audio, cancel }
+    this.voice = null; // sessão de fala atual
+    this.speaking = false; // há MESMO voz a sair (para a boca do boneco 3D)
+    this.speakingListeners = new Set();
   }
 
   unlock() {
@@ -143,6 +146,12 @@ class SoundManager {
     }
   }
 
+  _setSpeaking(on) {
+    if (this.speaking === on) return;
+    this.speaking = on;
+    this.speakingListeners.forEach((listener) => listener());
+  }
+
   // ── apresentador ───────────────────────────────────────────────────
   // Diz as falas de seguida. As que não têm ficheiro são saltadas em silêncio.
   // Quem chama decide prioridades (ver useHost); aqui só há uma voz de cada vez.
@@ -171,8 +180,15 @@ class SoundManager {
       const audio = this._audioOn(url, 'voice');
       session.audio = audio;
       session.release = () => resolve(true);
-      audio.onplaying = () => !session.cancelled && this._duck(true);
-      audio.onended = () => resolve(true);
+      audio.onplaying = () => {
+        if (session.cancelled) return;
+        this._duck(true);
+        this._setSpeaking(true);
+      };
+      audio.onended = () => {
+        if (!session.cancelled) this._setSpeaking(false);
+        resolve(true);
+      };
       audio.onerror = () => resolve(false);
       audio.play().catch(() => {}); // o erro de carregamento chega por onerror
     });
@@ -185,6 +201,7 @@ class SoundManager {
     session.cancelled = true;
     session.audio?.pause();
     session.release?.();
+    this._setSpeaking(false);
     this._duck(false);
     session.onEnd?.();
   }
@@ -243,19 +260,21 @@ class SoundManager {
   _loadBed(name) {
     if (!this.bedBuffers.has(name)) {
       const load = async () => {
-        for (const ext of ['mp3', 'wav']) {
-          try {
-            const res = await fetch(`${UI}/${name}.${ext}`);
-            return await this.ctx.decodeAudioData(await res.arrayBuffer());
-          } catch {
-            /* não existe neste formato (o servidor devolve HTML): tenta o seguinte */
-          }
+        try {
+          const res = await fetch(`${UI}/${name}.mp3`);
+          return await this.ctx.decodeAudioData(await res.arrayBuffer());
+        } catch {
+          return null; // não existe (o servidor devolve HTML)
         }
-        return null;
       };
       this.bedBuffers.set(name, load());
     }
     return this.bedBuffers.get(name);
+  }
+
+  _loadLoops() {
+    this.loops ??= fetch(`${UI}/fundos.json`).then((res) => res.json()).catch(() => ({}));
+    return this.loops;
   }
 
   async _syncBed() {
@@ -268,13 +287,20 @@ class SoundManager {
       src.stop(this.ctx.currentTime + 1.2);
     }
     if (!wanted || this.bed) return;
-    const buffer = await this._loadBed(wanted);
+    const [buffer, loops] = await Promise.all([this._loadBed(wanted), this._loadLoops()]);
     // entretanto pode ter mudado de cena (ou outra chamada já a ter arrancado)
     if (!buffer || this.bed || !this.prefs.bed || this.bedName !== wanted) return;
     const src = this.ctx.createBufferSource();
     const gain = this.ctx.createGain();
     src.buffer = buffer;
     src.loop = true;
+    // os nossos fundos trazem margem dos dois lados: repete-se só o miolo.
+    // Um mp3 trocado à mão tem outra duração → repete inteiro.
+    const length = loops.duracoes?.[wanted];
+    if (length && Math.abs(buffer.duration - length - 2 * loops.margem) < 0.15) {
+      src.loopStart = loops.margem / 2;
+      src.loopEnd = src.loopStart + length;
+    }
     gain.gain.value = 0;
     gain.gain.setTargetAtTime(1, this.ctx.currentTime, 0.4);
     src.connect(gain).connect(this.bus.bed);
@@ -420,6 +446,11 @@ class SoundManager {
       case 'drain':
         // dreno da Contagem Final: pulso grave e DISCRETO (o som final vem de ficheiro)
         this._tone(180, { dur: 0.09, type: 'sine', gain: 0.08, slideTo: 140 });
+        break;
+      case 'fall':
+        // apito a descer: alguém caiu (O Chão Cai, O Salto)
+        this._tone(1100, { dur: 0.75, type: 'sine', gain: 0.6, slideTo: 120 });
+        this._noise({ start: 0.72, dur: 0.18, gain: 0.35 });
         break;
       default:
         break;

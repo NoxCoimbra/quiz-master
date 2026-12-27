@@ -6,7 +6,6 @@ import { useStore } from '../state/store';
 
 // Música de fundo de cada cena. null = silêncio: perguntas com som/vídeo, a
 // música de anúncio (INTRO), o 3…2…1 e quem está a descrever em voz alta.
-const TENSE_ROUNDS = ['bomb', 'dart', 'reflex', 'streak', 'finalCountdown'];
 
 export function bedFor({ game, round, gameResult, lastQuestion }) {
   if (!game || game.paused || gameResult || game.phase === 'ended') return null;
@@ -19,8 +18,10 @@ export function bedFor({ game, round, gameResult, lastQuestion }) {
     const media = (round.phaseData?.question || lastQuestion)?.media;
     if (media && media.type !== 'image') return null; // no REVEAL o clip volta a tocar
   }
-  return TENSE_ROUNDS.includes(round.roundType) ? 'fundo-tensao' : 'fundo-pergunta';
+  return `fundo-${round.roundType}`; // cada ronda tem a sua
 }
+
+const CHAO_FALL_MS = 2300; // DROP_AT em display3d/rounds/chaoCai/Stage.jsx
 
 const bellOf = (teamId) => {
   const team = useStore.getState().teams.find((t) => t.teamId === teamId);
@@ -31,16 +32,45 @@ const bellOf = (teamId) => {
 // Ouve diretamente o socket (não a store) para não perder eventos transientes.
 export function useSoundCues() {
   useEffect(() => {
-    let inBuzzQueue = new Set(); // quem já carregou nesta pergunta (Botão Vermelho)
+    let inBuzzQueue = new Set(); // quem já carregou nesta pergunta (Ladrão de Pontos)
+    let zoomBuzzer = null; // quem parou a imagem (O Que É Isto?)
+    let lockedOut = 0; // quantos já erraram nesta pergunta
+    let duelItem = 0;
+    // quem erra com 0 pontos não gera score:applied: o erro ouve-se por aqui
+    const onLockedOut = (list) => {
+      if (list.length > lockedOut) soundManager.play('wrong');
+      lockedOut = list.length;
+    };
+    let later = []; // efeitos à espera da animação; morrem com a fase
+    const after = (ms, cue) => later.push(setTimeout(() => soundManager.play(cue), ms));
+    const dropLater = () => {
+      later.forEach(clearTimeout);
+      later = [];
+    };
+
+    // Nas rondas em que a TV encena o resultado, o som não o pode denunciar antes.
+    const stagedReveal = ({ roundType, phaseData: d }) => {
+      const some = (test) => (d.perTeam || []).some(test);
+      if (roundType === 'chaoCai') {
+        if (some((p) => p.fell)) after(CHAO_FALL_MS, 'fall');
+        if (some((p) => p.inWave && p.correct)) after(CHAO_FALL_MS + 900, 'correct');
+      } else if (roundType === 'salto') {
+        const end = d.revealMs || 0;
+        if (some((p) => p.over)) after(end * 0.8, 'fall');
+        if (some((p) => p.correct)) after(end * 0.95, 'correct');
+      }
+    };
 
     const onAnswered = ({ teamId }) => bellOf(teamId);
-    const onBuzzQueue = ({ queue, activeTeamId }) => {
+    const onBuzzQueue = ({ queue, activeTeamId, lockedOut: out }) => {
+      onLockedOut(out);
       const now = [...queue.map((e) => e.teamId), activeTeamId].filter(Boolean);
       // a fila também é reenviada quando a vez passa: só toca quem é NOVO nela
       now.filter((id) => !inBuzzQueue.has(id)).forEach(bellOf);
       now.forEach((id) => inBuzzQueue.add(id));
     };
     const onScore = ({ teamId, delta, reason }) => {
+      if (/^(chaoCai|salto):/.test(reason)) return; // ver stagedReveal
       // no Reflexo carregar É responder: não há outro evento com quem carregou
       if (reason.startsWith('reflex:')) bellOf(teamId);
       // o dreno da Contagem Final aplica pontos a cada segundo por equipa —
@@ -51,8 +81,25 @@ export function useSoundCues() {
       if (reason === 'bomb:explosao') return;
       soundManager.play(delta >= 0 ? 'correct' : 'wrong');
     };
-    const onPhase = ({ phase }) => {
+    const onPhase = (payload) => {
+      const { phase, roundType, phaseData } = payload;
+      dropLater();
       if (phase === Phase.QUESTION) inBuzzQueue = new Set();
+      if (roundType === 'pointThief') lockedOut = 0;
+      if (roundType === 'oQueEIsto') {
+        onLockedOut(phaseData.lockedOut || []);
+        const buzzer = phaseData.activeTeamId || null;
+        if (buzzer && buzzer !== zoomBuzzer) bellOf(buzzer);
+        zoomBuzzer = buzzer;
+      }
+      if (phase === Phase.DUEL) {
+        const { itemNumber, last } = phaseData.duel;
+        // a fase repete-se a cada resposta; o 1.º item ainda não tem `last`
+        if (last && itemNumber !== duelItem) soundManager.play(last.correct ? 'correct' : 'wrong');
+        duelItem = itemNumber;
+      }
+      if (phase === Phase.REVEAL && phaseData.result?.tilesWon) soundManager.play('eliminated');
+      if (phase === Phase.REVEAL) stagedReveal(payload);
       // a música do anúncio só vive no INTRO — fade-out ao avançar (3…2…1 limpo)
       if (phase !== Phase.INTRO) soundManager.stopMusic();
       if (phase === Phase.REVEAL) soundManager.play('reveal');
@@ -68,8 +115,15 @@ export function useSoundCues() {
     const onGameEnded = () => {
       if (!soundManager.playMusic('victory')) soundManager.play('victory');
     };
-    const onPaused = ({ paused }) => soundManager.pauseMusic(paused);
-    const onStop = () => soundManager.stopMusic(); // ronda terminada à força / reinício
+    const onPaused = ({ paused }) => {
+      if (paused) dropLater();
+      soundManager.pauseMusic(paused);
+    };
+    // ronda terminada à força / reinício
+    const onStop = () => {
+      dropLater();
+      soundManager.stopMusic();
+    };
     const onDrain = ({ eliminated, silent }) => {
       if (silent) return; // emit só para bloquear a torre (jogador respondeu) — sem som
       if (eliminated && eliminated.length) soundManager.play('eliminated');
@@ -93,6 +147,7 @@ export function useSoundCues() {
     socket.on(S2C.DART_HIT, onDartHit);
 
     return () => {
+      dropLater();
       socket.off(S2C.SCORE, onScore);
       socket.off(S2C.PHASE, onPhase);
       socket.off(S2C.ROUND_STARTED, onRoundStarted);
@@ -119,7 +174,7 @@ export function useSoundCues() {
   // (é o rastilho que se ouve — a tensão é o ponto da ronda)
   const round = useStore((s) => s.round);
   useEffect(() => {
-    if (!round?.deadline || round.phase !== Phase.QUESTION) return undefined;
+    if (!round?.deadline || ![Phase.QUESTION, Phase.DUEL].includes(round.phase)) return undefined;
     const isBomb = round.roundType === 'bomb';
     let lastSecond = null;
     const id = setInterval(() => {

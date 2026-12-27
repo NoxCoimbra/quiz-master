@@ -8,10 +8,11 @@ module.exports = {
   C2S: {
     HELLO: 'client:hello', // { role: 'player'|'display'|'admin', pin?, teamId? }
     REQUEST_SYNC: 'client:requestSync',
-    JOIN: 'player:join', // { name, avatar? (data URL) }
+    JOIN: 'player:join', // { name, avatar? (data URL), character? (receita completa), profileId? | saveProfile? }
     ANSWER: 'player:answer', // { value: number | boolean | number[] }
     BUZZ: 'player:buzz',
-    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote', value }
+    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote'|'challenge'|'bet', value }
+    SAVE_PROFILE: 'player:saveProfile', // convidado guarda a equipa como perfil
     HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound', roundType? } — só o anfitrião
     DISPLAY_EVENT: 'display:event', // { name: 'mediaEnded'|'wheelDone' }
     ADMIN_START_ROUND: 'admin:startRound', // { roundType }
@@ -24,6 +25,9 @@ module.exports = {
     ADMIN_ADJUST_SCORE: 'admin:adjustScore', // { teamId, delta }
     ADMIN_REMOVE_TEAM: 'admin:removeTeam', // { teamId }
     ADMIN_RESET: 'admin:resetGame',
+    ADMIN_SET_PRESENTER_LOOK: 'admin:setPresenterLook', // {look} — só no lobby
+    ADMIN_RENAME_PROFILE: 'admin:renameProfile', // { profileId, name }
+    ADMIN_DELETE_PROFILE: 'admin:deleteProfile', // { profileId }
     ADMIN_SET_CATEGORIES: 'admin:setCategories', // { categories: [nome] | null (=todas) }
   },
 
@@ -32,8 +36,10 @@ module.exports = {
     HELLO_ACK: 'hello:ack', // { ok, role, reason? }
     SYNC: 'state:sync', // snapshot completo personalizado
     JOINED: 'player:joined', // { teamId, resumed, team }
+    PROFILE_SAVED: 'profile:saved', // { ok, code?, profileId? } — resposta a player:saveProfile
+    PROFILES_CHANGED: 'profiles:changed', // perfis criados/mudados: recarregar /api/profiles
     SESSION_REPLACED: 'session:replaced',
-    TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl)
+    TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl; character = receita)
     ROUND_STARTED: 'round:started', // { type, name, tagline, rules }
     PHASE: 'round:phase', // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }
     ANSWERED: 'question:answered', // { teamId, answeredCount, eligibleCount }
@@ -52,7 +58,7 @@ module.exports = {
     BOMB_EXPLODED: 'bomb:exploded', // { holderId, penalty }
     WHEEL_SPIN: 'wheel:spin', // { effectId, targetTeamId }
     REFLEX_FLASH: 'reflex:flash', // { left, right, flashNo, of, deadline }
-    REFLEX_RESULT: 'reflex:result', // { isMatch, winnerId?, penalizedIds }
+    REFLEX_RESULT: 'reflex:result', // { isMatch, winnerId?, penalizedIds, points, at }
     DRAIN_TICK: 'drain:tick', // { scores: {teamId: n}, eliminated: [teamId] }
     DART_TARGET: 'dart:target', // { targetTeamId } — alvo atual a saltar
     DART_HIT: 'dart:hit', // { throwerTeamId, targetTeamId, livesLeft, eliminated, penalty }

@@ -7,6 +7,7 @@ sons sintetizados. Se um ficheiro não existir, o jogo usa o som por omissão �
 |---|---|
 | `round-start.mp3` | quando a ronda é anunciada (Start Round) |
 | `countdown.mp3` | cada dígito do 3…2…1 |
+| `fall.mp3` | alguém cai (O Chão Cai, O Salto) |
 | `drain.mp3` | cada segundo de dreno na Contagem Final (usa algo DISCRETO) |
 | `correct.mp3` | resposta certa (qualquer ronda) |
 | `wrong.mp3` | resposta errada |
@@ -28,14 +29,10 @@ sintetizados; para trocar, larga aqui `campainha-<n>.mp3` (≤1 s):
 
 ## Música de fundo 🎼
 
-| Ficheiro | Quando toca |
-|---|---|
-| `fundo-lobby` | sala de espera, classificação e intervalos |
-| `fundo-pergunta` | perguntas, escolhas de tema, votos |
-| `fundo-tensao` | Bomba, Dardo, Reflexo, Sequência e Contagem Final |
-
-Os `.wav` são originais (`scripts/gerar-musica.py`). Um `fundo-<nome>.mp3` ganha ao `.wav`.
-Cala-se sozinha nas perguntas com som ou vídeo.
+Cada ronda tem a sua: `fundo-<tipo>.mp3` (e `fundo-lobby.mp3` na espera, classificação e
+intervalos). São originais, compostas por `scripts/gerar-musica.py`. Podes trocar qualquer
+uma por outro mp3 com o mesmo nome. Calam-se sozinhas nas perguntas com som ou vídeo.
+`fundos.json` diz onde repetir: não apagues.
 
 ## Música de anúncio por ronda 🎵
 
@@ -47,9 +44,6 @@ Já geradas por `scripts/fetch-round-music.sh` (timestamps afináveis no script)
 |---|---|---|
 | `round-fastFinger.mp3` | O Dedo Mais Rapidinho | "Deja Vu" — Initial D |
 | `round-ordering.mp3` | Ordena Lá Isso | "ABC" — Jackson 5 |
-| `round-buzzQueue.mp3` | Botão Vermelho | "Danger Zone" — Kenny Loggins |
-| `round-memory.mp3` | Memória | "Memories" — Maroon 5 |
-| `round-streak.mp3` | Sequência V/F | "Would I Lie to You?" — Charles & Eddie |
 | `round-wheel.mp3` | Roleta da Sorte | "Get Lucky" — Daft Punk |
 | `round-highStakes.mp3` | Apostas Altas | "Poker Face" — Lady Gaga |
 | `round-dart.mp3` | Lança o Dardo | Tema do James Bond |
@@ -57,6 +51,7 @@ Já geradas por `scripts/fetch-round-music.sh` (timestamps afináveis no script)
 | `round-bomb.mp3` | A Bomba | "T.N.T." — AC/DC |
 | `round-pointThief.mp3` | O Ladrão de Pontos | Tema da Pantera Cor-de-Rosa |
 | `round-finalCountdown.mp3` | A Contagem Final | "The Final Countdown" — Europe |
+| `round-chaoCai.mp3`, `round-oQueEIsto.mp3`, `round-salto.mp3`, `round-theFloor.mp3` | rondas novas | originais (`scripts/gerar-musica.py`) |
 | `victory.mp3` | Vitória final | "We Are the Champions" — Queen |
 
 Dicas: efeitos curtos (≤2 s); músicas de ronda ~20 s com fade já incluído.

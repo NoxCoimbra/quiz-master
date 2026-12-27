@@ -18,6 +18,7 @@ class CadeiaRound extends Round {
     this.aliveIds = [];
     this.eliminatedIds = [];
     this.turnIdx = 0;
+    this.lastMove = null; // { teamId, kind: 'certa'|'intruso'|'tempo', index? } — o que a TV encena
     this.totalQuestions = config.listCount;
   }
 
@@ -52,6 +53,7 @@ class CadeiaRound extends Round {
     this.questionNumber += 1;
     this.picked = new Map();
     this.eliminatedIds = [];
+    this.lastMove = null;
     this.aliveIds = this.ctx.state.activeTeams().map((t) => t.teamId);
     // quem começa roda com a lista (1.ª lista começa a equipa 0, 2.ª a equipa 1…)
     this.turnIdx = this.aliveIds.length > 0 ? this.lIndex % this.aliveIds.length : 0;
@@ -83,6 +85,7 @@ class CadeiaRound extends Round {
         currentTeamName: team ? team.name : '?',
         aliveIds: [...this.aliveIds],
         eliminatedIds: [...this.eliminatedIds],
+        lastMove: this.lastMove,
       },
       {
         inMs: this.config.turnSec * 1000,
@@ -109,6 +112,7 @@ class CadeiaRound extends Round {
 
     const isCorrect = this.currentList.correct.includes(index);
     this.picked.set(index, { teamId, correct: isCorrect });
+    this.lastMove = { teamId, kind: isCorrect ? 'certa' : 'intruso', index };
 
     if (isCorrect) {
       this.ctx.scoring.apply({ teamId, delta: this.config.pointsPerPick, reason: 'cadeia:certa' });
@@ -149,7 +153,7 @@ class CadeiaRound extends Round {
     this.aliveIds.splice(idx, 1);
     // o turnIdx já aponta para a próxima equipa depois do splice
     if (this.aliveIds.length > 0) this.turnIdx = idx % this.aliveIds.length;
-    void motivo;
+    if (motivo === 'tempo') this.lastMove = { teamId, kind: 'tempo' };
     this.startTurn();
   }
 
@@ -178,6 +182,8 @@ class CadeiaRound extends Round {
       survivorPoints: reason !== 'skip' ? this.config.survivorPoints : 0,
       reason,
       declaration: this.declaration || null,
+      lastMove: this.lastMove,
+      revealAt: this.ctx.wallNow(),
     });
     this.declaration = null;
   }

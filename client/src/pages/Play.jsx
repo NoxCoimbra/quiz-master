@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Pause } from 'lucide-react';
 import { useStore, useGame, useRound, useYou, useMyTeam, useIsHost } from '../state/store';
 import { Phase } from '../net/protocol';
 import { useHello } from '../hooks/useHello';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { TeamAvatar } from '../ui/TeamAvatar';
+import { ScoreCue } from '../play/ScoreCue';
 import { ScoreNumber } from '../ui/ScoreNumber';
-import { controlsFor } from '../play/controls';
+import { controlsFor, ROUND_VIEWS, SELF_MANAGED } from '../play/controls';
 import { HostBar, HostRoundPicker } from '../play/HostControls';
 import { TargetPicker } from '../play/controls/TargetPicker';
 import { BatoteiroVote } from '../play/controls/BatoteiroControls';
@@ -16,6 +18,8 @@ import { WheelSpinButton } from '../play/controls/WheelSpinButton';
 import { DartThrowButton } from '../play/controls/DartThrowButton';
 import {
   WaitingScreen,
+  CountdownScreen,
+  SpectatorScreen,
   LockedInScreen,
   RevealScreen,
   CategoryPicker,
@@ -23,6 +27,7 @@ import {
   ResultScreen,
   EliminatedScreen,
 } from '../play/screens';
+import { ROUND_META, teamColor } from '../config';
 import { t } from '../i18n';
 
 // O `you` do state:sync só refresca em resyncs; entre fases derivamos os
@@ -44,11 +49,12 @@ function amEliminated({ round, you, identity, drain }) {
 // Resolve o ecrã do telemóvel a partir do estado do servidor — sem setTimeout,
 // sem máquinas de estado locais: o servidor manda, o telemóvel mostra.
 function resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret, isHost }) {
+  const teamOf = (id) => teams.find((team) => team.teamId === id);
   if (gameResult) return <ResultScreen gameResult={gameResult} myTeamId={identity?.teamId} />;
   if (!game || game.phase === 'lobby') {
     // o anfitrião arranca o jogo do telemóvel — sem página de admin
     if (isHost) return <HostRoundPicker title={t('Escolhe a primeira ronda', 'Choose the first round')} />;
-    return <WaitingScreen title={t('Estão dentro!', "You're in!")} subtitle={t('Olha para a TV — o jogo vai começar', 'Look at the TV — the game is about to start')} />;
+    return <WaitingScreen title={t('Estão dentro!', "You're in!")} subtitle={t('Olha para a TV — o jogo vai começar', 'Look at the TV — the game is about to start')} mood="win" />;
   }
   if (game.phase === 'intermission') {
     if (isHost) return <HostRoundPicker title={t('Escolhe a próxima ronda', 'Choose the next round')} />;
@@ -64,20 +70,24 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
     return <EliminatedScreen />;
   }
 
+  // rondas com ecrãs próprios (fases novas, estados de espectador, …)
+  const custom = ROUND_VIEWS[round.roundType]?.({ round, you, myTeam, teams, identity });
+  if (custom) return custom;
+
   switch (round.phase) {
     case Phase.INTRO:
-      return <WaitingScreen title={t('Nova ronda!', 'New round!')} subtitle={t('Regras na TV — preparem-se', 'Rules on the TV — get ready')} />;
+      return <WaitingScreen title={t('Nova ronda!', 'New round!')} subtitle={t('Regras na TV — preparem-se', 'Rules on the TV — get ready')} mood="wait" badge={ROUND_META[round.roundType]?.icon || '🎲'} />;
 
     case Phase.COUNTDOWN:
-      return <WaitingScreen title={t('Prepara-te', 'Get ready')} subtitle="3… 2… 1…" />;
+      return <CountdownScreen deadline={round.deadline} seconds={round.phaseData?.seconds} />;
 
     case Phase.CATEGORY_PICK: {
       const { chooserTeamId, chooserName, options, chosen } = round.phaseData || {};
-      if (chosen) return <WaitingScreen title={t('Categoria escolhida!', 'Category picked!')} subtitle={chosen} />;
+      if (chosen) return <WaitingScreen title={t('Categoria escolhida!', 'Category picked!')} subtitle={chosen} tone="accent" team={teamOf(chooserTeamId)} />;
       if (chooserTeamId === identity?.teamId && options) {
         return <CategoryPicker options={options} deadline={round.deadline} totalMs={round.durationMs} />;
       }
-      return <WaitingScreen title={t(`${chooserName || 'Alguém'} está a escolher…`, `${chooserName || 'Someone'} is choosing…`)} subtitle={t('A categoria vem aí', 'The category is coming')} />;
+      return <SpectatorScreen team={teamOf(chooserTeamId)} title={t(`${chooserName || 'Alguém'} está a escolher…`, `${chooserName || 'Someone'} is choosing…`)} subtitle={t('A categoria vem aí', 'The category is coming')} />;
     }
 
     case Phase.WHEEL:
@@ -88,7 +98,9 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       if (isThrower) return <DartThrowButton round={round} />;
       const throwerName = round.phaseData?.throwerName;
       return (
-        <WaitingScreen
+        <SpectatorScreen
+          team={teamOf(round.phaseData?.throwerTeamId)}
+          badge="🎯"
           title={t(`${throwerName || 'Alguém'} tem o dardo`, `${throwerName || 'Someone'} has the dart`)}
           subtitle={t('O alvo anda a saltar na TV', 'The target is jumping around on the TV')}
         />
@@ -98,9 +110,9 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
     case Phase.QUESTION: {
       const Controls = controlsFor(round.roundType);
       // rondas com sub-estados próprios gerem tudo no controlo
-      const selfManaged = ['bomb', 'buzzQueue', 'reflex'].includes(round.roundType);
+      const selfManaged = SELF_MANAGED.includes(round.roundType);
       if (!selfManaged && you?.answered) {
-        return <LockedInScreen deadline={round.deadline} totalMs={round.durationMs} />;
+        return <LockedInScreen deadline={round.deadline} totalMs={round.durationMs} exclude={[round.phaseData?.describerTeamId, ...(drain?.eliminatedAll || [])]} />;
       }
       // reflexo: o botão é sempre o mesmo — não remonta por pergunta
       const key = round.roundType === 'reflex' ? 'reflex' : `${round.roundType}-${round.questionNumber}`;
@@ -113,11 +125,18 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
     case Phase.STEAL_PICK: {
       const { thiefName, thiefTeamId, done, amount } = round.phaseData || {};
       if (done) {
-        return done.skipped ? (
-          <WaitingScreen title={t('Ninguém foi roubado', 'Nobody got robbed')} subtitle={t('O ladrão adormeceu', 'The thief fell asleep')} />
-        ) : (
-          <WaitingScreen title={t('Roubo consumado', 'Steal complete')} subtitle={t('Olha para a TV', 'Look at the TV')} />
-        );
+        if (done.skipped) {
+          return <WaitingScreen title={t('Ninguém foi roubado', 'Nobody got robbed')} subtitle={t('O ladrão adormeceu', 'The thief fell asleep')} tone="muted" />;
+        }
+        const thief = teamOf(done.thiefId)?.name || thiefName;
+        const victim = teamOf(done.victimId)?.name || '';
+        if (done.victimId === identity?.teamId) {
+          return <WaitingScreen title={t(`Roubaram-te ${done.amount} pontos!`, `You were robbed of ${done.amount} points!`)} subtitle={t(`Foi ${thief}`, `It was ${thief}`)} tone="danger" badge="🥷" haptic="wrong" animate="animate-shake" />;
+        }
+        if (done.thiefId === identity?.teamId) {
+          return <WaitingScreen title={t(`Roubaste ${done.amount} pontos!`, `You stole ${done.amount} points!`)} subtitle={t(`Pobre ${victim}…`, `Poor ${victim}…`)} tone="success" badge="🥷" confetti haptic="correct" />;
+        }
+        return <WaitingScreen title={t('Roubo consumado', 'Steal complete')} subtitle={t(`${thief} roubou ${done.amount} a ${victim}`, `${thief} stole ${done.amount} from ${victim}`)} team={teamOf(done.thiefId)} mood="wait" badge="🥷" />;
       }
       if (you?.canSteal || thiefTeamId === identity?.teamId) {
         return (
@@ -131,7 +150,9 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
         );
       }
       return (
-        <WaitingScreen
+        <SpectatorScreen
+          team={teamOf(thiefTeamId)}
+          badge="🥷"
           title={t(`${thiefName || 'O ladrão'} está a escolher…`, `${thiefName || 'The thief'} is choosing…`)}
           subtitle={t('Rezem para não serem vocês', "Pray it isn't you")}
         />
@@ -142,12 +163,16 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       const done = round.phaseData?.done;
       if (done) {
         if (done.aborted) {
-          return <WaitingScreen title={t('O batoteiro saiu do jogo', 'The cheater left the game')} subtitle={t('Sem caça nesta pergunta', 'No hunt on this question')} />;
+          return <WaitingScreen title={t('O batoteiro saiu do jogo', 'The cheater left the game')} subtitle={t('Sem caça nesta pergunta', 'No hunt on this question')} tone="muted" />;
         }
         if (done.batoteiroId === identity?.teamId) {
           const caught = done.caughtBy?.length > 0;
           return (
             <WaitingScreen
+              tone={caught ? 'danger' : 'success'}
+              badge="🕵️"
+              confetti={!caught}
+              haptic={caught ? 'wrong' : 'correct'}
               title={caught ? t('Apanharam-te', 'You got caught') : t('Escapaste', 'You got away')}
               subtitle={
                 caught
@@ -162,6 +187,12 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
         const caughtIt = done.caughtBy?.includes(identity?.teamId);
         return (
           <WaitingScreen
+            team={teamOf(done.batoteiroId)}
+            tone={caughtIt ? 'success' : 'muted'}
+            mood={caughtIt ? 'lose' : 'win'}
+            badge={caughtIt ? undefined : '🕵️'}
+            confetti={caughtIt}
+            haptic={caughtIt ? 'correct' : undefined}
             title={caughtIt ? t('Apanhaste o batoteiro', 'You caught the cheater') : t('Escapou-te', 'They got away')}
             subtitle={t(`Era ${done.batoteiroName}`, `It was ${done.batoteiroName}`)}
           />
@@ -171,6 +202,8 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       if (batoteiroSecret || you?.amBatoteiro) {
         return (
           <WaitingScreen
+            mood="wait"
+            badge="🕵️"
             title={t('És o batoteiro — não votas', "You're the cheater — no vote for you")}
             subtitle={t('Cara de pau: eles estão a decidir se foste tu', "Poker face: they're deciding if it was you")}
           />
@@ -192,11 +225,14 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       // a bomba salta SOZINHA (sorteio) — ninguém escolhe; só se mostra para onde foi
       const { toId, toName } = round.phaseData || {};
       if (toId === identity?.teamId) {
-        return <WaitingScreen title={t('💣 Caiu-te no colo!', '💣 It landed in your lap!')} subtitle={t('Prepara-te para a próxima pergunta…', 'Get ready for the next question…')} />;
+        return <WaitingScreen tone="danger" mood="wait" badge="💣" haptic="yourTurn" title={t('Caiu-te no colo!', 'It landed in your lap!')} subtitle={t('Prepara-te para a próxima pergunta…', 'Get ready for the next question…')} />;
       }
       return (
         <WaitingScreen
-          title={t('Certa! 💣', 'Correct! 💣')}
+          team={teamOf(toId)}
+          mood="wait"
+          badge="💣"
+          title={t('Certa!', 'Correct!')}
           subtitle={t(`A bomba saltou para ${toName || 'outra equipa'}`, `The bomb jumped to ${toName || 'another team'}`)}
         />
       );
@@ -235,34 +271,42 @@ export default function Play() {
     if (!identity && connection === 'online') navigate('/join', { replace: true });
   }, [identity, connection, navigate]);
 
+  // vindo do registo a página ainda está rolada para baixo
+  useEffect(() => window.scrollTo(0, 0), []);
+
   if (!identity) return null;
 
   return (
     // viewport-fit=cover está ligado no index.html: sem estes insets o notch/
     // barra do iPhone tapa o cabeçalho e os botões de resposta
-    <div className="flex min-h-dvh flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <div className="app flex min-h-dvh flex-col pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)]">
       <ConnectionBanner />
+      {/* genérico entre fases — mas não a tapar uma pergunta: aí contam os segundos */}
+      {![Phase.QUESTION, Phase.DUEL].includes(round?.phase) && (
+        <div key={gameResult ? 'fim' : `${game?.phase}-${round?.roundType}-${round?.phase}`} className="wipe" aria-hidden="true" />
+      )}
 
       {myTeam && (
-        <header className="flex items-center gap-3 border-b border-stage-line bg-stage-900/60 px-4 py-3">
+        <header className="wood relative z-20 flex items-center gap-3 border-b-[5px] px-3 py-2 shadow-lg short:py-1" style={{ borderColor: teamColor(myTeam.colorId) }}>
           <TeamAvatar team={myTeam} size="md" />
           <div className="min-w-0 flex-1">
-            <div className="truncate font-display text-lg leading-tight">{myTeam.name}</div>
+            <div className="line-clamp-2 font-display text-base leading-tight [overflow-wrap:anywhere] sm:text-lg text-cream [text-shadow:0_2px_0_rgb(0_0_0/0.35)]">{myTeam.name}</div>
             {round && (
-              <div className="text-xs uppercase tracking-widest text-white/40">
+              <div className="truncate text-sm font-bold text-cream/90">
                 {round.phaseData?.name || ''}
               </div>
             )}
           </div>
-          <div className="text-right">
-            <ScoreNumber value={myTeam.score} className="font-display text-2xl text-accent" />
-            <div className="text-[10px] uppercase tracking-widest text-white/40">{t('pontos', 'points')}</div>
+          <div className="screen relative flex shrink-0 items-baseline gap-1.5 rounded-xl border-2 border-cream/70 px-3 py-1">
+            <ScoreNumber value={myTeam.score} className="font-display text-2xl leading-none text-accent" />
+            <span className="text-xs font-bold text-cream/85">{t('pts', 'pts')}</span>
+            <ScoreCue teamId={myTeam.teamId} />
           </div>
         </header>
       )}
 
       {game?.paused && (
-        <div className="bg-accent/90 px-4 py-2 text-center font-bold text-stage-950">{t('⏸ Jogo em pausa', '⏸ Game paused')}</div>
+        <div role="status" className="your-turn flex items-center justify-center gap-2 px-4 py-2 font-display text-lg"><Pause className="size-5 fill-current" aria-hidden="true" />{t('Jogo em pausa', 'Game paused')}</div>
       )}
 
       {/* em pausa o servidor recusa inputs: não deixar "gastar" um toque */}

@@ -18,4 +18,4 @@ Precisa de `ffmpeg`. Só refaz as falas alteradas. Voz: Piper `pt_PT-tugão-medi
 
 Uma fala nova no guião só toca se `client/src/sound/hostBrain.js` a usar (grupos em `VARIANTS`).
 O teste `server/test/hostBrain.test.js` avisa se o guião e o código deixarem de bater certo.
-`media-som` e `media-video` não tocam: o clip arranca logo e a fala tapava-o.
+As falas de resultado esperam pela animação da TV: tempos em `REVEAL_DELAY`, no mesmo ficheiro.

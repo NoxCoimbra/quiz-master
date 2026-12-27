@@ -125,3 +125,15 @@ test('bomba: última bomba explode → admin termina a ronda', () => {
   h.round.onAdminNext();
   assert.equal(h.round.phase, Phase.SCOREBOARD);
 });
+
+test('bomba: a hora da explosão vai no snapshot; o rastilho nunca aparece', () => {
+  const h = createRoundHarness(BombRound, 'bomb', { teams: 3 });
+  startBomb(h);
+  const wire = JSON.stringify([h.round.getSnapshot(), ...h.teamIds.map((id) => h.round.getPrivateFor(id))]);
+  assert.ok(!/fuse/i.test(wire), 'nenhum campo do rastilho');
+  assert.ok(!wire.includes(String(h.timers?.deadline('round:bomb:fuse') ?? h.round.ctx.timers.deadline('round:bomb:fuse'))), 'nem a hora a que rebenta');
+
+  h.clock.advance(60000);
+  const { phaseData } = h.round.getSnapshot();
+  assert.ok(phaseData.explodedAt > 0 && phaseData.explodedAt <= h.clock.now());
+});

@@ -2,11 +2,12 @@ const { Round, Phase } = require('../core/Round');
 const { S2C } = require('../core/protocol');
 const { pickChooser } = require('../services/categoryChooser');
 
-// O Ladrão de Pontos: todos respondem; cada certa vale basePoints; o PRIMEIRO
-// a acertar (timestamp do servidor) rouba stealPoints a uma vítima à escolha.
+// O Ladrão de Pontos (à Buzz!): carrega-se no botão vermelho para entrar na
+// fila; o primeiro responde SOZINHO. Certa = pontos + rouba stealPoints a uma
+// vítima à escolha. Errada ou timeout = penalização e a vez passa ao seguinte.
 // Vítima nunca fica negativa (clamp 0). Escolha com timeout → auto-rouba ao líder.
-// Estrutura: N blocos, cada um com escolha de tema + M perguntas (como o Dedo
-// Mais Rápido) — aqui o tema decide quem rouba, por isso não fica todo numa equipa.
+// Estrutura: N blocos, cada um com escolha de tema + M perguntas — o tema dá
+// vantagem a quem o escolhe, por isso o 2.º nunca vai para a mesma equipa.
 class PointThiefRound extends Round {
   constructor(ctx, config) {
     super(ctx, config);
@@ -15,6 +16,10 @@ class PointThiefRound extends Round {
     this.questions = [];
     this.qIndex = -1;
     this.currentQuestion = null;
+    this.queue = []; // [{teamId, at}] à espera
+    this.activeTeamId = null;
+    this.lockedOut = new Set(); // já erraram nesta pergunta
+    this.events = []; // histórico da pergunta p/ reveal
     this.thiefTeamId = null;
     this.stealDone = null;
     this.totalQuestions = config.blocks * config.questionsPerBlock;
@@ -27,11 +32,11 @@ class PointThiefRound extends Round {
   }
 
   onAdminSkip() {
-    if (this.guard(Phase.QUESTION)) this.reveal();
+    if (this.guard(Phase.QUESTION)) this.reveal(null);
   }
 
   forceReveal() {
-    this.reveal();
+    this.reveal(null);
   }
 
   startBlock() {
@@ -76,52 +81,121 @@ class PointThiefRound extends Round {
     this.questionNumber += 1;
     this.thiefTeamId = null;
     this.stealDone = null;
+    this.queue = [];
+    this.activeTeamId = null;
+    this.lockedOut = new Set();
+    this.events = [];
     this.openAnswers();
     this.setPhase(
       Phase.QUESTION,
-      { question: this.publicQuestion(this.currentQuestion) },
-      { inMs: this.config.timeLimit * 1000, key: 'round:question', onExpire: () => this.reveal() }
+      { question: this.publicQuestion(this.currentQuestion), kind: 'buzz', queueState: this.queueState() },
+      { inMs: this.config.timeLimit * 1000, key: 'round:buzzWindow', onExpire: () => this.onWindowExpired() }
     );
   }
 
-  onAnswer(teamId, value) {
-    const result = this.acceptAnswer(teamId, Number(value));
-    if (result.accepted && this.allAnswered()) {
-      this.ctx.timers.set('round:question', 700, () => this.reveal());
-    }
-    return result;
+  queueState() {
+    return {
+      queue: this.queue.map((entry, i) => ({ teamId: entry.teamId, position: i + 1 })),
+      activeTeamId: this.activeTeamId,
+      answerDeadline: this.activeTeamId ? this.ctx.timers.deadline('round:answer') : null,
+      lockedOut: [...this.lockedOut],
+      currentValue: this.config.correctPoints,
+      stealPoints: this.config.stealPoints,
+    };
   }
 
-  reveal() {
-    if (this.phase !== Phase.QUESTION) return;
-    const q = this.currentQuestion;
-    const perTeam = [];
-    let first = null;
+  broadcastQueue() {
+    this.phaseData = { ...this.phaseData, queueState: this.queueState() };
+    this.ctx.emit(S2C.BUZZ_QUEUE, this.queueState());
+  }
 
-    for (const team of this.ctx.state.activeTeams()) {
-      const answer = this.answers.get(team.teamId);
-      const isCorrect = !!answer && Number(answer.value) === q.correct;
-      let delta = 0;
-      if (isCorrect) {
-        delta = this.config.basePoints;
-        this.ctx.scoring.apply({ teamId: team.teamId, delta, reason: 'pointThief:certa' });
-        if (!first || answer.at < first.at) first = { teamId: team.teamId, at: answer.at };
-      }
-      perTeam.push({
-        teamId: team.teamId,
-        answered: !!answer,
-        value: answer ? answer.value : null,
-        correct: isCorrect,
-        delta,
-      });
+  onBuzz(teamId) {
+    if (this.phase !== Phase.QUESTION) return { accepted: false, reason: 'fora_de_tempo' };
+    if (this.lockedOut.has(teamId)) return { accepted: false, reason: 'bloqueado' };
+    if (this.activeTeamId === teamId || this.queue.some((e) => e.teamId === teamId)) {
+      return { accepted: false, reason: 'ja_na_fila' };
     }
+    this.queue.push({ teamId, at: this.ctx.now() });
+    if (!this.activeTeamId) this.activateNext();
+    else this.broadcastQueue();
+    return { accepted: true };
+  }
 
-    this.thiefTeamId = first ? first.teamId : null;
+  activateNext() {
+    const next = this.queue.shift();
+    if (!next) {
+      this.activeTeamId = null;
+      this.broadcastQueue();
+      // ninguém na fila: se a janela já fechou, revela já
+      if (!this.ctx.timers.has('round:buzzWindow')) this.reveal(null);
+      return;
+    }
+    this.activeTeamId = next.teamId;
+    this.ctx.timers.set('round:answer', this.config.answerTimeoutSec * 1000, () => {
+      this.failActive('timeout');
+    });
+    this.broadcastQueue();
+  }
+
+  onAnswer(teamId, value) {
+    if (this.phase !== Phase.QUESTION) return { accepted: false, reason: 'fora_de_tempo' };
+    if (teamId !== this.activeTeamId) return { accepted: false, reason: 'nao_e_a_tua_vez' };
+
+    if (Number(value) === this.currentQuestion.correct) {
+      const delta = this.config.correctPoints;
+      this.ctx.scoring.apply({ teamId, delta, reason: 'pointThief:certa' });
+      this.events.push({ teamId, outcome: 'correct', delta });
+      this.reveal(teamId);
+    } else {
+      this.failActive('wrong');
+    }
+    return { accepted: true };
+  }
+
+  failActive(cause) {
+    const teamId = this.activeTeamId;
+    if (!teamId) return;
+    this.ctx.timers.clear('round:answer');
+    const before = this.ctx.state.getTeam(teamId)?.score ?? 0;
+    this.ctx.scoring.apply({ teamId, delta: -this.config.wrongPenalty, reason: `pointThief:${cause}`, clampMin: 0 });
+    const after = this.ctx.state.getTeam(teamId)?.score ?? 0;
+    this.events.push({ teamId, outcome: cause, delta: after - before });
+    this.lockedOut.add(teamId);
+    this.activeTeamId = null;
+    this.activateNext();
+  }
+
+  onWindowExpired() {
+    // janela de buzz fechou: se ninguém está a responder nem em fila → reveal;
+    // caso contrário a fila resolve-se sozinha (activateNext trata do resto)
+    if (!this.activeTeamId && this.queue.length === 0) this.reveal(null);
+  }
+
+  reveal(winnerTeamId) {
+    if (this.phase !== Phase.QUESTION) return;
+    this.ctx.timers.clear('round:answer');
+    this.ctx.timers.clear('round:buzzWindow');
+    const q = this.currentQuestion;
+
+    const perTeam = this.ctx.state.activeTeams().map((team) => {
+      const event = this.events.find((e) => e.teamId === team.teamId);
+      return {
+        teamId: team.teamId,
+        answered: !!event,
+        correct: event?.outcome === 'correct',
+        delta: event?.delta || 0,
+      };
+    });
+
+    this.activeTeamId = null;
+    this.queue = [];
+    this.thiefTeamId = winnerTeamId;
     this.setPhase(Phase.REVEAL, {
       questionId: q.id,
       correct: q.correct,
       perTeam,
       thiefTeamId: this.thiefTeamId,
+      events: this.events,
     });
 
     // com ladrão: pausa dramática e abre a escolha da vítima
@@ -198,9 +272,31 @@ class PointThiefRound extends Round {
     this.setPhase(Phase.STEAL_PICK, { ...this.phaseData, done: this.stealDone });
   }
 
+  onTeamRemoved(teamId) {
+    super.onTeamRemoved(teamId);
+    this.queue = this.queue.filter((e) => e.teamId !== teamId);
+    if (this.activeTeamId === teamId) {
+      this.ctx.timers.clear('round:answer');
+      this.activeTeamId = null;
+      if (this.phase === Phase.QUESTION) this.activateNext();
+    }
+  }
+
+  // o prazo de resposta muda com a pausa: recalcula em vez de reenviar o antigo
+  getSnapshot() {
+    if (this.phase === Phase.QUESTION) {
+      this.phaseData = { ...this.phaseData, queueState: this.queueState() };
+    }
+    return super.getSnapshot();
+  }
+
   getPrivateFor(teamId) {
+    const queuePosition = this.queue.findIndex((e) => e.teamId === teamId);
     return {
       ...super.getPrivateFor(teamId),
+      isActive: this.activeTeamId === teamId,
+      queuePosition: queuePosition >= 0 ? queuePosition + 1 : null,
+      lockedOut: this.lockedOut.has(teamId),
       canSteal: this.phase === Phase.STEAL_PICK && !this.stealDone && teamId === this.thiefTeamId,
     };
   }

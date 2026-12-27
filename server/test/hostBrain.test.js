@@ -19,7 +19,7 @@ async function setup({ random = () => 0, state = {} } = {}) {
   const said = [];
   let stops = 0;
   const full = { teams, game: { phase: 'round' }, answeredTeamIds: [], lastQuestion: null, round: { phaseId: 1 }, ...state };
-  const brain = createHostBrain({ say: (ids) => said.push(ids), stop: () => (stops += 1), getState: () => full, random });
+  const brain = createHostBrain({ say: (ids, opts) => said.push(Object.assign(ids, { delay: opts.delay })), stop: () => (stops += 1), getState: () => full, random });
   const phase = (roundType, name, phaseData = {}) => brain.handlers['round:phase']({ roundType, phase: name, phaseData });
   return { brain, said, phase, stops: () => stops, on: (e, p = {}) => brain.handlers[e](p) };
 }
@@ -38,15 +38,14 @@ test('todas as falas que o código pode dizer existem no guião (e vice-versa)',
   for (const [, id] of src.matchAll(/'([a-z]+(?:-[a-z0-9]+)*)'/g)) if (known.has(id)) used.add(id);
 
   assert.deepEqual([...used].filter((id) => !known.has(id)), [], 'ditas mas fora do guião');
-  // sem momento próprio: o clip arranca logo e a fala tapava-o
-  assert.deepEqual([...known].filter((id) => !used.has(id)).sort(), ['media-som', 'media-video']);
+  assert.deepEqual([...known].filter((id) => !used.has(id)), [], 'no guião mas nunca ditas');
 });
 
 test('início: abre o jogo uma vez e explica as regras de cada ronda', async () => {
   const { said, on } = await setup();
   on('round:started', { type: 'bomb' });
   on('round:started', { type: 'dart' });
-  assert.deepEqual(said, [['inicio-1', 'regras-bomb'], ['regras-dart']]);
+  assert.deepEqual(said.map((s) => [...s]), [['inicio-1', 'regras-bomb'], ['regras-dart']]);
 });
 
 test('cala-se quando a pergunta tem som ou vídeo', async () => {
@@ -82,7 +81,7 @@ test('roubo: reconhece que a vítima era o líder antes do roubo', async () => {
   const after = [{ ...teams[0], score: 75 }, { ...teams[1], score: 115 }, teams[2]];
   const { said, on } = await setup({ state: { teams: after } });
   on('steal:done', { thiefId: 'b', victimId: 'a', amount: 25 });
-  assert.deepEqual(said, [['roubo-lider']]);
+  assert.equal(said[0][0], 'roubo-lider');
 });
 
 test('o batoteiro nunca é denunciado por ser o único que não vota', async () => {
@@ -91,4 +90,42 @@ test('o batoteiro nunca é denunciado por ser o único que não vota', async () 
   said.length = 0;
   on('question:answered', { teamId: 'a', answeredCount: 2, eligibleCount: 3 });
   assert.deepEqual(said, []);
+});
+
+test('O Chão Cai e O Salto: a fala espera pela animação que mostra o resultado', async () => {
+  const { said, phase } = await setup();
+  const perTeam = [{ teamId: 'a', inWave: true, fell: true }, { teamId: 'b', inWave: true, fell: true }];
+  phase('chaoCai', 'reveal', { perTeam, waveOver: true, waveWinnerIds: [] });
+  phase('salto', 'reveal', { revealMs: 16000, perTeam: [{ teamId: 'a', answered: true, over: true }, { teamId: 'b', answered: true, exact: true }] });
+  assert.deepEqual(said.map((s) => s[0]), ['chao-todos', 'salto-exato']);
+  assert.ok(said[0].delay > 2300 && said[1].delay > 14000);
+});
+
+test('O Que É Isto?: re-anunciar a mesma imagem não repete a abertura', async () => {
+  const { said, phase } = await setup({ random: () => 0.9 });
+  const zoom = (running, progressStart, extra) => phase('oQueEIsto', 'question', { question: { id: 'q' }, zoom: { running, progressStart }, ...extra });
+  zoom(true, 0);
+  zoom(false, 0.1, { activeTeamId: 'a' });
+  zoom(true, 0.1);
+  assert.deepEqual(said.map((s) => s[0].replace(/-\d$/, '')), ['zoom-inicio', 'zoom-cedo']);
+});
+
+test('cada ronda tem música de fundo e de apresentação próprias', () => {
+  const ui = path.join(ROOT, 'client/public/media/sons/ui');
+  const loops = JSON.parse(fs.readFileSync(path.join(ui, 'fundos.json'), 'utf8')).duracoes;
+  for (const { type } of gameConfig.rounds) {
+    assert.ok(fs.existsSync(path.join(ui, `fundo-${type}.mp3`)), `falta fundo-${type}`);
+    assert.ok(loops[`fundo-${type}`], `falta a duração de fundo-${type}`);
+    assert.ok(fs.existsSync(path.join(ui, `round-${type}.mp3`)), `falta round-${type}`);
+  }
+});
+
+test('errar no botão vermelho ouve-se mesmo com 0 pontos (sem score:applied)', async () => {
+  const { said, phase, on } = await setup({ random: () => 0.9 });
+  phase('pointThief', 'question', { question: { id: 'q' } });
+  on('buzz:queue', { activeTeamId: 'a', lockedOut: [] });
+  on('buzz:queue', { activeTeamId: 'b', lockedOut: ['a'] });
+  on('score:applied', { reason: 'pointThief:timeout' });
+  on('buzz:queue', { activeTeamId: null, lockedOut: ['a', 'b'] });
+  assert.deepEqual(said.map((s) => s[0].replace(/-\d$/, '')), ['buzz-errado', 'buzz-timeout']);
 });

@@ -2,3 +2,7 @@
 node_modules/
 .voz-cache/
 .voz/
+server/data/
+__pycache__/
+tools/players/.cache/
+client/dist-*/

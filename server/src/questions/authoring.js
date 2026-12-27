@@ -11,6 +11,7 @@ const { shuffle } = require('../utils/shuffle');
 //   ordenar/*.js           { categoria, perguntas: [{ pergunta, opcoes: [JÁ NA ORDEM CERTA], imagem? }] }
 //   video/*.js             { categoria, perguntas: [{ pergunta, video: 'x.mp4', opcoes: ['certa *', ...] }] }
 //   pares/*.js             { categoria, perguntas: [{ esquerda, direita }] }
+//   numero/*.js            { categoria, perguntas: [{ pergunta, resposta: 330, unidade: 'm', min: 0, max: 1000, passo?: 10 }] }
 //
 // Regras: a resposta certa marca-se com * no fim da opção; media indica-se só
 // pelo nome do ficheiro (resolvido para /media/images|videos|sons/); na
@@ -24,6 +25,7 @@ const TYPE_DIRS = {
   pares: 'pairs',
   lista: 'lista',
   interprete: 'interprete',
+  numero: 'numeric',
 };
 
 // QUIZ_LANG=en → banco inglês em perguntas-en/ (mesma estrutura e mesmo formato)
@@ -214,6 +216,28 @@ const NORMALIZERS = {
     };
   },
 
+  // O Salto: a resposta é um número; min/max são os extremos do slider no
+  // telemóvel e passo a sua resolução. A resposta NÃO deve ficar sempre a meio.
+  numeric(item, ctx) {
+    const [answer, min, max] = [item.resposta, item.min, item.max].map(Number);
+    const step = item.passo === undefined ? 1 : Number(item.passo);
+    if (![answer, min, max, step].every(Number.isFinite) || item.resposta === undefined) {
+      ctx.errors.push(`${ctx.where}: precisa de "resposta", "min" e "max" numéricos`);
+      return null;
+    }
+    return {
+      id: ctx.id,
+      type: 'numeric',
+      category: ctx.category,
+      text: item.pergunta,
+      answer,
+      min,
+      max,
+      step,
+      unit: item.unidade ? String(item.unidade) : '',
+    };
+  },
+
   // Cadeia: lista de itens certos + intrusos. O autor escreve os dois grupos;
   // aqui baralham-se juntos e guardam-se os índices dos certos.
   lista(item, ctx) {
@@ -243,7 +267,7 @@ const NORMALIZERS = {
 };
 
 function loadAuthoredBanks(rootDir = PERGUNTAS_DIR) {
-  const banks = { choice: [], boolean: [], ordering: [], memory: [], pairs: [], lista: [], interprete: [] };
+  const banks = { choice: [], boolean: [], ordering: [], memory: [], pairs: [], lista: [], interprete: [], numeric: [] };
   const errors = [];
 
   if (!fs.existsSync(rootDir)) {
