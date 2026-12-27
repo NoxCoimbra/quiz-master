@@ -93,11 +93,17 @@ function LedWall({ logo, preset, reducedMotion }) {
   const draw = useCallback(
     (ctx, w, h) => {
       if (!logo) return;
-      const size = 158;
-      ctx.font = `${size}px "Titan One", system-ui, sans-serif`;
       ctx.textBaseline = 'middle';
       const words = [['QUIZ ', THEME.title.fill, THEME.background], ['MASTER', THEME.title.accent, THEME.title.relief]];
-      let x = (w - words.reduce((sum, [word]) => sum + ctx.measureText(word).width, 0)) / 2;
+      // maior corpo que cabe na textura (a fonte pode ainda ser a de recurso)
+      let size = 170;
+      let width;
+      do {
+        size -= 4;
+        ctx.font = `${size}px "Titan One", system-ui, sans-serif`;
+        width = words.reduce((sum, [word]) => sum + ctx.measureText(word).width, 0);
+      } while (width > w - 40 && size > 60);
+      let x = (w - width) / 2;
       for (const [word, fill, relief] of words) {
         ctx.fillStyle = relief;
         for (let depth = 13; depth > 0; depth--) ctx.fillText(word, x, h / 2 + depth);
