@@ -107,7 +107,13 @@ class OrderingRound extends Round {
       });
     }
 
-    this.setPhase(Phase.REVEAL, { questionId: q.id, correctOrder: q.correct, perTeam });
+    this.setPhase(Phase.REVEAL, {
+      questionId: q.id,
+      correctOrder: q.correct,
+      // hora real do início: uma TV que religa a meio retoma a animação no ponto certo
+      revealAt: this.ctx.wallNow(),
+      perTeam,
+    });
   }
 }
 

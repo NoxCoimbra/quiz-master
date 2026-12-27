@@ -61,12 +61,17 @@ class WheelRound extends Round {
     this.ctx.emit(S2C.WHEEL_SPIN, { effectId: this.effect.id, targetTeamId: spinner.teamId });
   }
 
+  // as fatias da roda, para a TV a desenhar (também depois de o giro acabar)
+  wheelFace() {
+    return this.config.effects.map((e) => ({ id: e.id, label: e.label, color: e.color }));
+  }
+
   wheelData(extra = {}) {
     const spinner = this.ctx.state.getTeam(this.spinnerTeamId);
     return {
       spinnerTeamId: this.spinnerTeamId,
       spinnerName: spinner ? spinner.name : '?',
-      effects: this.config.effects.map((e) => ({ id: e.id, label: e.label, color: e.color })),
+      effects: this.wheelFace(),
       resultEffectId: this.effect.id,
       spun: this.spun,
       landed: this.landed,
@@ -162,6 +167,7 @@ class WheelRound extends Round {
       {
         question: this.publicQuestion(this.currentQuestion),
         effect: { id: this.effect.id, label: this.effect.label, color: this.effect.color },
+        effects: this.wheelFace(),
         spinnerTeamId: this.spinnerTeamId,
       },
       { inMs: timeLimitSec * 1000, key: 'round:question', onExpire: () => this.reveal() }
@@ -214,9 +220,12 @@ class WheelRound extends Round {
       questionId: q.id,
       correct: q.correct,
       perTeam,
-      effect: { id: this.effect.id, label: this.effect.label },
+      effect: { id: this.effect.id, label: this.effect.label, color: this.effect.color },
+      effects: this.wheelFace(),
       spinnerTeamId: this.spinnerTeamId,
       effectLog,
+      // hora real do início: uma TV que religa a meio retoma a animação no ponto certo
+      revealAt: this.ctx.wallNow(),
     });
   }
 
@@ -309,17 +318,19 @@ class WheelRound extends Round {
         awardBase();
         if (correct[spinner]) {
           let collected = 0;
+          const payers = []; // quem pagou quanto (a TV mostra)
           for (const team of teams) {
             if (team.teamId === spinner) continue;
             const amount = Math.min(this.effect.amount, Math.max(0, team.score));
             if (amount > 0) {
               apply(team.teamId, -amount, 'wheel:imposto');
               collected += amount;
+              payers.push({ teamId: team.teamId, amount });
             }
           }
           if (collected > 0) {
             apply(spinner, collected, 'wheel:impostoCobrado');
-            log.push({ effect: 'tax', teamId: spinner, delta: collected });
+            log.push({ effect: 'tax', teamId: spinner, delta: collected, payers });
           }
         }
         break;

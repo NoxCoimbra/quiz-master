@@ -35,6 +35,7 @@ test('ordenação: pontuação parcial por posição e bónus por ordem perfeita
 
   assert.equal(h.round.phase, Phase.REVEAL);
   const reveal = h.lastEvent('round:phase').phaseData;
+  assert.equal(reveal.revealAt, h.clock.now(), 'a TV que religa retoma a animação');
   const byTeam = Object.fromEntries(reveal.perTeam.map((p) => [p.teamId, p]));
   assert.equal(byTeam[t1].delta, 60, 'perfeito imediato = 40 + 20 de bónus');
   assert.equal(byTeam[t1].correctPositions, 4);
