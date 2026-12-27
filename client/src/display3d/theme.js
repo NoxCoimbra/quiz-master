@@ -50,6 +50,9 @@ const RETRO_TV = {
     interprete: { riser: '#6b3f22', riserTop: '#17536a', edge: MUSTARD, podium: ORANGE, podiumTop: '#24586d', pit: '#02080c', metal: '#cfd6d8', mic: '#2b2f33', card: CREAM, cardBack: '#a5401f', cardInk: DEEP, bubble: CREAM, bubbleInk: DEEP, off: '#24586d', ready: MUSTARD, right: '#5fd08a', wrong: '#ff3b2a', wave: MUSTARD },
     cadeia: { post: '#6b3f22', beam: '#8a5a2f', stripe: MUSTARD, drum: ORANGE, trolley: TEAL, hook: '#cfd6d8', rust: '#c9401c', spark: '#ffd266', gold: MUSTARD, shackle: '#e8ecee', board: DEEP, digit: MUSTARD, digitCard: '#13354a', pit: '#02080c', rim: ORANGE, beamLight: CREAM },
     chaoCai: { yes: '#2f8a4c', no: '#c9401c', wait: '#1a4459', pit: '#02080c', rim: MUSTARD, sign: DEEP, signText: CREAM },
+    ordering: { wood: '#6b3f22', beltTop: '#22323b', beltSide: '#13354a', trim: MUSTARD, machine: ORANGE, mouth: '#02080c', plate: CREAM, plateText: DEEP, screen: DEEP, lampOff: '#24465a', armed: MUSTARD, right: '#2f8a4c', wrong: '#c9401c', text: CREAM },
+    wheel: { roxo: '#7b3fa0', roxoAlt: '#6a338c', amarelo: '#f2b92e', amareloAlt: '#e3a51c', roxoText: '#ffffff', amareloText: DEEP, line: CREAM, hub: ORANGE, cabinet: '#6b3f22', inset: '#8f5a30', trim: MUSTARD, bulbOn: '#fff1bf', bulbOff: '#8a5a20', pointer: ORANGE, metal: '#c9d2cf', tower: TEAL, coin: '#ffcf4a', gift: ORANGE, ribbon: CREAM },
+    dart: { base: '#6b3f22', baseOff: '#3a4a51', string: CREAM, rail: '#6b4a2f', ringA: ORANGE, ringB: CREAM, bull: DEEP, body: '#c9d2cf', tip: '#f6ecd4', flight: ORANGE, mark: MUSTARD },
     oQueEIsto: { frame: '#6b3f22', trim: MUSTARD, frameWin: '#2f8a4c', frameMiss: '#c9401c', screen: '#02080c', easel: '#6b4a2f', halo: CREAM },
     salto: {
       skyTop: '#1c6f86', skyMid: '#7cc0bf', horizon: '#f7dfae', haze: '#f0c99a', sun: '#ffe9b8',
