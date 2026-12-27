@@ -1,0 +1,85 @@
+/* TV animada: letreiros, fichas e a cortina às riscas. As cores vêm das
+   variáveis do tema (theme.js → hud), nunca escritas aqui. */
+
+/* Letras de letreiro: creme, com contorno escuro e relevo em laranja. Sem
+   caixa por trás — leem-se sobre qualquer cenário. */
+.tv-sign {
+  color: var(--tv-cream);
+  -webkit-text-stroke: 0.16em var(--color-stage-950);
+  paint-order: stroke fill;
+  text-shadow: 0 0.045em 0 var(--color-accent-deep), 0 0.09em 0 var(--color-accent-deep), 0 0.15em 0.12em rgb(0 0 0 / 0.45);
+}
+.tv-digit { -webkit-text-stroke-width: 0.06em; }
+.tv-kicker {
+  background: var(--color-accent-deep);
+  color: var(--tv-cream);
+  border: 3px solid var(--tv-cream);
+  border-radius: 999px;
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.3);
+}
+
+/* Fichas de cartolina: regras, prémios, lugares. */
+.tv-card {
+  background: var(--tv-cream);
+  color: var(--color-stage-950);
+  border-radius: 1.1rem;
+  box-shadow: 0 7px 0 rgb(0 0 0 / 0.32), inset 0 0 0 4px rgb(0 0 0 / 0.06);
+}
+
+/* o recorde do lobby (profiles/RecordTicker) na mesma cartolina */
+.tv-record > div { background: var(--tv-cream); color: var(--color-stage-950); box-shadow: 0 6px 0 rgb(0 0 0 / 0.32); border-radius: 1.1rem; }
+.tv-record > div > span span { color: inherit; }
+
+@keyframes tv-deal {
+  from { opacity: 0; transform: translate(-45vw, 12vh) rotate(-24deg); }
+  70% { opacity: 1; }
+  to { opacity: 1; transform: rotate(var(--tilt, 0deg)); }
+}
+.tv-deal { animation: tv-deal 0.55s cubic-bezier(0.2, 1.15, 0.4, 1) both; }
+
+@keyframes tv-drop {
+  from { opacity: 0; transform: translateY(-70%) rotate(-3deg) scale(0.9); }
+  60% { opacity: 1; transform: translateY(6%) rotate(1deg); }
+  to { opacity: 1; transform: none; }
+}
+.tv-drop { animation: tv-drop 0.5s cubic-bezier(0.3, 0, 0.3, 1) both; }
+
+@keyframes tv-rise {
+  from { opacity: 0; transform: translateY(90%); }
+  to { opacity: 1; transform: none; }
+}
+.tv-rise { animation: tv-rise 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+
+@keyframes tv-spin { to { transform: rotate(360deg); } }
+.tv-burst {
+  clip-path: polygon(50% 0%, 59% 13%, 73% 5%, 76% 21%, 92% 21%, 88% 37%, 100% 46%, 89% 58%, 96% 73%, 80% 76%, 77% 92%, 62% 87%, 50% 100%, 38% 87%, 23% 92%, 20% 76%, 4% 73%, 11% 58%, 0% 46%, 12% 37%, 8% 21%, 24% 21%, 27% 5%, 41% 13%);
+  animation: tv-spin 18s linear infinite;
+}
+
+/* Cortina: um pano às riscas atravessa o ecrã entre o estúdio e um palco de
+   ronda. Fica entre o canvas e o texto — a pergunta lê-se logo por cima. */
+.tv-curtain {
+  position: fixed;
+  inset: -2vh -30vw;
+  z-index: 5;
+  pointer-events: none;
+  transform: translateX(-150%) skewX(-11deg);
+  background:
+    linear-gradient(90deg,
+      var(--tv-cream) 0 2.2%, var(--color-accent) 2.2% 5.2%, var(--color-accent-deep) 5.2% 9%,
+      transparent 9% 91%,
+      var(--color-accent-deep) 91% 94.8%, var(--color-accent) 94.8% 97.8%, var(--tv-cream) 97.8%),
+    repeating-conic-gradient(from 0deg at 50% 62%, var(--color-stage-700) 0deg 9deg, var(--color-stage-800) 9deg 18deg);
+}
+.tv-curtain[data-state='hold'] { transform: skewX(-11deg); }
+.tv-curtain[data-state='cover'] { animation: tv-cover 0.28s cubic-bezier(0.4, 0, 0.6, 1) both; }
+.tv-curtain[data-state='reveal'] { animation: tv-reveal 0.42s cubic-bezier(0.5, 0, 0.7, 0.6) both; }
+@keyframes tv-cover { from { transform: translateX(110%) skewX(-11deg); } to { transform: skewX(-11deg); } }
+@keyframes tv-reveal { from { transform: skewX(-11deg); } to { transform: translateX(-110%) skewX(-11deg); visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-deal, .tv-drop, .tv-rise, .tv-burst { animation: none; }
+  .tv-curtain[data-state='cover'] { animation: tv-fade 0.2s linear both; transform: skewX(-11deg); }
+  .tv-curtain[data-state='reveal'] { animation: tv-fade 0.3s linear reverse both; transform: skewX(-11deg); }
+  @keyframes tv-fade { from { opacity: 0; } to { opacity: 1; } }
+}

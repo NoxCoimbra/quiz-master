@@ -1,10 +1,9 @@
 import { useContext, useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import {
   AnimationMixer, Euler, Group, MathUtils, MeshToonMaterial, Object3D, Quaternion, Skeleton, SkinnedMesh, Vector3,
 } from 'three';
-import { pauseWithGame } from '../../state/stageClock';
 import { useReducedMotion } from '../useReducedMotion';
 import { CASTS, MotionContext } from './cast';
 import { MORPHS, bodyShape, characterGeometry, readLibrary, restFace } from './assemble';
@@ -222,8 +221,6 @@ function turnHead(rig, look, delta) {
 export function PlayerCharacter({ recipe, mood = 'idle', stance = 'desk', motion = null, dimmed = false }) {
   const library = useLibrary();
   const reducedMotion = useReducedMotion();
-  const clock = useThree((state) => state.clock);
-  useEffect(() => pauseWithGame(clock), [clock]); // jogo em pausa = palco parado
   // o servidor reenvia a mesma receita em cada sync: só interessa se mudar mesmo
   const recipeKey = JSON.stringify(recipe);
   const look = useMemo(() => JSON.parse(recipeKey), [recipeKey]);

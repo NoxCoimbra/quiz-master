@@ -217,6 +217,50 @@ const scenes = {
     await s.film('2-afunda', { frames: 15, stepMs: 110 });
   },
 
+  // cenas do estúdio: entrada no lobby, escolha de tema, pergunta, roubo e classificação
+  async estudio() {
+    s.players.forEach((p, i) => s.admin.adjust(p.teamId, 40 + i * 10));
+    await s.resume();
+    await s.page.reload();
+    await s.page.getByText('Toca no ecrã').click();
+    await s.hold();
+    await s.sleep(4000);
+    await s.film('0-lobby', { frames: 16, stepMs: 200 });
+    await run(3000);
+    await s.startRound('pointThief');
+    await s.sleep(2500);
+    await s.hold();
+    let next = later('categoryPick');
+    s.admin.next();
+    const pick = await next;
+    await s.film('1-tema', { frames: 15, stepMs: 250 });
+    await run(1500);
+    await s.hold();
+    next = later('question', 90000);
+    s.player(pick.phaseData.chooserTeamId).pick('category', pick.phaseData.options[0]);
+    const q = await next;
+    await s.film('2-tema-para-pergunta', { frames: 15, stepMs: 150 });
+    await run(1500);
+    await s.hold();
+    const thief = s.players[1];
+    next = later('stealPick');
+    thief.buzz();
+    await s.sleep(400);
+    thief.answer(correctOf(q.phaseData.question));
+    await next;
+    await s.film('3-roubo', { frames: 15, stepMs: 170 });
+    next = later('reveal');
+    s.admin.next();
+    await Promise.race([next.catch(() => {}), s.sleep(3000)]);
+    await run(1500);
+    await s.hold();
+    next = later('scoreboard');
+    s.admin.adjust(s.players[0].teamId, 200);
+    s.admin.endRound();
+    await Promise.race([next.catch(() => {}), s.sleep(3000)]);
+    await s.film('4-classificacao', { frames: 20, stepMs: 300 });
+  },
+
   async reflex() {
     const matches = ({ left, right }) => banks.pairs.some((pair) => pair.left === left && pair.right === right);
     const flash = (good) => later((p) => p.phase === 'question' && matches(p.phaseData) === good, 900000);
@@ -240,10 +284,9 @@ const scenes = {
       await next;
       await s.hold();
       done = result();
-      await catchUp();
       s.players[0].buzz();
       const outcome = await done;
-      if (!outcome.isMatch) return void (await s.film('2-falsa-partida', { frames: 16, stepMs: 110, skipMs: await lag(outcome) }));
+      if (outcome.penalizedIds?.length) return void (await s.film('2-falsa-partida', { frames: 16, stepMs: 110, skipMs: await lag(outcome) }));
       await s.resume();
     }
   },

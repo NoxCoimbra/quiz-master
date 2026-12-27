@@ -22,10 +22,12 @@ if (process.env.STAGE_SLOW) {
     finalCountdown: { interQuestionMs: 240000, timeLimit: 600 },
     dart: { timeLimit: 600, dartTimeoutSec: 600 },
     wheel: { timeLimit: 600, effectRevealSec: 600, spinTriggerTimeoutSec: 600 },
+    pointThief: { timeLimit: 600, answerTimeoutSec: 600, stealTimeoutSec: 600 },
     reflex: { flashIntervalMs: 8000 },
     oQueEIsto: { answerTimeoutSec: 600 },
     theFloor: { clockSec: 600, resultSec: 240, matchupSec: 240 },
   };
+  gameConfig.pickTimeoutSec = 600;
   for (const round of gameConfig.rounds) Object.assign(round, slow[round.type]);
   // o desfecho de cada par do Reflexo fica no ar 40 s em vez de 1,5 s
   const ReflexRound = require('../../src/rounds/ReflexRound');

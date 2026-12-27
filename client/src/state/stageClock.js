@@ -6,6 +6,7 @@ import { serverNow, useStore } from './store';
 // continua-se parado, para nada dar um salto.
 const RESYNC_MS = 250;
 let hold = null; // { at, round, until }
+let seen = null; // { phaseId, start }: 1.ª vez que se viu a fase (servidor sem startedAt)
 
 // a fase é a mesma, mas os instantes dela já foram empurrados
 const shifted = (before, after) =>
@@ -25,12 +26,24 @@ function frozenAt() {
   if (!hold) return null;
   hold.until ??= Date.now() + RESYNC_MS;
   if (round === hold.round && Date.now() < hold.until) return hold.at;
+  if (seen && seen.phaseId === round?.phaseId) seen.start += serverNow() - hold.at;
   hold = null;
   return null;
 }
 
 export const stageNow = () => frozenAt() ?? serverNow();
 export const isStageFrozen = () => frozenAt() !== null;
+
+// Milissegundos dentro da fase atual. Com prazo usa-se o prazo; sem prazo, o startedAt
+// (igual depois de religar) ou, à falta dele, a hora em que se viu a fase pela 1.ª vez.
+export function phaseElapsedMs(round) {
+  if (!round) return 0;
+  const now = stageNow();
+  if (round.deadline && round.durationMs) return Math.max(0, round.durationMs - (round.deadline - now));
+  if (round.startedAt) return Math.max(0, now - round.startedAt);
+  if (seen?.phaseId !== round.phaseId) seen = { phaseId: round.phaseId, start: round.serverTime || now };
+  return Math.max(0, now - seen.start);
+}
 
 // O relógio do Canvas também pára (elapsedTime quieto, delta 0): com ele param
 // personagens, partículas, molas e câmara. Basta chamar uma vez por Canvas.

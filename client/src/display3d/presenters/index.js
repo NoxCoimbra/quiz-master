@@ -9,7 +9,7 @@ import { readPersistedParam } from '../../display/displayMode';
 // O componente desenha-se com os pés em y=0, virado para +Z, ~2,4 unidades de
 // altura e ~1,6 de largura; posição e luzes são do estúdio. Pode suspender (GLTF)
 // ou ser React.lazy. Para adicionar um: criar o ficheiro aqui e registar o id.
-// Escolhe-se com /display?mode=animated&presenter=<id>; o Doutor recebe ainda `look` (doutorLooks.js).
+// Escolhe-se com /display?presenter=<id>; o Doutor recebe ainda `look` (doutorLooks.js).
 export const PRESENTERS = {
   doutor: DoutorPerguntas,
   placeholder: PlaceholderHost,

@@ -129,3 +129,16 @@ test('categorias dos 2 blocos são diferentes (usedCategories)', () => {
   const secondPick = h.lastEvent('round:phase').phaseData;
   assert.ok(!secondPick.options.includes(first.category), '2.º bloco não oferece a categoria já usada');
 });
+
+test('tema escolhido: a TV continua a receber as opções, para virar os cartões que perderam', () => {
+  const h = createRoundHarness(FastFingerRound, 'fastFinger', { teams: 2 });
+  h.round.onStart();
+  h.round.onAdminNext();
+  h.clock.advance(3000);
+  const pick = h.lastEvent('round:phase').phaseData;
+  h.round.onPick(pick.chooserTeamId, { kind: 'category', value: pick.options[1] });
+  const { chosen, options, chooserTeamId } = h.lastEvent('round:phase').phaseData;
+  assert.equal(chosen, pick.options[1]);
+  assert.deepEqual(options, pick.options);
+  assert.equal(chooserTeamId, pick.chooserTeamId);
+});

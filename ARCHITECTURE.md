@@ -92,13 +92,26 @@ Adicionar uma ronda = criar `src/rounds/XRound.js`, registá-la em
   `play/controls/index.js`) e, se a ronda tiver fases ou ecrãs próprios, uma
   vista em `play/views/` (`ROUND_VIEWS`);
 - TV clássica (2D): cena em `display/rounds/` (registo em `display/roundScenes.jsx`);
-- TV animada (3D, `/display?mode=animated`): opcional — um palco próprio em
+- TV animada (3D, o modo por omissão de `/display`): um palco próprio em
   `display3d/rounds/<ronda>/` (`Stage` + `Hud` + `direct`, registo em
-  `display3d/rounds/index.js`). Sem palco, a cena 2D aparece num painel sobre o estúdio.
+  `display3d/rounds/index.js`). Sem palco, a cena 2D aparece num painel sobre o
+  estúdio e fica um aviso `[tv3d]` na consola: é rede de segurança, não um destino.
+
+### TV animada (`client/src/display3d/`)
+- `useShowDirector.js` é o realizador: estado do servidor → cena, plano, humores, luz.
+- As fases comuns (lobby, intro, 3-2-1, tema, apostas, roubo, pontos, classificação,
+  vitória) passam-se todas no estúdio com os MESMOS atores: `formation.js` diz onde
+  fica cada um e `Podiums`/`HostSpot` levam-nos lá; as peças de cada fase (`sets/`)
+  entram e saem com `SetPiece`.
+- Entre o estúdio e um palco de ronda passa uma cortina (`useStageSwap`): o palco
+  antigo fica montado até ela fechar, e só abre com o novo já desenhado.
+- O modo clássico (2D) só com `?mode=classic` (não é lembrado) ou sem WebGL2.
+- `locomotion.jsx` é o único sítio das cenas comuns que diz às personagens que andam.
 
 `O Chão Cai` (`chaoCai`) é a ronda de referência com as três camadas.
 Para ver uma cena sem montar uma festa: `node server/scripts/stage/<ronda>.mjs [animated|classic]`
-tira fotografias de cada fase (precisa de `npm run build`).
+tira fotografias de cada fase (precisa de `npm run build`). `show.mjs` fotografa as
+fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada fase.
 
 ## As 16 rondas
 
@@ -145,6 +158,7 @@ npm run test:e2e                  # rondas novas + finale, em tempo real (~3 min
 node scripts/smoke.mjs <ronda>    # 1 ronda ponta-a-ponta por sockets reais
 node scripts/reconnect.mjs        # queda+religação, PIN, session:replaced
 node scripts/fullgame.mjs 8       # jogo simulado, 8 equipas (não cobre todas as rondas)
+TV=1 node scripts/fullgame.mjs 8  # o mesmo com uma TV real no Chromium, a vigiar a consola
 ```
 
 ## Caminho para app local (futuro)

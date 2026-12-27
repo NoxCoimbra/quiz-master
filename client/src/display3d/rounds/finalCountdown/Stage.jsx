@@ -26,7 +26,7 @@ const FLOAT_Y = 0.42; // altura a que boia a chapa de quem caiu
 const CROWNED = 2.4;
 const DANGER = 40; // pontos a partir dos quais a coluna treme
 
-function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, reducedMotion }) {
+function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, over, reducedMotion }) {
   const column = useRef(null);
   const rider = useRef(null);
   const plate = useRef(null);
@@ -53,7 +53,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, re
   useFrame(({ clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1);
     // 1.º frame (ou TV recarregada): quem já caiu aparece logo afundado
-    motion.current ??= { top: dead ? -4 : height, fall: 0, sunk: null, plate: dead ? FLOAT_Y : height };
+    motion.current ??= { top: dead ? -4 : height, fall: 0, sunk: null, float: FLOAT_Y, plate: dead ? FLOAT_Y : height };
     const now = motion.current;
     const time = clock.elapsedTime;
     if (dead) {
@@ -73,7 +73,9 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, re
     rider.current.position.set(shiver, now.top + (dead ? Math.min(0.5, now.fall * 0.12) : 0), 0);
     puppet.current.action = dead && now.sunk !== null ? { name: 'Fall', time: now.sunk } : null;
     const bob = dead && !reducedMotion ? Math.sin(time * 1.6 + x) * 0.05 : 0;
-    now.plate = dead ? Math.max(FLOAT_Y, now.top) : now.top;
+    // no fim as chapas de quem caiu afundam-se: os lugares leem-se na lista do HUD
+    now.float = MathUtils.lerp(now.float, over ? -1.4 : FLOAT_Y, reducedMotion ? 1 : 1 - Math.exp(-1.6 * delta));
+    now.plate = dead ? Math.max(now.float, now.top) : now.top;
     plate.current.position.set(shiver, now.plate - (dead ? 0 : 0.46) + bob, RADIUS + 0.05);
     plate.current.rotation.z = bob * 1.2;
     if (clamp.current) clamp.current.position.y = Math.max(0.12, now.top - LOWEST);
@@ -168,6 +170,7 @@ export function FinalCountdownStage({ round, gameResult, teams, reducedMotion })
             locked={locked}
             spotlight={over || standing <= 3}
             calm={isReveal || over}
+            over={over}
             reducedMotion={reducedMotion}
           />
         );

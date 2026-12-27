@@ -14,6 +14,7 @@ const CREAM = '#f6ecd4';
 const RETRO_TV = {
   // variáveis do @theme (index.css) redefinidas só dentro do HUD animado
   hud: {
+    '--tv-cream': CREAM,
     '--color-stage-950': NAVY,
     '--color-stage-900': '#13354a',
     '--color-stage-800': '#1a4459',
@@ -39,9 +40,16 @@ const RETRO_TV = {
   key: '#ffeed6', // tungsténio
   floor: { centre: '#2d94a0', mid: '#13566d', edge: '#07202e', line: 'rgba(246,236,212,0.13)', ring: ORANGE },
   dais: { side: ORANGE, top: '#17536a' },
-  title: { fill: CREAM, shadow: 'rgba(8,28,40,0.95)' },
+  title: { fill: CREAM, accent: MUSTARD, relief: ORANGE },
   podium: { body: '#6b3f22', screen: DEEP, score: MUSTARD, offBody: '#4a5a60', offText: '#8ba0a6', offBand: '#5f7178', offFigure: '#3b4d54' },
   badge: { answered: ORANGE, queued: '#4fb3c9', other: '#3d6472', dark: DEEP },
+  bubble: { fill: CREAM, line: ORANGE, ink: DEEP },
+  medal: ['#f7c843', '#d7dde0', '#d08a4a', '#24586d'], // 1.º, 2.º, 3.º, resto
+  crown: '#ffd24a',
+  board: { frame: '#6b3f22', inset: '#3a2214', trim: MUSTARD, bulb: '#fff1bf', bulbOff: '#8a5a20', back: ORANGE, backAlt: MUSTARD, paper: CREAM, ink: DEEP, good: '#2f8a4c', bad: '#c9401c' },
+  safe: { body: '#3f6473', door: '#5d8796', inside: DEEP, trim: MUSTARD, lamp: '#5fd08a', lampOff: '#7a3a2a', rope: '#cfd6d8', tag: CREAM },
+  drum: { side: ORANGE, band: CREAM, top: MUSTARD },
+  coin: '#ffcf4a',
   confetti: [ORANGE, MUSTARD, CREAM, TEAL, '#e98a3c', '#4fb3c9'],
 
   // Cores dos palcos próprios das rondas (display3d/rounds/<ronda>/)

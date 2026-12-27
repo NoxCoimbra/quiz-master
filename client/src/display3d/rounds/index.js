@@ -24,7 +24,7 @@ import wheel from './wheel';
 //   victoryShot  (só a finale) plano do vencedor: o Stage fica montado no fim do
 //           jogo e recebe também { gameResult }, com round a null
 // Fases comuns (intro, 3-2-1, escolha de tema, classificação) continuam no
-// estúdio normal. Ronda sem entrada (ou null) = cena 2D num painel.
+// estúdio normal. Ronda sem entrada (ou null) = cena 2D num painel, com aviso na consola.
 const ROUND_STAGES = {
   batoteiro, bomb, cadeia, chaoCai, dart, finalCountdown, interprete, oQueEIsto, ordering, reflex, salto, theFloor, wheel,
 };

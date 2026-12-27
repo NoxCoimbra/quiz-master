@@ -1,18 +1,22 @@
-import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Billboard, RoundedBox } from '@react-three/drei';
-import { Color, MathUtils } from 'three';
+import { Color, DoubleSide, MathUtils } from 'three';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
 import { t } from '../i18n';
-import { podiumSlot } from './layout';
-import { PlayerCharacter } from './players/PlayerCharacter';
+import { NameTag } from './rounds/shared';
+import { MAX_RISE } from './formation';
+import { MovingCharacter, walkTo } from './locomotion';
+import { makeMotion } from './players/cast';
+import { turnTo } from './rounds/travel';
 import { playerMood } from './players/moods';
 import CATALOG from '../../../shared/players/catalog.json';
 import { THEME } from './theme';
 import { fitText, themeColor, useCanvasTexture } from './useCanvasTexture';
 
-// Um pódio por equipa: painel com nome + pontos, "concorrente" (avatar ou
-// inicial na cor da equipa) e crachá de estado. O estado vem do realizador.
+// Uma equipa em palco: a personagem e o seu pódio (nome + pontos, crachá de
+// estado). O estado vem do realizador e o lugar de formation.js; aqui trata-se
+// da viagem — andar até à marca, o móvel a subir ou a descer pelo chão.
 
 const STATUS_COLOR = {
   answered: THEME.badge.answered,
@@ -24,7 +28,8 @@ const STATUS_COLOR = {
 };
 const FADED = new Set(['missed', 'locked', 'out']);
 const NO_BADGE = new Set(['idle', 'missed', 'focus']);
-const MAX_RISE = 1.7;
+const SUNK = -1.75; // o móvel todo debaixo do chão
+const SLIDE = 3.2; // m/s mínimos de um pódio a deslizar
 
 // A personagem fica num degrau atrás do pódio, à altura certa para pousar as
 // mãos no tampo seja qual for o tipo de corpo.
@@ -114,11 +119,11 @@ function DeltaFlyer({ delta }) {
     if (!group.current) return;
     age.current += Math.min(dt, 0.1);
     const rise = Math.min(1, age.current / 0.7);
-    group.current.position.y = 2.35 + (1 - (1 - rise) ** 3) * 0.55;
+    group.current.position.y = 2.6 + (1 - (1 - rise) ** 3) * 0.55;
     group.current.scale.setScalar(0.4 + rise * 0.6);
   });
   return (
-    <Billboard ref={group} position={[0, 2.35, 0.3]}>
+    <Billboard ref={group} position={[0, 2.6, 0.3]}>
       <mesh>
         <planeGeometry args={[1.3, 0.65]} />
         <meshBasicMaterial map={texture} transparent depthTest={false} toneMapped={false} />
@@ -127,55 +132,30 @@ function DeltaFlyer({ delta }) {
   );
 }
 
-function useImage(url) {
-  const [loaded, setLoaded] = useState(null);
-  useEffect(() => {
-    if (!url) return undefined;
-    const image = new Image();
-    image.onload = () => setLoaded({ url, image });
-    image.src = url;
-    return () => {
-      image.onload = null;
-    };
-  }, [url]);
-  return loaded?.url === url ? loaded.image : null;
-}
-
-function Contestant({ team, color, off, pin = false }) {
-  const image = useImage(team.avatarUrl);
+// Equipa sem personagem (ou modelo por carregar): boneco liso com a inicial.
+function StandInFigure({ team, color, off }) {
   const initial = team.name?.charAt(0).toUpperCase() || '?';
   const draw = useCallback(
     (ctx, w) => {
-      ctx.beginPath();
-      ctx.arc(w / 2, w / 2, w * 0.48, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.filter = off ? 'grayscale(1) brightness(0.55)' : 'none';
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, w, w);
-      if (image) {
-        const side = Math.min(image.width, image.height);
-        ctx.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, w, w);
-      } else {
-        ctx.fillStyle = '#ffffff';
-        fitText(ctx, initial, { x: w / 2, y: w * 0.54, maxWidth: w * 0.8, size: w * 0.6 });
-      }
+      ctx.fillStyle = off ? THEME.podium.offFigure : color;
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)';
       ctx.lineWidth = w * 0.07;
-      ctx.strokeStyle = image ? color : 'rgba(255,255,255,0.85)';
       ctx.beginPath();
       ctx.arc(w / 2, w / 2, w * 0.45, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      fitText(ctx, initial, { x: w / 2, y: w * 0.54, maxWidth: w * 0.8, size: w * 0.6 });
     },
-    [image, initial, color, off]
+    [initial, color, off]
   );
   const texture = useCanvasTexture(256, 256, draw);
   return (
     <group>
-      {!pin && (
-        <mesh position={[0, -0.6, -0.12]} scale={[1, 0.95, 0.7]}>
-          <capsuleGeometry args={[0.3, 0.35, 6, 16]} />
-          <meshStandardMaterial color={off ? THEME.podium.offFigure : color} roughness={0.65} />
-        </mesh>
-      )}
+      <mesh position={[0, -0.6, -0.12]} scale={[1, 0.95, 0.7]}>
+        <capsuleGeometry args={[0.3, 0.35, 6, 16]} />
+        <meshStandardMaterial color={off ? THEME.podium.offFigure : color} roughness={0.65} />
+      </mesh>
       <mesh position={[0, 0, 0.14]}>
         <circleGeometry args={[0.44, 40]} />
         <meshBasicMaterial map={texture} transparent toneMapped={false} />
@@ -184,21 +164,39 @@ function Contestant({ team, color, off, pin = false }) {
   );
 }
 
-function FrontPanel({ team, color, off, faded }) {
-  const score = useAnimatedNumber(team.score);
+// Nome comprido parte-se em duas linhas: lê-se melhor do que numa só, encolhido.
+function nameLines(name) {
+  const text = (name || '?').trim();
+  const words = text.split(/\s+/);
+  if (text.length <= 10 || words.length < 2) return [text];
+  let best = null;
+  for (let i = 1; i < words.length; i++) {
+    const lines = [words.slice(0, i).join(' '), words.slice(i).join(' ')];
+    const widest = Math.max(...lines.map((line) => line.length));
+    if (!best || widest < best.widest) best = { lines, widest };
+  }
+  return best.lines;
+}
+
+function FrontPanel({ team, score: target, slow, color, off, faded }) {
+  const score = useAnimatedNumber(target, { durationMs: slow ? 1500 : 600 });
   const draw = useCallback(
     (ctx, w, h) => {
       ctx.fillStyle = THEME.podium.screen;
       ctx.fillRect(0, 0, w, h);
       ctx.fillStyle = off ? THEME.podium.offBand : color;
-      ctx.fillRect(0, 0, w, h * 0.36);
+      ctx.fillRect(0, 0, w, h * 0.42);
       ctx.fillStyle = '#ffffff';
       ctx.shadowColor = 'rgba(0,0,0,0.6)';
       ctx.shadowBlur = 8;
-      fitText(ctx, team.name || '?', { x: w / 2, y: h * 0.19, maxWidth: w - 28, size: 84, font: '"Nunito"', weight: '900' });
+      const lines = nameLines(team.name);
+      lines.forEach((line, i) => {
+        const y = lines.length === 1 ? h * 0.22 : h * (0.12 + i * 0.185);
+        fitText(ctx, line, { x: w / 2, y, maxWidth: w - 24, size: lines.length === 1 ? 92 : 74, font: '"Nunito"', weight: '900' });
+      });
       ctx.shadowBlur = 0;
       ctx.fillStyle = off ? THEME.podium.offText : THEME.podium.score;
-      fitText(ctx, off ? t('DESLIGADO', 'OFFLINE') : String(score), { x: w / 2, y: h * 0.69, maxWidth: w - 40, size: off ? 72 : 170 });
+      fitText(ctx, off ? t('DESLIGADO', 'OFFLINE') : String(score), { x: w / 2, y: h * 0.72, maxWidth: w - 40, size: off ? 72 : 170 });
     },
     [team.name, color, off, score]
   );
@@ -211,131 +209,245 @@ function FrontPanel({ team, color, off, faded }) {
   );
 }
 
-function Podium({ team, index, count, state, rise, riseDelay, finale }) {
+// Lugar na classificação: medalha pregada ao canto do pódio.
+function RankMedal({ rank }) {
+  const draw = useCallback(
+    (ctx, w) => {
+      ctx.fillStyle = THEME.medal[Math.min(rank, THEME.medal.length) - 1];
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = w * 0.07;
+      ctx.beginPath();
+      ctx.arc(w / 2, w / 2, w * 0.44, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = rank > 3 ? '#ffffff' : THEME.badge.dark;
+      fitText(ctx, `${rank}º`, { x: w / 2, y: w * 0.54, maxWidth: w * 0.72, size: w * 0.52 });
+    },
+    [rank]
+  );
+  const texture = useCanvasTexture(160, 160, draw);
+  return (
+    <mesh position={[0.56, 1.24, 0.39]}>
+      <planeGeometry args={[0.5, 0.5]} />
+      <meshBasicMaterial map={texture} transparent toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Crown() {
+  const group = useRef(null);
+  useFrame(({ clock }) => {
+    group.current.rotation.y = clock.elapsedTime * 0.9;
+    group.current.position.y = 2.98 + Math.sin(clock.elapsedTime * 2.2) * 0.06;
+  });
+  return (
+    <group ref={group} position={[0, 3.1, FIGURE.z]}>
+      <mesh>
+        <cylinderGeometry args={[0.36, 0.31, 0.2, 20, 1, true]} />
+        <meshStandardMaterial color={THEME.crown} metalness={0.35} roughness={0.3} emissive={THEME.crown} emissiveIntensity={0.35} side={DoubleSide} />
+      </mesh>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <mesh key={i} position={[Math.sin((i / 5) * Math.PI * 2) * 0.35, 0.22, Math.cos((i / 5) * Math.PI * 2) * 0.35]}>
+          <coneGeometry args={[0.11, 0.28, 8]} />
+          <meshStandardMaterial color={THEME.crown} metalness={0.35} roughness={0.3} emissive={THEME.crown} emissiveIntensity={0.35} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function TeamActor({ team, index, slot, state, finale, entrance, score, slow, quiet, rise, rank, gain, crown, reducedMotion }) {
   const root = useRef(null);
+  const furniture = useRef(null);
   const lift = useRef(null);
   const column = useRef(null);
+  const actor = useRef(null);
   const contestant = useRef(null);
   const strip = useRef(null);
-  const waited = useRef(0);
+  const live = useRef(null);
+  const motion = useRef(makeMotion());
+  const [onFoot, setOnFoot] = useState(!!slot.bare || entrance);
   const color = teamHex(team);
-  const slot = podiumSlot(index, count);
   const off = !team.connected;
   const faded = FADED.has(state.status);
   const glow = useMemo(() => new Color(STATUS_COLOR[state.status] || color), [state.status, color]);
   const active = !!STATUS_COLOR[state.status];
-
-  // suspense: os pódios sobem ao ritmo das barras da classificação
-  useEffect(() => {
-    waited.current = 0;
-  }, [riseDelay]);
+  const step = team.character ? stepFor(team.character) : 0;
+  const goalScale = slot.bare ? slot.scale : FIGURE.scale;
 
   useFrame(({ clock }, rawDelta) => {
     if (!root.current) return;
-    const delta = Math.min(rawDelta, 0.1);
+    const delta = Math.min(rawDelta, 0.2);
     const time = clock.elapsedTime;
-    const k = 1 - Math.exp(-5 * delta);
-    waited.current += delta;
+    const ease = (speed) => (reducedMotion ? 1 : 1 - Math.exp(-speed * delta));
+    const [x, y, z] = slot.position;
+    if (!live.current) {
+      // no lobby entra-se a pé, vindo de fora do plano; nas outras cenas já se lá está
+      const walkIn = entrance && !reducedMotion;
+      const side = x < 0 ? -1 : 1;
+      live.current = {
+        x: walkIn ? side * (9.5 + index * 0.7) : x, y: walkIn ? 0 : y, z: walkIn ? 3.4 : z,
+        turn: slot.rotationY, size: slot.size || 1,
+        deck: slot.bare || walkIn ? SUNK : 0, scale: goalScale, rise: walkIn ? 0 : rise, bare: slot.bare || walkIn ? 1 : 0, key: null, from: null, trip: null, spent: 0, face: slot.rotationY,
+      };
+    }
+    const now = live.current;
+    const key = `${x},${y},${z}`;
+    if (now.key !== key) {
+      const from = { x: now.x, y: now.y, z: now.z };
+      // a pé se já está fora do pódio ou vai sair dele; senão desliza com o móvel
+      const feet = !reducedMotion && (now.bare > 0.5 || slot.bare);
+      Object.assign(now, { key, from, spent: 0, face: now.turn, trip: feet ? walkTo([from.x, from.y, from.z], slot.position) : null });
+    }
+    now.spent += delta;
+    const pose = now.trip?.at(now.spent - (now.bare < 0.5 && slot.bare ? 0.2 : 0), now.face, slot.rotationY);
 
-    root.current.position.x = MathUtils.lerp(root.current.position.x, slot.position[0], k);
-    root.current.position.z = MathUtils.lerp(root.current.position.z, slot.position[2], k);
-    root.current.rotation.y = MathUtils.lerp(root.current.rotation.y, slot.rotationY, k);
-    const grow = MathUtils.lerp(root.current.scale.x, 1, k);
-    root.current.scale.setScalar(grow);
+    const dx = x - now.x;
+    const dz = z - now.z;
+    const left = Math.hypot(dx, dz);
+    const stride = reducedMotion ? left : Math.min(left, Math.max(SLIDE, left * 2.6) * delta);
+    if (pose) Object.assign(now, { x: pose.x, z: pose.z });
+    else if (left > 0.001) {
+      now.x += (dx / left) * stride;
+      now.z += (dz / left) * stride;
+    }
+    const walking = left > 0.08 && !reducedMotion;
+    const total = Math.hypot(x - now.from.x, z - now.from.z);
+    const along = total > 0.01 ? 1 - Math.min(1, left / total) : 1;
+    now.y = total > 0.01 ? now.from.y + (y - now.from.y) * along : now.y + (y - now.y) * ease(4);
+    if (pose) now.y = pose.y;
+    // a trocar de lugar na classificação: quem sobe passa pela frente
+    const overtaking = !slot.bare && !pose && walking && total > 1 && x < now.from.x ? Math.sin(along * Math.PI) * 1.5 : 0;
 
-    const height = waited.current >= riseDelay ? rise : 0;
-    lift.current.position.y = MathUtils.lerp(lift.current.position.y, height, k * 0.6);
-    column.current.scale.y = Math.max(0.001, lift.current.position.y);
-    column.current.position.y = lift.current.position.y / 2;
+    now.size += ((slot.size || 1) - now.size) * ease(5);
+    now.turn += (slot.rotationY - now.turn) * ease(5);
+    now.scale += (goalScale - now.scale) * ease(5);
+    // o móvel só sobe quando o dono chega
+    const standing = slot.bare || (now.bare > 0.5 && left > 0.5) ? 1 : 0;
+    now.bare += (standing - now.bare) * ease(6);
+    if (Math.abs(standing - now.bare) < 0.004) now.bare = standing;
+    now.deck = SUNK * now.bare;
+    now.rise += ((standing ? 0 : rise) - now.rise) * ease(3.2);
 
-    // corpo do concorrente reage ao estado
-    const { status } = state;
-    let y = 1.62 + Math.sin(time * 1.7 + index) * 0.015;
-    let tilt = 0;
-    if (status === 'correct') y += Math.abs(Math.sin(time * 6 + index)) * 0.2;
-    else if (status === 'buzzed' || status === 'focus') y += 0.08 + Math.sin(time * 5) * 0.03;
-    else if (status === 'wrong') {
-      y -= 0.12;
-      tilt = 0.28;
-    } else if (faded) y -= 0.12;
+    root.current.position.set(now.x, now.y, now.z + overtaking);
+    root.current.scale.setScalar(now.size);
+    root.current.rotation.y = now.turn * (1 - now.bare);
+    furniture.current.position.y = now.deck;
+    furniture.current.visible = now.bare < 0.97;
+    lift.current.position.y = now.rise;
+    column.current.scale.y = Math.max(0.001, now.rise);
+    column.current.position.y = now.rise / 2;
+
+    // em cima do pódio que desliza não se anda: vai-se à boleia
+    const feet = now.bare > 0.5;
+    if (feet !== onFoot) setOnFoot(feet);
+    Object.assign(motion.current, { speed: feet && pose ? pose.speed : 0, action: (feet && pose?.action) || null });
+    actor.current.position.set(0, MathUtils.lerp(step, 0, now.bare), MathUtils.lerp(FIGURE.z, 0, now.bare));
+    actor.current.scale.setScalar(now.scale);
+    const heading = feet && pose?.moving ? pose.turn : now.turn * now.bare;
+    actor.current.rotation.set(feet && pose ? pose.lean : 0, turnTo(actor.current.rotation.y, heading, ease(feet && pose?.moving ? 22 : 9)), 0, 'YXZ');
+
+    // equipas sem personagem: o disco reage ao estado
     if (contestant.current) {
-      contestant.current.position.y = MathUtils.lerp(contestant.current.position.y, y, k * 1.6);
-      contestant.current.rotation.z = MathUtils.lerp(contestant.current.rotation.z, tilt, k);
+      const { status } = state;
+      let height = 1.62 + Math.sin(time * 1.7 + index) * 0.015;
+      if (status === 'correct') height += Math.abs(Math.sin(time * 6 + index)) * 0.2;
+      else if (status === 'wrong' || faded) height -= 0.12;
+      contestant.current.position.y = MathUtils.lerp(contestant.current.position.y, height, ease(8));
+      contestant.current.rotation.z = MathUtils.lerp(contestant.current.rotation.z, status === 'wrong' ? 0.28 : 0, ease(5));
     }
 
-    strip.current.color.lerp(glow, k);
+    strip.current.color.lerp(glow, ease(5));
     strip.current.opacity = active ? 0.8 + Math.sin(time * 6) * 0.2 : off || faded ? 0.25 : 0.85;
   });
 
   const standIn = (
-    <group ref={contestant} position={[0, 1.62, -0.05]}>
-      <Contestant team={team} color={color} off={off || faded} />
+    <group ref={contestant} position={[0, 1.62, -0.05 - FIGURE.z]}>
+      <StandInFigure team={team} color={color} off={off || faded} />
     </group>
   );
 
   return (
-    <group ref={root} position={slot.position} scale={0.01}>
-      <mesh ref={column} position-z={-0.32} scale={[1, 0.001, 1]}>
-        <boxGeometry args={[1.12, 1, 1.2]} />
-        <meshStandardMaterial color={off ? THEME.podium.offBody : color} roughness={0.45} metalness={0.15} />
-      </mesh>
+    <group ref={root} position={slot.position}>
       <group ref={lift}>
-        {team.character ? (
-          <CharacterBoundary fallback={standIn}>
-            <Suspense fallback={standIn}>
-              <group position={[0, stepFor(team.character), FIGURE.z]} scale={FIGURE.scale}>
-                <PlayerCharacter recipe={team.character} mood={playerMood(state.status, finale)} dimmed={off || state.status === 'out'} />
-              </group>
-              <mesh position={[0, stepFor(team.character) / 2, FIGURE.z]}>
-                <boxGeometry args={[1.0, stepFor(team.character), 0.56]} />
-                <meshStandardMaterial color={off ? THEME.podium.offBody : color} roughness={0.45} />
-              </mesh>
-              {team.avatarUrl && (
-                <group position={[-0.55, 1.16, 0.24]} scale={0.5}>
-                  <Contestant team={team} color={color} off={off} pin />
-                </group>
-              )}
-            </Suspense>
-          </CharacterBoundary>
-        ) : (
-          standIn
-        )}
-        {!NO_BADGE.has(state.status) && <StatusBadge status={state.status} label={state.label} />}
-        <RoundedBox args={[1.3, 1.1, 0.62]} radius={0.07} smoothness={3} position={[0, 0.55, 0]}>
-          <meshStandardMaterial color={THEME.podium.body} roughness={0.55} metalness={0.05} />
-        </RoundedBox>
-        <FrontPanel team={team} color={color} off={off} faded={faded} />
-        <mesh position={[0, 0.045, 0.02]}>
-          <boxGeometry args={[1.36, 0.07, 0.68]} />
-          <meshBasicMaterial ref={strip} transparent toneMapped={false} />
+        <group ref={actor}>
+          {team.character ? (
+            <CharacterBoundary fallback={standIn}>
+              <Suspense fallback={standIn}>
+                <MovingCharacter onFoot={onFoot} motion={motion} recipe={team.character} mood={slot.mood || playerMood(state.status, finale)} dimmed={off || state.status === 'out'} />
+              </Suspense>
+            </CharacterBoundary>
+          ) : (
+            standIn
+          )}
+          {slot.bare && <NameTag team={team} y={3.02} width={1.6} dimmed={off} />}
+        </group>
+        {crown && <Crown />}
+        {!!gain && <DeltaFlyer key={gain} delta={gain} />}
+        {!!state.delta && !quiet && <DeltaFlyer delta={state.delta} />}
+      </group>
+      <group ref={furniture}>
+        <mesh ref={column} position-z={-0.32} scale={[1, 0.001, 1]}>
+          <boxGeometry args={[1.12, 1, 1.2]} />
+          <meshStandardMaterial color={off ? THEME.podium.offBody : color} roughness={0.45} metalness={0.15} />
         </mesh>
-        {!!state.delta && <DeltaFlyer delta={state.delta} />}
+        <Riser of={lift}>
+          {step > 0 && (
+            <mesh position={[0, step / 2, FIGURE.z]}>
+              <boxGeometry args={[1.0, step, 0.56]} />
+              <meshStandardMaterial color={off ? THEME.podium.offBody : color} roughness={0.45} />
+            </mesh>
+          )}
+          {rank ? <RankMedal rank={rank} /> : !NO_BADGE.has(state.status) && <StatusBadge status={state.status} label={state.label} />}
+          <RoundedBox args={[1.3, 1.1, 0.62]} radius={0.07} smoothness={3} position={[0, 0.55, 0]}>
+            <meshStandardMaterial color={THEME.podium.body} roughness={0.55} metalness={0.05} />
+          </RoundedBox>
+          <FrontPanel team={team} score={score} slow={slow} color={color} off={off} faded={faded} />
+          <mesh position={[0, 0.045, 0.02]}>
+            <boxGeometry args={[1.36, 0.07, 0.68]} />
+            <meshBasicMaterial ref={strip} color={color} transparent toneMapped={false} />
+          </mesh>
+        </Riser>
       </group>
     </group>
   );
 }
 
-export function Podiums({ teams, states, risers, finale }) {
-  const top = Math.max(1, ...teams.map((team) => team.score));
-  const ranking = [...teams].sort((a, b) => b.score - a.score).map((team) => team.teamId);
-  return (
-    <group>
-      {teams.map((team, i) => {
-        const rank = ranking.indexOf(team.teamId);
-        return (
-          <Podium
-            key={team.teamId}
-            team={team}
-            index={i}
-            count={teams.length}
-            state={states[team.teamId] || { status: 'idle' }}
-            finale={finale && (teams.some(({ teamId }) => states[teamId]?.status === 'focus') ? 'winner' : 'draw')}
-            rise={risers ? Math.max(0, team.score / top) * MAX_RISE : 0}
-            // mesma cadência de LeaderboardBars (staggered)
-            riseDelay={risers ? ((teams.length - 1 - rank) * 700 + (rank === 0 ? 600 : 0)) / 1000 : 0}
-          />
-        );
-      })}
-    </group>
-  );
+// O tampo do pódio sobe com a personagem (que não está dentro do móvel: quando
+// este desce pelo chão, ela fica).
+function Riser({ of, children }) {
+  const group = useRef(null);
+  useFrame(() => {
+    if (of.current) group.current.position.y = of.current.position.y;
+  });
+  return <group ref={group}>{children}</group>;
+}
+
+// `show` traz do realizador: slots, states, standings { scores, rises, ranks,
+// gains, leaderId } e finale ('winner' | 'draw' | undefined). `quiet` = os pontos
+// da pergunta já se leem noutro lado (nos cofres das Apostas).
+export function Podiums({ teams, slots, states, standings, finale, entrance, quiet, reducedMotion }) {
+  return teams.map((team, i) => {
+    const id = team.teamId;
+    if (!slots[id]) return null;
+    return (
+      <TeamActor
+        key={id}
+        team={team}
+        index={i}
+        slot={slots[id]}
+        state={states[id] || { status: 'idle' }}
+        finale={finale}
+        entrance={entrance}
+        score={standings?.scores[id] ?? team.score}
+        slow={!!standings}
+        quiet={quiet}
+        rise={(standings?.rises[id] ?? slots[id].rise ?? 0) * MAX_RISE}
+        rank={standings?.ranks[id] ?? null}
+        gain={standings?.gains[id] ?? 0}
+        crown={!!standings && standings.leaderId === id}
+        reducedMotion={reducedMotion}
+      />
+    );
+  });
 }
