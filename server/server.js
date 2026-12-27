@@ -79,7 +79,7 @@ if (hasDist) {
 // os telemóveis falavam com o servidor errado (ronda "encravada" no 3…2…1).
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
-    console.error(`\n🛑 A porta ${PORT} já está ocupada — já há um Quizorama a correr?`);
+    console.error(`\n🛑 A porta ${PORT} já está ocupada — já há um Quiz Mania a correr?`);
     console.error(`   Fecha o outro servidor (ou corre:  lsof -ti:${PORT} | xargs kill -9 ) e tenta de novo.\n`);
     process.exit(1);
   }
@@ -88,7 +88,7 @@ server.on('error', (err) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   const info = getServerInfo(PORT);
-  console.log('🎮 Quizorama');
+  console.log('🎮 Quiz Mania');
   console.log(`   ${info.remote ? 'Jogadores (remoto)' : 'Servidor'}: ${info.joinUrl}`);
   if (info.remote) {
     console.log(`   TV (partilha este ecrã na chamada): http://localhost:${PORT}/display`);
