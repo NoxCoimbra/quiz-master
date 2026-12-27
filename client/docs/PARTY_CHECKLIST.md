@@ -9,6 +9,7 @@ Antes de começar o jogo, num evento real:
 - [ ] A Wi-Fi **não** tem "isolamento de clientes" (AP isolation) ativado —
       senão os telemóveis não chegam ao servidor
 - [ ] TV: abrir `/display`, **tocar no ecrã** (ativa som + ecrã inteiro)
+- [ ] TV: botões 🎙️ e 🎵 no canto inferior direito calam o apresentador / a música de fundo
 - [ ] TV: o QR code aparece no lobby e é legível à distância
 - [ ] Anfitrião: abrir `/admin` no portátil, introduzir o PIN
 

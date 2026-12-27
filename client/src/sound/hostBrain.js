@@ -1,0 +1,366 @@
+// O "cérebro" do apresentador: recebe os eventos do servidor e decide que fala
+// dizer. Sem áudio, sem React e sem relógio próprio — por isso testa-se em Node
+// (server/test/hostBrain.test.js). Os ids são os do GUIAO_APRESENTADOR.md.
+import { S2C, Phase } from '../net/protocol.js';
+
+// Quantas variantes há de cada grupo (grupo-1 … grupo-n)
+const VARIANTS = {
+  lobby: 5, entra: 4, inicio: 2, tema: 3, 'tema-escolhido': 3, tempo: 3, 'falta-um': 2,
+  'todos-certos': 3, alguns: 3, 'so-um': 3, ninguem: 5, vazio: 2, 'serie-boa': 2, 'serie-ma': 3,
+  buzz: 2, 'buzz-certo': 1, 'buzz-errado': 2, 'roubo-feito': 2,
+  'bomba-passou': 2, 'bomba-ficou': 2, 'bomba-explode': 3,
+  'dardo-acerta': 2, 'dardo-eliminado': 2, 'cadeia-intruso': 2, 'reflexo-errado': 2,
+  'final-eliminado': 3, tabela: 2, 'tabela-ultimo': 2, intervalo: 3, vitoria: 2,
+  'farpa-boa': 3, 'farpa-ma': 4, 'farpa-lenta': 2, 'farpa-vez': 2,
+};
+
+// 1 = boca (só se estiver calado há um bocado) · 2 = reação · 3 = essencial (interrompe)
+const BANTER = 1;
+const REACT = 2;
+const KEY = 3;
+
+// rondas em que o reveal genérico não se aplica ou não dá tempo para comentar
+const OWN_REVEAL = ['bomb', 'dart', 'cadeia', 'streak', 'finalCountdown', 'reflex', 'buzzQueue'];
+
+// say(ids, { prio, delay }) · getState() → { teams, game, answeredTeamIds, lastQuestion }
+export function createHostBrain({ say, stop, getState, random = Math.random }) {
+  const bags = new Map(); // grupo -> variantes por usar (não repete até esgotar)
+  const pick = (group) => {
+    let bag = bags.get(group);
+    if (!bag?.length) {
+      bag = Array.from({ length: VARIANTS[group] }, (_, i) => i + 1);
+      bags.set(group, bag);
+    }
+    return `${group}-${bag.splice(Math.floor(random() * bag.length), 1)[0]}`;
+  };
+  const chance = (p) => random() < p;
+  const team = (id) => getState().teams.find((t) => t.teamId === id);
+  const color = (id) => `cor-${Math.abs(team(id)?.colorId ?? 0) % 8}`;
+  const sample = (list) => list[Math.floor(random() * list.length)];
+
+  let game; // memória que dura o jogo
+  let mem; // memória que dura a ronda
+  let known = null; // teamId -> connected
+  const newRound = (type = null) => {
+    mem = { type, once: new Set(), phase: null, answered: 0, bomb: null, chain: null, streaks: {}, danger: new Set(), alive: null };
+  };
+  const newGame = () => {
+    game = { started: false, leader: null, last: null, runs: {} };
+    newRound();
+  };
+  newGame();
+  const once = (key) => !mem.once.has(key) && !!mem.once.add(key);
+  // piadas de versão única: garantidas à primeira, raras depois (na mesma ronda)
+  const fresh = (id) => once(id) || chance(0.25);
+
+  // ── resposta revelada ──────────────────────────────────────────────
+  function revealLine(data) {
+    const { lastQuestion } = getState();
+    if (lastQuestion?.media && lastQuestion.media.type !== 'image') return; // o clip volta a tocar
+    const teams = (data.perTeam || []).filter((p) => !p.describer);
+    if (!teams.length) return;
+    const right = teams.filter((p) => p.correct);
+    const answered = teams.filter((p) => p.answered);
+
+    // séries por equipa (3 seguidas)
+    let runner = null;
+    for (const p of teams) {
+      if (!p.answered) continue;
+      const prev = game.runs[p.teamId] || 0;
+      const run = p.correct ? Math.max(1, prev + 1) : Math.min(-1, prev - 1);
+      game.runs[p.teamId] = run;
+      if (Math.abs(run) >= 3) runner = { teamId: p.teamId, group: run > 0 ? 'serie-boa' : 'serie-ma' };
+    }
+
+    if (mem.type === 'highStakes') {
+      const top = teams.filter((p) => p.stake >= 100);
+      if (top.length === 1 && fresh('aposta-alta')) return say(['aposta-alta', top[0].correct ? 'aposta-ganha' : 'aposta-perdida'], { prio: REACT });
+    }
+    if (mem.type === 'confianca') {
+      if (teams.some((p) => p.answered && !p.correct && p.confidence === 100) && fresh('confianca-cem-errado')) return say(['confianca-cem-errado'], { prio: REACT });
+      if (right.some((p) => p.confidence === 0) && fresh('confianca-zero-certo')) return say(['confianca-zero-certo'], { prio: REACT });
+      if (right.some((p) => p.confidence === 100) && fresh('confianca-cem-certo')) return say(['confianca-cem-certo'], { prio: REACT });
+    }
+    if (mem.type === 'interprete') {
+      if (!right.length && fresh('interprete-ninguem')) return say(['interprete-ninguem'], { prio: REACT });
+      if (right.length === teams.length && teams.length > 1 && fresh('interprete-todos')) return say(['interprete-todos'], { prio: REACT });
+    }
+
+    if (!answered.length) return say([pick('vazio')], { prio: REACT });
+    if (!right.length) return say([pick('ninguem')], { prio: REACT });
+    if (runner && chance(0.6)) {
+      game.runs[runner.teamId] = 0;
+      return say([color(runner.teamId), pick(runner.group)], { prio: REACT });
+    }
+    if (teams.length > 1 && right.length === teams.length) return say([pick('todos-certos')], { prio: REACT });
+    if (teams.length > 2 && right.length === 1) return say([pick('so-um')], { prio: REACT });
+    if (chance(0.45)) {
+      const wrong = answered.filter((p) => !p.correct);
+      const victim = wrong.length && chance(0.7) ? sample(wrong) : null;
+      if (victim) return say([color(victim.teamId), pick('farpa-ma')], { prio: REACT });
+      return say([color(sample(right).teamId), pick('farpa-boa')], { prio: REACT });
+    }
+    if (chance(0.5)) say([pick('alguns')], { prio: REACT });
+  }
+
+  // ── classificação no fim da ronda ──────────────────────────────────
+  function tableLine(board) {
+    if (!board || board.length < 2) return pick('tabela');
+    const [first, second] = board;
+    const last = board[board.length - 1];
+    const before = { leader: game.leader, last: game.last, ranks: game.ranks };
+    game.leader = first.teamId;
+    game.last = last.teamId;
+    game.ranks = Object.fromEntries(board.map((t, i) => [t.teamId, i]));
+
+    const options = [pick('tabela')];
+    if (before.leader) options.push(before.leader === first.teamId ? 'tabela-lider-igual' : 'tabela-lider-novo');
+    if (first.score - second.score >= 100) options.push('tabela-fosso');
+    if (first.score - last.score <= 40) options.push('tabela-renhido');
+    if (before.last === last.teamId && board.length > 2) options.push('tabela-ultimo-2');
+    else if (board.length > 2) options.push('tabela-ultimo-1');
+    if (before.ranks && board.some((t, i) => before.ranks[t.teamId] - i >= 2)) options.push('tabela-subida');
+    // prefere o comentário específico ao genérico
+    return options.length > 1 ? sample(options.slice(1)) : options[0];
+  }
+
+  // ── A Cadeia: o servidor só manda o estado; o que aconteceu vê-se na diferença
+  function chainLine(data) {
+    const picked = data.picked || [];
+    const out = data.eliminatedIds || [];
+    const prev = mem.chain?.text === data.list?.text ? mem.chain : { picked: 0, out: 0 };
+    mem.chain = { text: data.list?.text, picked: picked.length, out: out.length };
+    const newPick = picked.length > prev.picked ? picked[picked.length - 1] : null;
+    if (out.length > prev.out) return say([newPick && !newPick.correct ? pick('cadeia-intruso') : 'cadeia-tempo'], { prio: KEY });
+    if (newPick?.correct && chance(0.25)) say(['cadeia-certo'], { prio: BANTER });
+  }
+
+  function onQuestion(p) {
+    const data = p.phaseData || {};
+    mem.answered = 0;
+    const media = data.question?.media;
+    if (media && media.type !== 'image') return stop(); // cala-se: há som para ouvir
+
+    switch (p.roundType) {
+      case 'cadeia':
+        return chainLine(data);
+      case 'bomb': {
+        const prev = mem.bomb;
+        mem.bomb = { no: data.bombNumber, holder: data.holderTeamId };
+        if (prev?.no !== data.bombNumber) return say(['bomba-inicio'], { prio: REACT });
+        // mesma bomba, mesmo portador, e respondeu → errou
+        if (prev.holder === data.holderTeamId && mem.bombAnswered && chance(0.5)) say([pick('bomba-ficou')], { prio: REACT });
+        mem.bombAnswered = false;
+        return undefined;
+      }
+      case 'batoteiro':
+        if (once('segredo') || chance(0.3)) say(['batoteiro-segredo'], { prio: REACT });
+        return undefined;
+      case 'interprete':
+        if (once('vez') || chance(0.4)) say(['interprete-vez'], { prio: REACT });
+        return undefined;
+      case 'finalCountdown':
+        if (once('inicio')) say(['final-inicio'], { prio: KEY });
+        return undefined;
+      default:
+        if (media && chance(0.12)) say(['media-imagem'], { prio: BANTER });
+        return undefined;
+    }
+  }
+
+  function onReveal(p) {
+    const data = p.phaseData || {};
+    switch (p.roundType) {
+      case 'cadeia':
+        if (data.reason === 'declarada_certa') return say(['cadeia-fechou-bem'], { prio: KEY });
+        if (data.reason === 'declarada_cedo') return say(['cadeia-fechou-mal'], { prio: KEY });
+        return data.reason === 'skip' ? undefined : chainLine(data);
+      case 'dart':
+        if (data.dartResult?.wasted) say(['dardo-falha'], { prio: REACT });
+        else if (!data.dartResult) revealLine(data);
+        return undefined;
+      case 'buzzQueue':
+        if (!data.events?.length && fresh('buzz-ninguem')) say(['buzz-ninguem'], { prio: REACT });
+        return undefined;
+      case 'streak': {
+        const broken = (data.perTeam || []).some((t) => (mem.streaks[t.teamId] || 0) >= 3 && t.streak === 0);
+        for (const t of data.perTeam || []) mem.streaks[t.teamId] = t.streak;
+        if (broken && chance(0.6)) say(['sequencia-quebrada'], { prio: BANTER });
+        return undefined;
+      }
+      default:
+        return OWN_REVEAL.includes(p.roundType) ? undefined : revealLine(data);
+    }
+  }
+
+  const handlers = {
+    [S2C.TEAMS]({ teams }) {
+      const { game: g } = getState();
+      const before = known;
+      known = new Map(teams.map((t) => [t.teamId, t.connected]));
+      if (!before) return; // primeira lista (a TV acabou de abrir)
+      if (g?.phase === 'lobby') {
+        if (teams.some((t) => !before.has(t.teamId))) say([pick('entra')], { prio: REACT });
+        return;
+      }
+      if (teams.some((t) => before.get(t.teamId) === false && t.connected)) say(['voltou-equipa'], { prio: BANTER, cooldown: 180 });
+      // telemóveis a bloquear ecrã caem e voltam: só comenta se durar
+      else if (teams.some((t) => before.get(t.teamId) === true && !t.connected)) {
+        say(['caiu-equipa'], { prio: BANTER, delay: 6000, cooldown: 180, unless: () => getState().teams.every((t) => t.connected) });
+      }
+    },
+
+    [S2C.ROUND_STARTED]({ type }) {
+      newRound(type);
+      const opening = game.started ? [] : [pick('inicio')];
+      game.started = true;
+      say([...opening, `regras-${type}`], { prio: KEY, delay: 1500, keep: true });
+    },
+
+    [S2C.PHASE](p) {
+      const data = p.phaseData || {};
+      if (mem.type !== p.roundType) newRound(p.roundType); // TV aberta a meio
+      mem.phase = p.phase;
+      switch (p.phase) {
+        case Phase.COUNTDOWN:
+          return stop();
+        case Phase.CATEGORY_PICK:
+          if (data.chosen) return chance(0.6) ? say([pick('tema-escolhido')], { prio: REACT }) : undefined;
+          return say(chance(0.4) ? [color(data.chooserTeamId), pick('farpa-vez')] : [pick('tema')], { prio: REACT });
+        case Phase.STAKE_PICK:
+          return once('aposta') || chance(0.35) ? say(['aposta-hora'], { prio: REACT }) : undefined;
+        case Phase.MEDIA:
+          if (data.media?.type !== 'image') return stop();
+          return once('media') ? say(['media-imagem'], { prio: REACT }) : undefined;
+        case Phase.QUESTION:
+          return onQuestion(p);
+        case Phase.WHEEL:
+          if (data.effect) return say([`roleta-${data.effect.id}`], { prio: KEY });
+          if (data.spun) return undefined;
+          return say(chance(0.3) ? [color(data.spinnerTeamId), pick('farpa-vez')] : ['roleta-girar'], { prio: REACT });
+        case Phase.DART:
+          return fresh('dardo-ganho') ? say(['dardo-ganho'], { prio: REACT }) : undefined;
+        case Phase.STEAL_PICK:
+          if (data.done) return undefined;
+          return fresh('roubo-escolher') ? say(['roubo-escolher'], { prio: KEY }) : undefined;
+        case Phase.VOTE: {
+          if (!data.done) return fresh('batoteiro-votar') ? say(['batoteiro-votar'], { prio: KEY }) : undefined;
+          const { aborted, caughtBy = [], fooled = 0 } = data.done;
+          if (aborted || (!caughtBy.length && !fooled)) return undefined;
+          if (!caughtBy.length) return say(['batoteiro-escapou'], { prio: KEY });
+          return say([fooled ? 'batoteiro-dividido' : 'batoteiro-apanhado'], { prio: KEY });
+        }
+        case Phase.REVEAL:
+          return onReveal(p);
+        case Phase.SCOREBOARD:
+          if (data.isFinale) return undefined; // fala no game:ended
+          return say([`fim-${p.roundType}`, tableLine(data.leaderboard)], { prio: KEY, delay: 500 });
+        default:
+          return undefined;
+      }
+    },
+
+    [S2C.ANSWERED]({ answeredCount, eligibleCount }) {
+      mem.bombAnswered = true;
+      mem.answered = answeredCount;
+      const slowRound = !OWN_REVEAL.includes(mem.type) && mem.type !== 'interprete';
+      if (mem.phase !== Phase.QUESTION || !slowRound) return;
+      if (eligibleCount < 3 || eligibleCount - answeredCount !== 1 || !chance(0.5)) return;
+      const seen = mem.answered;
+      const missing = () => getState().teams.filter((t) => t.connected && !getState().answeredTeamIds.includes(t.teamId));
+      const slow = missing();
+      say(slow.length === 1 && chance(0.6) ? [color(slow[0].teamId), pick('farpa-lenta')] : [pick('falta-um')], {
+        prio: BANTER,
+        delay: 3000,
+        unless: () => mem.phase !== Phase.QUESTION || mem.answered !== seen,
+      });
+    },
+
+    [S2C.SCORE]({ reason }) {
+      if (reason === 'buzzQueue:certa') say([pick('buzz-certo')], { prio: KEY });
+      else if (reason === 'buzzQueue:wrong') say([pick('buzz-errado')], { prio: KEY });
+      else if (reason === 'buzzQueue:timeout') say(['buzz-timeout'], { prio: KEY });
+      else if (reason === 'reflex:erro' && chance(0.4)) say([pick('reflexo-errado')], { prio: BANTER });
+    },
+
+    [S2C.BUZZ_QUEUE]({ activeTeamId, lockedOut }) {
+      if (activeTeamId && !lockedOut.length && once(`buzz:${getState().round?.phaseId}`) && chance(0.5)) {
+        say([pick('buzz')], { prio: BANTER });
+      }
+    },
+
+    [S2C.STEAL_DONE]({ thiefId, victimId, amount }) {
+      // os pontos já mudaram: repõe-nos para saber em que lugar estava a vítima
+      const score = (t) => t.score + (t.teamId === victimId ? amount : 0) - (t.teamId === thiefId ? amount : 0);
+      const board = [...getState().teams].sort((a, b) => score(b) - score(a));
+      if (board.length > 2 && board[0]?.teamId === victimId) say(['roubo-lider'], { prio: KEY });
+      else if (board.length > 2 && board[board.length - 1]?.teamId === victimId) say(['roubo-ultimo'], { prio: KEY });
+      else say([pick('roubo-feito')], { prio: KEY });
+    },
+
+    [S2C.BOMB_PASSED]() {
+      // corta sempre o "a bomba fica" que ainda esteja a ser dito
+      if (chance(0.5)) say([pick('bomba-passou')], { prio: KEY });
+      else stop();
+    },
+    [S2C.BOMB_EXPLODED]() {
+      say([pick('bomba-explode')], { prio: KEY, delay: 700, keep: true });
+    },
+
+    [S2C.DART_HIT]({ selfHit, eliminated }) {
+      if (selfHit && fresh('dardo-proprio')) say(['dardo-proprio'], { prio: KEY });
+      else say([pick(eliminated ? 'dardo-eliminado' : 'dardo-acerta')], { prio: KEY });
+    },
+
+    [S2C.REFLEX_RESULT]({ isMatch, winnerId }) {
+      if (isMatch && !winnerId && chance(0.5)) say(['reflexo-perdido'], { prio: BANTER });
+    },
+
+    [S2C.DRAIN_TICK]({ scores, eliminated = [], silent }) {
+      if (silent) return;
+      if (mem.alive === null) mem.alive = new Set(getState().teams.map((t) => t.teamId));
+      eliminated.forEach((id) => mem.alive.delete(id));
+      if (eliminated.length) {
+        if (mem.alive.size > 1) say([pick('final-eliminado'), ...(mem.alive.size === 2 ? ['final-duelo'] : [])], { prio: KEY });
+        return;
+      }
+      const inDanger = Object.keys(scores).find((id) => scores[id] > 0 && scores[id] <= 25 && !mem.danger.has(id));
+      if (inDanger) {
+        mem.danger.add(inDanger);
+        say(['final-perigo'], { prio: REACT, cooldown: 45 });
+      }
+    },
+
+    [S2C.ROUND_ENDED]() {
+      newRound();
+      say([pick('intervalo')], { prio: BANTER, delay: 9000, unless: () => getState().game?.phase !== 'intermission' });
+    },
+    [S2C.GAME_ENDED]() {
+      say(['fim-finalCountdown', pick('vitoria'), 'vitoria-ultimo', 'despedida'], { prio: KEY, delay: 2500 });
+      newGame();
+    },
+    [S2C.GAME_RESET]() {
+      stop();
+      known = null;
+      newGame();
+    },
+    [S2C.GAME_PAUSED]({ paused }) {
+      stop();
+      say([paused ? 'pausa' : 'retoma'], { prio: KEY });
+    },
+  };
+
+  return {
+    handlers,
+    // faltam 5 segundos e ninguém falou
+    onTimeAlmostUp({ durationMs }) {
+      const { teams, answeredTeamIds, lastQuestion } = getState();
+      if (durationMs < 15000 || OWN_REVEAL.includes(mem.type) || mem.type === 'interprete') return;
+      if (lastQuestion?.media && lastQuestion.media.type !== 'image') return;
+      if (answeredTeamIds.length >= teams.filter((t) => t.connected).length || !chance(0.35)) return;
+      // tempo-3 goza com o silêncio: só se ninguém respondeu mesmo
+      say([answeredTeamIds.length === 0 ? pick('tempo') : `tempo-${chance(0.5) ? 1 : 2}`], { prio: BANTER });
+    },
+    onLobbyIdle: () => say([pick('lobby')], { prio: BANTER }),
+  };
+}

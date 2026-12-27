@@ -20,9 +20,26 @@ sons sintetizados. Se um ficheiro não existir, o jogo usa o som por omissão �
 | `eliminated.mp3` | equipa eliminada (Dardo/Contagem Final) |
 | `victory.mp3` | campeões no fim do jogo |
 
+## Campainhas das equipas 🔔
+
+Cada equipa tem um som próprio, pela cor, quando responde ou carrega no vermelho. Já vêm
+sintetizados; para trocar, larga aqui `campainha-<n>.mp3` (≤1 s):
+0 vermelha · 1 azul · 2 verde · 3 laranja · 4 roxa · 5 rosa · 6 ciano · 7 amarela
+
+## Música de fundo 🎼
+
+| Ficheiro | Quando toca |
+|---|---|
+| `fundo-lobby` | sala de espera, classificação e intervalos |
+| `fundo-pergunta` | perguntas, escolhas de tema, votos |
+| `fundo-tensao` | Bomba, Dardo, Reflexo, Sequência e Contagem Final |
+
+Os `.wav` são originais (`scripts/gerar-musica.py`). Um `fundo-<nome>.mp3` ganha ao `.wav`.
+Cala-se sozinha nas perguntas com som ou vídeo.
+
 ## Música de anúncio por ronda 🎵
 
-`round-<tipo>.mp3` toca em loop de anúncio no ecrã de INTRO dessa ronda e faz fade-out
+`round-<tipo>.mp3` toca em loop no ecrã de INTRO dessa ronda e faz fade-out
 quando avanças para o 3…2…1. Sem ficheiro → toca o sting genérico (`round-start.mp3`/synth).
 Já geradas por `scripts/fetch-round-music.sh` (timestamps afináveis no script):
 

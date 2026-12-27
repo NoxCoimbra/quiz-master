@@ -1,2 +1,4 @@
 .round-music-cache/
 node_modules/
+.voz-cache/
+.voz/

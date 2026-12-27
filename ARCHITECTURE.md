@@ -99,6 +99,12 @@ de cada ronda.
 Conteúdo (pt-PT) em `server/src/questions/banks/`. O arranque valida schema +
 oferta vs procura + existência dos media (`validate.js`) e falha se algo faltar.
 
+## Som (só na TV)
+- `sound/SoundManager.js` — canais (música, fundo, efeitos, voz), campainhas e volumes.
+- `sound/useSoundCues.js` — evento do servidor → efeito; `bedFor` escolhe a música de fundo.
+- `sound/hostBrain.js` — decide o que o apresentador diz (puro, testado em Node);
+  `useHost.js` decide se cabe (prioridades e silêncios). Só existe em português.
+
 ## Testes
 
 ```bash

@@ -3,7 +3,9 @@ import { Phase } from '../net/protocol';
 import { useHello } from '../hooks/useHello';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useSoundCues } from '../sound/useSoundCues';
+import { useHost } from '../sound/useHost';
 import { SoundGate } from '../display/SoundGate';
+import { SoundToggles } from '../display/SoundToggles';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import {
   LobbyScene,
@@ -47,6 +49,7 @@ export default function Display() {
   useHello('display');
   useWakeLock();
   useSoundCues();
+  useHost();
 
   const game = useGame();
   const round = useRound();
@@ -56,6 +59,7 @@ export default function Display() {
     <div className="min-h-dvh overflow-hidden">
       <SoundGate />
       <ConnectionBanner />
+      <SoundToggles />
       {game?.paused && <PauseOverlay />}
       {/* key = cena → remonta com animação de entrada em cada transição */}
       <div key={`${game?.phase}-${round?.roundType}-${round?.phase}`} className="animate-scene-in">
