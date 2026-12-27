@@ -3,6 +3,7 @@
 // depois do startShow, o servidor tem de chegar sozinho ao vencedor.
 // Imprime a linha do tempo com a duração de cada fase.
 // Uso: node scripts/show.mjs [quick|normal|marathon] [nTeams]
+//      ROUNDS=salto,cadeia node scripts/show.mjs custom 8   (lista à medida)
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,6 +13,7 @@ import { io } from 'socket.io-client';
 
 const PRESET = process.argv[2] || 'quick';
 const N = Number(process.argv[3]) || 6;
+const ROUNDS = (process.env.ROUNDS || '').split(',').filter(Boolean);
 const LIMIT_MIN = { quick: 30, normal: 60 }[PRESET] || 120;
 const PORT = Number(process.env.PORT) || 3700 + Math.floor(Math.random() * 90);
 const PIN = '9999';
@@ -172,7 +174,7 @@ const ended = new Promise((resolve) => admin.once('game:ended', resolve));
 
 console.log(`▶ espetáculo "${PRESET}", ${N} equipas, limite ${LIMIT_MIN} min`);
 setTimeout(() => fail(`não acabou em ${LIMIT_MIN} min (${JSON.stringify(show)})`), LIMIT_MIN * 60000).unref();
-admin.emit('admin:show', { action: 'startShow', preset: PRESET });
+admin.emit('admin:show', { action: 'startShow', preset: PRESET, rounds: ROUNDS });
 
 const result = await ended;
 enter(null);

@@ -672,8 +672,9 @@ function DartScene({ round }) {
 }
 
 // ── O Batoteiro: pergunta com aviso + votação + desmascaramento ───────
+// Só a CONTAGEM de votos: os pontos e quem ainda não votou denunciavam o
+// batoteiro (ganha menos por acertar e nunca vota).
 function BatoteiroVoteBoard({ round }) {
-  const teams = useStore((s) => s.teams);
   const answeredTeamIds = useStore((s) => s.answeredTeamIds);
   const candidates = round.phaseData?.candidates || [];
 
@@ -686,22 +687,14 @@ function BatoteiroVoteBoard({ round }) {
       </div>
       {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={72} />}
       <div className="flex flex-wrap items-end justify-center gap-3">
-        {candidates.map((candidate) => {
-          const team = teams.find((t) => t.teamId === candidate.teamId);
-          const voted = answeredTeamIds.includes(candidate.teamId);
-          return (
-            <div
-              key={candidate.teamId}
-              className="relative flex flex-col items-center gap-1 rounded-2xl border border-stage-line bg-stage-900/70 px-4 py-3"
-            >
-              <div className="font-bold">{candidate.name}</div>
-              <div className={`mt-1 text-xs font-bold uppercase tracking-widest ${voted ? 'text-success' : 'text-white/30'}`}>
-                {voted ? t('votou', 'voted') : t('a decidir', 'deciding')}
-              </div>
-              {team && <div className="text-sm text-white/50">{team.score} pts</div>}
-            </div>
-          );
-        })}
+        {candidates.map((candidate) => (
+          <div key={candidate.teamId} className="rounded-2xl border border-stage-line bg-stage-900/70 px-4 py-3 font-bold">
+            {candidate.name}
+          </div>
+        ))}
+      </div>
+      <div className="text-xl font-bold text-white/70">
+        {t('Votos entregues: ', 'Votes in: ')}{answeredTeamIds.length}
       </div>
     </StageShell>
   );
