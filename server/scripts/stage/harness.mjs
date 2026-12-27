@@ -2,6 +2,9 @@
 // N telemóveis simulados e abre a TV no Chromium (Playwright) para tirar
 // fotografias de cada fase. Precisa do cliente compilado (npm run build).
 //
+// Com vários ensaios ao mesmo tempo, cada um compila para a sua pasta
+// (cd client && npx vite build --outDir dist-xyz) e passa-a em `dist`.
+//
 //   import { startStage } from './harness.mjs';
 //   const s = await startStage({ teams: 5, mode: 'animated', out: '/tmp/shots' });
 //   await s.startRound('chaoCai');        // INTRO
@@ -29,13 +32,14 @@ export async function startStage({
   port = 3900 + Math.floor(Math.random() * 90),
   lang = process.env.QUIZ_LANG || 'pt',
   viewport = { width: 1600, height: 900 },
+  dist = process.env.CLIENT_DIST || null, // pasta de um build alternativo do cliente
 } = {}) {
   const PIN = '1234';
   const url = `http://localhost:${port}`;
   mkdirSync(out, { recursive: true });
 
   const server = spawn('node', [path.join(__dirname, '../../server.js')], {
-    env: { ...process.env, PORT: String(port), ADMIN_PIN: PIN, QUIZ_LANG: lang },
+    env: { ...process.env, PORT: String(port), ADMIN_PIN: PIN, QUIZ_LANG: lang, ...(dist ? { CLIENT_DIST: dist } : {}) },
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   const stop = () => server.kill();

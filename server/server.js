@@ -61,7 +61,8 @@ app.get('/api/avatars/:teamId', (req, res) => {
 });
 
 // Produção: serve o build do cliente numa origem única (QR = http://<ip>:3000)
-const dist = path.join(__dirname, '../client/dist');
+// CLIENT_DIST: outro build do cliente (ensaios em paralelo — ver scripts/stage/harness.mjs)
+const dist = process.env.CLIENT_DIST ? path.resolve(process.env.CLIENT_DIST) : path.join(__dirname, '../client/dist');
 const hasDist = fs.existsSync(path.join(dist, 'index.html'));
 if (hasDist) {
   app.use(express.static(dist));
