@@ -61,7 +61,7 @@ export function oQueEIstoView({ round, identity }) {
       tone={data.winnerName ? 'accent' : 'muted'}
       animate="animate-pop-in"
     >
-      <div className="font-display text-3xl text-white">{data.correctText}</div>
+      <div className="screen max-w-full break-words rounded-2xl px-5 py-2 font-display text-3xl">{data.correctText}</div>
     </PhoneScreen>
   );
 }

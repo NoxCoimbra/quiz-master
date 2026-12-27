@@ -8,10 +8,11 @@ export function useAnimatedNumber(target, { durationMs = 600 } = {}) {
   useEffect(() => {
     const from = fromRef.current;
     if (from === target) return undefined;
+    const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : durationMs;
     let raf;
     const start = performance.now();
     const step = (now) => {
-      const t = Math.min(1, (now - start) / durationMs);
+      const t = duration > 0 ? Math.min(1, (now - start) / duration) : 1;
       const eased = 1 - (1 - t) ** 3;
       const value = Math.round(from + (target - from) * eased);
       setDisplay(value);

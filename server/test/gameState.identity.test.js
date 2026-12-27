@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const GameState = require('../src/core/GameState');
+const { cleanName } = require('../src/utils/names');
 
 test('join cria equipa com teamId e colorId sequencial', () => {
   const state = new GameState({ maxTeams: 8 });
@@ -68,11 +69,28 @@ test('removeTeam liberta o colorId para a próxima equipa', () => {
   assert.equal(c.team.colorId, 0, 'colorId 0 reutilizado');
 });
 
-test('nome vazio rejeitado; nome cortado a 20 chars', () => {
+test('nome vazio rejeitado; nome cortado a 14 caracteres', () => {
   const state = new GameState({ maxTeams: 8 });
   assert.equal(state.joinOrResume({ name: '   ' }, 's1').ok, false);
   const long = state.joinOrResume({ name: 'x'.repeat(50) }, 's2');
-  assert.equal(long.team.name.length, 20);
+  assert.equal(long.team.name, 'x'.repeat(14));
+  assert.equal(state.joinOrResume({ name: 'x'.repeat(30) }, 's3').resumed, true, 'retomar por nome usa o mesmo corte');
+});
+
+test('espaços seguidos no nome passam a um só', () => {
+  const state = new GameState({ maxTeams: 8 });
+  assert.equal(state.joinOrResume({ name: '  Os \t  Bugs\n ' }, 's1').team.name, 'Os Bugs');
+  assert.equal(state.joinOrResume({ name: 'Treze letras. fim' }, 's2').team.name, 'Treze letras.', 'sem espaço no fim');
+});
+
+test('emojis e letras acentuadas contam como 1 e nunca são partidos', () => {
+  const state = new GameState({ maxTeams: 8 });
+  const names = ['🎉'.repeat(14), '👨‍👩‍👧‍👦'.repeat(14), 'ã'.repeat(14), 'e\u0301'.repeat(14)];
+  names.forEach((name, i) => {
+    assert.equal(state.joinOrResume({ name }, `s${i}`).team.name, name);
+    assert.equal(cleanName(name + name), name);
+  });
+  assert.equal(cleanName(`Zé${'\u0301'.repeat(5000)}`), 'Z', 'acentos empilhados sem fim não passam');
 });
 
 test('avatar: data URL válido aceite, servido com versão', () => {

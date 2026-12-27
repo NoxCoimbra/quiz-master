@@ -24,7 +24,7 @@ export function TeamAvatar({ team, size = 'md', showConnection = false }) {
         />
       ) : (
         <div
-          className={`flex items-center justify-center rounded-2xl font-display text-white ${SIZES[size]}`}
+          className={`flex items-center justify-center rounded-2xl font-display text-ink ${SIZES[size]}`}
           style={{ backgroundColor: color }}
         >
           {team.name?.charAt(0).toUpperCase() || '?'}

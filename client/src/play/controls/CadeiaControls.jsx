@@ -1,7 +1,9 @@
 import { sendPick } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
 import { useStore } from '../../state/store';
-import { TimerRing } from '../../ui/TimerRing';
+import { Ban, Check, X } from 'lucide-react';
+import { ControlHeader } from '../parts';
+import { PhoneScreen } from '../screens';
 import { t } from '../../i18n';
 
 // A Cadeia — grelha de itens no telemóvel. Só a equipa da vez pode escolher;
@@ -17,39 +19,39 @@ export function CadeiaControls({ round }) {
 
   if (eliminated) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center animate-scene-in">
-        <h2 className="font-display text-2xl text-danger">{t('Fora desta lista', 'Out of this list')}</h2>
-        <p className="text-white/60">{t('Agora é torcer para os outros caírem também', 'Now root for the others to fall too')}</p>
-      </div>
+      <PhoneScreen
+        title={t('Fora desta lista', 'Out of this list')}
+        subtitle={t('Agora é torcer para os outros caírem também', 'Now root for the others to fall too')}
+        tone="danger"
+        badge={<Ban strokeWidth={3} />}
+        haptic="eliminated"
+      />
     );
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-3 p-4 animate-scene-in">
-      <div className="flex items-center justify-between px-2">
-        <h2 className={`font-display text-lg ${myTurn ? 'text-accent' : 'text-white/50'}`}>
-          {myTurn ? t('É A TUA VEZ', 'YOUR TURN') : t(`Vez de ${currentTeamName || '…'}`, `${currentTeamName || '…'}'s turn`)}
-        </h2>
-        {myTurn && round.deadline && (
-          <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={48} />
-        )}
-      </div>
+    <div className="flex flex-1 flex-col justify-center gap-3 p-4 animate-scene-in short:gap-1.5 short:py-2">
+      <ControlHeader
+        title={myTurn ? t('É A TUA VEZ', 'YOUR TURN') : t(`Vez de ${currentTeamName || '…'}`, `${currentTeamName || '…'}'s turn`)}
+        hint={myTurn ? t('Escolhe um item certo', 'Pick a correct item') : t('Decora a grelha — a tua vez vem aí', 'Memorize the grid — your turn is coming')}
+        deadline={myTurn ? round.deadline : null}
+        totalMs={round.durationMs}
+      />
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-x-2.5 gap-y-3 short:grid-cols-5 short:gap-y-2">
         {items.map((item, i) => {
           const info = pickedByIndex[i];
           if (info) {
             return (
               <div
                 key={i}
-                className={`rounded-xl border px-3 py-3 text-center text-sm font-bold ${
-                  info.correct
-                    ? 'border-success/50 bg-success/15 text-success'
-                    : 'border-danger/50 bg-danger/15 text-danger line-through'
+                className={`flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-xl border-2 px-2 py-2 text-center text-sm font-bold animate-pop-in ${
+                  info.correct ? 'border-success text-success' : 'border-danger text-danger line-through'
                 }`}
               >
-                {info.correct ? '✓ ' : '✗ '}
-                {item}
+                {info.correct ? <Check className="size-4 shrink-0" strokeWidth={4} /> : <X className="size-4 shrink-0" strokeWidth={4} />}
+                <span className="min-w-0 break-words">{item}</span>
+                <span className="sr-only">{info.correct ? t('certo', 'correct') : t('intruso', 'intruder')}</span>
               </div>
             );
           }
@@ -61,10 +63,8 @@ export function CadeiaControls({ round }) {
                 haptics.lockIn();
                 sendPick('chain', i);
               }}
-              className={`rounded-xl border px-3 py-3 text-center text-sm font-bold transition-all ${
-                myTurn
-                  ? 'border-stage-line bg-stage-800 text-white active:scale-95 hover:border-accent'
-                  : 'border-stage-line bg-stage-900/50 text-white/40'
+              className={`min-h-12 min-w-0 break-words rounded-xl px-2 py-2 text-center text-sm font-bold ${
+                myTurn ? 'key key-thin key-quiet' : 'border-2 border-dashed border-stage-line bg-stage-900 text-cream/75'
               }`}
             >
               {item}
@@ -79,10 +79,10 @@ export function CadeiaControls({ round }) {
             haptics.lockIn();
             sendPick('chainStop', true);
           }}
-          className="mt-1 rounded-2xl border-2 border-danger bg-danger/15 px-4 py-3 text-center transition-all active:scale-95"
+          className="key key-danger mt-2 rounded-2xl px-4 py-2.5 text-center"
         >
-          <span className="font-display text-lg text-danger">{t('FECHAR A LISTA', 'CLOSE THE LIST')}</span>
-          <span className="block text-xs text-white/60">
+          <span className="font-display text-lg">{t('FECHAR A LISTA', 'CLOSE THE LIST')}</span>
+          <span className="block text-sm font-bold text-white">
             {t(
               'já não há certas? +10 · se ainda houver: −10 fixos e −10 por cada',
               'no correct ones left? +10 · if there are: −10 flat and −10 for each'
@@ -90,7 +90,6 @@ export function CadeiaControls({ round }) {
           </span>
         </button>
       )}
-      {!myTurn && <p className="text-center text-xs text-white/40">{t('Decora a grelha — a tua vez vem aí', 'Memorize the grid — your turn is coming')}</p>}
     </div>
   );
 }

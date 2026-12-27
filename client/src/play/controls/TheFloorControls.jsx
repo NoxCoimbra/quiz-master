@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Check, X } from 'lucide-react';
 import { Phase } from '../../net/protocol';
 import { sendAnswer, sendPick } from '../../net/socket';
 import { useStore } from '../../state/store';
@@ -6,8 +7,10 @@ import { useServerTimer } from '../../hooks/useServerTimer';
 import { haptics } from '../../lib/haptics';
 import { teamColor } from '../../config';
 import { AnswerButton } from '../../ui/AnswerButton';
+import { TeamAvatar } from '../../ui/TeamAvatar';
 import { TimerRing } from '../../ui/TimerRing';
-import { PhoneScreen } from '../screens';
+import { ControlHeader, Points } from '../parts';
+import { PhoneScreen, SpectatorScreen } from '../screens';
 import { t } from '../../i18n';
 
 const tilesLabel = (n) => t(`${n} ${n === 1 ? 'casa' : 'casas'}`, `${n} ${n === 1 ? 'tile' : 'tiles'}`);
@@ -19,13 +22,13 @@ function Clock({ name, color, ms, deadline, running, mine }) {
   const value = running ? live : ms;
   return (
     <div
-      className={`flex min-w-0 flex-1 flex-col items-center rounded-2xl border-4 px-2 py-2 transition-opacity ${running ? 'bg-stage-800' : 'bg-stage-900 opacity-60'}`}
+      className={`flex min-w-0 flex-1 flex-col items-center screen rounded-2xl border-4 px-2 py-2 ${running ? '' : 'opacity-60'}`}
       style={{ borderColor: color }}
     >
-      <div className="w-full truncate text-center text-xs font-bold uppercase tracking-widest text-white/60">
+      <div className="w-full truncate text-center text-sm font-bold text-cream/90">
         {mine ? t('Tu', 'You') : name}
       </div>
-      <div className={`font-display text-3xl tabular-nums ${running && value <= 5000 ? 'text-danger' : 'text-white'}`}>{seconds(value)}</div>
+      <div className={`font-display text-3xl tabular-nums ${running && value <= 5000 ? 'text-danger' : 'text-cream'}`}>{seconds(value)}</div>
     </div>
   );
 }
@@ -35,11 +38,14 @@ function TeamButton({ team, title, subtitle, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="flex min-h-20 w-full flex-col items-start justify-center rounded-2xl px-5 py-3 text-left text-white shadow-lg transition-transform active:scale-95"
-      style={{ backgroundColor: teamColor(team?.colorId) }}
+      className="key flex min-h-20 w-full min-w-0 items-center gap-3 rounded-2xl border-l-[14px] px-3 py-2.5 text-left text-cream"
+      style={{ borderColor: teamColor(team?.colorId) }}
     >
-      <span className="font-display text-xl leading-tight [text-shadow:0_2px_4px_rgba(0,0,0,0.45)]">{title}</span>
-      {subtitle && <span className="text-sm font-bold text-white/90 [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">{subtitle}</span>}
+      {team && <TeamAvatar team={team} size="md" />}
+      <span className="min-w-0 flex-1">
+        <span className="block break-words font-display text-xl leading-tight">{title}</span>
+        {subtitle && <span className="block break-words text-sm font-bold text-cream/90">{subtitle}</span>}
+      </span>
     </button>
   );
 }
@@ -87,29 +93,33 @@ function Duel({ round, myId, teamOf, myBet }) {
 
   if (!isActive) {
     return (
-      <div className="flex flex-1 flex-col justify-center gap-6 p-6 animate-scene-in">
+      <div className="flex flex-1 flex-col justify-center gap-6 p-5 animate-scene-in">
         {clocks}
         <div className="text-center">
-          {mineLast?.correct && <div className="font-display text-3xl text-success animate-pop-in">{t('Certo!', 'Correct!')}</div>}
-          <h2 className="font-display text-2xl text-white">{t(`Vez de ${nameOf(activeTeamId)}`, `${nameOf(activeTeamId)}'s turn`)}</h2>
-          <p className="text-white/60">{t('O teu relógio está parado', 'Your clock is stopped')}</p>
+          {mineLast?.correct && (
+            <div className="mb-3 inline-flex items-center gap-2 rounded-2xl bg-success px-5 py-2 font-display text-2xl text-white animate-pop-in">
+              <Check strokeWidth={4} aria-hidden="true" /> {t('Certo!', 'Correct!')}
+            </div>
+          )}
+          <h2 className="break-words font-display text-2xl">{t(`Vez de ${nameOf(activeTeamId)}`, `${nameOf(activeTeamId)}'s turn`)}</h2>
+          <p className="font-bold text-cream/85">{t('O teu relógio está parado', 'Your clock is stopped')}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-1 flex-col justify-center gap-3 p-5">
+    <div className="flex flex-1 flex-col justify-center gap-3 p-5 short:gap-1.5 short:py-2">
       {clocks}
       <div className="min-h-6 text-center text-sm font-bold">
         {mineLast && !mineLast.correct ? (
-          <span className="text-danger">{t(`Errado — era ${mineLast.correctText}`, `Wrong — it was ${mineLast.correctText}`)}</span>
+          <span className="inline-flex items-center gap-1 text-danger"><X className="size-4 shrink-0" strokeWidth={4} aria-hidden="true" />{t(`Errado — era ${mineLast.correctText}`, `Wrong — it was ${mineLast.correctText}`)}</span>
         ) : (
-          <span className="uppercase tracking-widest text-white/40">{duel.topic}</span>
+          <span className="text-cream/80">{duel.topic}</span>
         )}
       </div>
-      <h2 key={item.id} className="text-center font-display text-3xl leading-tight text-accent animate-pop-in">{item.prompt}</h2>
-      <div key={`o-${item.id}-${duel.itemNumber}`} className="flex flex-col gap-2.5">
+      <h2 key={item.id} className="break-words text-center font-display text-3xl leading-tight text-accent animate-pop-in">{item.prompt}</h2>
+      <div key={`o-${item.id}-${duel.itemNumber}`} className="flex flex-col gap-3.5 short:grid short:grid-cols-2">
         {item.options.map((option, i) => (
           <AnswerButton
             key={option}
@@ -145,6 +155,7 @@ function Result({ data, myId }) {
         title={result.tilesWon > 0 ? t(`Conquistaste ${tilesLabel(result.tilesWon)}!`, `You conquered ${tilesLabel(result.tilesWon)}!`) : t('Ganhaste o duelo!', 'You won the duel!')}
         subtitle={result.newTopic ? t(`O teu tema agora: ${result.newTopic}`, `Your topic now: ${result.newTopic}`) : null}
         tone="success"
+        confetti
         animate="animate-pop-in"
       />
     );
@@ -164,7 +175,7 @@ function Result({ data, myId }) {
   }
   return wonBet ? (
     <PhoneScreen title={t('Aposta certa!', 'Good bet!')} subtitle={t(`${result.winnerName} ganhou o duelo`, `${result.winnerName} won the duel`)} tone="success" animate="animate-pop-in">
-      <div className="font-display text-4xl text-success">+{result.betPoints}</div>
+      <Points value={result.betPoints} />
     </PhoneScreen>
   ) : (
     <PhoneScreen title={t('Aposta falhada', 'Bet lost')} subtitle={t(`Ganhou ${result.winnerName}`, `${result.winnerName} won`)} tone="danger" />
@@ -183,7 +194,7 @@ function Final({ data, myId }) {
       tone="success"
       animate="animate-pop-in"
     >
-      <div className="font-display text-4xl text-success">+{mine.delta}</div>
+      <Points value={mine.delta} />
     </PhoneScreen>
   );
 }
@@ -213,7 +224,8 @@ export function TheFloorControls({ round, you, teams = [], myId }) {
   if (data.state === 'choose') {
     if (myId !== challengerTeamId) {
       return (
-        <PhoneScreen
+        <SpectatorScreen
+          team={teamOf(challengerTeamId)}
           title={t(`${challengerName} está a escolher quem desafia`, `${challengerName} is choosing who to challenge`)}
           subtitle={
             myTiles > 0
@@ -224,15 +236,9 @@ export function TheFloorControls({ round, you, teams = [], myId }) {
       );
     }
     return (
-      <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl text-accent">{t('Quem desafias?', 'Who do you challenge?')}</h2>
-            <p className="text-sm text-white/60">{t('Joga-se no tema DELES', 'You play on THEIR topic')}</p>
-          </div>
-          {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />}
-        </div>
-        <div className="flex flex-col gap-3">
+      <div className="flex flex-1 flex-col justify-center gap-5 p-5">
+        <ControlHeader title={t('Quem desafias?', 'Who do you challenge?')} hint={t('Joga-se no tema DELES', 'You play on THEIR topic')} round={round} />
+        <div className="stagger flex flex-col gap-4">
           {neighbours.map((n) => (
             <TeamButton
               key={n.teamId}
@@ -255,6 +261,7 @@ export function TheFloorControls({ round, you, teams = [], myId }) {
     const starts = myId === challengerTeamId;
     return (
       <PhoneScreen
+        badge="⚔️"
         title={t(`Duelo! Tema: ${data.topic}`, `Duel! Topic: ${data.topic}`)}
         subtitle={starts ? t(`Contra ${defenderName} — começas tu`, `Against ${defenderName} — you go first`) : t(`Contra ${challengerName} — começa ${challengerName}`, `Against ${challengerName} — ${challengerName} goes first`)}
         tone="accent"
@@ -269,6 +276,7 @@ export function TheFloorControls({ round, you, teams = [], myId }) {
     const registered = hasBet;
     return (
       <PhoneScreen
+        team={teamOf(myBet)}
         title={t(`Apostaste em ${name}`, `You bet on ${name}`)}
         subtitle={registered ? t('Aposta registada — o duelo vai começar', 'Bet locked in — the duel is about to start') : t('A registar…', 'Locking in…')}
         tone="success"
@@ -277,14 +285,8 @@ export function TheFloorControls({ round, you, teams = [], myId }) {
     );
   }
   return (
-    <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-xl text-accent">{t('Quem ganha o duelo?', 'Who wins the duel?')}</h2>
-          <p className="text-sm text-white/60">{t(`Tema: ${data.topic}`, `Topic: ${data.topic}`)}</p>
-        </div>
-        {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />}
-      </div>
+    <div className="flex flex-1 flex-col justify-center gap-5 p-5">
+      <ControlHeader title={t('Quem ganha o duelo?', 'Who wins the duel?')} hint={t(`Tema: ${data.topic}`, `Topic: ${data.topic}`)} round={round} />
       {[
         [challengerTeamId, challengerName, t('desafia', 'challenger')],
         [defenderTeamId, defenderName, t('defende o seu tema', 'defends their topic')],

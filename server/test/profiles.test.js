@@ -98,6 +98,28 @@ test('mudar o nome chega à equipa em jogo; apagar deixa-a como convidada', (t) 
   assert.equal(store.list().length, 0);
 });
 
+test('perfis guardados com 20 caracteres carregam cortados a 14, sem ficarem iguais', (t) => {
+  const { dir, reload } = setup(t);
+  const id = (n) => `00000000-0000-4000-8000-00000000000${n}`;
+  const profiles = ['Equipa Maravilhosa 8', 'Equipa Maravilhosa 9', 'Equipa Maravil', 'Bia'].map((name, i) => ({ id: id(i), name, avatar: null }));
+  fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ profiles }));
+  const store = reload();
+  assert.deepEqual([0, 1, 2, 3].map((i) => store.get(id(i)).name), ['Equipa Marav 2', 'Equipa Marav 3', 'Equipa Maravil', 'Bia']);
+  assert.equal(store.rename(id(3), 'Beatriz   Vasconcelos').profile.name, 'Beatriz Vascon');
+  assert.equal(reload().get(id(0)).name, 'Equipa Marav 2', 'estável depois de gravado');
+});
+
+test('perfil antigo de nome comprido entra no jogo pelo nome cortado', (t) => {
+  const { dir } = setup(t);
+  const id = '00000000-0000-4000-8000-000000000000';
+  fs.writeFileSync(path.join(dir, 'profiles.json'), JSON.stringify({ profiles: [{ id, name: 'Os Bugs da Madrugada', avatar: null }] }));
+  const store = new ProfileStore(dir);
+  const io = { emit() {}, to: () => ({ emit() {} }), sockets: { sockets: new Map() } };
+  const game = new Game(io, gameConfig, { profiles: store });
+  assert.equal(game.handleJoin({ profileId: id }, { id: 's1' }).team.name, 'Os Bugs da Mad');
+  assert.equal(game.handleJoin({ name: 'Os Bugs da Madrugada', saveProfile: true }, { id: 's2' }).code, 'perfil_existe');
+});
+
 test('ficheiro corrompido é posto de lado e o servidor arranca', (t) => {
   const { dir, reload } = setup(t);
   t.mock.method(console, 'error', () => {});

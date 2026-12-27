@@ -19,8 +19,8 @@ const phaseId = () => useStore.getState().round?.phaseId;
 
 export const hello = (role, extras = {}) => socket.emit(C2S.HELLO, { role, ...extras });
 export const requestSync = () => socket.emit(C2S.REQUEST_SYNC);
-export const join = ({ name, teamId, avatar, character, profileId, saveProfile }) =>
-  socket.emit(C2S.JOIN, { name, teamId, avatar, character, profileId, saveProfile });
+export const join = ({ name, teamId, character, profileId, saveProfile }) =>
+  socket.emit(C2S.JOIN, { name, teamId, character, profileId, saveProfile });
 export const saveProfile = () => socket.emit(C2S.SAVE_PROFILE);
 export const sendAnswer = (value) => socket.emit(C2S.ANSWER, { value, phaseId: phaseId() });
 export const sendBuzz = () => socket.emit(C2S.BUZZ, { phaseId: phaseId() });

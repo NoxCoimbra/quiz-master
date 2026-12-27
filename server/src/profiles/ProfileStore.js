@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { normalizeName } = require('../utils/ids');
+const { cleanName, cutName, NAME_MAX } = require('../utils/names');
 const { validateRecipe, defaultRecipe } = require('../players/recipe');
 
 // O que sobrevive entre jogos: perfis e registo de jogos, em ficheiros JSON.
@@ -50,11 +51,13 @@ class ProfileStore {
   }
 
   _load() {
-    for (const p of readJson(path.join(this.dir, 'profiles.json'))?.profiles || []) {
-      if (!UUID.test(p?.id) || !p.name) continue;
+    const saved = (readJson(path.join(this.dir, 'profiles.json'))?.profiles || []).filter((p) => UUID.test(p?.id) && p.name);
+    // primeiro os nomes que já cabem: são os compridos que cedem se ficarem iguais
+    saved.sort((a, b) => (cleanName(a.name) !== a.name) - (cleanName(b.name) !== b.name));
+    for (const p of saved) {
       // o catálogo de peças pode ter mudado desde que o perfil foi guardado
       const recipe = validateRecipe(p.character);
-      this.profiles.set(p.id, { ...p, character: recipe.ok ? recipe.recipe : defaultRecipe(p.id) });
+      this.profiles.set(p.id, { ...p, name: this._freeName(p.name), character: recipe.ok ? recipe.recipe : defaultRecipe(p.id) });
     }
     const gamesDir = path.join(this.dir, 'games');
     const files = fs.existsSync(gamesDir) ? fs.readdirSync(gamesDir).filter((f) => f.endsWith('.json')) : [];
@@ -62,6 +65,16 @@ class ProfileStore {
       const game = readJson(path.join(gamesDir, file));
       if (UUID.test(game?.id) && Array.isArray(game.teams) && Array.isArray(game.rounds)) this.games.set(game.id, game);
     }
+  }
+
+  // Nomes guardados quando o limite era maior são cortados. Dois que fiquem
+  // iguais distinguem-se por um número: o nome também serve para retomar o lugar.
+  _freeName(name) {
+    let free = cleanName(name);
+    for (let n = 2; this.findByName(free); n++) {
+      free = `${cutName(cleanName(name), NAME_MAX - ` ${n}`.length).trim()} ${n}`;
+    }
+    return free;
   }
 
   _saveProfiles() {
@@ -79,12 +92,12 @@ class ProfileStore {
   }
 
   findByName(name) {
-    const norm = normalizeName(name);
+    const norm = normalizeName(cleanName(name));
     return this.list().find((p) => normalizeName(p.name) === norm) || null;
   }
 
   create({ name, character, avatar }) {
-    const clean = String(name || '').trim().slice(0, 20);
+    const clean = cleanName(name);
     if (!clean) return { ok: false, code: 'nome_vazio' };
     if (this.findByName(clean)) return { ok: false, code: 'perfil_existe' };
     if (this.profiles.size >= MAX_PROFILES) return { ok: false, code: 'perfis_cheios' };
@@ -114,7 +127,7 @@ class ProfileStore {
 
   rename(id, name) {
     const profile = this.get(id);
-    const clean = String(name || '').trim().slice(0, 20);
+    const clean = cleanName(name);
     if (!profile) return { ok: false, code: 'perfil_inexistente' };
     if (!clean) return { ok: false, code: 'nome_vazio' };
     const taken = this.findByName(clean);

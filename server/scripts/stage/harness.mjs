@@ -23,8 +23,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const NAMES = ['Os Bugs', 'As Moléculas', 'Os Pixels', 'Os Cambistas', 'Xutos', 'Equipa Maravilha', 'Os Sábios', 'Nazaré FC'];
-// 20 caracteres é o máximo que o servidor aceita
-export const LONG_NAMES = ['Os Bugs da Madrugada', 'As Moléculas Felizes', 'Pixels do Bairro Alt', 'Cambistas da Ribeira', 'Xutos & Companhia Lda', 'Equipa Maravilhosa 8', 'Sábios de Trás-Monte', 'Otorrinolaringologia'];
+// 14 caracteres é o máximo que o servidor aceita (shared/players/limits.json)
+export const LONG_NAMES = ['Os Bugs da Noi', 'As Moléculas X', 'Pixels do Alto', 'Os Cambistas 4', 'Xutos & Pontap', 'Maravilhosos 8', 'Sábios de Trás', 'Otorrinolaring'];
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function startStage({
