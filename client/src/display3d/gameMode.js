@@ -1,7 +1,7 @@
-import { t } from '../i18n';
+import { t } from '../i18n.js';
 
-// Campos do modo de jogo e da pausa. Lidos com cautela: um servidor que ainda
-// não os mande dá simplesmente null.
+// Único sítio da TV que conhece a forma dos campos do modo de jogo, da pausa e do
+// espetáculo (server/src/core/Game.js e ShowRunner.js; test/tvFields.test.js).
 const MODES = {
   show: { icon: '▶', label: t('Sempre a andar', 'Non-stop show') },
   hosted: { icon: '🎤', label: t('Com anfitrião', 'Hosted') },
@@ -9,12 +9,17 @@ const MODES = {
 };
 export const playMode = (game) => MODES[game?.playMode] || null;
 
-// Quem carregou na pausa: aceita um teamId ou um objeto { teamId, name }.
+// Quem carregou na pausa: { teamId, name }, ou null se foi o admin.
 export function pausedBy(game, teams) {
-  const who = game?.pausedBy ?? game?.pause?.by ?? null;
+  const who = game?.pausedBy;
   if (!who) return null;
-  const id = typeof who === 'string' ? who : who.teamId;
-  const team = teams.find((entry) => entry.teamId === id);
-  if (team) return { team, name: team.name };
-  return typeof who === 'object' && who.name ? { team: null, name: who.name } : null;
+  const team = teams.find((entry) => entry.teamId === who.teamId) || null;
+  return { team, name: team?.name || who.name };
+}
+
+// O avanço automático marcado pelo modo espetáculo (`show` do state:sync e do
+// show:update), ou null: modo manual, fase com relógio próprio, ou em pausa.
+export function nextAdvance(show) {
+  const auto = show?.autoAdvance;
+  return auto?.deadline ? { deadline: auto.deadline, durationMs: auto.durationMs } : null;
 }
