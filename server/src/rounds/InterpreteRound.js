@@ -146,6 +146,8 @@ class InterpreteRound extends Round {
       describerTeamId: this.describerTeamId,
       describerDelta,
       nCorrect,
+      forbidden: this.forbiddenWords(q), // a carta já se pode mostrar: a sala confere
+      revealAt: this.ctx.wallNow(),
     });
   }
 

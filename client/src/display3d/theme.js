@@ -46,6 +46,9 @@ const RETRO_TV = {
 
   // Cores dos palcos próprios das rondas (display3d/rounds/<ronda>/)
   rounds: {
+    batoteiro: { wall: '#b9a67c', wallLine: '#94825c', wallBand: ORANGE, wallText: '#5e3d26', step: '#6b3f22', edge: MUSTARD, shade: '#1f7a70', bulb: '#ffe2a8', bulbOff: '#22323b', alarm: '#ff3b2a', cage: '#d8dde0', mask: '#10181d', missed: '#8ba0a6', box: '#e4572e', paper: CREAM },
+    interprete: { riser: '#6b3f22', riserTop: '#17536a', edge: MUSTARD, podium: ORANGE, podiumTop: '#24586d', pit: '#02080c', metal: '#cfd6d8', mic: '#2b2f33', card: CREAM, cardBack: '#a5401f', cardInk: DEEP, bubble: CREAM, bubbleInk: DEEP, off: '#24586d', ready: MUSTARD, right: '#5fd08a', wrong: '#ff3b2a', wave: MUSTARD },
+    cadeia: { post: '#6b3f22', beam: '#8a5a2f', stripe: MUSTARD, drum: ORANGE, trolley: TEAL, hook: '#cfd6d8', rust: '#c9401c', spark: '#ffd266', gold: MUSTARD, shackle: '#e8ecee', board: DEEP, digit: MUSTARD, digitCard: '#13354a', pit: '#02080c', rim: ORANGE, beamLight: CREAM },
     chaoCai: { yes: '#2f8a4c', no: '#c9401c', wait: '#1a4459', pit: '#02080c', rim: MUSTARD, sign: DEEP, signText: CREAM },
     oQueEIsto: { frame: '#6b3f22', trim: MUSTARD, frameWin: '#2f8a4c', frameMiss: '#c9401c', screen: '#02080c', easel: '#6b4a2f', halo: CREAM },
     salto: {
