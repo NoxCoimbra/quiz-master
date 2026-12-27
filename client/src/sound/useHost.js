@@ -17,6 +17,8 @@ export function useHost() {
     if (getLang() !== 'pt') return undefined; // o guião só existe em português
 
     let speaking = 0; // prioridade da fala atual (0 = calado)
+    let current = null; // identifica a fala atual (o fim das antigas não conta)
+    let held = null; // { current, speaking } da fala parada pela pausa
     let quietSince = 0;
     let pending = null; // fala agendada: { cancel, keep }
     const timers = createPausableTimers();
@@ -35,17 +37,20 @@ export function useHost() {
       if (speaking && (prio < speaking || (prio === speaking && prio < 3))) return;
       if (prio === 1 && now - quietSince < BANTER_GAP_MS) return;
       lastSaid.set(ids[0], now);
-      soundManager.stopVoice(); // antes de marcar: o onEnd da anterior põe speaking a 0
+      const token = {};
+      current = token;
       speaking = prio;
       soundManager.say(ids, {
         onEnd: () => {
+          if (current !== token) return; // já há outra fala em curso
           speaking = 0;
           quietSince = Date.now();
         },
       });
     };
     const say = (ids, opts) => {
-      if (ids[0] === 'retoma' && pending) return undefined; // há um resultado por comentar
+      // há uma fala a continuar ou um resultado por comentar
+      if (ids[0] === 'retoma' && (speaking || pending)) return undefined;
       if (!opts.delay) return speak(ids, opts);
       cancelPending();
       pending = {
@@ -66,12 +71,24 @@ export function useHost() {
     // mudar de fase anula o que estava agendado para a anterior. `keep` protege
     // o que é agendado pelo evento que vem logo antes da fase (início, explosão).
     const dropStale = () => {
+      soundManager.dropHeldVoice(); // avançaram de fase com o jogo em pausa
       if (pending?.keep) pending.keep = false;
       else cancelPending();
     };
     const onPaused = ({ paused }) => {
-      if (paused) timers.pause();
-      else timers.resume();
+      if (paused) {
+        timers.pause();
+        if (!speaking) return;
+        held = { current, speaking };
+        speaking = 0;
+        soundManager.holdVoice();
+        return;
+      }
+      timers.resume();
+      const resumed = soundManager.resumeVoice();
+      speaking = 0;
+      if (resumed && held) ({ current, speaking } = held);
+      held = null;
     };
     const onReset = () => timers.resume(); // reiniciar em pausa não manda game:paused
     socket.on(S2C.GAME_PAUSED, onPaused);
