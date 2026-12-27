@@ -7,6 +7,7 @@ export const GAP = 0.09;
 export const TOP = 0.14; // altura do tampo de uma casa em repouso
 export const PLINTH = 0.5; // quanto sobem os territórios em duelo
 export const BOARD_Z = 0.2;
+const LABELS = 0.9; // folga de cada lado do tabuleiro para os nomes das equipas
 
 export function tileXZ(index, grid) {
   const col = index % grid.cols;
@@ -15,7 +16,8 @@ export function tileXZ(index, grid) {
 }
 
 // Casa onde fica a personagem de cada equipa: a mais próxima do centróide do
-// território (empate → a mais perto da câmara). { teamId: índice }
+// território (empate → a mais encostada à margem esquerda/direita, onde a
+// etiqueta tem espaço livre; depois a mais perto da câmara). { teamId: índice }
 export function anchorTiles(grid) {
   const byTeam = {};
   grid.tiles.forEach((owner, i) => {
@@ -29,7 +31,7 @@ export function anchorTiles(grid) {
     let best = indexes[0];
     let bestScore = Infinity;
     indexes.forEach((i, n) => {
-      const score = Math.hypot(points[n][0] - cx, points[n][1] - cz) - points[n][1] * 0.001;
+      const score = Math.hypot(points[n][0] - cx, points[n][1] - cz) - Math.abs(points[n][0]) * 0.01 - points[n][1] * 0.001;
       if (score < bestScore - 1e-6) {
         best = i;
         bestScore = score;
@@ -73,7 +75,7 @@ export function gridBefore(grid, result) {
 
 // Plano de câmara (caixa do CameraRig) que enquadra um conjunto de casas, em
 // três-quartos e de cima. `region` = zona do ecrã que o HUD deixa livre.
-export function shotFor(indexes, grid, region, { azimuth = 0.3, elevation = 0.62, margin = 0.7, lift = 0 } = {}) {
+export function shotFor(indexes, grid, region, { azimuth = 0.3, elevation = 0.78, margin = 0.7, lift = 0 } = {}) {
   const points = indexes.map((i) => tileXZ(i, grid));
   const xs = points.map((p) => p[0]);
   const zs = points.map((p) => p[1]);
@@ -81,12 +83,11 @@ export function shotFor(indexes, grid, region, { azimuth = 0.3, elevation = 0.62
   const d = Math.max(...zs) - Math.min(...zs) + TILE;
   const across = w * Math.cos(azimuth) + d * Math.sin(azimuth);
   const along = d * Math.cos(azimuth) + w * Math.sin(azimuth);
-  const tall = 2.3 + lift; // personagem + etiqueta (+ plinto)
+  const tall = 2.3 + lift; // personagem com chapéu (+ plinto)
   return {
     center: [(Math.max(...xs) + Math.min(...xs)) / 2, tall * 0.42, BOARD_Z + (Math.max(...zs) + Math.min(...zs)) / 2],
-    width: across + margin * 2,
-    // a perspetiva encolhe o lado de lá: a altura real no ecrã fica ~10% abaixo desta conta
-    height: (along * Math.sin(elevation) + tall * Math.cos(elevation) + margin) * 0.9,
+    width: across + margin * 2 + LABELS * 2,
+    height: along * Math.sin(elevation) + tall * Math.cos(elevation) + margin,
     depth: along / 2,
     elevation,
     azimuth,

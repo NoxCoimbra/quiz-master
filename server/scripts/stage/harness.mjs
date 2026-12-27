@@ -23,6 +23,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const NAMES = ['Os Bugs', 'As Moléculas', 'Os Pixels', 'Os Cambistas', 'Xutos', 'Equipa Maravilha', 'Os Sábios', 'Nazaré FC'];
+// 20 caracteres é o máximo que o servidor aceita
+export const LONG_NAMES = ['Os Bugs da Madrugada', 'As Moléculas Felizes', 'Pixels do Bairro Alt', 'Cambistas da Ribeira', 'Xutos & Companhia Lda', 'Equipa Maravilhosa 8', 'Sábios de Trás-Monte', 'Otorrinolaringologia'];
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function startStage({
@@ -32,6 +34,7 @@ export async function startStage({
   port = 3900 + Math.floor(Math.random() * 90),
   lang = process.env.QUIZ_LANG || 'pt',
   viewport = { width: 1600, height: 900 },
+  names = NAMES, // nomes das equipas (para ensaiar nomes compridos)
   dist = process.env.CLIENT_DIST || null, // pasta de um build alternativo do cliente
 } = {}) {
   const PIN = '1234';
@@ -84,7 +87,7 @@ export async function startStage({
     const socket = connect();
     const player = {
       socket,
-      name: NAMES[i % NAMES.length],
+      name: names[i % names.length],
       teamId: null,
       secrets: {},
       answer: (value) => socket.emit('player:answer', { value }),

@@ -32,6 +32,11 @@ export const RUNWAY = 22; // comprimento que corresponde a [min, max]
 export const START_X = -0.75; // onde esperam, em cima da falésia
 export const FOG_HOME = 0.35; // frente do nevoeiro durante a pergunta
 export const FOG_AWAY = RUNWAY + 4; // frente do nevoeiro depois de recuar
+// Altura e largura das placas (o palco 3D usa-as para afastar as etiquetas).
+export const SCALE_BOARD = { y: 3.75, width: 2.3 };
+export const EDGE_FLAG = { y: -0.35, width: 1.9 };
+// Nos planos abertos as placas crescem, para se lerem do sofá.
+export const boardGrow = (distance) => Math.min(1.9, Math.max(1, distance / 17));
 
 export const fractionOf = (value, min, max) => (max > min ? clamp01((value - min) / (max - min)) : 0);
 

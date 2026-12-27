@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Billboard } from '@react-three/drei';
-import { BackSide, Object3D } from 'three';
+import { BackSide, Object3D, Vector3 } from 'three';
 import { THEME } from '../../theme';
 import { fitText, useCanvasTexture } from '../../useCanvasTexture';
-import { formatSalto, RUNWAY, scaleTicks } from './model';
+import { EDGE_FLAG, SCALE_BOARD, formatSalto, RUNWAY, boardGrow, scaleTicks } from './model';
 
 // Cenário d'O Salto: um desfiladeiro ao fim da tarde. Falésia à esquerda (x<0),
 // plataforma de pedra ao longo de +X, mar de nevoeiro por cima do abismo.
@@ -31,6 +31,9 @@ export function Sky() {
     ctx.fillRect(0, 0, w, h);
   }, []);
   const texture = useCanvasTexture(8, 256, draw);
+  // o céu anda com a câmara: nos planos afastados não fica para lá do alcance dela
+  const dome = useRef(null);
+  useFrame(({ camera }) => dome.current?.position.copy(camera.position));
   return (
     <>
       <color attach="background" args={[C.horizon]} />
@@ -38,7 +41,7 @@ export function Sky() {
       <hemisphereLight args={[C.lightSky, C.lightGround, 1.25]} />
       <directionalLight position={[-7, 11, 9]} intensity={2.1} color={C.sun} />
       {/* desenhado primeiro e sem escrever profundidade: tudo o resto pinta por cima */}
-      <mesh position={[RUNWAY / 2, 0, 0]} renderOrder={-1}>
+      <mesh ref={dome} renderOrder={-1}>
         <sphereGeometry args={[58, 24, 16]} />
         <meshBasicMaterial map={texture} side={BackSide} fog={false} toneMapped={false} depthWrite={false} />
       </mesh>
@@ -168,8 +171,11 @@ export function Runway({ length, width, lanes, edge }) {
   );
 }
 
+const spot = new Vector3();
+const HUD_BOTTOM = 0.54; // por baixo da barra da pergunta, mesmo com três linhas (NDC)
+
 // Placa com um valor da escala (ou a resposta), sempre virada para a câmara.
-function ValueBoard({ text, tone = 'scale', width = 2.3 }) {
+function ValueBoard({ text, tone = 'scale', width = SCALE_BOARD.width }) {
   const draw = useCallback(
     (ctx, w, h) => {
       ctx.fillStyle = tone === 'answer' ? C.edge : C.boardText;
@@ -185,9 +191,23 @@ function ValueBoard({ text, tone = 'scale', width = 2.3 }) {
     [text, tone]
   );
   const texture = useCanvasTexture(512, 160, draw);
+  const board = useRef(null);
+  useFrame(({ camera, size }) => {
+    const { current: mesh } = board;
+    if (!mesh) return;
+    mesh.getWorldPosition(spot);
+    const grow = boardGrow(camera.position.distanceTo(spot));
+    mesh.scale.setScalar(grow);
+    // some em vez de aparecer cortada na borda do ecrã ou por baixo da pergunta
+    const halfY = (grow * width * 80 * camera.projectionMatrix.elements[5]) / (512 * camera.position.distanceTo(spot));
+    const halfX = (halfY * 512 * size.height) / (160 * size.width);
+    spot.project(camera);
+    const room = Math.min(1 - halfX - Math.abs(spot.x), HUD_BOTTOM - halfY - spot.y);
+    mesh.material.opacity = tone === 'answer' ? 1 : Math.min(1, Math.max(0, room * 25));
+  });
   return (
     <Billboard>
-      <mesh>
+      <mesh ref={board}>
         <planeGeometry args={[width, (width * 160) / 512]} />
         <meshBasicMaterial map={texture} transparent toneMapped={false} fog={false} />
       </mesh>
@@ -203,7 +223,7 @@ export function ScalePosts({ min, max, step, unit, z }) {
         <cylinderGeometry args={[0.07, 0.07, 12, 8]} />
         <meshStandardMaterial color={C.post} roughness={0.7} />
       </mesh>
-      <group position={[0, 3.75, 0]}>
+      <group position={[0, SCALE_BOARD.y, 0]}>
         <ValueBoard text={formatSalto(value, unit)} />
       </group>
     </group>
@@ -214,12 +234,12 @@ export function ScalePosts({ min, max, step, unit, z }) {
 export function EdgeFlag({ x, z, text }) {
   return (
     <group position={[x, 0, z]}>
-      <mesh position={[0, -4, 0]}>
+      <mesh position={[0, EDGE_FLAG.y - 5.1, 0]}>
         <cylinderGeometry args={[0.06, 0.06, 9.6, 8]} />
         <meshStandardMaterial color={C.edge} roughness={0.5} />
       </mesh>
-      <group position={[0, 1.1, 0]}>
-        <ValueBoard text={text} tone="answer" width={1.9} />
+      <group position={[0, EDGE_FLAG.y, 0]}>
+        <ValueBoard text={text} tone="answer" width={EDGE_FLAG.width} />
       </group>
     </group>
   );

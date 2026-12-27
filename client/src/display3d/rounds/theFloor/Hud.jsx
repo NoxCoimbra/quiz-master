@@ -17,6 +17,15 @@ const SIDE_PANEL = 'ml-auto flex h-full w-[40vw] flex-col justify-center gap-[1.
 const tilesLabel = (n) => t(`${n} ${n === 1 ? 'casa' : 'casas'}`, `${n} ${n === 1 ? 'tile' : 'tiles'}`);
 const seconds = (ms) => (Math.max(0, ms) / 1000).toFixed(1);
 
+// Barra do topo, marcada para as etiquetas do palco não passarem por baixo dela.
+function TopBar(props) {
+  return (
+    <div data-tag-keepout="top">
+      <QuestionBar {...props} />
+    </div>
+  );
+}
+
 function Dot({ color }) {
   return <span className="inline-block size-[0.8em] shrink-0 rounded-full border-2 border-white/80" style={{ backgroundColor: color }} />;
 }
@@ -45,7 +54,7 @@ function DuelPanel({ round, colorOf }) {
   const { item, last } = duel;
   const nameOf = (id) => (id === duel.challengerTeamId ? duel.challengerName : duel.defenderName);
   return (
-    <div className={SIDE_PANEL}>
+    <div data-tag-keepout="panel" className={SIDE_PANEL}>
       <div className="flex gap-[1vw]">
         {[duel.challengerTeamId, duel.defenderTeamId].map((id) => (
           <Clock key={id} name={nameOf(id)} color={colorOf(id)} ms={duel.clocks[id]} deadline={round.deadline} active={id === duel.activeTeamId} />
@@ -89,7 +98,7 @@ function DuelPanel({ round, colorOf }) {
 
 function FinalPanel({ data, teams, colorOf }) {
   return (
-    <div className={SIDE_PANEL}>
+    <div data-tag-keepout="panel" className={SIDE_PANEL}>
       <div className={`${PANEL} flex flex-col gap-[1vh] px-[1.6vw] py-[2vh]`}>
         <div className="text-[clamp(0.8rem,0.5vw+0.5rem,1.15rem)] font-bold uppercase tracking-[0.2em] text-accent">
           {t(`+${data.tilePoints} por casa · maior território +${data.biggestBonus}`, `+${data.tilePoints} per tile · biggest territory +${data.biggestBonus}`)}
@@ -132,7 +141,7 @@ export function TheFloorHud({ round }) {
   if (round.phase === Phase.DUEL && data.duel) {
     return (
       <div className={shell}>
-        <div className="absolute left-[3vw] top-[2.5vh] rounded-full border border-accent/60 bg-stage-950/92 px-5 py-1.5 text-[clamp(0.85rem,0.6vw+0.5rem,1.25rem)] font-bold uppercase tracking-[0.2em] text-accent">
+        <div data-tag-keepout="panel" className="absolute left-[3vw] top-[2.5vh] rounded-full border border-accent/60 bg-stage-950/92 px-5 py-1.5 text-[clamp(0.85rem,0.6vw+0.5rem,1.25rem)] font-bold uppercase tracking-[0.2em] text-accent">
           {kicker}
         </div>
         <DuelPanel round={round} colorOf={colorOf} />
@@ -154,7 +163,7 @@ export function TheFloorHud({ round }) {
     const anyBets = Object.keys(result.betOn || {}).length > 0;
     return (
       <div className={shell}>
-        <QuestionBar
+        <TopBar
           kicker={t(`${kicker} · resultado`, `${kicker} · result`)}
           text={
             result.tilesWon > 0
@@ -164,7 +173,7 @@ export function TheFloorHud({ round }) {
           round={round}
           showTimer={false}
         />
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-tag-keepout="top" className="flex flex-wrap items-center gap-3">
           <Banner tone={winners.length ? 'success' : 'accent'}>
             {winners.length
               ? t(`Apostaram bem (+${result.betPoints}): ${winners.join(', ')}`, `Good bets (+${result.betPoints}): ${winners.join(', ')}`)
@@ -187,12 +196,12 @@ export function TheFloorHud({ round }) {
   if (data.state === 'choose') {
     return (
       <div className={shell}>
-        <QuestionBar
+        <TopBar
           kicker={t(`${kicker} · sorteio`, `${kicker} · the draw`)}
           text={t(`${data.challengerName} escolhe quem desafia`, `${data.challengerName} picks who to challenge`)}
           round={round}
         />
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-tag-keepout="top" className="flex flex-wrap items-center gap-3">
           {(data.neighbours || []).map((n) => (
             <div key={n.teamId} className={`${CHIP} flex items-center gap-2`}>
               <Dot color={colorOf(n.teamId)} />
@@ -210,12 +219,12 @@ export function TheFloorHud({ round }) {
   const bettors = [...new Set([...(data.bettorIds || []), ...answeredTeamIds])].map(nameOf).filter(Boolean);
   return (
     <div className={shell}>
-      <QuestionBar
+      <TopBar
         kicker={t(`${kicker} · joga-se no tema de ${data.defenderName}`, `${kicker} · played on ${data.defenderName}'s topic`)}
         text={t(`${data.challengerName} desafia ${data.defenderName}`, `${data.challengerName} challenges ${data.defenderName}`)}
         round={round}
       />
-      <div className="flex flex-wrap items-center gap-3">
+      <div data-tag-keepout="top" className="flex flex-wrap items-center gap-3">
         <Banner>{t(`Tema: ${data.topic}`, `Topic: ${data.topic}`)}</Banner>
         <div className={CHIP}>
           {bettors.length

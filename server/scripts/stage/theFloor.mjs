@@ -1,10 +1,12 @@
 // Fotografa O Território fase a fase. Uso: node scripts/stage/theFloor.mjs [animated|classic] [pasta] [pt|en] [equipas]
-import { startStage } from './harness.mjs';
+// WORST=1: 8 equipas de nome comprido
+import { LONG_NAMES, startStage } from './harness.mjs';
 
 const mode = process.argv[2] || 'animated';
 const lang = process.argv[4] || 'pt';
 const s = await startStage({
-  teams: Number(process.argv[5]) || 6,
+  teams: Number(process.argv[5]) || (process.env.WORST ? 8 : 6),
+  ...(process.env.WORST ? { names: LONG_NAMES } : {}),
   mode,
   lang,
   out: process.argv[3] || `/tmp/stage-shots/theFloor-${mode}`,
