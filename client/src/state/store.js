@@ -16,6 +16,8 @@ export const useStore = create(() => ({
   you: null, // { teamId, answered, answer, eligible, ... }
   catalog: [],
   themes: [], // [{type, category, count, enabled}] — só para o admin
+  profilesVersion: 0, // sobe quando perfis ou recordes mudam: quem os mostra recarrega
+  profileSaved: null, // último profile:saved { ok, code?, profileId? }
   lastRoundSummary: null,
   gameResult: null,
 

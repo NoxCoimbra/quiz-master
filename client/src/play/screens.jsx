@@ -3,6 +3,7 @@ import { sendPick } from '../net/socket';
 import { haptics } from '../lib/haptics';
 import { AnswerButton } from '../ui/AnswerButton';
 import { TimerRing } from '../ui/TimerRing';
+import { MyNight } from '../profiles/MyNight';
 import { t } from '../i18n';
 
 const ordinalEn = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
@@ -157,6 +158,7 @@ export function ResultScreen({ gameResult, myTeamId }) {
         {iWon ? t('GANHARAM!', 'YOU WON!') : t('Fim do jogo!', 'Game over!')}
       </h2>
       {winner && !iWon && <p className="text-white/70">{t('Vencedores:', 'Winners:')} {winner.name}</p>}
+      <MyNight gameResult={gameResult} myTeamId={myTeamId} />
     </div>
   );
 }

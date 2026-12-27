@@ -4,6 +4,8 @@ import Join from './pages/Join';
 import Play from './pages/Play';
 import Admin from './pages/Admin';
 import Display from './pages/Display';
+import Records from './pages/Records';
+import Profile from './pages/Profile';
 import { t } from './i18n';
 
 function NotFound() {
@@ -29,6 +31,8 @@ function App() {
         <Route path="/play" element={wrap(<Play />)} />
         <Route path="/admin" element={wrap(<Admin />)} />
         <Route path="/display" element={wrap(<Display />)} />
+        <Route path="/records" element={wrap(<Records />)} />
+        <Route path="/records/:profileId" element={wrap(<Profile />)} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Router>

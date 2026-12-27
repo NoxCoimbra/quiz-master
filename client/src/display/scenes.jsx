@@ -9,6 +9,8 @@ import { TeamAvatar } from '../ui/TeamAvatar';
 import { TeamStrip } from './TeamStrip';
 import { StageShell } from './StageShell';
 import { LeaderboardBars } from './LeaderboardBars';
+import { NightHighlights } from '../profiles/NightHighlights';
+import { RecordTicker } from '../profiles/RecordTicker';
 import { t } from '../i18n';
 
 // Cartão branco com o QR + URL de entrada (partilhado pela TV clássica e a animada).
@@ -57,6 +59,8 @@ export function LobbyScene() {
           <div className="text-white/60">{t('equipas prontas', 'teams ready')}</div>
         </div>
       </div>
+
+      <RecordTicker />
 
       <TeamStrip layout="bottom" />
     </div>
@@ -253,7 +257,11 @@ export function VictoryScene({ gameResult }) {
           )}
         </div>
       )}
-      <LeaderboardBars teams={leaderboard} staggered />
+      {/* lado a lado: com 8 equipas não sobra altura por baixo */}
+      <div className="flex w-full items-center justify-center gap-10">
+        <LeaderboardBars teams={leaderboard} staggered />
+        <NightHighlights gameResult={gameResult} />
+      </div>
     </StageShell>
   );
 }

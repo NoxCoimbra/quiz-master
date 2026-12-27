@@ -13,6 +13,11 @@
     "test:e2e": "node --test --test-timeout=200000 test/e2e/*.e2e.test.js",
     "test:all": "npm test && npm run test:e2e"
   },
+  "nodemonConfig": {
+    "ignore": [
+      "data/*"
+    ]
+  },
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^4.18.2",

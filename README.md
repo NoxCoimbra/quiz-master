@@ -15,6 +15,7 @@ npm run build && npm start
 # → segue o URL e o PIN de admin impressos na consola
 ```
 
+- **Recordes**: `/records` — perfis, conquistas e quem é melhor em quê
 - **TV**: `/display` · **Anfitrião**: `/admin` (PIN) · **Jogadores**: QR na TV → `/`
 
 ## Documentação
