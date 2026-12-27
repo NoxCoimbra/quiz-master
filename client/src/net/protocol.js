@@ -66,6 +66,8 @@ export const Phase = {
   WHEEL: 'wheel',
   DART: 'dart',
   VOTE: 'vote',
+  DUEL_PICK: 'duelPick',
+  DUEL: 'duel',
   REVEAL: 'reveal',
   SCOREBOARD: 'scoreboard',
   ENDED: 'ended',

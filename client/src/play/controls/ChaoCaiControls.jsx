@@ -2,14 +2,11 @@ import { Check, X } from 'lucide-react';
 import { sendAnswer } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
 import { TimerRing } from '../../ui/TimerRing';
-import { useStore } from '../../state/store';
 import { t } from '../../i18n';
 
-// Verdadeiro/Falso da ronda Sequência. Mostra a streak atual da equipa.
-export function TrueFalseButtons({ round }) {
-  const identity = useStore((s) => s.identity);
-  const myStreak =
-    round.phaseData?.streaks?.find((s) => s.teamId === identity?.teamId)?.streak || 0;
+// O Chão Cai: dois botões gigantes = os dois lados do chão.
+export function ChaoCaiControls({ round }) {
+  const { wave, waves, alive = [] } = round.phaseData || {};
 
   function answer(value) {
     haptics.lockIn();
@@ -19,12 +16,11 @@ export function TrueFalseButtons({ round }) {
   return (
     <div className="flex flex-1 flex-col justify-center gap-4 p-6 animate-scene-in">
       <div className="flex items-center justify-between">
-        <span className="font-display text-lg text-accent">
-          {myStreak >= 2 ? t(`🔥 ${myStreak} seguidas!`, `🔥 ${myStreak} in a row!`) : t('Verdadeiro ou falso?', 'True or false?')}
-        </span>
-        {round.deadline && (
-          <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />
-        )}
+        <div>
+          <div className="font-display text-lg text-accent">{t(`Onda ${wave}/${waves}`, `Wave ${wave}/${waves}`)}</div>
+          <div className="text-sm text-white/50">{t(`${alive.length} de pé`, `${alive.length} standing`)}</div>
+        </div>
+        {round.deadline && <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={56} />}
       </div>
 
       <div className="grid flex-1 grid-rows-2 gap-4 py-4">

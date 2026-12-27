@@ -44,6 +44,14 @@ const RETRO_TV = {
   badge: { answered: ORANGE, queued: '#4fb3c9', other: '#3d6472', dark: DEEP },
   confetti: [ORANGE, MUSTARD, CREAM, TEAL, '#e98a3c', '#4fb3c9'],
 
+  // Cores dos palcos próprios das rondas (display3d/rounds/<ronda>/)
+  rounds: {
+    chaoCai: { yes: '#2f8a4c', no: '#c9401c', wait: '#1a4459', pit: '#02080c', rim: MUSTARD, sign: DEEP, signText: CREAM },
+    oQueEIsto: {},
+    salto: {},
+    theFloor: {},
+  },
+
   // Presets de luz escolhidos pelo realizador (useShowDirector).
   // wallA/wallB = raios do cenário; sun = disco atrás do apresentador
   lighting: {

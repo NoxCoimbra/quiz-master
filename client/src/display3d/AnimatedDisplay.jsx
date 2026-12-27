@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
 import { useGame, useRound, useStore, useTeams } from '../state/store';
@@ -9,6 +9,7 @@ import { Podiums } from './Podiums';
 import { Presenter } from './Presenter';
 import { Studio } from './Studio';
 import { podiumSlot } from './layout';
+import { stageFor } from './rounds';
 import { useReducedMotion } from './useReducedMotion';
 import { useShowDirector } from './useShowDirector';
 
@@ -37,6 +38,8 @@ export default function AnimatedDisplay({ onFail }) {
   const show = useShowDirector({ game, round, gameResult });
   const focusIndex = teams.findIndex((team) => team.teamId === show.focusTeamId);
   const lookAt = focusIndex >= 0 ? podiumSlot(focusIndex, teams.length).position : show.gaze;
+  // ronda com palco próprio: sai o apresentador e os pódios, entra o palco dela
+  const stage = show.scene === 'stage' ? stageFor(round?.roundType) : null;
 
   return (
     <>
@@ -49,10 +52,22 @@ export default function AnimatedDisplay({ onFail }) {
         >
           <ContextGuard onLost={onFail} />
           <PerformanceMonitor onDecline={() => setDpr((value) => Math.max(0.75, value - 0.25))} />
-          <CameraRig shot={show.shot} count={teams.length} focusIndex={focusIndex} reducedMotion={reducedMotion} />
-          <Studio lighting={show.lighting} title={show.wallTitle ? roundName || 'QUIZ MASTER' : ''} reducedMotion={reducedMotion} />
-          <Podiums teams={teams} states={show.podiums} risers={show.risers} finale={show.scene === 'victory'} />
-          <Presenter mood={show.mood} talking={show.talking} lookAt={lookAt} />
+          {stage?.camera !== false && (
+            <CameraRig shot={show.shot} count={teams.length} focusIndex={focusIndex} reducedMotion={reducedMotion} />
+          )}
+          {stage?.studio !== false && (
+            <Studio lighting={show.lighting} title={show.wallTitle ? roundName || 'QUIZ MASTER' : ''} reducedMotion={reducedMotion} dais={!stage} />
+          )}
+          {stage ? (
+            <Suspense fallback={null}>
+              <stage.Stage key={round.roundType} round={round} teams={teams} reducedMotion={reducedMotion} />
+            </Suspense>
+          ) : (
+            <>
+              <Podiums teams={teams} states={show.podiums} risers={show.risers} finale={show.scene === 'victory'} />
+              <Presenter mood={show.mood} talking={show.talking} lookAt={lookAt} />
+            </>
+          )}
           {show.scene === 'victory' && !reducedMotion && <Confetti />}
         </Canvas>
       </div>

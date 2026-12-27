@@ -8,6 +8,7 @@ import { resolveScene, sceneKey } from '../display/resolveScene';
 import { Card, SceneTitle } from '../ui/primitives';
 import { MediaFrame } from '../ui/MediaFrame';
 import { TimerRing } from '../ui/TimerRing';
+import { stageFor } from './rounds';
 import { THEME } from './theme';
 
 // Camada DOM por cima do estúdio: todo o texto que se lê do sofá vive aqui.
@@ -81,13 +82,13 @@ function RoundNote({ round }) {
   } else if (round.roundType === 'pointThief' && isReveal) {
     const thief = nameOf(data.thiefTeamId);
     note = thief
-      ? t(`🥷 ${thief} foi a mais rápida — vai roubar!`, `🥷 ${thief} was fastest — time to steal!`)
+      ? t(`🥷 ${thief} acertou — vai roubar!`, `🥷 ${thief} got it — time to steal!`)
       : t('Ninguém acertou — ninguém rouba', 'Nobody got it — nobody steals');
-  } else if (round.roundType === 'buzzQueue' && !isReveal) {
+  } else if (round.roundType === 'pointThief' && !isReveal) {
     const queueState = liveQueue || data.queueState || {};
     const active = nameOf(queueState.activeTeamId);
     note = active
-      ? t(`${active} a responder · vale ${queueState.currentValue}`, `${active} answering · worth ${queueState.currentValue}`)
+      ? t(`${active} a responder · +${queueState.currentValue} e rouba ${queueState.stealPoints}`, `${active} answering · +${queueState.currentValue} and steals ${queueState.stealPoints}`)
       : t('🔴 Carreguem no botão vermelho!', '🔴 Hit the red button!');
   }
 
@@ -220,6 +221,10 @@ function HudScene({ scene, game, round, gameResult }) {
       );
     case 'question':
       return <QuestionHud round={round} />;
+    case 'stage': {
+      const StageHud = stageFor(round.roundType).Hud;
+      return <StageHud round={round} />;
+    }
     case 'scoreboard':
       return <StandingsHud kicker={t('E os pontos…', 'And the points…')} title={t('Fim da ronda!', 'End of round!')} teams={teams} />;
     case 'intermission':
@@ -246,7 +251,11 @@ function HudScene({ scene, game, round, gameResult }) {
 
 export function Hud({ scene, game, round, gameResult }) {
   // pergunta → reveal partilham key: o media não recomeça e as respostas transitam
-  const key = scene === 'question' ? `question-${round.roundType}-${round.questionNumber}` : `${scene}-${sceneKey({ game, round })}`;
+  // o HUD de um palco de ronda fica montado a ronda toda: é ele que anima as suas transições
+  const key =
+    scene === 'question' ? `question-${round.roundType}-${round.questionNumber}`
+    : scene === 'stage' ? `stage-${round.roundType}`
+    : `${scene}-${sceneKey({ game, round })}`;
   return (
     <div key={key} className="fixed inset-0 z-10 animate-scene-in" style={THEME.hud}>
       <HudScene scene={scene} game={game} round={round} gameResult={gameResult} />

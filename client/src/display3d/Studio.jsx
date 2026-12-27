@@ -142,7 +142,7 @@ function LedWall({ title, preset, reducedMotion }) {
   );
 }
 
-function Floor({ preset }) {
+function Floor({ preset, dais }) {
   const ring = useRef(null);
   const goal = useMemo(() => new Color(preset.spotA), [preset]);
   // poça de luz + reflexo falso da parede pintados na textura do chão
@@ -184,17 +184,21 @@ function Floor({ preset }) {
         <circleGeometry args={[16, 64]} />
         <meshStandardMaterial map={texture} roughness={0.32} metalness={0.25} />
       </mesh>
-      {/* estrado do apresentador com aro luminoso */}
-      <mesh position={[0, 0.15, -0.7]}>
-        <cylinderGeometry args={[1.12, 1.22, 0.3, 48]} />
-        <meshStandardMaterial attach="material-0" color={THEME.dais.side} roughness={0.5} />
-        <meshStandardMaterial attach="material-1" color={THEME.dais.top} roughness={0.45} />
-        <meshStandardMaterial attach="material-2" color={THEME.dais.side} />
-      </mesh>
-      <mesh position={[0, 0.29, -0.7]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.12, 0.035, 8, 64]} />
-        <meshBasicMaterial ref={ring} toneMapped={false} />
-      </mesh>
+      {/* estrado do apresentador com aro luminoso (os palcos das rondas dispensam-no) */}
+      {dais && (
+        <>
+        <mesh position={[0, 0.15, -0.7]}>
+          <cylinderGeometry args={[1.12, 1.22, 0.3, 48]} />
+          <meshStandardMaterial attach="material-0" color={THEME.dais.side} roughness={0.5} />
+          <meshStandardMaterial attach="material-1" color={THEME.dais.top} roughness={0.45} />
+          <meshStandardMaterial attach="material-2" color={THEME.dais.side} />
+        </mesh>
+        <mesh position={[0, 0.29, -0.7]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[1.12, 0.035, 8, 64]} />
+          <meshBasicMaterial ref={ring} toneMapped={false} />
+        </mesh>
+        </>
+      )}
       {/* aros incrustados no chão */}
       {[8.4, 10.4].map((radius) => (
         <mesh key={radius} position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -290,7 +294,7 @@ function LightRig({ preset, reducedMotion }) {
   );
 }
 
-export function Studio({ lighting, title, reducedMotion }) {
+export function Studio({ lighting, title, reducedMotion, dais = true }) {
   const preset = THEME.lighting[lighting] || THEME.lighting.lobby;
   return (
     <>
@@ -298,7 +302,7 @@ export function Studio({ lighting, title, reducedMotion }) {
       <fog attach="fog" args={[THEME.background, 24, 60]} />
       <LightRig preset={preset} reducedMotion={reducedMotion} />
       <LedWall title={title} preset={preset} reducedMotion={reducedMotion} />
-      <Floor preset={preset} />
+      <Floor preset={preset} dais={dais} />
       {!reducedMotion && (
         <Sparkles count={50} scale={[16, 6, 7]} position={[0, 3.4, 0]} size={3} speed={0.25} opacity={0.45} color={THEME.sparkles} />
       )}

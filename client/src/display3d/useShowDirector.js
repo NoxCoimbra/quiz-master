@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Phase } from '../net/protocol';
 import { useStore } from '../state/store';
+import { stageFor } from './rounds';
 
 // ── O realizador ──────────────────────────────────────────────────────
 // ÚNICO sítio que traduz estado do jogo em apresentação: que HUD mostrar, que
@@ -9,7 +10,7 @@ import { useStore } from '../state/store';
 
 // Rondas cuja pergunta/reveal é a clássica "4 respostas" → HUD nativo.
 // O resto usa a cena 2D num painel sobre o estúdio (scene: 'fallback').
-const NATIVE_QUESTION_ROUNDS = new Set(['fastFinger', 'memory', 'pointThief', 'highStakes', 'buzzQueue']);
+const NATIVE_QUESTION_ROUNDS = new Set(['fastFinger', 'pointThief', 'highStakes']);
 
 // gaze: para onde olha o apresentador quando nenhuma equipa está em foco (null = público)
 // wallTitle: nome da ronda/jogo na parede LED (só quando nenhum painel o tapa)
@@ -57,6 +58,10 @@ export function direct({ game, round, gameResult }) {
     }
     default:
   }
+
+  // rondas com palco 3D próprio: tudo o que não é fase comum passa-se lá
+  const stage = round.phase === Phase.CATEGORY_PICK || round.phase === Phase.SCOREBOARD ? null : stageFor(round.roundType);
+  if (stage) return { ...IDLE, scene: 'stage', shot: 'wide', lighting: 'tense', ...stage.direct(round) };
 
   // fases/rondas ainda não portadas
   const reveal = round.phase === Phase.REVEAL ? directReveal(round) : null;
