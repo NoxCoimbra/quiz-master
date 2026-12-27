@@ -6,9 +6,10 @@ import { useStore } from '../../../state/store';
 import { Confetti } from '../../Confetti';
 import { THEME } from '../../theme';
 import { Figure, NameTag, clamp01, smooth } from '../shared';
-import { DeltaTag, Walker, slotX, stageElapsedMs, useBeats } from '../motion';
+import { DeltaTag, Mover, slotX, stageElapsedMs, useBeats } from '../motion';
 import { Machine } from './Machine';
-import { ROW_Z, TOWER, WHEEL } from './layout';
+import { CLIP } from '../travel';
+import { LADDER_Z, ROW_Z, TOWER, WHEEL } from './layout';
 
 // Roleta da Sorte: uma roda gigante num móvel de madeira. A equipa sorteada sobe
 // à torre e puxa a alavanca; depois desce, responde-se à pergunta, e o efeito
@@ -21,6 +22,10 @@ const FLIGHT_MS = 900;
 const BEATS = [BASE_MS + FLIGHT_MS, EFFECT_MS, EFFECT_MS + FLIGHT_MS];
 const PER_FLIGHT = 7;
 const MAX_COINS = PER_FLIGHT * 18;
+
+// Quem gira: espera agarrado à alavanca e puxa-a no instante em que a roda arranca.
+const GRIP = { name: 'PullLever', time: CLIP.pull - 0.04, hold: true };
+const HUB = [0, WHEEL.y, WHEEL.z];
 
 // Moedas em arco de um sítio para outro; pura função do tempo do reveal.
 function Coins({ round, flights }) {
@@ -150,6 +155,18 @@ export function WheelStage({ round, teams, reducedMotion }) {
   const giftIndex = teams.findIndex((team) => team.teamId === act.giftTo);
   const giftX = slotX(giftIndex, teams.length) + (giftIndex === teams.length - 1 ? -0.8 : 0.8);
 
+  // para a torre passa-se por trás da fila; numa troca, um vai por trás e o outro pela frente
+  const viaOf = (id, index, swapWith, up) => {
+    const home = slotX(index, teams.length);
+    if (up) return [[home, 0, LADDER_Z], [TOWER.x, 0, LADDER_Z]];
+    if (swapWith >= 0) {
+      const lane = ROW_Z + (index < swapWith ? -0.8 : 0.8);
+      const step = Math.sign(swapWith - index) * 0.5;
+      return [[home + step, 0, lane], [slotX(swapWith, teams.length) - step, 0, lane]];
+    }
+    return id === data.spinnerTeamId ? [[TOWER.x, 0, LADDER_Z], [home, 0, LADDER_Z]] : null;
+  };
+
   return (
     <group>
       <Machine round={round} effects={data.effects || []} effectId={effectId} mode={mode} active={inWheel} reducedMotion={reducedMotion} />
@@ -161,23 +178,29 @@ export function WheelStage({ round, teams, reducedMotion }) {
         const up = inWheel && spinner;
         const target = up ? [TOWER.x, TOWER.y, TOWER.z] : [slotX(swapWith >= 0 ? swapWith : index, teams.length), 0, ROW_Z];
         let mood = 'idle';
-        if (up) mood = data.landed ? 'correct' : data.spun ? 'buzz' : 'answered';
+        if (up) mood = data.landed ? 'correct' : 'nervous';
         else if (mine) mood = mine.correct ? 'correct' : 'wrong';
         else if (answeredTeamIds.includes(id)) mood = 'answered';
         const book = beats >= 3 ? act.total : act.base;
         const delta = isReveal && beats >= 1 ? book[id] || 0 : 0;
         return (
-          <Walker
+          <Mover
             key={id}
             target={target}
-            // na fase da roda a fila fica de lado, a olhar para ela
-            turn={up ? -0.5 : inWheel ? -Math.sign(target[0] || 1) * 0.55 : 0}
+            via={viaOf(id, index, swapWith, up)}
+            within={spinner ? 1.5 : undefined}
+            // a TV pode abrir já nesta fase: vê-se à mesma a subida desde a fila
+            clock={up && mode === 'idle' ? () => stageElapsedMs(round) / 1000 : null}
+            from={up && mode === 'idle' ? [slotX(index, teams.length), 0, ROW_Z] : null}
+            // na torre vira-se para a alavanca, depois para a roda; a fila fica de lado, a olhar para ela
+            turn={up ? (mode === 'idle' ? -Math.PI / 2 : data.landed ? -0.25 : beats >= 1 ? -0.9 : -Math.PI / 2) : inWheel ? -Math.sign(target[0] || 1) * 0.55 : 0}
+            action={up && !data.landed ? () => (data.spun ? { name: 'PullLever', time: CLIP.pull + stageElapsedMs(round) / 1000 } : GRIP) : null}
+            look={inWheel && (!up || (data.spun && beats >= 1 && !data.landed)) ? HUB : null}
             label={
               <group position={[0, 0, 0.7]}>
                 <NameTag team={team} y={0.2} width={1.36} dimmed={!team.connected} />
               </group>
             }
-            leap={swapWith >= 0 ? (index < swapWith ? 1.3 : 0.5) : 0}
             reducedMotion={reducedMotion}
           >
             <Figure team={team} mood={mood} dimmed={!team.connected} scale={0.74} tag={false} />
@@ -185,7 +208,7 @@ export function WheelStage({ round, teams, reducedMotion }) {
             {delta !== 0 && (
               <DeltaTag key={delta} text={`${delta > 0 ? '+' : '−'}${Math.abs(delta)}`} tone={delta > 0 ? 'good' : 'bad'} y={2.3} reducedMotion={reducedMotion} />
             )}
-          </Walker>
+          </Mover>
         );
       })}
       {isReveal && <Coins round={round} flights={act.flights} />}

@@ -8,7 +8,8 @@ import { t } from '../../../i18n';
 import { Confetti } from '../../Confetti';
 import { THEME } from '../../theme';
 import { fitText, useCanvasTexture } from '../../useCanvasTexture';
-import { Actor, Mover, msSince, useBeats } from '../acting';
+import { Actor, msSince, useBeats } from '../acting';
+import { Mover, Slide } from '../motion';
 import { clamp01, smooth, teamHex } from '../shared';
 import { ARROW_MS, FIGURE, HUNT_MS, LAMP_Y, ROW_Z, STEP, arrowAt, rowWidth, slotX, timeline } from './layout';
 
@@ -307,7 +308,7 @@ function BallotBox({ votes, open, reducedMotion }) {
   );
   const texture = useCanvasTexture(384, 256, draw);
   return (
-    <Mover target={[0, open ? 0 : -1.4, 2.35]} reducedMotion={reducedMotion}>
+    <Slide target={[0, open ? 0 : -1.4, 2.35]} reducedMotion={reducedMotion}>
       <mesh position={[0, 0.42, 0]}>
         <boxGeometry args={[1.3, 0.84, 0.6]} />
         <meshStandardMaterial color={COLORS.box} roughness={0.5} />
@@ -319,7 +320,7 @@ function BallotBox({ votes, open, reducedMotion }) {
       {Array.from({ length: votes }, (_, i) => (
         <Envelope key={i} reducedMotion={reducedMotion} />
       ))}
-    </Mover>
+    </Slide>
   );
 }
 
@@ -375,9 +376,10 @@ export function BatoteiroStage({ round, teams, reducedMotion }) {
   const moodOf = (id) => {
     if (isReveal) return perTeam[id]?.correct ? 'correct' : 'wrong';
     if (unmasked) {
-      if (id === done.batoteiroId) return caught ? 'lose' : 'win';
+      if (id === done.batoteiroId) return caught ? 'cower' : 'win';
       return done.caughtBy.includes(id) ? 'win' : 'wrong';
     }
+    if (done && beat >= 1) return 'nervous'; // luzes apagadas: quem será?
     return !isVote && answeredTeamIds.includes(id) ? 'answered' : 'idle';
   };
 
@@ -393,17 +395,20 @@ export function BatoteiroStage({ round, teams, reducedMotion }) {
         return (
           <group key={id}>
             <Lamp x={x} seed={i * 0.9} level={level} color={unmasked && isCheater ? COLORS.alarm : COLORS.bulb} swing={isVote ? 0.045 : 0.012} reducedMotion={reducedMotion} />
-            <Mover target={[x, STEP + (raised ? 0.6 : 0), ROW_Z + (raised ? 0.35 : 0)]} reducedMotion={reducedMotion}>
+            <Mover target={[x, STEP + (raised ? 0.6 : 0), ROW_Z + (raised ? 0.35 : 0)]} look={unmasked && !isCheater && cheaterX !== null ? [cheaterX, 1.6 + STEP, ROW_Z + 0.4] : null} reducedMotion={reducedMotion}>
               <Actor team={team} mood={moodOf(id)} dimmed={!team.connected} scale={FIGURE} />
               <Mask on={isVote && !data.done?.aborted} fallAt={done ? (isCheater ? unmask : dark + 250 + i * 210) : null} resolvedAt={done?.resolvedAt} lift={0.25} reducedMotion={reducedMotion} />
               {isReveal && perTeam[id] && <Placard value={perTeam[id].value} correct={perTeam[id].correct} />}
-              {raised && (
-                <mesh position={[0, -0.3, 0]}>
+            </Mover>
+            {/* o pódio sobe do estrado e ele salta-lhe para cima */}
+            {raised && (
+              <Slide from={[x, STEP - 0.35, ROW_Z + 0.35]} target={[x, STEP + 0.3, ROW_Z + 0.35]} reducedMotion={reducedMotion}>
+                <mesh>
                   <cylinderGeometry args={[0.72, 0.78, 0.6, 28]} />
                   <meshStandardMaterial color={COLORS.wallBand} roughness={0.45} />
                 </mesh>
-              )}
-            </Mover>
+              </Slide>
+            )}
           </group>
         );
       })}

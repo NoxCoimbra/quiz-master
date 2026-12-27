@@ -6,10 +6,12 @@ import { t } from '../../../i18n';
 import { Confetti } from '../../Confetti';
 import { THEME } from '../../theme';
 import { fitText, useCanvasTexture } from '../../useCanvasTexture';
-import { Actor, Mover, msSince, useBeats } from '../acting';
+import { Actor, msSince, useBeats } from '../acting';
+import { Mover } from '../motion';
+import { CLIP } from '../travel';
 import { clamp01, phaseElapsedMs, smooth, teamHex } from '../shared';
 import {
-  ANCHOR, CLOSE, COUNTER, FALL, FIGURE, HOLE_Y, LAND, PITCH, POST_X, RAIL_Y, ROW_Z, SNAP, TIMEOUT_FALL, linkAt, moveToPlay, slotX,
+  ANCHOR, CLOSE, COUNTER, FALL, FIGURE, HOLE_Y, LAND, LET_GO, PITCH, POST_X, RAIL_Y, ROW_Z, SNAP, STEP_UP, TIMEOUT_FALL, linkAt, moveToPlay, slotX,
 } from './layout';
 
 // A Cadeia: um pórtico de estaleiro. A corrente sai do tambor da esquerda e o
@@ -155,7 +157,7 @@ function Link({ index, total, color, from, round, move, broken, sealed, reducedM
     let spin = 0;
 
     if (from && ms < LAND) {
-      const u = smooth(ms / LAND);
+      const u = smooth((ms - LET_GO) / (LAND - LET_GO));
       x = MathUtils.lerp(from[0], x, u);
       y = MathUtils.lerp(from[1], y, u) + Math.sin(u * Math.PI) * 0.7;
       z = MathUtils.lerp(from[2], z, u);
@@ -199,7 +201,7 @@ function RustyLink({ slot, total, from, round }) {
     if (!whole.current) return;
     const ms = moveClock(round);
     const [tx, ty, tz] = linkAt(slot, total + 1);
-    const u = smooth(ms / LAND);
+    const u = smooth((ms - LET_GO) / (LAND - LET_GO));
     const jitter = ms > LAND ? Math.sin(ms * 0.09) * 0.06 * clamp01((ms - LAND) / 500) : 0;
     whole.current.visible = ms < SNAP;
     whole.current.position.set(MathUtils.lerp(from[0], tx, u), MathUtils.lerp(from[1], ty, u) + Math.sin(u * Math.PI) * 0.7 + jitter, MathUtils.lerp(from[2], tz, u));
@@ -329,7 +331,7 @@ function Counter({ value, bumped }) {
   );
 }
 
-function Player({ team, x, active, down, mood, reducedMotion }) {
+function Player({ team, x, active, down, mood, forward, turn, action, look, reducedMotion }) {
   const beam = useRef(null);
   const color = teamHex(team);
   useFrame(({ clock }) => {
@@ -349,7 +351,7 @@ function Player({ team, x, active, down, mood, reducedMotion }) {
           </mesh>
         </group>
       )}
-      <Mover target={[active ? x * 0.95 : x, down ? HOLE_Y : 0, ROW_Z + (active ? 0.75 : 0)]} drop={down} reducedMotion={reducedMotion}>
+      <Mover target={[forward && !down ? x * 0.95 : x, down ? HOLE_Y : 0, ROW_Z + (forward && !down ? STEP_UP : 0)]} fall={down} turn={turn} action={action} look={look} reducedMotion={reducedMotion}>
         <Actor team={team} mood={mood} dimmed={down || !team.connected} scale={FIGURE} />
         {active && (
           <>
@@ -379,7 +381,7 @@ export function CadeiaStage({ round, teams, reducedMotion }) {
   const teamOf = (id) => teams.find((team) => team.teamId === id);
   const handOf = (id) => {
     const index = teams.findIndex((team) => team.teamId === id);
-    return [index < 0 ? 0 : slotX(index, teams.length), 1.5, ROW_Z + 0.5];
+    return [index < 0 ? 0 : slotX(index, teams.length) * 0.95 + 0.3, 1.45, ROW_Z + STEP_UP - 0.35];
   };
 
   const added = move?.kind === 'certa';
@@ -394,7 +396,7 @@ export function CadeiaStage({ round, teams, reducedMotion }) {
 
   const moodOf = (id, down) => {
     if (down) return 'wrong'; // salta uma vez e fica a espreitar, triste
-    if (id === falling) return beat >= 2 ? 'wrong' : 'answered';
+    if (id === falling) return beat >= 2 ? 'cower' : move.kind === 'tempo' ? 'cower' : 'nervous';
     if (isReveal) {
       if (broken) return id === declarer ? 'lose' : beat >= 3 ? 'correct' : 'idle';
       return celebrate ? 'win' : 'idle';
@@ -402,6 +404,11 @@ export function CadeiaStage({ round, teams, reducedMotion }) {
     if (id === data.currentTeamId) return 'buzz';
     return added && id === move.teamId && beat >= 2 ? 'correct' : 'idle';
   };
+
+  // quem jogou atira o elo para a ponta da corrente antes de voltar ao lugar
+  const throwerId = move && move.kind !== 'tempo' && !reducedMotion ? move.teamId : null;
+  const tip = [ANCHOR.x + links.length * PITCH, ANCHOR.y, 0];
+  const throwPose = () => ({ name: 'Throw', time: (moveClock(round) - LET_GO) / 1000 + CLIP.release });
 
   return (
     <group>
@@ -430,12 +437,21 @@ export function CadeiaStage({ round, teams, reducedMotion }) {
       {teams.map((team, i) => {
         const id = team.teamId;
         const down = eliminated.includes(id) && (id !== falling || fallen);
+        const x = slotX(i, teams.length);
+        const active = !isReveal && id === data.currentTeamId;
+        const throwing = id === throwerId && beat < 2;
+        // o intruso apanha-o ainda à frente; depois cai no buraco do seu lugar
+        const forward = active || throwing;
         return (
           <Player
             key={id}
             team={team}
-            x={slotX(i, teams.length)}
-            active={!isReveal && id === data.currentTeamId}
+            x={x}
+            active={active && !throwing}
+            forward={forward}
+            turn={throwing ? Math.atan2(tip[0] - x, tip[2] - ROW_Z - STEP_UP) : 0}
+            action={throwing ? throwPose : null}
+            look={!throwing && !down && move && move.kind !== 'tempo' && beat < 3 ? tip : null}
             down={down}
             mood={moodOf(id, down)}
             reducedMotion={reducedMotion}

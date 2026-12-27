@@ -5,7 +5,9 @@ import { Phase } from '../../../net/protocol';
 import { useStore } from '../../../state/store';
 import { Confetti } from '../../Confetti';
 import { THEME } from '../../theme';
+import { makeMotion } from '../../players/cast';
 import { Figure, TagLayer, smooth } from '../shared';
+import { CLIP } from '../travel';
 import { Canyon, EdgeFlag, FogSea, Runway, ScalePosts, Sky } from './Scenery';
 import { BEAT, EDGE_FLAG, FOG_HOME, RUNWAY, SCALE_BOARD, START_X, boardGrow, fogFront, formatSalto, fractionOf, jumpScript, poseAt, revealProgress, uncoveredAt } from './model';
 
@@ -18,12 +20,25 @@ const C = THEME.rounds.salto;
 const NO_DATA = {};
 const WAITING = { jumps: false }; // guião de quem está à espera na falésia
 
-const MOOD = { cliff: 'idle', windup: 'answered', air: 'answered', fog: 'answered', safe: 'correct', winner: 'win', hang: 'buzz', fallen: 'wrong' };
+const MOOD = { cliff: 'nervous', windup: 'buzz', air: 'idle', fog: 'nervous', safe: 'correct', winner: 'win', hang: 'nervous', fallen: 'nervous' };
+
+// Que faz o corpo em cada momento do guião (segundos contados a partir de u).
+function bodyAt(script, u, seconds) {
+  if (!script.jumps) return null;
+  const until = (at) => (at - u) * seconds;
+  if (u < BEAT.windup) return { name: 'JumpStart', time: CLIP.takeOff - until(BEAT.windup) };
+  if (u < script.landAt) return { name: 'JumpAir', time: -until(BEAT.windup) };
+  if (-until(script.landAt) < CLIP.land) return { name: 'Land', time: -until(script.landAt) };
+  if (!script.over || u < script.seenAt) return null;
+  // coiote: ainda pedala no ar antes de perceber
+  return u < script.dropAt ? { name: 'Run', time: -until(script.seenAt) * 1.5 } : { name: 'Fall', time: -until(script.dropAt) };
+}
 const TONE = { safe: 'safe', winner: 'safe', hang: 'over', fallen: 'over' };
 
 function Jumper({ team, z, script, progress, seconds, answered, reducedMotion }) {
   const group = useRef(null);
   const [phase, setPhase] = useState('cliff');
+  const motion = useRef(makeMotion());
 
   useFrame(() => {
     if (!group.current) return;
@@ -31,8 +46,8 @@ function Jumper({ team, z, script, progress, seconds, answered, reducedMotion })
     const pose = poseAt(u === null ? WAITING : script, u ?? 0, seconds, reducedMotion);
     group.current.visible = pose.visible;
     group.current.position.set(pose.x, pose.y, z);
-    group.current.rotation.set(pose.spin * 0.55, 0, pose.lean * 0.8 - pose.spin);
-    group.current.scale.set(1, pose.squash, 1);
+    group.current.rotation.set(0, 0, pose.lean * 0.6 - pose.spin);
+    motion.current.action = u === null ? null : bodyAt(script, u, seconds);
     if (pose.phase !== phase) setPhase(pose.phase);
   });
 
@@ -41,7 +56,7 @@ function Jumper({ team, z, script, progress, seconds, answered, reducedMotion })
     <group ref={group} position={[START_X, 0, z]}>
       {/* a personagem olha para +Z; o salto é para +X */}
       <group rotation={[0, Math.PI / 2, 0]}>
-        <Figure team={team} mood={mood} dimmed={!team.connected} tag={false} />
+        <Figure team={team} mood={mood} motion={motion} dimmed={!team.connected} tag={false} />
       </group>
     </group>
   );

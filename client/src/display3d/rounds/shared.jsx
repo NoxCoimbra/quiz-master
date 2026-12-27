@@ -94,8 +94,10 @@ export function NameTag({ team, y = 2.3, width = 1.2, dimmed = false }) {
 
 // Uma equipa em cena: personagem (ou boneco) + etiqueta. Pés em y=0, virada
 // para +Z, ~2 unidades de altura. Quem a move é o palco (grupo pai).
-//   mood  'idle' | 'answered' | 'buzz' | 'correct' | 'wrong' | 'win' | 'lose'
-export function Figure({ team, mood = 'idle', dimmed = false, tag = true, scale = 0.8 }) {
+//   mood    ver PlayerCharacter
+//   stance  'free' (de pé, braços soltos) | 'desk' (há um tampo à frente)
+//   motion  ref de makeMotion(); por omissão, o do <Mover>/<Puppet> que a envolve
+export function Figure({ team, mood = 'idle', stance = 'free', motion = null, dimmed = false, tag = true, scale = 0.8 }) {
   const standIn = <StandIn color={teamHex(team)} dimmed={dimmed} />;
   return (
     <group>
@@ -103,7 +105,7 @@ export function Figure({ team, mood = 'idle', dimmed = false, tag = true, scale 
         {team.character ? (
           <FigureBoundary fallback={standIn}>
             <Suspense fallback={standIn}>
-              <PlayerCharacter recipe={team.character} mood={mood} dimmed={dimmed} />
+              <PlayerCharacter recipe={team.character} mood={mood} stance={stance} motion={motion} dimmed={dimmed} />
             </Suspense>
           </FigureBoundary>
         ) : (

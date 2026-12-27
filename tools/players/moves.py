@@ -4,6 +4,7 @@ Importing this module adds them to animate.CLIPS. One-shots leave from and retur
 desk pose. Extra fields end up in the GLB as clip.userData:
   speed  ground speed (units/s at playback rate 1) at which the planted foot does not slide
   beat   the instant the action happens: release, contact, take-off
+  loop   it repeats
   exit   where a one-shot may already blend back
 """
 import numpy as np

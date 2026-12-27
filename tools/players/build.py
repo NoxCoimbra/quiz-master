@@ -155,7 +155,7 @@ def main(path):
             track(0, 'scale', np.stack([wide, squash, wide], 1).astype(np.float32), 'VEC3')
         track(morph_node, 'weights', face.astype(np.float32).reshape(-1), 'SCALAR')
         animations.append({'name': name, 'samplers': samplers, 'channels': chans,
-                           'extras': {x: CLIPS[name][x] for x in ('speed', 'beat', 'exit') if x in CLIPS[name]}})
+                           'extras': {x: CLIPS[name][x] for x in ('loop', 'speed', 'beat', 'exit') if x in CLIPS[name]}})
     sizes['clips'] = w.size - before
     mats = []
     for m in materials:

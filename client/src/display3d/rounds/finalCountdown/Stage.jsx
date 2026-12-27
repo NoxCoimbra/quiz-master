@@ -7,6 +7,7 @@ import { t } from '../../../i18n';
 import { THEME } from '../../theme';
 import { useCanvasTexture } from '../../useCanvasTexture';
 import { Beam, Burst, Plate, PopText } from '../effects';
+import { makeMotion } from '../../players/cast';
 import { Figure, teamHex } from '../shared';
 import { Pit } from './Scenery';
 import { LOWEST, columnHeight, columnX } from './layout';
@@ -31,6 +32,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, re
   const plate = useRef(null);
   const clamp = useRef(null);
   const motion = useRef(null);
+  const puppet = useRef(makeMotion());
   const color = teamHex(team);
   const dead = status === 'dead';
 
@@ -68,7 +70,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, re
     rider.current.visible = now.top > -2.4;
     // na queda o chão foge primeiro: a personagem vai um pouco atrás
     rider.current.position.set(shiver, now.top + (dead ? Math.min(0.5, now.fall * 0.12) : 0), 0);
-    rider.current.rotation.z = dead && !reducedMotion ? Math.sin(time * 9) * 0.25 : 0;
+    puppet.current.action = dead && now.sunkAt !== null ? { name: 'Fall', time: (performance.now() - now.sunkAt) / 1000 } : null;
     const bob = dead && !reducedMotion ? Math.sin(time * 1.6 + x) * 0.05 : 0;
     now.plate = dead ? Math.max(FLOAT_Y, now.top) : now.top;
     plate.current.position.set(shiver, now.plate - (dead ? 0 : 0.46) + bob, RADIUS + 0.05);
@@ -95,7 +97,7 @@ function Column({ team, x, score, status, mood, cue, locked, spotlight, calm, re
         </mesh>
       </group>
       <group ref={rider}>
-        <Figure team={team} mood={mood} dimmed={!team.connected} tag={false} scale={0.76} />
+        <Figure team={team} mood={mood} motion={puppet} dimmed={!team.connected} tag={false} scale={0.76} />
         {spotlight && !dead && <Beam color={C.beam} radius={0.95} height={6} opacity={status === 'winner' ? 0.34 : 0.2} floor={0.02} />}
         {cue && <PopText key={cue.seq} text={`${cue.delta > 0 ? '+' : '−'}${Math.abs(cue.delta)}`} color={C[cue.kind]} y={2.3} width={1.35} reducedMotion={reducedMotion} />}
       </group>
@@ -152,7 +154,7 @@ export function FinalCountdownStage({ round, gameResult, teams, reducedMotion })
         else if (isReveal) mood = perTeam[id]?.answered ? (perTeam[id].correct ? 'correct' : 'wrong') : 'idle';
         else if (cue) mood = cue.kind;
         else if (locked) mood = 'answered';
-        else if (team.score <= DANGER) mood = 'lose';
+        else if (team.score <= DANGER) mood = 'nervous';
         return (
           <Column
             key={id}

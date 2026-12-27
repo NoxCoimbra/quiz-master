@@ -6,7 +6,8 @@ import { MEDIA_REGION, QUESTION_REGION, hasVisualMedia, rowWidth } from '../moti
 // Geometria e tempos da Roleta da Sorte.
 export const WHEEL = { y: 4.05, z: -0.9, radius: 2.5 };
 export const ROW_Z = 1.9;
-export const TOWER = { x: 4.35, y: 2.05, z: -0.7 }; // onde sobe quem gira
+export const TOWER = { x: 4.2, y: 2.05, z: -0.7 }; // onde sobe quem gira
+export const LADDER_Z = 0.7; // corredor entre a fila e o móvel, de onde se salta para a torre
 export const LEVER_X = 3.2;
 
 const SPIN_MS = 4500;

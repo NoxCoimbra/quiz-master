@@ -4,8 +4,9 @@ import { Color, MathUtils, Object3D, Vector3 } from 'three';
 import { Phase } from '../../../net/protocol';
 import { useStore } from '../../../state/store';
 import { THEME } from '../../theme';
-import { Figure, NameTag, clamp01, smooth, teamHex } from '../shared';
-import { DeltaTag, Walker, slotX, stageElapsedMs, useBeats } from '../motion';
+import { Figure, NameTag, clamp01, teamHex } from '../shared';
+import { DeltaTag, Mover, slotX, stageElapsedMs, useBeats } from '../motion';
+import { CLIP } from '../travel';
 import { BALLOON, FIGURE, HIT_MS, HOME_MS, LEAVE_MS, MARK_Z, REST_Y, TARGET_Z, THROW_MS, balloonAt, markX } from './layout';
 
 // Lança o Dardo: barraca de feira. Cada equipa tem um posto com um balão por
@@ -17,6 +18,9 @@ const BEATS = [HIT_MS, LEAVE_MS, HOME_MS];
 const MAX = { teams: 8, lives: 2 };
 const SHARDS = 14;
 const PARKED_Y = 5.6;
+
+// Braço armado enquanto aponta; no reveal larga em THROW_MS.
+const throwPose = (ms) => ({ name: 'Throw', time: ms === null ? 0.36 : ms / 1000 - THROW_MS / 1000 + CLIP.release, hold: ms === null });
 const UP = new Vector3(0, 1, 0);
 
 // Todos os balões e fios em duas malhas instanciadas.
@@ -163,12 +167,22 @@ function DartModel() {
   );
 }
 
+// Mão direita de quem lança: o dardo anda nela até ao instante de largar.
+const palm = new Vector3();
+function readHand(thrower, out) {
+  const bone = thrower?.getObjectByName('hand_R');
+  if (!bone) return false;
+  bone.updateWorldMatrix(true, false);
+  out.copy(palm.set(-0.1, -0.12, 0.05).applyMatrix4(bone.matrixWorld));
+  return true;
+}
+
 // mode: 'rest' (a rodar por baixo do carril, à espera de dono) · 'aim' (na mão, a seguir o alvo)
 //       'fly' (reveal: até ao balão) · 'lost' (foge por cima do cenário)
-function Dart({ mode, hand, goal, round, reducedMotion }) {
+function Dart({ mode, thrower, hand, goal, round, reducedMotion }) {
   const group = useRef(null);
   const spin = useRef(null);
-  const tools = useMemo(() => ({ from: new Vector3(), to: new Vector3(), next: new Vector3(), aim: null }), []);
+  const tools = useMemo(() => ({ from: new Vector3(), to: new Vector3(), next: new Vector3(), held: null, aim: null }), []);
   useFrame(({ clock }, rawDelta) => {
     if (!group.current) return;
     const { from, to, next } = tools;
@@ -179,7 +193,12 @@ function Dart({ mode, hand, goal, round, reducedMotion }) {
       group.current.visible = true;
       return;
     }
-    from.set(...hand);
+    // antes de largar segue a mão; depois parte de onde a mão estava
+    const holding = mode === 'aim' || stageElapsedMs(round) < THROW_MS;
+    if (holding && !reducedMotion && readHand(thrower.current, from)) tools.held = (tools.held || new Vector3()).copy(from);
+    else if (holding) from.set(...hand);
+    else if (tools.held) from.copy(tools.held);
+    else from.set(...hand);
     to.set(...goal);
     tools.aim ??= to.clone();
     tools.aim.lerp(to, reducedMotion ? 1 : 1 - Math.exp(-12 * Math.min(rawDelta, 0.1)));
@@ -191,12 +210,10 @@ function Dart({ mode, hand, goal, round, reducedMotion }) {
     }
     const raw = (stageElapsedMs(round) - THROW_MS) / (HIT_MS - THROW_MS);
     const u = clamp01(reducedMotion ? (raw >= 1 ? 1 : 0) : raw);
-    // recuo antes do lançamento, voo em arco, e fica cravado no alvo
-    const windUp = raw < 0 && !reducedMotion ? smooth(1 + (raw * (HIT_MS - THROW_MS)) / THROW_MS) * 0.35 : 0;
+    // voo em arco, e fica cravado no alvo
     const arc = (at) => Math.sin(at * Math.PI) * 0.5;
     position.lerpVectors(from, to, u);
     position.y += arc(u);
-    position.z += windUp;
     if (u < 1) {
       next.lerpVectors(from, to, Math.min(1, u + 0.05));
       next.y += arc(Math.min(1, u + 0.05));
@@ -217,15 +234,14 @@ function Dart({ mode, hand, goal, round, reducedMotion }) {
 }
 
 // O posto de uma equipa: estrado que desce (alçapão) quando fica sem vidas.
-function Station({ team, x, sunk, targeted, children }) {
+function Station({ team, x, sunk, sinkMs, targeted, children }) {
   const lift = useRef(null);
   const ring = useRef(null);
-  useFrame(({ clock }, rawDelta) => {
+  useFrame(({ clock }) => {
     if (!lift.current) return;
-    const goal = sunk ? -3 : 0;
-    if (lift.current.userData.y === undefined) lift.current.userData.y = goal; // 1.º frame: já no sítio
-    const y = MathUtils.lerp(lift.current.userData.y, goal, 1 - Math.exp(-2.2 * Math.min(rawDelta, 0.1)));
-    lift.current.userData.y = y;
+    // sinkMs(): ms desde que o alçapão abriu, só enquanto se vê a queda
+    const seconds = (sinkMs?.() ?? Infinity) / 1000;
+    const y = !sunk ? 0 : Math.max(-3, -6 * seconds * seconds);
     lift.current.position.y = y;
     lift.current.visible = y > -2.6;
     if (ring.current) ring.current.material.opacity = 0.7 + Math.sin(clock.elapsedTime * 14) * 0.3;
@@ -278,6 +294,8 @@ export function DartStage({ round, teams, reducedMotion }) {
   const targetIndex = teams.findIndex((team) => team.teamId === targetId);
   const count = teams.length;
   const mark = markX(count);
+  const thrower = useRef(null);
+  const onStage = inDart || (isReveal && !!result);
 
   const mode = inDart ? 'aim' : result?.wasted ? 'lost' : result ? 'fly' : 'rest';
   // o balão que rebenta é o último da fila de vidas que a equipa ainda tinha
@@ -302,19 +320,23 @@ export function DartStage({ round, teams, reducedMotion }) {
         const throwing = throwerId === id;
         const targeted = inDart && targetId === id;
         let mood = 'idle';
-        if (hit && popped) mood = leaving ? 'lose' : 'wrong';
+        if (hit && popped) mood = leaving ? 'cower' : 'wrong';
         else if (throwing) mood = isReveal && popped && !result.wasted ? 'correct' : 'buzz';
+        else if (targeted) mood = 'nervous';
         else if (round.phase === Phase.QUESTION && answeredTeamIds.includes(id)) mood = 'answered';
         return (
-          <Station key={id} team={team} x={x} sunk={sunk} targeted={targeted}>
-            <Walker
+          <Station key={id} team={team} x={x} sunk={sunk} sinkMs={leaving && !reducedMotion ? () => stageElapsedMs(round) - LEAVE_MS : null} targeted={targeted}>
+            <Mover
               target={throwing ? [mark - x, 0, MARK_Z] : [0, 0.1, 0]}
               turn={throwing ? Math.PI - 0.35 : 0}
-              nervous={targeted && !throwing}
+              action={sunk ? () => ({ name: 'Fall', time: (stageElapsedMs(round) - LEAVE_MS) / 1000 }) : throwing ? () => throwPose(isReveal ? stageElapsedMs(round) : null) : null}
+              look={throwing || !onStage ? null : inDart || !popped ? [mark, 1.5, MARK_Z] : null}
               reducedMotion={reducedMotion}
             >
-              <Figure team={team} mood={mood} dimmed={!team.connected} scale={FIGURE} tag={false} />
-            </Walker>
+              <group ref={throwing ? thrower : null}>
+                <Figure team={team} mood={mood} dimmed={!team.connected} scale={FIGURE} tag={false} />
+              </group>
+            </Mover>
             {leaving && popped && result.penalty > 0 && <DeltaTag text={`−${result.penalty}`} tone="bad" y={2.5} reducedMotion={reducedMotion} />}
           </Station>
         );
@@ -327,7 +349,7 @@ export function DartStage({ round, teams, reducedMotion }) {
           <meshBasicMaterial color={COLORS.mark} toneMapped={false} />
         </mesh>
       )}
-      <Dart mode={mode} hand={[mark + 0.62, 1.35, MARK_Z - 0.3]} goal={goal} round={round} reducedMotion={reducedMotion} />
+      <Dart mode={mode} thrower={thrower} hand={[mark + 0.62, 1.35, MARK_Z - 0.3]} goal={goal} round={round} reducedMotion={reducedMotion} />
     </group>
   );
 }

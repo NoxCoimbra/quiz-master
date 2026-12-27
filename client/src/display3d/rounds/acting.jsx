@@ -1,14 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useEffect, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { MathUtils } from 'three';
+import { useEffect, useState } from 'react';
 import { serverNow } from '../../state/store';
 import { useReducedMotion } from '../useReducedMotion';
 import { Figure, NameTag } from './shared';
 
 // Encenação partilhada pelos palcos do Batoteiro, das Palavras Proibidas e da
-// Cadeia: tempo desde um instante do servidor, marcas de tempo para React e um
-// grupo que anda até ao seu lugar.
+// Cadeia: tempo desde um instante do servidor e marcas de tempo para React. Quem
+// desloca as personagens é o <Mover> de motion.jsx.
 
 // ms desde `at` (instante do servidor vindo no phaseData, ex: revealAt). Sem
 // instante devolve Infinity: mostra-se o estado final, nunca uma animação a meio.
@@ -38,33 +36,6 @@ export function useBeats(at, marks) {
   if (!at) return 0;
   if (reducedMotion) return marks.length;
   return state.at === at ? state.count : 0;
-}
-
-// Leva os filhos até `target`, aos saltinhos. Em queda (`drop`) acelera em vez de deslizar.
-export function Mover({ target, rotationY = 0, drop = false, reducedMotion, children }) {
-  const group = useRef(null);
-  const now = useRef(null);
-  useFrame(({ clock }, rawDelta) => {
-    if (!group.current) return;
-    const delta = Math.min(rawDelta, 0.1);
-    now.current ??= { x: target[0], y: target[1], z: target[2], r: rotationY, vy: 0 };
-    const p = now.current;
-    const k = reducedMotion ? 1 : 1 - Math.exp(-4.5 * delta);
-    p.x = MathUtils.lerp(p.x, target[0], k);
-    p.z = MathUtils.lerp(p.z, target[2], k);
-    p.r = MathUtils.lerp(p.r, rotationY, k);
-    if (drop && p.y > target[1] && !reducedMotion) {
-      p.vy -= 14 * delta;
-      p.y = Math.max(target[1], p.y + p.vy * delta);
-    } else {
-      p.vy = 0;
-      p.y = MathUtils.lerp(p.y, target[1], k);
-    }
-    const walking = Math.hypot(target[0] - p.x, target[2] - p.z) > 0.12 && !reducedMotion;
-    group.current.position.set(p.x, p.y + (walking ? Math.abs(Math.sin(clock.elapsedTime * 11)) * 0.1 : 0), p.z);
-    group.current.rotation.y = p.r;
-  });
-  return <group ref={group} position={target}>{children}</group>;
 }
 
 // Altura da etiqueta: por cima dos chapéus mais altos (chef, cowboy).

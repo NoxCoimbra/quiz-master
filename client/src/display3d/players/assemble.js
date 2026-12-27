@@ -25,7 +25,7 @@ const WARP_GROUPS = {
 };
 
 // GLB → { peças, ossos, clips }, uma vez por ficheiro
-export function readLibrary({ scene, animations }) {
+export function readLibrary({ scene, animations, parser }) {
   const parts = {};
   let skeleton = null;
   scene.updateMatrixWorld(true);
@@ -40,7 +40,8 @@ export function readLibrary({ scene, animations }) {
   );
   const joint = (name) => new Vector3().setFromMatrixPosition(skeleton.bones.find((bone) => bone.name === name).matrixWorld);
   const shoulder = joint('uarm_L');
-  const clips = animations.map((source) => {
+  const clips = {};
+  animations.forEach((source, i) => {
     const clip = source.clone();
     // os pesos do rosto vêm uma vez por material: basta um, dirigido ao nó "Face"
     const face = clip.tracks.find((track) => track.name.endsWith('.morphTargetInfluences'));
@@ -49,7 +50,8 @@ export function readLibrary({ scene, animations }) {
       face.name = 'Face.morphTargetInfluences';
       clip.tracks.push(face);
     }
-    return clip;
+    // loop, speed (andar/correr), beat, exit: ver tools/players/moves.py
+    clips[clip.name] = { clip, duration: clip.duration, exit: clip.duration, ...parser.json.animations[i].extras };
   });
   return {
     parts, groups, clips, shoulder,

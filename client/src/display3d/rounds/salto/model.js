@@ -83,12 +83,10 @@ export function jumpScript(entry, data) {
 
 // Pose de uma equipa em u. `seconds` = duração total do reveal (para a queda).
 export function poseAt(script, u, seconds, reducedMotion) {
-  const pose = { x: START_X, y: 0, lean: 0, squash: 1, spin: 0, phase: 'cliff', visible: true };
+  const pose = { x: START_X, y: 0, lean: 0, spin: 0, phase: 'cliff', visible: true };
   if (!script.jumps) return pose;
 
   if (u < BEAT.windup) {
-    const k = u / BEAT.windup;
-    pose.squash = 1 - 0.16 * Math.sin(k * Math.PI * 0.5);
     pose.phase = 'windup';
     return pose;
   }
@@ -97,15 +95,11 @@ export function poseAt(script, u, seconds, reducedMotion) {
     pose.x = START_X + (script.landX - START_X) * p;
     pose.y = 4 * script.height * p * (1 - p);
     pose.lean = (0.5 - p) * 0.7;
-    pose.squash = 1.06;
     pose.phase = 'air';
     return pose;
   }
 
   pose.x = script.landX;
-  // amortece a aterragem durante um instante
-  const since = (u - script.landAt) / 0.025;
-  if (since < 1) pose.squash = 1 - 0.14 * Math.sin(since * Math.PI);
   if (u < script.seenAt) {
     pose.phase = 'fog';
     return pose;
@@ -122,7 +116,7 @@ export function poseAt(script, u, seconds, reducedMotion) {
   }
   const fall = (u - script.dropAt) * seconds;
   pose.y = -0.5 * 9 * fall * fall;
-  pose.spin = reducedMotion ? 0 : fall * 4.2;
+  pose.spin = reducedMotion ? 0 : fall * 1.1;
   pose.phase = 'fallen';
   pose.visible = pose.y > -16;
   return pose;
