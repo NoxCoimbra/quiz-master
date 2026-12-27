@@ -51,12 +51,14 @@ class Game {
     this.config = gameConfig;
     this.random = random;
     this.state = new GameState({ maxTeams: gameConfig.maxTeams });
-    this.timers = timers || new TimerService();
+    this.timers = timers || new TimerService({ onError: (err, key) => this.abortRound(err, key) });
     this.scoring = createScoring(this.state, io);
     this.draw = createDrawPool(this.state.usedQuestionIds);
     this.round = null;
     this.phase = 'lobby'; // lobby | round | intermission | ended
     this.paused = false;
+    this.pausedAt = null;
+    this.pausedTotalMs = 0;
     this.playedRounds = [];
     this.gameResult = null;
     this.enabledCategories = null; // null = todas; Set<nome> = só estas nas escolhas de tema
@@ -97,6 +99,12 @@ class Game {
     }));
   }
 
+  // Relógio de JOGO: para durante a pausa, para que o tempo parado não conte
+  // como demora a responder. Os deadlines continuam em hora real (TimerService).
+  gameNow() {
+    return (this.pausedAt ?? Date.now()) - this.pausedTotalMs;
+  }
+
   _roundCtx() {
     return {
       config: this.config,
@@ -105,7 +113,8 @@ class Game {
       scoring: this.scoring,
       draw: this.draw,
       random: this.random,
-      now: () => Date.now(),
+      now: () => this.gameNow(),
+      wallNow: () => Date.now(),
       enabledCategories: () => this.enabledCategories,
       emit: (event, payload) => this.io.emit(event, payload),
       emitToTeam: (teamId, event, payload) => {
@@ -154,6 +163,13 @@ class Game {
     this.round = null;
   }
 
+  // Um timer rebentou: sem ele a ronda nunca mais avançava e o jogo ficava
+  // encravado. Fecha-se a ronda; pontos e equipas ficam intactos.
+  abortRound(err, source) {
+    console.error(`🛑 ronda ${this.round?.type} abortada (${source}):`, err);
+    if (this.round) this.onRoundEnded(this.round.getSummary());
+  }
+
   onRoundEnded(summary) {
     this._teardownRound();
     this.phase = 'intermission';
@@ -170,8 +186,10 @@ class Game {
   }
 
   // ── comandos de admin ──────────────────────────────────────────────
-  adminNext() {
-    if (!this.round) return;
+  // phaseId (opcional): a fase que o anfitrião estava a ver. Um duplo toque
+  // não pode saltar também a fase seguinte.
+  adminNext(phaseId) {
+    if (!this.round || this._isStale(phaseId)) return;
     if (this.round.phase === Phase.SCOREBOARD) {
       this.onRoundEnded(this.round.getSummary());
       return;
@@ -194,24 +212,32 @@ class Game {
   pause() {
     if (this.paused) return;
     this.paused = true;
+    this.pausedAt = Date.now();
     this.timers.pause();
     this.io.emit(S2C.GAME_PAUSED, { paused: true });
   }
 
   resume() {
     if (!this.paused) return;
-    this.paused = false;
+    this._endPause();
     this.timers.resume();
     this.io.emit(S2C.GAME_PAUSED, { paused: false });
     this.syncAll(); // deadlines mudaram com o resume
   }
 
+  _endPause() {
+    if (this.pausedAt !== null) this.pausedTotalMs += Date.now() - this.pausedAt;
+    this.pausedAt = null;
+    this.paused = false;
+  }
+
   resetGame() {
     this.timers.clearAll();
+    this.timers.resume(); // reiniciar em pausa não pode deixar os timers congelados
     this.round = null;
     this.state.reset();
     this.phase = 'lobby';
-    this.paused = false;
+    this._endPause();
     this.playedRounds = [];
     this.gameResult = null;
     this.enabledCategories = null;
@@ -255,6 +281,7 @@ class Game {
     }
     if (action === 'next') {
       if (!this.round) return { accepted: false, reason: 'sem_ronda' };
+      if (this._isStale(payload.phaseId)) return { accepted: false, reason: 'fase_ultrapassada' };
       this.adminNext();
       return { accepted: true };
     }
@@ -268,20 +295,32 @@ class Game {
     return { accepted: false, reason: 'acao_invalida' };
   }
 
-  handleAnswer(teamId, value) {
-    return this.round ? this.round.onAnswer(teamId, value) : { accepted: false, reason: 'sem_ronda' };
+  // O cliente reagiu a uma fase que já passou? (sem phaseId não há como saber)
+  _isStale(phaseId) {
+    return Number.isInteger(phaseId) && !!this.round && phaseId !== this.round.phaseId;
   }
 
-  handleBuzz(teamId) {
-    return this.round ? this.round.onBuzz(teamId) : { accepted: false, reason: 'sem_ronda' };
+  _roundInput(phaseId, apply) {
+    if (!this.round) return { accepted: false, reason: 'sem_ronda' };
+    if (this.paused) return { accepted: false, reason: 'em_pausa' };
+    if (this._isStale(phaseId)) return { accepted: false, reason: 'fase_ultrapassada' };
+    return apply(this.round);
   }
 
-  handlePick(teamId, pick) {
-    return this.round ? this.round.onPick(teamId, pick) : { accepted: false, reason: 'sem_ronda' };
+  handleAnswer(teamId, value, phaseId) {
+    return this._roundInput(phaseId, (round) => round.onAnswer(teamId, value));
+  }
+
+  handleBuzz(teamId, phaseId) {
+    return this._roundInput(phaseId, (round) => round.onBuzz(teamId));
+  }
+
+  handlePick(teamId, pick, phaseId) {
+    return this._roundInput(phaseId, (round) => round.onPick(teamId, pick));
   }
 
   handleDisplayEvent(name, payload) {
-    if (this.round) this.round.onDisplayEvent(name, payload);
+    if (this.round && !this.paused) this.round.onDisplayEvent(name, payload);
   }
 
   handleDisconnect(socketId) {
@@ -302,6 +341,7 @@ class Game {
 
   snapshotFor(role, teamId = null) {
     const snapshot = {
+      role,
       serverTime: Date.now(),
       game: {
         phase: this.phase,
@@ -313,7 +353,7 @@ class Game {
         presenterLook: this.presenterLook,
       },
       teams: this.state.publicTeams(),
-      round: this.round ? this.round.getSnapshot() : null,
+      round: this.round ? { ...this.round.getSnapshot(), ...this.round.getResyncState() } : null,
       you: teamId
         ? { teamId, ...(this.round ? this.round.getPrivateFor(teamId) : {}) }
         : null,

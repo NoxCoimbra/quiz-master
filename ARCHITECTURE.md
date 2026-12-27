@@ -45,6 +45,18 @@ guarda `{teamId, name}` em `localStorage`; ao religar reenvia o teamId e o
 servidor restaura pontos + estado de ronda. Um socket que cai só marca a equipa
 como desligada — nada se perde. Ver o drill em `server/scripts/reconnect.mjs`.
 
+### Inputs atrasados e quedas
+- **`phaseId`**: cada `round:phase` traz um id único e os inputs devolvem-no. Uma
+  reação a uma fase que já passou (ex: duplo toque em "Próxima") é recusada. Nas
+  rondas, anunciar fases só por `setPhase`/`emitPhase`.
+- **"Já responderam todos?"**: usar `waitingFor(map)`, que compara equipas e ignora
+  as desligadas; nunca comparar contagens.
+- **Dar a vez**: usar `presentTeams()`/`drawInTurn()`, para não calhar a quem caiu.
+- **Pausa**: recusa inputs; `ctx.now()` é tempo de jogo (para na pausa) e
+  `ctx.wallNow()` é hora real.
+- **Erros**: uma exceção num timer fecha a ronda (`Game.abortRound`) e devolve o
+  jogo ao intervalo, com pontos e equipas intactos.
+
 ### Timers
 `TimerService` regista todos os timeouts com uma chave (`round:question`,
 `round:drain`, …). Trocar de ronda faz `clearPrefix('round:')`; o reset faz
@@ -91,7 +103,8 @@ oferta vs procura + existência dos media (`validate.js`) e falha se algo faltar
 
 ```bash
 cd server
-npm test                          # 87 testes unitários (node --test, relógio falso)
+npm test                          # testes unitários (node --test, relógio falso)
+npm run test:e2e                  # rondas novas + finale, em tempo real (~3 min)
 node scripts/smoke.mjs <ronda>    # 1 ronda ponta-a-ponta por sockets reais
 node scripts/reconnect.mjs        # queda+religação, PIN, session:replaced
 node scripts/fullgame.mjs 8       # jogo completo, 8 equipas, 11 rondas

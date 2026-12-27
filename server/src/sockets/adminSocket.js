@@ -1,9 +1,9 @@
 const { C2S, S2C } = require('../core/protocol');
 
-function registerAdminHandlers(socket, game) {
+function registerAdminHandlers(socket, game, on) {
   // Todos os admin:* exigem hello com PIN válido nesta ligação.
   function guarded(event, handler) {
-    socket.on(event, (payload = {}) => {
+    on(event, (payload) => {
       if (!socket.data.isAdmin) {
         socket.emit(S2C.ERROR, { code: 'nao_autorizado', message: 'PIN de admin necessário' });
         return;
@@ -17,7 +17,7 @@ function registerAdminHandlers(socket, game) {
     if (!result.ok) socket.emit(S2C.ERROR, { code: result.code, message: `Não foi possível iniciar: ${result.code}` });
   });
 
-  guarded(C2S.ADMIN_NEXT, () => game.adminNext());
+  guarded(C2S.ADMIN_NEXT, (payload) => game.adminNext(payload.phaseId));
   guarded(C2S.ADMIN_REVEAL, () => game.adminReveal());
   guarded(C2S.ADMIN_SKIP_QUESTION, () => game.adminSkip());
   guarded(C2S.ADMIN_END_ROUND, () => game.adminEndRound());

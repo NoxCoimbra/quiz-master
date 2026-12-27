@@ -29,8 +29,11 @@ function sanitizeValue(v) {
   return null;
 }
 
-function registerPlayerHandlers(socket, game) {
-  socket.on(C2S.JOIN, (payload = {}) => {
+function registerPlayerHandlers(socket, game, on) {
+  // devolve o phaseId do pedido para o cliente ignorar acks de uma fase anterior
+  const ack = (event, payload, result) => socket.emit(event, { ...result, phaseId: payload.phaseId ?? null });
+
+  on(C2S.JOIN, (payload) => {
     const result = game.handleJoin(
       { name: payload.name, teamId: payload.teamId, avatar: payload.avatar, character: payload.character },
       socket
@@ -55,36 +58,36 @@ function registerPlayerHandlers(socket, game) {
     game.syncSocket(socket);
   });
 
-  socket.on(C2S.ANSWER, (payload = {}) => {
+  on(C2S.ANSWER, (payload) => {
     const teamId = game.state.resolveSocket(socket.id);
-    if (!teamId) return socket.emit(S2C.ANSWER_ACK, { accepted: false, reason: 'sem_equipa' });
+    if (!teamId) return ack(S2C.ANSWER_ACK, payload, { accepted: false, reason: 'sem_equipa' });
     const value = sanitizeValue(payload.value);
-    if (value === null) return socket.emit(S2C.ANSWER_ACK, { accepted: false, reason: 'valor_invalido' });
-    socket.emit(S2C.ANSWER_ACK, game.handleAnswer(teamId, value));
+    if (value === null) return ack(S2C.ANSWER_ACK, payload, { accepted: false, reason: 'valor_invalido' });
+    ack(S2C.ANSWER_ACK, payload, game.handleAnswer(teamId, value, payload.phaseId));
   });
 
-  socket.on(C2S.BUZZ, () => {
+  on(C2S.BUZZ, (payload) => {
     const teamId = game.state.resolveSocket(socket.id);
     if (!teamId) return;
-    game.handleBuzz(teamId);
+    game.handleBuzz(teamId, payload.phaseId);
   });
 
-  socket.on(C2S.PICK, (payload = {}) => {
+  on(C2S.PICK, (payload) => {
     const teamId = game.state.resolveSocket(socket.id);
-    if (!teamId) return socket.emit(S2C.ANSWER_ACK, { accepted: false, reason: 'sem_equipa' });
+    if (!teamId) return ack(S2C.ANSWER_ACK, payload, { accepted: false, reason: 'sem_equipa' });
     const kind = PICK_KINDS.includes(payload.kind) ? payload.kind : null;
-    if (!kind) return socket.emit(S2C.ANSWER_ACK, { accepted: false, reason: 'valor_invalido' });
-    socket.emit(S2C.ANSWER_ACK, game.handlePick(teamId, { kind, value: payload.value }));
+    if (!kind) return ack(S2C.ANSWER_ACK, payload, { accepted: false, reason: 'valor_invalido' });
+    ack(S2C.ANSWER_ACK, payload, game.handlePick(teamId, { kind, value: payload.value }, payload.phaseId));
   });
 
   // anfitrião-jogador: conduz o jogo sem página de admin (a validação de quem
   // é anfitrião e do que pode fazer vive em game.handleHostAction)
-  socket.on(C2S.HOST_ACTION, (payload = {}) => {
+  on(C2S.HOST_ACTION, (payload) => {
     const teamId = game.state.resolveSocket(socket.id);
-    if (!teamId) return socket.emit(S2C.HOST_ACK, { accepted: false, reason: 'sem_equipa' });
+    if (!teamId) return ack(S2C.HOST_ACK, payload, { accepted: false, reason: 'sem_equipa' });
     const action = ['next', 'startRound'].includes(payload.action) ? payload.action : null;
-    if (!action) return socket.emit(S2C.HOST_ACK, { accepted: false, reason: 'acao_invalida' });
-    socket.emit(S2C.HOST_ACK, game.handleHostAction(teamId, action, { roundType: payload.roundType }));
+    if (!action) return ack(S2C.HOST_ACK, payload, { accepted: false, reason: 'acao_invalida' });
+    ack(S2C.HOST_ACK, payload, game.handleHostAction(teamId, action, { roundType: payload.roundType, phaseId: payload.phaseId }));
   });
 }
 

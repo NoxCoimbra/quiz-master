@@ -83,6 +83,7 @@ function createRoundHarness(RoundClass, roundType, { teams = 3, configOverrides 
     draw,
     random,
     now: clock.now,
+    wallNow: clock.now,
     enabledCategories: () => harnessState.enabledCategories,
     emit: io.emit,
     emitToTeam: (teamId, event, payload) => toTeam.push({ teamId, event, payload }),

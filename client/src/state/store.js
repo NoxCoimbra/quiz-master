@@ -12,15 +12,13 @@ export const useStore = create(() => ({
   game: null, // { phase, paused, maxTeams, playedRounds, result, hostTeamId, presenterLook }
   teams: [],
   hostTeamId: null, // equipa anfitriã (conduz o jogo sem página de admin)
-  round: null, // { roundType, phase, phaseData, deadline, serverTime, questionNumber, totalQuestions }
+  round: null, // { roundType, phase, phaseId, phaseData, deadline, serverTime, questionNumber, totalQuestions }
   you: null, // { teamId, answered, answer, eligible, ... }
   catalog: [],
   themes: [], // [{type, category, count, enabled}] — só para o admin
   lastRoundSummary: null,
   gameResult: null,
 
-  answeredCount: 0,
-  eligibleCount: 0,
   answeredTeamIds: [],
   lastQuestion: null,
   lastScoreCue: null, // { seq, teamId, delta, reason, balance }

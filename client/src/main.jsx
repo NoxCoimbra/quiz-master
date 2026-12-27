@@ -22,11 +22,13 @@ async function fetchLang() {
 
 async function boot() {
   setLang(await fetchLang())
-  const [{ bindSocket }, { default: App }] = await Promise.all([
+  const [{ bindSocket }, { socket }, { default: App }] = await Promise.all([
     import('./state/bindSocket'),
+    import('./net/socket'),
     import('./App.jsx'),
   ])
   bindSocket()
+  socket.connect()
   createRoot(document.getElementById('root')).render(
     <StrictMode>
       <App />

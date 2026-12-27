@@ -190,7 +190,9 @@ test('E2E · fluxo completo das rondas novas + Contagem Final', { timeout: 18000
   // ══════════════════════════════════════════════════════════════════
   await t.test('Contagem Final: dreno contínuo, congela ao responder, eliminação e fim de jogo', async () => {
     // pontuações de partida distintas para ver o dreno a morder
-    const before = g.scores();
+    // (a equipa 0 parte à frente: o vencedor não depende de respostas à sorte)
+    g.admin.socket.emit('admin:adjustScore', { teamId: g.players[0].teamId, delta: 400 });
+    await sleep(100);
     const q = await startRound('finalCountdown');
     assert.ok(q.phaseData.question, 'arranca com pergunta');
 
@@ -199,7 +201,6 @@ test('E2E · fluxo completo das rondas novas + Contagem Final', { timeout: 18000
     for (const p of g.players) {
       assert.ok(g.scores()[p.teamId] >= 55, `chão de partida aplicado (${g.scores()[p.teamId]})`);
     }
-    void before;
 
     // o dreno mexe mesmo nos pontos
     const t0 = g.scores();
