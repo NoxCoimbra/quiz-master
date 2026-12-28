@@ -76,6 +76,7 @@ Os mp3 saem de `scripts/gerar-sons-equipas.py`, todos com o mesmo volume.
   rondas, anunciar fases só por `setPhase`/`emitPhase`.
 - **"Já responderam todos?"**: usar `waitingFor(map)`, que compara equipas e ignora
   as desligadas; nunca comparar contagens.
+- **Empates**: `game:ended` leva `winners` (todos os do topo); `winner` é só o primeiro. No cliente, `state/winners.js`.
 - **Dar a vez**: usar `presentTeams()`/`drawInTurn()`, para não calhar a quem caiu.
 - **Pausa**: recusa inputs; `ctx.now()` é tempo de jogo (para na pausa) e
   `ctx.wallNow()` é hora real.
@@ -154,6 +155,10 @@ Adicionar uma ronda = criar `src/rounds/XRound.js`, registá-la em
 - Entre o estúdio e um palco de ronda passa uma cortina (`useStageSwap`): o palco
   antigo fica montado até ela fechar, e só abre com o novo já desenhado.
 - O modo clássico (2D) só com `?mode=classic` (não é lembrado) ou sem WebGL2.
+- `standings.js` é o guião no tempo do placar e da classificação (quem sobe, quando, e o que o
+  apresentador diz): desenham-no `Podiums`/`useShowDirector` e diz-o `hostBrain`. O tempo que o
+  servidor lhe dá está em `showConfig.dwell`; `server/test/standings.test.js` avisa se não chegar.
+  Para o filmar: `node server/scripts/stage/standings.mjs <pasta> 8` (`VOZ=1` escreve o que se ouve).
 - `locomotion.jsx` é o único sítio das cenas comuns que diz às personagens que andam.
 
 `O Chão Cai` (`chaoCai`) é a ronda de referência com as três camadas.
@@ -198,6 +203,8 @@ oferta vs procura + existência dos media (`validate.js`) e falha se algo faltar
 - `sound/useSoundCues.js` — evento do servidor → efeito; `bedFor` escolhe a música de fundo.
 - `sound/hostBrain.js` — decide o que o apresentador diz (puro, testado em Node);
   `useHost.js` decide se cabe (prioridades e silêncios). Só existe em português.
+- `sound/nameSpeaker.js` — diz os nomes das equipas com a voz pt do browser da TV (as frases à volta
+  são gravadas). É a peça a trocar por outro motor; sem voz portuguesa, o nome fica só no balão.
 - `sound/stageCues.js` — efeitos sincronizados com as animações 3D. Se mudares os tempos de
   um palco, `server/test/stageCues.test.js` avisa para atualizar aqui. O Salto não tem cópia:
   som, TV (3D e clássica) e telemóvel leem o mesmo guião (`display3d/rounds/salto/timeline.js`).

@@ -2,12 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Phase } from '../net/protocol';
 import { getLang } from '../i18n';
 import { soundManager } from '../sound/SoundManager';
-import { useHostSpeaking } from '../sound/useHostSpeaking';
+import { useHostCue, useHostSpeaking } from '../sound/useHostSpeaking';
 import { useStore } from '../state/store';
 import { formation } from './formation';
 import { hostLine } from './hostLines';
 import { stageFor } from './rounds';
+import { RECAP_MS, boardAt, cueAt, placeOf, planClimb, planRace } from './standings';
+import { baselineScores, readBaseline, saveBaseline } from '../state/roundBaseline';
 import { phaseElapsedMs } from '../state/stageClock';
+import { winnersOf } from '../state/winners';
 
 // ── O realizador ──────────────────────────────────────────────────────
 // ÚNICO sítio que traduz estado do jogo em apresentação: que cena montar, onde
@@ -29,8 +32,6 @@ const TOWARDS_PANEL = [5, 1.9, 5];
 const TOWARDS_BOARD = [-1, 3.6, 3];
 
 const LOTTERY_MS = 1500; // o foco anda pela plateia até parar em quem escolhe
-const CLIMB_MS = 900; // a classificação mostra-se como estava e só depois muda
-const RECAP_MS = 9000; // quadro dos pares do Reflexo, antes dos pontos
 
 function directReveal(round) {
   const perTeam = round.phaseData?.perTeam || [];
@@ -46,35 +47,34 @@ const spotlightTeam = (data) =>
 // Roleta "Escolhe o tema": quem escolhe já se sabe, não há sorteio para mostrar.
 const drawsChooser = (round) => round.roundType !== 'wheel' && !round.phaseData?.chosen;
 
-// Quanto tempo fica o quadro do Reflexo: se a fase tiver prazo, reparte-o.
-const recapMs = (round) => Math.min(RECAP_MS, round.durationMs ? round.durationMs * 0.55 : RECAP_MS);
-
 const betweenRounds = ({ game, round }) => game?.phase === 'intermission' || (!!game && game.phase !== 'lobby' && !round);
 
 // Instantes (ms desde o início da fase) em que a cena muda de passo.
-export function beatsFor({ game, round, gameResult }) {
+// `plan` = encenação dos pontos (standings.js), quando a há.
+export function beatsFor({ game, round, gameResult, plan }) {
   if (gameResult || game?.phase === 'ended') return [];
-  if (betweenRounds({ game, round })) return [CLIMB_MS];
+  if (plan) return plan.marks;
   if (round?.phase === Phase.CATEGORY_PICK) return drawsChooser(round) ? [LOTTERY_MS] : [0];
-  if (round?.phase === Phase.SCOREBOARD) {
-    return round.phaseData?.recap?.length ? [recapMs(round), recapMs(round) + CLIMB_MS] : [0, CLIMB_MS];
-  }
   return [];
 }
 
-// `beat` = quantos dos instantes de beatsFor já passaram.
-export function direct({ game, round, gameResult, beat = 0 }) {
+// `beat` = quantos dos instantes de beatsFor já passaram; `spoken` = deixa da
+// classificação que o apresentador está mesmo a dizer (o balão segue a voz).
+export function direct({ game, round, gameResult, beat = 0, plan = null, spoken = null }) {
+  const ms = plan?.marks[beat - 1] ?? 0;
+  const said = plan && cueAt(plan, ms, spoken);
+  const presenting = { ms, said, lighting: 'standings', mood: said?.revealed ? 'celebrate' : 'intro', moodAfter: 'idle', talkMs: 5000, focusTeamId: said?.revealed ? said.teamIds[0] ?? null : null };
   const finale = round?.phase === Phase.SCOREBOARD && round.phaseData?.isFinale;
   if (gameResult || game?.phase === 'ended' || finale) {
-    const winnerId = gameResult?.winner?.teamId ?? round?.phaseData?.winner?.teamId ?? null;
+    const winnerIds = winnersOf(gameResult || round?.phaseData).map((team) => team.teamId);
     // a ronda que acabou o jogo pode coroar o vencedor no seu próprio palco
     const endedBy = finale ? round.roundType : gameResult?.endedBy;
     const victoryShot = stageFor(endedBy)?.victoryShot;
-    return { ...IDLE, scene: 'victory', stageType: victoryShot ? endedBy : null, shot: victoryShot, lighting: 'celebrate', mood: 'celebrate', talkMs: 5000, focusTeamId: winnerId };
+    return { ...IDLE, scene: 'victory', stageType: victoryShot ? endedBy : null, shot: victoryShot, lighting: 'celebrate', mood: 'celebrate', talkMs: 5000, winnerIds, focusTeamId: winnerIds.length === 1 ? winnerIds[0] : null };
   }
   // entre rondas (e no instante em que a ronda já acabou e o sync ainda vem a caminho)
   if (betweenRounds({ game, round })) {
-    return { ...IDLE, scene: 'intermission', climbed: beat >= 1, lighting: 'standings', mood: beat >= 1 ? 'celebrate' : 'taunt', moodAfter: 'taunt', talkMs: 5000 };
+    return { ...IDLE, ...presenting, scene: 'intermission' };
   }
   if (!game || game.phase === 'lobby' || !round) {
     return { ...IDLE, scene: 'lobby', wallTitle: true, shot: 'lobby', lighting: 'lobby', talkMs: 2500 };
@@ -104,8 +104,8 @@ export function direct({ game, round, gameResult, beat = 0 }) {
       };
     }
     case Phase.SCOREBOARD:
-      if (data.recap?.length && beat < 1) return { ...IDLE, scene: 'recap', lighting: 'standings', mood: 'intro', moodAfter: 'taunt', gaze: TOWARDS_BOARD, talkMs: 4000 };
-      return { ...IDLE, scene: 'scoreboard', climbed: beat >= 2, lighting: 'standings', mood: beat >= 2 ? 'celebrate' : 'intro', moodAfter: 'idle', talkMs: 5000 };
+      if (data.recap?.length && ms < RECAP_MS) return { ...IDLE, scene: 'recap', lighting: 'standings', mood: 'intro', moodAfter: 'taunt', gaze: TOWARDS_BOARD, talkMs: 4000 };
+      return { ...IDLE, ...presenting, scene: 'scoreboard' };
     case Phase.QUESTION:
     case Phase.REVEAL: {
       if (!PODIUM_ROUNDS.has(round.roundType)) break;
@@ -139,7 +139,8 @@ export function podiumStates({ round, gameResult, teams, answeredTeamIds, buzzQu
   const perTeam = round?.phase === Phase.REVEAL ? data?.perTeam : null;
   const queueState = round?.phase === Phase.QUESTION ? buzzQueue || data?.queueState : null;
   const eliminated = round?.roundType === 'finalCountdown' ? drain?.eliminatedAll || [] : [];
-  const focus = round ? spotlightTeam(data) : gameResult?.winner?.teamId;
+  const champion = winnersOf(gameResult)[0]?.teamId;
+  const focus = round ? spotlightTeam(data) : champion;
 
   const stateOf = (id) => {
     const mine = perTeam?.find((p) => p.teamId === id);
@@ -193,65 +194,69 @@ function useBeats(key, round, marks, paused) {
   return state.key === key ? state.count : 0;
 }
 
-// Pontos com que cada equipa ENTROU na ronda: é daí que a classificação conta e
-// se reordena. Fica em sessionStorage para sobreviver a um reload da TV.
-const BASELINE = 'quiz.tv.roundStart';
-function readBaseline() {
-  try {
-    return JSON.parse(sessionStorage.getItem(BASELINE));
-  } catch {
-    return null;
-  }
-}
 function useRoundBaseline(round, teams) {
   const [baseline, setBaseline] = useState(readBaseline);
   if (round?.phase === Phase.INTRO && baseline?.phaseId !== round.phaseId) {
     setBaseline({ phaseId: round.phaseId, roundType: round.roundType, scores: Object.fromEntries(teams.map((team) => [team.teamId, team.score])) });
   }
-  useEffect(() => {
-    try {
-      if (baseline) sessionStorage.setItem(BASELINE, JSON.stringify(baseline));
-    } catch {
-      // sem armazenamento: um reload a meio perde só a animação de ganhos
-    }
-  }, [baseline]);
+  useEffect(() => saveBaseline(baseline), [baseline]);
   return baseline;
 }
 
-const byScore = (teams, scores) => [...teams].sort((a, b) => scores[b.teamId] - scores[a.teamId]).map((team) => team.teamId);
+// A classificação entre rondas não é uma fase do servidor: dá-se-lhe uma, para contar
+// o tempo pelo mesmo relógio (que pára na pausa). TV aberta a meio: já passou tudo.
+const breaks = new WeakMap(); // resumo da ronda acabada → fase inventada
+let breakNo = 0;
+function breakPhase(summary) {
+  if (!summary) return { phaseId: 'intervalo', startedAt: 1 };
+  if (!breaks.has(summary)) breaks.set(summary, { phaseId: `intervalo-${++breakNo}` });
+  return breaks.get(summary);
+}
 
-// Números, alturas e lugares das cenas de classificação. scoreboard: ordem de
-// antes da ronda, pontos a contar; intermission: as equipas trocam de lugar.
-export function standingsFor({ cue, teams, before, gameResult }) {
-  if (!['scoreboard', 'intermission', 'victory'].includes(cue.scene)) return null;
-  const final = cue.scene === 'victory' ? Object.fromEntries((gameResult?.finalLeaderboard || []).map((entry) => [entry.teamId, entry.score])) : {};
-  const after = Object.fromEntries(teams.map((team) => [team.teamId, final[team.teamId] ?? team.score]));
-  const old = Object.fromEntries(teams.map((team) => [team.teamId, before?.[team.teamId] ?? after[team.teamId]]));
-  const counting = cue.scene === 'scoreboard' && !cue.climbed;
-  const scores = counting ? old : after;
-  const reordered = cue.scene === 'victory' || (cue.scene === 'intermission' && cue.climbed);
-  const order = reordered && cue.scene === 'victory' && gameResult?.finalLeaderboard
-    ? gameResult.finalLeaderboard.map((entry) => entry.teamId).filter((id) => id in after)
-    : byScore(teams, reordered ? after : old);
+const scoresOf = (teams) => Object.fromEntries(teams.map((team) => [team.teamId, team.score]));
+
+// Encenação dos pontos desta cena (standings.js), ou null se não é uma cena de pontos.
+function planFor({ game, round, gameResult, teams, before }) {
+  if (gameResult || !teams.length || game?.phase === 'ended') return null;
+  const scores = { ids: teams.map((team) => team.teamId), before, after: scoresOf(teams) };
+  if (betweenRounds({ game, round })) return planClimb(scores);
+  if (round?.phase !== Phase.SCOREBOARD || round.phaseData?.isFinale) return null;
+  return planRace({ ...scores, recap: !!round.phaseData?.recap?.length });
+}
+
+// O que os pódios mostram nas cenas de pontos: { order, ranks, leaderIds } e, por equipa,
+// ou os traços do plano (`tracks`) ou valores parados (`scores`, `rises`).
+export function standingsFor({ cue, plan, teams, gameResult }) {
+  if (plan && ['scoreboard', 'intermission'].includes(cue.scene)) {
+    return { ...boardAt(plan, cue.ms), tracks: plan.tracks };
+  }
+  if (cue.scene !== 'victory') return null;
+  const final = Object.fromEntries((gameResult?.finalLeaderboard || []).map((entry) => [entry.teamId, entry.score]));
+  const scores = Object.fromEntries(teams.map((team) => [team.teamId, final[team.teamId] ?? team.score]));
   // na finale podem acabar todos a zero: quem ganhou é o servidor que diz
-  const champion = cue.scene === 'victory' ? cue.focusTeamId : null;
-  if (order.includes(champion)) order.unshift(...order.splice(order.indexOf(champion), 1));
-  for (const team of teams) if (!order.includes(team.teamId)) order.push(team.teamId);
-  const top = Math.max(1, ...Object.values(after), ...Object.values(old));
-  // antes de haver ordem nova não se mostram lugares: são eles o suspense
-  const ranks = reordered
-    ? Object.fromEntries(order.map((id) => [id, id === champion ? 1 : 1 + order.filter((other) => other === champion || after[other] > after[id]).length]))
-    : {};
+  const won = (id) => cue.winnerIds.includes(id);
+  const order = Object.keys(scores).sort((a, b) => won(b) - won(a) || scores[b] - scores[a]);
+  const rest = order.filter((id) => !won(id));
+  const ranks = Object.fromEntries(order.map((id) => [id, won(id) ? 1 : cue.winnerIds.length + placeOf(id, rest, scores)]));
   const podium = [1, 0.62, 0.4];
-  const rises = Object.fromEntries(
-    order.map((id) => [id, cue.scene === 'victory' ? podium[ranks[id] - 1] ?? 0.12 : counting && !before ? 0 : Math.max(0, scores[id]) / top])
-  );
-  const gains = cue.scene === 'scoreboard' && cue.climbed && before
-    ? Object.fromEntries(teams.map((team) => [team.teamId, after[team.teamId] - old[team.teamId]]))
-    : {};
-  const leaders = order.filter((id) => ranks[id] === 1);
-  const leaderId = cue.scene === 'victory' ? cue.focusTeamId : leaders.length === 1 && after[leaders[0]] > 0 ? leaders[0] : null;
-  return { order, scores, rises, ranks, gains, leaderId, oldLeaderId: byScore(teams, old)[0] };
+  return { order, scores, ranks, leaderIds: cue.winnerIds, rises: Object.fromEntries(order.map((id) => [id, podium[ranks[id] - 1] ?? 0.12])) };
+}
+
+// Humores nas cenas de pontos: só o primeiro lugar faz a festa.
+function standingsMoods({ cue, plan, teams, standings }) {
+  const { ids, leaderIds = [], climbing = [] } = { ids: teams.map((team) => team.teamId), ...standings };
+  if (cue.scene === 'victory') {
+    // empate: ganham os empatados e não a sala toda
+    return leaderIds.length > 1 ? Object.fromEntries(ids.map((id) => [id, leaderIds.includes(id) ? 'win' : 'lose'])) : {};
+  }
+  if (cue.scene === 'intermission') return Object.fromEntries(ids.map((id) => [id, leaderIds.includes(id) ? 'win' : climbing.includes(id) && plan.after[id] > plan.old[id] ? 'correct' : 'idle']));
+  if (cue.scene !== 'scoreboard' || !plan) return {};
+  const alone = plan.best.length < ids.length;
+  return Object.fromEntries(ids.map((id) => {
+    if (cue.ms < plan.landed[id]) return [id, 'idle'];
+    if (plan.signed && plan.points[id] < 0) return [id, 'wrong'];
+    return [id, plan.signed && alone && plan.best.includes(id) ? 'correct' : 'idle'];
+  }));
 }
 
 export function useShowDirector({ game, round, gameResult }) {
@@ -263,15 +268,20 @@ export function useShowDirector({ game, round, gameResult }) {
   const lastQuestion = useStore((s) => s.lastQuestion);
   const baseline = useRoundBaseline(round, teams);
 
-  const phaseKey = `${game?.phase}-${round?.phaseId ?? summary?.roundType ?? ''}-${gameResult ? 'fim' : ''}`;
-  const beat = useBeats(phaseKey, round, beatsFor({ game, round, gameResult }), !!game?.paused);
-  const cue = useMemo(() => direct({ game, round, gameResult, beat }), [game, round, gameResult, beat]);
+  const before = baselineScores(baseline, round?.roundType ?? summary?.roundType);
+  const plan = useMemo(() => planFor({ game, round, gameResult, teams, before }), [game, round, gameResult, teams, before]);
+  const clockRound = useMemo(() => round || breakPhase(summary), [round, summary]);
+  const spoken = useHostCue();
+
+  const phaseKey = `${game?.phase}-${clockRound.phaseId}-${gameResult ? 'fim' : ''}`;
+  const beat = useBeats(phaseKey, clockRound, beatsFor({ game, round, gameResult, plan }), !!game?.paused);
+  const cue = useMemo(() => direct({ game, round, gameResult, beat, plan, spoken }), [game, round, gameResult, beat, plan, spoken]);
   const podiums = useMemo(
     () => podiumStates({ round, gameResult, teams, answeredTeamIds, buzzQueue, drain }),
     [round, gameResult, teams, answeredTeamIds, buzzQueue, drain]
   );
 
-  const cueKey = `${cue.scene}-${round?.roundType}-${round?.phase}-${round?.questionNumber}-${beat}-${!!round?.phaseData?.done}`;
+  const cueKey = `${cue.scene}-${round?.roundType}-${round?.phase}-${round?.questionNumber}-${plan ? `${cue.said?.key}${cue.said?.revealed}` : beat}-${!!round?.phaseData?.done}`;
   const delivering = useTimedLine(cueKey, cue.talkMs) && !game?.paused;
   const flapping = useTimedLine(`boca-${cueKey}`, Math.min(cue.talkMs, FLAP_MS)) && !game?.paused;
   const speaking = useHostSpeaking();
@@ -282,35 +292,28 @@ export function useShowDirector({ game, round, gameResult }) {
   // o apresentador olha para quem tem o buzz (ou para a equipa em destaque)
   const buzzedId = teams.find((team) => podiums[team.teamId]?.status === 'buzzed')?.teamId;
 
-  const standings = useMemo(() => {
-    const roundType = round?.roundType ?? summary?.roundType;
-    return standingsFor({ cue, teams, before: baseline?.roundType === roundType ? baseline?.scores : null, gameResult });
-  }, [cue, teams, baseline, round?.roundType, summary, gameResult]);
+  const standings = useMemo(() => standingsFor({ cue, plan, teams, gameResult }), [cue, plan, teams, gameResult]);
 
   const data = round?.phaseData;
   // cofres das Apostas: também na pergunta e no reveal, se não houver imagem a ocupar o ecrã
   const safes = cue.scene === 'stakes' || (cue.scene === 'question' && round.roundType === 'highStakes' && !visualMedia);
-  const plan = useMemo(
+  const stage = useMemo(
     () => formation(cue.scene, { teams, order: standings?.order || [], landed: cue.landed, chooserId: data?.chooserTeamId, thiefId: data?.thiefTeamId }),
     [cue, teams, standings, data]
   );
 
   // humores próprios da cena por cima do estado do pódio
   const slots = useMemo(() => {
-    const moods = {};
+    const moods = standingsMoods({ cue, plan, teams, standings });
     if (cue.scene === 'category' && cue.landed) moods[data?.chooserTeamId] = data?.chosen ? 'win' : 'buzz';
     if (cue.scene === 'steal') {
       moods[data?.thiefTeamId] = data?.done && !data.done.skipped ? 'win' : 'answered';
       if (data?.done?.victimId) moods[data.done.victimId] = 'wrong';
     }
-    if (cue.scene === 'intermission' && standings?.leaderId) moods[standings.leaderId] = 'win';
-    if (cue.scene === 'scoreboard') {
-      for (const [id, gain] of Object.entries(standings?.gains || {})) moods[id] = gain > 0 ? 'correct' : gain < 0 ? 'wrong' : 'idle';
-    }
-    return Object.fromEntries(Object.entries(plan.slots).map(([id, slot]) => [id, moods[id] ? { ...slot, mood: moods[id] } : slot]));
-  }, [cue, plan, standings, data]);
+    return Object.fromEntries(Object.entries(stage.slots).map(([id, slot]) => [id, moods[id] ? { ...slot, mood: moods[id] } : slot]));
+  }, [cue, plan, stage, standings, teams, data]);
 
-  let shot = plan.shot || cue.shot;
+  let shot = stage.shot || cue.shot;
   if (visualMedia) shot = 'questionMedia';
   else if (safes && cue.scene === 'question') shot = 'questionStakes';
   if (cue.stageType) shot = cue.shot;
@@ -324,11 +327,12 @@ export function useShowDirector({ game, round, gameResult }) {
     talking,
     podiums,
     slots,
-    host: plan.host,
+    host: stage.host,
     standings,
+    clockRound,
     safes,
-    line: hostLine({ cue, round, teams, game, gameResult, standings }),
+    line: hostLine({ cue, round, teams, game, gameResult, spoken }),
     focusTeamId: buzzedId ?? cue.focusTeamId,
-    finale: cue.scene === 'victory' ? (cue.focusTeamId ? 'winner' : 'draw') : undefined,
+    finale: cue.scene === 'victory' ? (cue.winnerIds.length ? 'winner' : 'draw') : undefined,
   };
 }

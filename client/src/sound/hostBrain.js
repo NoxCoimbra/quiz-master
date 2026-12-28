@@ -4,6 +4,9 @@
 import { S2C, Phase } from '../net/protocol.js';
 import { T, unmaskAt } from './stageCues.js';
 import { BEAT as SALTO } from '../display3d/rounds/salto/timeline.js';
+import { spokenName } from './nameSpeaker.js';
+import { listNames, planClimb, planRace, speechOf } from '../display3d/standings.js';
+import { winnersOf } from '../state/winners.js';
 
 // Quantas variantes há de cada grupo (grupo-1 … grupo-n)
 const VARIANTS = {
@@ -31,8 +34,10 @@ const REVEAL_DELAY = { ordering: 6400, interprete: 1000, wheel: 1800, dart: 1300
 const revealDelay = ({ roundType, phaseData }) =>
   roundType === 'salto' ? (phaseData?.revealMs || 0) * (SALTO.result + 0.02) : REVEAL_DELAY[roundType] || 0;
 
-// say(ids, { prio, delay }) · getState() → { teams, game, answeredTeamIds, lastQuestion }
-export function createHostBrain({ say: sayNow, stop, getState, random = Math.random }) {
+// say(falas, { prio, delay }) — uma fala é um id ou um passo com hora marcada (ver
+// SoundManager.say) · getState() → { teams, game, show, answeredTeamIds, lastQuestion } ·
+// roundStart(tipo) → pontos de cada equipa à entrada da ronda, ou null
+export function createHostBrain({ say: sayNow, stop, getState, roundStart = () => null, random = Math.random }) {
   const say = sayNow;
   const bags = new Map(); // grupo -> variantes por usar (não repete até esgotar)
   const pick = (group) => {
@@ -109,7 +114,14 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
     if (chance(0.5)) say([pick('alguns')], { prio: REACT });
   }
 
-  // ── classificação no fim da ronda ──────────────────────────────────
+  // ── placar e classificação: os nomes das equipas ───────────────────
+  const nameOf = (id) => spokenName(team(id)?.name);
+  const standings = (type) => {
+    const { teams } = getState();
+    return { ids: teams.map((t) => t.teamId), before: roundStart(type), after: Object.fromEntries(teams.map((t) => [t.teamId, t.score])) };
+  };
+
+  // ── comentário à classificação (só quando há tempo: modo com anfitrião) ──
   function tableLine(board) {
     if (!board || board.length < 2) return pick('tabela');
     const [first, second] = board;
@@ -284,6 +296,7 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
     },
 
     [S2C.ROUND_STARTED]({ type }) {
+      stop(); // a classificação pode ter ficado a meio (avançaram à mão)
       newRound(type);
       const opening = game.started ? [] : [pick('inicio')];
       game.started = true;
@@ -336,7 +349,10 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
           return onReveal(p);
         case Phase.SCOREBOARD:
           if (data.isFinale) return undefined; // fala no game:ended
-          return say([`fim-${p.roundType}`, tableLine(data.leaderboard)], { prio: KEY, delay: 500 });
+          return say(
+            [{ id: `fim-${p.roundType}`, at: 500 }, ...speechOf(planRace({ ...standings(p.roundType), recap: !!data.recap?.length }), nameOf)],
+            { prio: KEY }
+          );
         default:
           return undefined;
       }
@@ -415,12 +431,28 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
       }
     },
 
-    [S2C.ROUND_ENDED]() {
+    [S2C.ROUND_ENDED]({ summary } = {}) {
+      const plan = planClimb(standings(summary?.roundType ?? mem.type));
       newRound();
-      say([pick('intervalo')], { prio: BANTER, delay: 9000, unless: () => getState().game?.phase !== 'intermission' });
+      say(speechOf(plan, nameOf), { prio: KEY });
+      // em espetáculo a ronda seguinte vem já a seguir; à mão, há que encher o silêncio
+      const comment = tableLine([...getState().teams].sort((a, b) => b.score - a.score));
+      if (getState().show?.running) return;
+      say([comment, { id: pick('intervalo'), at: 14000 }], {
+        prio: REACT,
+        delay: plan.totalMs,
+        unless: () => getState().game?.phase !== 'intermission' || !!getState().show?.running,
+      });
     },
-    [S2C.GAME_ENDED]({ endedBy } = {}) {
-      say([`fim-${endedBy || 'finalCountdown'}`, pick('vitoria'), 'vitoria-ultimo', 'despedida'], { prio: KEY, delay: 2500 });
+    [S2C.GAME_ENDED](result = {}) {
+      const winners = winnersOf(result);
+      // sem endedBy a final foi saltada: não há contagem de que falar
+      const outro = result.endedBy ? [`fim-${result.endedBy}`] : [];
+      const names = listNames(winners.map((one) => spokenName(one.name)).filter(Boolean));
+      const crown = winners.length > 0 && winners.length <= 3
+        ? [{ id: winners.length > 1 ? 'placar-campeoes' : 'placar-campeao', name: names, cue: 'champion' }]
+        : [];
+      say([...outro, ...crown, pick('vitoria'), 'vitoria-ultimo', 'despedida'], { prio: KEY, delay: 2500 });
       newGame();
     },
     [S2C.GAME_RESET]() {

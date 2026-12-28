@@ -14,10 +14,10 @@ module.exports = {
     reveal: 6500,
     vote: 10500, // Batoteiro: setas voto a voto + holofote (até ~6 s com 8 equipas) + ler
     stealPick: 5500, // Ladrão: roubo consumado
-    scoreboard: 8000,
-    // classificação geral. Abaixo de 9 s: aos 9 s o apresentador começa a encher
-    // chouriços (intervalo-*), o que só interessa quando se espera por alguém
-    intermission: 8500,
+    // placar e classificação: a TV encena-os (client/src/display3d/standings.js) e o
+    // teste standings.test.js avisa se a encenação deixar de caber aqui
+    scoreboard: 13000,
+    intermission: { baseMs: 8600, perTeamMs: 600 },
     default: 8000, // qualquer outra fase sem prazo
   },
   // ── voz do apresentador ───────────────────────────────────────────────
@@ -44,7 +44,7 @@ module.exports = {
       ordering: 4300, pointThief: 5300, reflex: 4000, salto: 5800, theFloor: 4900,
       wheel: 6900,
     },
-    tableMs: 6700, // tabela-*: o comentário à classificação, logo a seguir
+    roundBestMs: 4500, // placar-ronda-*: quem mais faturou, com o nome, logo a seguir
   },
   // reveals que trazem revealMs (a TV anima esse tempo): nunca menos do que isso + isto
   revealBeatMs: 3000,
@@ -59,7 +59,7 @@ module.exports = {
     theFloor: { reveal: 8500 }, // as casas viram uma a uma
     bomb: { reveal: 7000 },
     wheel: { reveal: 7500 }, // moedas + efeito da roleta
-    reflex: { scoreboard: 14000 }, // recap dos 20 pares
+    reflex: { scoreboard: 17000 }, // primeiro o quadro dos 20 pares
   },
 
   // ── redes de segurança ────────────────────────────────────────────────

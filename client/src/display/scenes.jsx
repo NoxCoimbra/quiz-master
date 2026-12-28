@@ -11,6 +11,8 @@ import { StageShell } from './StageShell';
 import { LeaderboardBars } from './LeaderboardBars';
 import { NightHighlights } from '../profiles/NightHighlights';
 import { RecordTicker } from '../profiles/RecordTicker';
+import { listNames } from '../display3d/standings';
+import { winnersOf } from '../state/winners';
 import { t } from '../i18n';
 
 // Cartão branco com o QR + URL de entrada (partilhado pela TV clássica e a animada).
@@ -223,7 +225,7 @@ export function IntermissionScene() {
 
 // ── Vitória final ─────────────────────────────────────────────────────
 export function VictoryScene({ gameResult }) {
-  const winner = gameResult?.winner;
+  const winners = winnersOf(gameResult);
   const leaderboard = gameResult?.finalLeaderboard || [];
 
   useEffect(() => {
@@ -243,13 +245,15 @@ export function VictoryScene({ gameResult }) {
 
   return (
     <StageShell bodyClassName="gap-10">
-      {winner && (
+      {winners.length > 0 && (
         <div className="flex flex-col items-center gap-4">
           <div className="rounded-full border border-accent/50 bg-accent/10 px-6 py-2 text-sm font-bold uppercase tracking-[0.35em] text-accent animate-pop-in">
-            {t('Campeões da noite', 'Champions of the night')}
+            {winners.length > 1 ? t('Empate no topo!', 'Tie at the top!') : t('Campeões da noite', 'Champions of the night')}
           </div>
-          <SceneTitle title={winner.name} />
-          <TeamAvatar team={winner} size="xl" />
+          <SceneTitle title={listNames(winners.map((team) => team.name), t('e', 'and'))} />
+          <div className="flex gap-6">
+            {winners.map((team) => <TeamAvatar key={team.teamId} team={team} size={winners.length > 3 ? 'md' : 'xl'} />)}
+          </div>
         </div>
       )}
       {/* lado a lado: com 8 equipas não sobra altura por baixo */}

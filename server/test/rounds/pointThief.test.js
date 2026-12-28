@@ -194,3 +194,34 @@ test('ladrão: com uma equipa só, o 2.º bloco arranca mesmo assim', () => {
   assert.equal(h.round.phase, Phase.SCOREBOARD);
   assert.ok(h.round.isFinished());
 });
+
+test('ladrão: só se rouba a quem tem pontos', () => {
+  const h = createRoundHarness(PointThiefRound, 'pointThief', { teams: 3 });
+  const [t1, t2, t3] = h.teamIds;
+  h.state.getTeam(t3).score = 20;
+  startToQuestion(h);
+  h.round.onBuzz(t1);
+  h.round.onAnswer(t1, correctOf(h));
+  h.clock.advance(3500);
+  assert.deepEqual(h.lastEvent('round:phase').phaseData.candidates.map((c) => c.teamId), [t3]);
+  assert.equal(h.round.onPick(t1, { kind: 'victim', value: t2 }).reason, 'vitima_sem_pontos');
+  assert.equal(h.round.stealDone, null);
+  assert.ok(h.round.onPick(t1, { kind: 'victim', value: t3 }).accepted);
+  assert.equal(h.lastEvent('steal:done').amount, 20);
+});
+
+test('ladrão: ninguém tem pontos → o roubo é saltado com aviso e a ronda segue', () => {
+  const h = createRoundHarness(PointThiefRound, 'pointThief', { teams: 3 });
+  startToQuestion(h);
+  h.round.onBuzz(h.teamIds[0]);
+  h.round.onAnswer(h.teamIds[0], correctOf(h));
+  h.clock.advance(3500);
+  const { phaseData } = h.lastEvent('round:phase');
+  assert.equal(h.round.phase, Phase.STEAL_PICK);
+  assert.deepEqual(phaseData.done, { skipped: true, reason: 'sem_pontos' });
+  assert.equal(h.lastEvent('steal:done'), undefined);
+  assert.equal(h.round.getPrivateFor(h.teamIds[0]).canSteal, false);
+  assert.equal(h.state.getTeam(h.teamIds[0]).score, 15);
+  h.round.onAdminNext();
+  assert.equal(h.round.phase, Phase.QUESTION);
+});

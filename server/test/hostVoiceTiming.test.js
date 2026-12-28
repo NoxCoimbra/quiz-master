@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 const gameConfig = require('../src/config/gameConfig');
 
 // O modo espetáculo não ouve a TV: confia em showConfig.voice. Se alguém voltar a
@@ -46,5 +47,19 @@ test('showConfig.voice: nenhuma fala é mais comprida do que o que lá está', (
     assert.ok(voice.outroMs[type] >= lineMs(`fim-${type}`), `fim-${type} dura ${lineMs(`fim-${type}`)} ms`);
   }
   assert.ok(voice.openingMs >= longest('inicio'), `inicio-* chega a ${longest('inicio')} ms`);
-  assert.ok(voice.tableMs >= longest('tabela'), `tabela-* chega a ${longest('tabela')} ms`);
+});
+
+// As frases que levam um nome a seguir têm lugar marcado na encenação dos pontos.
+// As que ainda não têm gravação são saltadas em silêncio pela TV: aqui também.
+test('classificação: as frases gravadas cabem no tempo guardado para elas', async () => {
+  const { PHRASE_MS } = await import(pathToFileURL(path.join(__dirname, '../../client/src/display3d/standings.js')).href);
+  const recorded = (id) => [path.join(VOICE_DIR, `${id}.mp3`), path.join(VOICE_DIR, 'tts', `${id}.mp3`)].some((file) => fs.existsSync(file));
+  const slots = {
+    ronda: ['placar-ronda-1', 'placar-ronda-2', 'placar-ronda-empate'], subida: ['placar-subida'],
+    terceiro: ['placar-terceiro-1', 'placar-terceiro-2'], segundo: ['placar-segundo-1', 'placar-segundo-2'],
+    primeiro: ['placar-primeiro-1', 'placar-primeiro-2', 'placar-primeiro-empate'],
+  };
+  for (const [slot, ids] of Object.entries(slots)) {
+    for (const id of ids.filter(recorded)) assert.ok(lineMs(id) <= PHRASE_MS[slot] + 500, `${id} dura ${lineMs(id)} ms, só há ${PHRASE_MS[slot]}`);
+  }
 });

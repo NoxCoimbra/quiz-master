@@ -243,8 +243,11 @@ class Game {
     this.syncAll();
   }
 
-  endGame(result) {
-    const highlights = this._record((recorder) => recorder.finish(result.winner?.teamId ?? null));
+  // result: { winner, winners?, finalLeaderboard, endedBy? }. `winners` tem mais do que
+  // uma equipa só em caso de empate; `winner` é sempre a primeira (ou null).
+  endGame({ winner = null, winners = winner ? [winner] : [], ...rest }) {
+    const result = { winner: winner || winners[0] || null, winners, ...rest };
+    const highlights = this._record((recorder) => recorder.finish(winners.map((team) => team.teamId)));
     this._teardownRound();
     this.phase = 'ended';
     this.gameResult = { ...result, highlights }; // { awards, unlocks } | null

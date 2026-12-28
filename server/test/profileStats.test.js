@@ -35,6 +35,14 @@ test('vitórias só contam em jogos acabados; o resto do que se jogou conta semp
   assert.deepEqual([stats.games, stats.finishedGames, stats.wins, stats.winRate, stats.correct], [2, 1, 1, 1, 2]);
 });
 
+test('empate no topo: a vitória é de todos os que empataram', () => {
+  const tied = { ...game('afonso', { afonso: 40, bia: 40, caio: 5 }, [round('fastFinger', { afonso: 40, bia: 40, caio: 5 })]), winnerTeamIds: ['afonso', 'bia'] };
+  assert.deepEqual(['afonso', 'bia', 'caio'].map((id) => profileStats(id, [tied]).wins), [1, 1, 0]);
+  const [rival] = rivalries('afonso', [tied], profiles);
+  assert.deepEqual([rival.games, rival.ahead, rival.behind], [1, 0, 0]);
+  assert.deepEqual(hallOfFame(profiles, [tied]).games[0].winnerTeamIds, ['afonso', 'bia']);
+});
+
 test('melhor modo e melhor categoria não se deixam enganar por um golpe de sorte', () => {
   const steady = repeat(6, () => game('bia', { afonso: 1, bia: 2 }, [
     round('wheel', { afonso: 30, bia: 10 }, repeat(5, () => answer('afonso', true, 3000, 'Cinema'))),

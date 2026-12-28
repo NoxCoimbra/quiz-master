@@ -118,7 +118,7 @@ export function formation(scene, { teams, order, landed, chooserId, thiefId }) {
       return {
         slots,
         host: { position: [half + 0.15, 0, 0.3], rotationY: -0.35 },
-        shot: { center: [0, 2.6, 0], width, depth: 0.7, height: 5.5, elevation: 0.05, region: TITLED },
+        shot: { center: [0, 3, 0], width, depth: 0.7, height: 6.3, elevation: 0.05, region: TITLED },
       };
     }
     case 'victory': {

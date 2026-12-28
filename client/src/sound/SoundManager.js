@@ -5,6 +5,8 @@
 // (política de autoplay): o SoundGate trata disso.
 
 import { TEAM_SOUNDS } from '../lib/teamSoundCatalog';
+import { createNameSpeaker } from './nameSpeaker';
+import { createPausableTimers } from './pausableTimers';
 
 // cue → nome do ficheiro opcional em /media/sons/ui/
 const CUE_FILES = {
@@ -89,7 +91,9 @@ class SoundManager {
     this.voice = null; // sessão de fala atual
     this.held = null; // fala interrompida pela pausa do jogo
     this.speaking = false; // há MESMO voz a sair (para a boca do boneco 3D)
-    this.speakingListeners = new Set();
+    this.speakingListeners = new Set(); // avisados quando muda `speaking` ou `cue`
+    this.cue = null; // deixa que está a ser dita (standings.js): o balão segue-a
+    this.names = createNameSpeaker();
   }
 
   unlock() {
@@ -111,6 +115,7 @@ class SoundManager {
     }
     this.master = this.bus.sfx; // destino dos sons sintetizados
     this.enabled = true;
+    this.names.warm();
     this._discoverFiles();
     this._loadTeamSounds();
     this._syncBed();
@@ -164,34 +169,111 @@ class SoundManager {
   _setSpeaking(on) {
     if (this.speaking === on) return;
     this.speaking = on;
+    this._notifyVoice();
+  }
+
+  _setCue(cue) {
+    if (this.cue === cue) return;
+    this.cue = cue;
+    this._notifyVoice();
+  }
+
+  _notifyVoice() {
     this.speakingListeners.forEach((listener) => listener());
   }
 
   // ── apresentador ───────────────────────────────────────────────────
   // Diz as falas de seguida. As que não têm ficheiro são saltadas em silêncio.
   // Quem chama decide prioridades (ver useHost); aqui só há uma voz de cada vez.
-  async say(ids, { onEnd } = {}) {
+  // Cada fala é um id ou um passo com hora marcada, em ms desde o say():
+  //   { id?, name?, at?, nameAt?, by?, cue? } — a frase gravada em `at` e a seguir o
+  //   nome, dito pelo browser, em `nameAt`; passado `by` já não vale a pena dizê-la.
+  async say(lines, { onEnd } = {}) {
     if (!this.enabled || !this.prefs.voice) return void onEnd?.();
     const previous = this.voice; // (a que está em espera pela pausa fica)
     if (previous) {
       this._silence();
       this._endVoice(previous);
     }
-    const session = { audio: null, cancelled: false, onEnd };
+    const session = { audio: null, naming: null, cancelled: false, onEnd, startedAt: Date.now(), heldAt: null, timers: createPausableTimers() };
     this.voice = session;
-    for (const id of ids) {
-      for (const dir of VOICE_DIRS) {
-        const url = `${dir}/${id}.mp3`;
-        if (this.missingVoice.has(url)) continue;
-        const played = await this._speak(session, url);
-        if (session.cancelled) return;
-        if (played) break;
-        this.missingVoice.add(url);
-      }
+    lines.slice(1).forEach((line) => this._prepare(typeof line === 'string' ? line : line.id));
+    for (const line of lines) {
+      const { id, name, at, nameAt, by, cue = null } = typeof line === 'string' ? { id: line } : line;
+      if (at !== undefined) await this._until(session, at);
+      if (session.cancelled) return;
+      if (by !== undefined && Date.now() - session.startedAt > by) continue;
+      this._setCue(cue);
+      if (id) await this._speakLine(session, id);
+      if (session.cancelled) return;
+      if (!name) continue;
+      if (nameAt !== undefined) await this._until(session, nameAt);
+      if (session.cancelled) return;
+      if (cue) this._setCue(`${cue}!`);
+      await this._speakName(session, name);
+      if (session.cancelled) return;
     }
     if (this.voice === session) this.voice = null;
+    this._setCue(null);
     this._duck(false);
     onEnd?.();
+  }
+
+  // Traz já as falas seguintes: à hora delas não se perde tempo à procura do ficheiro.
+  _prepare(id) {
+    if (!id) return;
+    const next = VOICE_DIRS.map((dir) => `${dir}/${id}.mp3`).find((url) => !this.missingVoice.has(url));
+    if (!next) return;
+    const probe = new Audio();
+    probe.preload = 'auto';
+    probe.onerror = () => {
+      this.missingVoice.add(next);
+      this._prepare(id);
+    };
+    probe.src = next;
+  }
+
+  async _speakLine(session, id) {
+    for (const dir of VOICE_DIRS) {
+      const url = `${dir}/${id}.mp3`;
+      if (this.missingVoice.has(url)) continue;
+      const played = await this._speak(session, url);
+      if (session.cancelled || played) return;
+      this.missingVoice.add(url);
+    }
+  }
+
+  // Espera pela hora marcada (a pausa do jogo não conta).
+  _until(session, at) {
+    const wait = at - (Date.now() - session.startedAt);
+    if (wait <= 0) return Promise.resolve();
+    if (wait > 700) this._duck(false); // silêncio comprido: a música volta
+    return new Promise((resolve) => {
+      session.release = resolve;
+      session.timers.set(resolve, wait);
+    });
+  }
+
+  _speakName(session, name) {
+    return new Promise((resolve) => {
+      session.release = resolve;
+      const start = () => {
+        const naming = { start, voice: null };
+        session.naming = naming;
+        naming.voice = this.names.speak(name, {
+          onStart: () => {
+            this._duck(true);
+            this._setSpeaking(true);
+          },
+          onEnd: () => {
+            session.naming = null;
+            this._setSpeaking(false);
+            resolve();
+          },
+        });
+      };
+      start();
+    });
   }
 
   _speak(session, url) {
@@ -205,6 +287,7 @@ class SoundManager {
         this._setSpeaking(true);
       };
       audio.onended = () => {
+        session.audio = null; // retomar uma pausa não a pode repetir
         if (!session.cancelled) this._setSpeaking(false);
         resolve(true);
       };
@@ -216,6 +299,8 @@ class SoundManager {
   _endVoice(session) {
     if (!session) return;
     session.cancelled = true;
+    session.timers.clear();
+    session.naming?.voice?.cancel();
     session.audio?.pause();
     session.release?.();
     session.onEnd?.();
@@ -223,6 +308,7 @@ class SoundManager {
 
   _silence() {
     this.voice = null;
+    this._setCue(null);
     this._setSpeaking(false);
     this._duck(false);
   }
@@ -240,7 +326,11 @@ class SoundManager {
   holdVoice() {
     if (!this.voice || this.held) return;
     this.held = this.voice;
+    this.held.heldAt = Date.now();
+    this.held.timers.pause();
     this.held.audio?.pause();
+    this.held.naming?.voice?.cancel(); // diz-se outra vez ao retomar
+    this.held.cue = this.cue;
     this._silence();
   }
 
@@ -251,7 +341,11 @@ class SoundManager {
     this.stopVoice();
     if (!session) return false;
     this.voice = session;
-    session.audio?.play().catch(() => {});
+    session.startedAt += Date.now() - session.heldAt;
+    session.timers.resume();
+    this._setCue(session.cue);
+    if (session.naming) session.naming.start();
+    else session.audio?.play().catch(() => {});
     return true;
   }
 

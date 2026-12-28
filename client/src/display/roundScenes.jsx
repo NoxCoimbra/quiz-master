@@ -160,7 +160,7 @@ function PointThiefScene({ round }) {
           </>
         ) : done.skipped ? (
           <div className="text-center animate-pop-in">
-            <h1 className="font-display text-question text-white/60">{t('O ladrão adormeceu — ninguém foi roubado', 'The thief dozed off — nobody got robbed')}</h1>
+            <h1 className="font-display text-question text-white/60">{done.reason === 'sem_pontos' ? t('Ninguém tem pontos para roubar', 'Nobody has any points to steal') : t('O ladrão adormeceu — ninguém foi roubado', 'The thief dozed off — nobody got robbed')}</h1>
           </div>
         ) : (
           <div className="flex items-center gap-12 animate-pop-in">

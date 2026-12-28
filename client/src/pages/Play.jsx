@@ -125,8 +125,11 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       return <RevealScreen reveal={round.phaseData} myTeamId={identity?.teamId} />;
 
     case Phase.STEAL_PICK: {
-      const { thiefName, thiefTeamId, done, amount } = round.phaseData || {};
+      const { thiefName, thiefTeamId, done, amount, candidates = [] } = round.phaseData || {};
       if (done) {
+        if (done.reason === 'sem_pontos') {
+          return <WaitingScreen title={t('Não há nada para roubar', 'Nothing to steal')} subtitle={t('Mais ninguém tem pontos', 'Nobody else has any points')} tone="muted" />;
+        }
         if (done.skipped) {
           return <WaitingScreen title={t('Ninguém foi roubado', 'Nobody got robbed')} subtitle={t('O ladrão adormeceu', 'The thief fell asleep')} tone="muted" />;
         }
@@ -148,6 +151,7 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
             subtitle={t('Escolhe a vítima', 'Pick your victim')}
             deadline={round.deadline}
             totalMs={round.durationMs}
+            excludeTeamIds={teams.filter((team) => !candidates.some((c) => c.teamId === team.teamId)).map((team) => team.teamId)}
           />
         );
       }
