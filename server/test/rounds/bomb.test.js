@@ -116,6 +116,21 @@ test('bomba: rastilho durante o salto apanha quem TEM a bomba nesse instante', (
   assert.equal(h.state.getTeam(other).score, 60, 'quem segura no momento da explosão leva o castigo');
 });
 
+test('bomba: rastilho gasto com a bomba no ar → rebenta nas mãos de quem a apanha', () => {
+  const h = createRoundHarness(BombRound, 'bomb', { teams: 2, configOverrides: { fuseMinMs: 5000, fuseMaxMs: 5001 } });
+  const holder = startBomb(h);
+  const other = h.teamIds.find((id) => id !== holder);
+  // responde meio segundo antes de o rastilho acabar
+  const left = h.round.ctx.timers.deadline('round:bomb:fuse') - h.clock.now();
+  h.clock.advance(left - 500);
+  h.round.onAnswer(holder, correctOf(h));
+  h.clock.advance(510);
+  assert.equal(h.round.phase, Phase.PASS_PICK, 'ainda vai no ar');
+  h.clock.advance(h.roundCfg.passCatchMs - 510 + 5);
+  assert.equal(h.round.phase, Phase.REVEAL);
+  assert.equal(h.lastEvent('round:phase').phaseData.explosion.holderId, other);
+});
+
 test('bomba: última bomba explode → admin termina a ronda', () => {
   const h = createRoundHarness(BombRound, 'bomb', { teams: 2, configOverrides: { bombs: 1 } });
   startBomb(h);

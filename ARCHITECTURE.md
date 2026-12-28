@@ -159,6 +159,8 @@ Adicionar uma ronda = criar `src/rounds/XRound.js`, registá-la em
   apresentador diz): desenham-no `Podiums`/`useShowDirector` e diz-o `hostBrain`. O tempo que o
   servidor lhe dá está em `showConfig.dwell`; `server/test/standings.test.js` avisa se não chegar.
   Para o filmar: `node server/scripts/stage/standings.mjs <pasta> 8` (`VOZ=1` escreve o que se ouve).
+- O apresentador anda a pé de marca em marca; o que faz parado ou a falar sai de
+  `presenters/acting.js`. Não dança: dançar é só do primeiro lugar (`standingsMoods` em `players/moods.js`).
 - `locomotion.jsx` é o único sítio das cenas comuns que diz às personagens que andam.
 
 `O Chão Cai` (`chaoCai`) é a ronda de referência com as três camadas.

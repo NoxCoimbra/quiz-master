@@ -42,8 +42,9 @@ export function StudioShow({ show, teams, round, lockedIds, reducedMotion }) {
         mood={show.mood}
         talking={show.talking}
         lookAt={lookAt}
+        focusId={focus ? show.focusTeamId : null}
+        slots={slots}
         line={show.line}
-        glow={(THEME.lighting[show.lighting] || THEME.lighting.lobby).spotA}
         reducedMotion={reducedMotion}
       />
 

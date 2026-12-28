@@ -153,7 +153,7 @@ export function FinalCountdownStage({ round, gameResult, teams, reducedMotion })
         const locked = !over && (isReveal ? !!perTeam[id]?.answered : answeredTeamIds.includes(id));
         let mood = 'idle';
         if (dead) mood = 'wrong';
-        else if (over) mood = 'win';
+        else if (over) mood = winnerId ? 'dance' : 'clap';
         else if (isReveal) mood = perTeam[id]?.answered ? (perTeam[id].correct ? 'correct' : 'wrong') : 'idle';
         else if (cue) mood = cue.kind;
         else if (locked) mood = 'answered';

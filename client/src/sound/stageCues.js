@@ -14,7 +14,7 @@ export const T = {
   batoteiro: { arrowEvery: 380, arrow: 520, hunt: 2200 },
   interprete: { verdict: 900 },
   wheel: { spin: 4500, base: 500, effect: 1700 },
-  bomb: { header: 250, received: 1050, landed: 950 },
+  bomb: { release: 520, caught: 1100, landed: 950 },
 };
 
 // Pontos que se ouvem no momento da animação e não quando o servidor os soma.
@@ -122,7 +122,7 @@ export function stageCues({ phase, roundType, phaseData = {} }) {
     case 'vote':
       return vote(phaseData);
     case 'passPick':
-      return [[T.bomb.header, 'bombPass'], [T.bomb.received, 'thud']];
+      return [[T.bomb.release, 'bombPass'], [T.bomb.caught, 'thud']];
     case 'wheel':
       if (phaseData.landed) return [[0, 'reveal']];
       return phaseData.spun ? [[0, 'lever'], ...wheelTicks()] : [];

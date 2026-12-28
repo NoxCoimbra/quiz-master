@@ -4,7 +4,7 @@ import { t } from '../../../i18n';
 import { Banner, PANEL, QuestionBar } from '../hud';
 import { ChoiceAnswers } from '../choiceHudQuiz';
 
-// A Bomba: pergunta do portador em cima, opções em baixo. No salto e na
+// A Bomba: pergunta do portador em cima, opções em baixo. No passe e na
 // explosão a barra diz só o essencial — o resto vê-se na sala.
 export function BombHud({ round }) {
   const teams = useStore((s) => s.teams);
@@ -19,7 +19,7 @@ export function BombHud({ round }) {
       <div className={shell}>
         <QuestionBar
           kicker={data.isLastBomb ? t(`${kicker} · era a última`, `${kicker} · that was the last one`) : kicker}
-          text={t(`BUM! Rebentou em cima de ${nameOf(holderId) || holderName}`, `BOOM! It blew up on ${nameOf(holderId) || holderName}`)}
+          text={t(`BUM! Rebentou nas mãos de ${nameOf(holderId) || holderName}`, `BOOM! It blew up in the hands of ${nameOf(holderId) || holderName}`)}
           round={round}
           showTimer={false}
           right={<div className="shrink-0 rounded-2xl bg-danger px-6 py-3 font-display text-[clamp(1.6rem,2vw+0.6rem,3rem)] text-white animate-pop-in">−{penalty}</div>}
@@ -36,7 +36,7 @@ export function BombHud({ round }) {
             {t(`Resposta certa · ${data.fromName}`, `Correct answer · ${data.fromName}`)}
           </div>
           <h1 className="font-display text-[clamp(1.5rem,1.9vw+0.7rem,3.1rem)] leading-[1.12] text-white">
-            {t('A bomba salta para ', 'The bomb jumps to ')}
+            {t('A bomba voa para ', 'The bomb flies to ')}
             <span className="text-accent">{nameOf(data.toId) || data.toName}</span>!
           </h1>
         </div>

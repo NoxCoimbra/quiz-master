@@ -6,6 +6,7 @@ import { useHostCue, useHostSpeaking } from '../sound/useHostSpeaking';
 import { useStore } from '../state/store';
 import { formation } from './formation';
 import { hostLine } from './hostLines';
+import { standingsMoods } from './players/moods';
 import { stageFor } from './rounds';
 import { RECAP_MS, boardAt, cueAt, placeOf, planClimb, planRace } from './standings';
 import { baselineScores, readBaseline, saveBaseline } from '../state/roundBaseline';
@@ -242,14 +243,17 @@ export function standingsFor({ cue, plan, teams, gameResult }) {
   return { order, scores, ranks, leaderIds: cue.winnerIds, rises: Object.fromEntries(order.map((id) => [id, podium[ranks[id] - 1] ?? 0.12])) };
 }
 
-// Humores nas cenas de pontos: só o primeiro lugar faz a festa.
-function standingsMoods({ cue, plan, teams, standings }) {
+// Humores nas cenas de pontos: só o primeiro lugar dança, e só depois de se saber quem é.
+export function sceneMoods({ cue, plan, teams, standings }) {
   const { ids, leaderIds = [], climbing = [] } = { ids: teams.map((team) => team.teamId), ...standings };
   if (cue.scene === 'victory') {
-    // empate: ganham os empatados e não a sala toda
-    return leaderIds.length > 1 ? Object.fromEntries(ids.map((id) => [id, leaderIds.includes(id) ? 'win' : 'lose'])) : {};
+    if (!leaderIds.length) return {};
+    return Object.fromEntries(ids.map((id) => [id, leaderIds.includes(id) ? 'dance' : 'clap']));
   }
-  if (cue.scene === 'intermission') return Object.fromEntries(ids.map((id) => [id, leaderIds.includes(id) ? 'win' : climbing.includes(id) && plan.after[id] > plan.old[id] ? 'correct' : 'idle']));
+  if (cue.scene === 'intermission' && plan) {
+    if (leaderIds.length) return standingsMoods({ scores: plan.after });
+    return Object.fromEntries(ids.map((id) => [id, climbing.includes(id) && plan.after[id] > plan.old[id] ? 'correct' : 'idle']));
+  }
   if (cue.scene !== 'scoreboard' || !plan) return {};
   const alone = plan.best.length < ids.length;
   return Object.fromEntries(ids.map((id) => {
@@ -304,7 +308,7 @@ export function useShowDirector({ game, round, gameResult }) {
 
   // humores próprios da cena por cima do estado do pódio
   const slots = useMemo(() => {
-    const moods = standingsMoods({ cue, plan, teams, standings });
+    const moods = sceneMoods({ cue, plan, teams, standings });
     if (cue.scene === 'category' && cue.landed) moods[data?.chooserTeamId] = data?.chosen ? 'win' : 'buzz';
     if (cue.scene === 'steal') {
       moods[data?.thiefTeamId] = data?.done && !data.done.skipped ? 'win' : 'answered';

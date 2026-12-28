@@ -12,7 +12,7 @@ const POSES = {
   thinking: { left: [0.1, 0.55, 1.5], right: [0.1, 0.9, 2.1], brow: -0.02, tilt: 0.2, nod: -0.08, bob: 0.015, smile: 0.3 },
   correct: { left: [0.4, 0.6, 1.2], right: [0.5, 2.6, 0.2], brow: 0.07, tilt: -0.08, nod: -0.1, bob: 0.09, smile: 1.1 },
   wrong: { left: [0.6, 0.3, 1.5], right: [0.6, 0.3, 1.5], brow: -0.05, tilt: -0.2, nod: 0.2, bob: 0.01, smile: -0.7 },
-  celebrate: { left: [0.6, 2.7, 0.2], right: [0.6, 2.7, 0.2], brow: 0.08, tilt: 0, nod: -0.12, bob: 0.16, smile: 1.2 },
+  celebrate: { left: [0.1, 0.9, 1.1], right: [0.1, 0.9, 1.1], brow: 0.08, tilt: 0, nod: -0.05, bob: 0.03, smile: 1.2 },
   taunt: { left: [0.75, 0, 1.7], right: [0.3, 1.2, 0.9], brow: 0.05, tilt: 0.16, nod: 0.04, bob: 0.03, smile: 0.9 },
 };
 // humores em que os braços gesticulam ao falar / abanam
@@ -45,7 +45,7 @@ function Arm({ side, armRef, elbowRef }) {
   );
 }
 
-export function PlaceholderHost({ mood = 'idle', talking = false, lookAt = null }) {
+export function PlaceholderHost({ mood = 'idle', talking = false, motion = null }) {
   const root = useRef(null);
   const body = useRef(null);
   const head = useRef(null);
@@ -62,6 +62,7 @@ export function PlaceholderHost({ mood = 'idle', talking = false, lookAt = null 
   useFrame(({ clock }, rawDelta) => {
     if (!root.current || !head.current) return;
     const time = clock.elapsedTime;
+    const { look: lookAt = null, speed = 0 } = motion?.current || {};
     const pose = POSES[mood] || POSES.idle;
     const k = 1 - Math.exp(-7 * Math.min(rawDelta, 0.1));
     const to = (object, key, value) => {
@@ -69,9 +70,10 @@ export function PlaceholderHost({ mood = 'idle', talking = false, lookAt = null 
     };
 
     // respiração + saltinhos
-    const lively = mood === 'celebrate' || mood === 'correct';
+    const lively = mood === 'correct';
     const beat = lively ? Math.abs(Math.sin(time * 6)) : (Math.sin(time * 1.9) + 1) / 2;
-    to(body.current.position, 'y', beat * pose.bob);
+    // sem pernas articuladas: a andar, dá só o balanço dos passos
+    to(body.current.position, 'y', speed ? Math.abs(Math.sin(time * 7)) * 0.05 : beat * pose.bob);
     const breath = 1 + Math.sin(time * 1.9) * 0.012;
     body.current.scale.set(breath, 1, breath);
 
