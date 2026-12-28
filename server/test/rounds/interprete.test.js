@@ -40,7 +40,7 @@ test('intérprete: descritor recebe segredo privado com resposta e palavras proi
     assert.ok(secrets[0].payload.forbidden.includes(w), 'proibida autorada em falta: ' + w);
   }
   // e as palavras da própria resposta estão SEMPRE proibidas
-  const answerWord = secrets[0].payload.correctText.split(/\s+/)[0];
+  const answerWord = secrets[0].payload.correctText.split(/[^\p{L}\d]+/u)[0];
   if (answerWord.length >= 3) {
     assert.ok(secrets[0].payload.forbidden.includes(answerWord), 'resposta está nas proibidas');
   }
