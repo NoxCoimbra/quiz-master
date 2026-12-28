@@ -42,6 +42,7 @@ function registerPlayerHandlers(socket, game, on) {
         teamId: payload.teamId,
         avatar: payload.avatar,
         character: payload.character,
+        soundId: payload.soundId,
         profileId: typeof payload.profileId === 'string' ? payload.profileId : null,
         saveProfile: payload.saveProfile === true,
       },
@@ -72,6 +73,8 @@ function registerPlayerHandlers(socket, game, on) {
     const result = game.saveProfile(game.state.resolveSocket(socket.id));
     socket.emit(S2C.PROFILE_SAVED, { ok: result.ok, code: result.code, profileId: result.profileId });
   });
+
+  on(C2S.SET_SOUND, (payload) => game.setTeamSound(game.state.resolveSocket(socket.id), payload.soundId));
 
   on(C2S.ANSWER, (payload) => {
     const teamId = game.state.resolveSocket(socket.id);

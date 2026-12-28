@@ -8,6 +8,7 @@ export const C2S = {
   BUZZ: 'player:buzz',
   PICK: 'player:pick',
   SAVE_PROFILE: 'player:saveProfile',
+  SET_SOUND: 'player:setSound',
   HOST_ACTION: 'player:hostAction',
   PAUSE: 'player:pause',
   DISPLAY_EVENT: 'display:event',

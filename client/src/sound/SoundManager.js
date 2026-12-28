@@ -4,6 +4,8 @@
 // Vive só na TV (Display). Precisa de um gesto do utilizador para arrancar
 // (política de autoplay): o SoundGate trata disso.
 
+import { TEAM_SOUNDS } from '../lib/teamSoundCatalog';
+
 // cue → nome do ficheiro opcional em /media/sons/ui/
 const CUE_FILES = {
   buzz: 'buzz',
@@ -52,8 +54,6 @@ const CUE_FILES = {
   'round-batoteiro': 'round-batoteiro',
   'round-interprete': 'round-interprete',
   'round-cadeia': 'round-cadeia',
-  // campainha de cada equipa, por colorId
-  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`bell-${i}`, `campainha-${i}`])),
 };
 
 const UI = '/media/sons/ui';
@@ -82,6 +82,7 @@ class SoundManager {
     this.bus = {}; // canal -> GainNode
     this.prefs = loadPrefs(); // { voice, bed } — botões no canto da TV
     this.missingVoice = new Set(); // urls de falas que não existem
+    this.teamBuffers = new Map(); // id do som de equipa -> AudioBuffer
     this.bedBuffers = new Map(); // nome -> Promise<AudioBuffer|null>
     this.bedName = null; // o que DEVIA estar a tocar (vale mesmo antes do unlock)
     this.bed = null; // { name, src, gain }
@@ -111,6 +112,7 @@ class SoundManager {
     this.master = this.bus.sfx; // destino dos sons sintetizados
     this.enabled = true;
     this._discoverFiles();
+    this._loadTeamSounds();
     this._syncBed();
   }
 
@@ -259,48 +261,36 @@ class SoundManager {
     this._endVoice(session);
   }
 
-  // ── campainha de cada equipa ───────────────────────────────────────
-  playBell(colorId) {
-    if (!this.enabled) return;
-    const id = Math.abs(colorId ?? 0) % 8;
-    if (this._playFile(`bell-${id}`)) return;
-    switch (id) {
-      case 0: // buzina de concurso
-        this._tone(196, { dur: 0.4, type: 'sawtooth', gain: 0.5 });
-        this._tone(208, { dur: 0.4, type: 'square', gain: 0.25 });
-        break;
-      case 1: // ding-dong
-        this._tone(784, { dur: 0.35, type: 'sine', gain: 0.9 });
-        this._tone(622, { start: 0.22, dur: 0.5, type: 'sine', gain: 0.9 });
-        break;
-      case 2: // mola
-        this._tone(160, { dur: 0.16, type: 'triangle', gain: 1, slideTo: 640 });
-        this._tone(560, { start: 0.15, dur: 0.24, type: 'triangle', gain: 0.8, slideTo: 200 });
-        break;
-      case 3: // campainha de bicicleta
-        [0, 0.09, 0.26, 0.35].forEach((start) => {
-          this._tone(2093, { start, dur: 0.16, gain: 0.45 });
-          this._tone(2637, { start, dur: 0.12, gain: 0.3 });
-        });
-        break;
-      case 4: // laser
-        this._tone(1900, { dur: 0.16, type: 'square', gain: 0.35, slideTo: 220 });
-        this._tone(1900, { start: 0.17, dur: 0.2, type: 'square', gain: 0.35, slideTo: 140 });
-        break;
-      case 5: // pato de borracha
-        this._tone(620, { dur: 0.12, type: 'sawtooth', gain: 0.45, slideTo: 980 });
-        this._tone(900, { start: 0.15, dur: 0.16, type: 'sawtooth', gain: 0.45, slideTo: 480 });
-        break;
-      case 6: // sonar
-        this._tone(1175, { dur: 0.7, gain: 0.9 });
-        this._tone(1175, { start: 0.28, dur: 0.5, gain: 0.3 });
-        break;
-      default: // buzina de carro: pó-pó
-        [0, 0.17].forEach((start) => {
-          this._tone(415, { start, dur: 0.13, type: 'sawtooth', gain: 0.35 });
-          this._tone(523, { start, dur: 0.13, type: 'sawtooth', gain: 0.35 });
-        });
+  // ── som que cada equipa escolheu (ver teamSounds.js) ───────────────
+  async _loadTeamSounds() {
+    await Promise.all(TEAM_SOUNDS.map(async ({ id, url }) => {
+      try {
+        const res = await fetch(url);
+        this.teamBuffers.set(id, await this.ctx.decodeAudioData(await res.arrayBuffer()));
+      } catch {
+        /* sem ficheiro: playTeamSound usa o buzz sintetizado */
+      }
+    }));
+  }
+
+  // Devolve uma função que o corta sem estalido.
+  playTeamSound(id, gain = 1) {
+    if (!this.enabled) return () => {};
+    const buffer = this.teamBuffers.get(id);
+    if (!buffer) {
+      this.play('buzz');
+      return () => {};
     }
+    const src = this.ctx.createBufferSource();
+    const out = this.ctx.createGain();
+    src.buffer = buffer;
+    out.gain.value = gain;
+    src.connect(out).connect(this.bus.files);
+    src.start();
+    return () => {
+      out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015);
+      src.stop(this.ctx.currentTime + 0.1);
+    };
   }
 
   // ── música de fundo (loop sem costuras; muda com crossfade) ────────

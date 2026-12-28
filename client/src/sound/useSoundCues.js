@@ -4,6 +4,7 @@ import { S2C, Phase } from '../net/protocol';
 import { soundManager } from './SoundManager';
 import { isStagedScore, stageCues } from './stageCues';
 import { createPausableTimers } from './pausableTimers';
+import { answeredMoment, createTeamSoundQueue, moveIn, soundFor } from './teamSounds';
 import { useStore } from '../state/store';
 
 // Música de fundo de cada cena. null = silêncio: perguntas com som/vídeo, a
@@ -23,10 +24,8 @@ export function bedFor({ game, round, gameResult, lastQuestion }) {
   return `fundo-${round.roundType}`; // cada ronda tem a sua
 }
 
-const bellOf = (teamId) => {
-  const team = useStore.getState().teams.find((t) => t.teamId === teamId);
-  if (team) soundManager.playBell(team.colorId);
-};
+// O clip de uma pergunta (MediaFrame) é o único <audio>/<video> dentro da página.
+const clipPlaying = () => [...document.querySelectorAll('audio, video')].some((el) => !el.paused && !el.ended);
 
 // Liga os eventos do servidor aos cues sonoros. Só o Display chama isto.
 // Ouve diretamente o socket (não a store) para não perder eventos transientes.
@@ -41,24 +40,34 @@ export function useSoundCues() {
       if (list.length > lockedOut) soundManager.play('wrong');
       lockedOut = list.length;
     };
+    const queue = createTeamSoundQueue({ play: ({ soundId, gain }) => soundManager.playTeamSound(soundId, gain) });
+    let heard = new Set(); // equipas que já se ouviram nesta fase (respostas, apostas e votos)
+    let lastMove = null;
+    const teamSound = (teamId, moment, roundType = useStore.getState().round?.roundType) => {
+      const team = useStore.getState().teams.find((t) => t.teamId === teamId);
+      const what = team && soundFor(roundType, moment, { clip: clipPlaying(), talking: soundManager.speaking });
+      if (!what) return;
+      if (what.sound === 'neutral') soundManager.play('lockin');
+      else queue.push({ soundId: team.soundId, gain: what.gain, buzz: moment === 'buzz' });
+    };
     const later = createPausableTimers(); // efeitos à espera da animação; morrem com a fase
 
     const onAnswered = ({ teamId }) => {
-      // na votação do Batoteiro só ele não vota: campainhas próprias denunciavam-no
-      if (useStore.getState().round?.phase === Phase.VOTE) soundManager.play('lockin');
-      else bellOf(teamId);
+      if (heard.has(teamId)) return; // 2.ª tentativa nas "Duas chances" da roleta
+      heard.add(teamId);
+      teamSound(teamId, answeredMoment(useStore.getState().round?.phase));
     };
-    const onBuzzQueue = ({ queue, activeTeamId, lockedOut: out }) => {
+    const onBuzzQueue = ({ queue: waiting, activeTeamId, lockedOut: out }) => {
       onLockedOut(out);
-      const now = [...queue.map((e) => e.teamId), activeTeamId].filter(Boolean);
+      const now = [...waiting.map((e) => e.teamId), activeTeamId].filter(Boolean);
       // a fila também é reenviada quando a vez passa: só toca quem é NOVO nela
-      now.filter((id) => !inBuzzQueue.has(id)).forEach(bellOf);
+      now.filter((id) => !inBuzzQueue.has(id)).forEach((id) => teamSound(id, 'buzz'));
       now.forEach((id) => inBuzzQueue.add(id));
     };
     const onScore = ({ teamId, delta, reason }) => {
       if (isStagedScore(reason)) return; // ouve-se com a animação (stageCues)
       // no Reflexo carregar É responder: não há outro evento com quem carregou
-      if (reason.startsWith('reflex:')) bellOf(teamId);
+      if (reason.startsWith('reflex:')) teamSound(teamId, 'buzz');
       // o dreno da Contagem Final aplica pontos a cada segundo por equipa —
       // sem este filtro o cue "wrong" tocava sem parar (o tal som forte)
       if (reason === 'contagem:dreno') return;
@@ -70,12 +79,17 @@ export function useSoundCues() {
     const onPhase = (payload) => {
       const { phase, roundType, phaseData } = payload;
       later.clear();
+      queue.clear();
+      heard = new Set();
+      const move = moveIn(payload);
+      if (move && move.key !== lastMove) teamSound(move.teamId, 'move', roundType);
+      lastMove = move?.key ?? null;
       if (phase === Phase.QUESTION) inBuzzQueue = new Set();
       if (roundType === 'pointThief') lockedOut = 0;
       if (roundType === 'oQueEIsto') {
         onLockedOut(phaseData.lockedOut || []);
         const buzzer = phaseData.activeTeamId || null;
-        if (buzzer && buzzer !== zoomBuzzer) bellOf(buzzer);
+        if (buzzer && buzzer !== zoomBuzzer) teamSound(buzzer, 'buzz', roundType);
         zoomBuzzer = buzzer;
       }
       if (phase === Phase.DUEL) {
@@ -96,6 +110,7 @@ export function useSoundCues() {
       if (!soundManager.playMusic(`round-${type}`, { loop: true })) soundManager.play('roundStart');
     };
     const onExploded = () => soundManager.play('explosion');
+    const onDartThrown = ({ throwerTeamId }) => teamSound(throwerTeamId, 'buzz');
     const onSteal = () => soundManager.play('steal');
     const onGameEnded = () => {
       if (!soundManager.playMusic('victory')) soundManager.play('victory');
@@ -108,6 +123,7 @@ export function useSoundCues() {
     // ronda terminada à força / reinício
     const onStop = () => {
       later.clear();
+      queue.clear();
       later.resume(); // reiniciar em pausa não manda game:paused
       soundManager.stopMusic();
     };
@@ -121,6 +137,7 @@ export function useSoundCues() {
     socket.on(S2C.PHASE, onPhase);
     socket.on(S2C.ROUND_STARTED, onRoundStarted);
     socket.on(S2C.BOMB_EXPLODED, onExploded);
+    socket.on(S2C.DART_HIT, onDartThrown);
     socket.on(S2C.STEAL_DONE, onSteal);
     socket.on(S2C.GAME_ENDED, onGameEnded);
     socket.on(S2C.DRAIN_TICK, onDrain);
@@ -136,6 +153,7 @@ export function useSoundCues() {
       socket.off(S2C.PHASE, onPhase);
       socket.off(S2C.ROUND_STARTED, onRoundStarted);
       socket.off(S2C.BOMB_EXPLODED, onExploded);
+      socket.off(S2C.DART_HIT, onDartThrown);
       socket.off(S2C.STEAL_DONE, onSteal);
       socket.off(S2C.GAME_ENDED, onGameEnded);
       socket.off(S2C.DRAIN_TICK, onDrain);

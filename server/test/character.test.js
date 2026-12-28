@@ -5,12 +5,13 @@ const { CATALOG, validateRecipe, defaultRecipe } = require('../src/players/recip
 
 const preset = (i = 0) => structuredClone(CATALOG.presets[i].recipe);
 
-test('todos os presets são receitas válidas, com ids únicos e nome nas duas línguas', () => {
+test('todos os presets são receitas válidas, com ids únicos e descrição (não um nome) nas duas línguas', () => {
   assert.ok(CATALOG.presets.length >= 10);
   assert.strictEqual(new Set(CATALOG.presets.map((p) => p.id)).size, CATALOG.presets.length);
-  for (const { id, name, recipe } of CATALOG.presets) {
+  for (const { id, label, name, recipe } of CATALOG.presets) {
     assert.deepStrictEqual(validateRecipe(recipe), { ok: true, recipe }, id);
-    assert.ok(name.pt && name.en);
+    assert.ok(label.pt && label.en);
+    assert.equal(name, undefined, 'o nome da personagem é o de quem joga');
   }
 });
 

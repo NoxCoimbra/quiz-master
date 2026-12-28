@@ -4,6 +4,7 @@ const path = require('path');
 const { normalizeName } = require('../utils/ids');
 const { cleanName, cutName, NAME_MAX } = require('../utils/names');
 const { validateRecipe, defaultRecipe } = require('../players/recipe');
+const { isSound } = require('../players/sound');
 
 // O que sobrevive entre jogos: perfis e registo de jogos, em ficheiros JSON.
 //   <dir>/profiles.json      perfis
@@ -44,7 +45,7 @@ function readJson(file) {
 class ProfileStore {
   constructor(dir = process.env.QUIZ_DATA_DIR || DEFAULT_DIR) {
     this.dir = dir;
-    this.profiles = new Map(); // id -> { id, name, character, avatar: {mime, version} | null, createdAt }
+    this.profiles = new Map(); // id -> { id, name, character, soundId | null, avatar: {mime, version} | null, createdAt }
     this.games = new Map(); // id -> registo de jogo (ver MatchRecorder)
     this.version = 0; // muda a cada escrita: invalida estatísticas em cache
     this._load();
@@ -57,7 +58,12 @@ class ProfileStore {
     for (const p of saved) {
       // o catálogo de peças pode ter mudado desde que o perfil foi guardado
       const recipe = validateRecipe(p.character);
-      this.profiles.set(p.id, { ...p, name: this._freeName(p.name), character: recipe.ok ? recipe.recipe : defaultRecipe(p.id) });
+      this.profiles.set(p.id, {
+        ...p,
+        name: this._freeName(p.name),
+        character: recipe.ok ? recipe.recipe : defaultRecipe(p.id),
+        soundId: isSound(p.soundId) ? p.soundId : null,
+      });
     }
     const gamesDir = path.join(this.dir, 'games');
     const files = fs.existsSync(gamesDir) ? fs.readdirSync(gamesDir).filter((f) => f.endsWith('.json')) : [];
@@ -96,7 +102,7 @@ class ProfileStore {
     return this.list().find((p) => normalizeName(p.name) === norm) || null;
   }
 
-  create({ name, character, avatar }) {
+  create({ name, character, avatar, soundId }) {
     const clean = cleanName(name);
     if (!clean) return { ok: false, code: 'nome_vazio' };
     if (this.findByName(clean)) return { ok: false, code: 'perfil_existe' };
@@ -107,6 +113,7 @@ class ProfileStore {
       id,
       name: clean,
       character: recipe.ok ? recipe.recipe : defaultRecipe(id),
+      soundId: isSound(soundId) ? soundId : null,
       avatar: null,
       createdAt: Date.now(),
     };
@@ -116,11 +123,12 @@ class ProfileStore {
     return { ok: true, profile };
   }
 
-  // Personagem/foto novas escolhidas ao entrar com o perfil.
-  update(id, { character, avatar }) {
+  // Personagem, foto ou som novos, já validados.
+  update(id, { character, avatar, soundId }) {
     const profile = this.get(id);
     if (!profile) return;
     if (character) profile.character = character;
+    if (soundId) profile.soundId = soundId;
     if (avatar) this._writeAvatar(profile, avatar);
     this._saveProfiles();
   }

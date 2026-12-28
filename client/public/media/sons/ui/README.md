@@ -15,19 +15,18 @@ sons sintetizados. Se um ficheiro não existir, o jogo usa o som por omissão �
 | `wrong.mp3` | resposta errada |
 | `reveal.mp3` | quando a resposta certa aparece na TV |
 | `tick.mp3` / `tick-urgent.mp3` | últimos 5 s / 3 s de cada pergunta |
-| `buzz.mp3` | buzinada no botão vermelho |
-| `lockin.mp3` | resposta submetida no telemóvel |
+| `buzz.mp3` | recurso, se o som de uma equipa não carregar |
+| `lockin.mp3` | resposta ou voto quando não se pode dizer de que equipa veio |
 | `explosion.mp3` | a Bomba explode |
 | `steal.mp3` | roubo do Ladrão de Pontos |
 | `wheel.mp3` | a Roleta gira |
 | `eliminated.mp3` | equipa eliminada (Dardo/Contagem Final) |
 | `victory.mp3` | campeões no fim do jogo |
 
-## Campainhas das equipas 🔔
+## Sons das equipas 🔔
 
-Cada equipa tem um som próprio, pela cor, quando responde ou carrega no vermelho. Já vêm
-sintetizados; para trocar, larga aqui `campainha-<n>.mp3` (≤1 s):
-0 vermelha · 1 azul · 2 verde · 3 laranja · 4 roxa · 5 rosa · 6 ciano · 7 amarela
+Cada equipa escolhe o seu no telemóvel. Não vivem aqui: estão em `../equipas/<id>.mp3`, um por
+entrada de `shared/sounds/team.json`, gerados por `scripts/gerar-sons-equipas.py`.
 
 ## Música de fundo 🎼
 

@@ -6,6 +6,7 @@ const ShowRunner = require('./ShowRunner');
 const { createScoring } = require('./scoring');
 const { createDrawPool, categoryInfo } = require('../questions');
 const MatchRecorder = require('../profiles/MatchRecorder');
+const { isSound } = require('../players/sound');
 const PRESENTER_LOOKS = require('../../../shared/presenters/looks.json');
 
 const FastFingerRound = require('../rounds/FastFingerRound');
@@ -411,6 +412,7 @@ class Game {
         name: profile.name,
         teamId: seat?.teamId,
         character: payload.character || profile.character,
+        soundId: payload.soundId || profile.soundId,
         avatar: payload.avatar,
       };
     } else if (!alreadyIn && payload.saveProfile && this.profiles?.findByName(payload.name)) {
@@ -429,24 +431,36 @@ class Game {
     return result;
   }
 
-  _useProfile(team, profile, { character, avatar }) {
+  _useProfile(team, profile, { character, avatar, soundId }) {
     team.profileId = profile.id;
     // o que escolheu de novo ao entrar fica no perfil (já validado pelo estado)
     this._updateProfile(profile, {
       character: character ? team.character : null,
       avatar: avatar ? this.state.getAvatar(team.teamId) : null,
+      // o que PEDIU: se hoje estava ocupado, continua a ser o preferido dele
+      soundId: isSound(soundId) ? soundId : null,
     });
     const saved = avatar ? null : this.profiles.avatar(profile.id);
     if (saved) this.state.setAvatar(team.teamId, `data:${saved.mime};base64,${saved.buffer.toString('base64')}`);
   }
 
   _updateProfile(profile, changes) {
-    if (!changes.character && !changes.avatar) return;
+    if (!Object.values(changes).some(Boolean)) return;
     try {
       this.profiles.update(profile.id, changes);
     } catch (err) {
       console.error('🛑 não foi possível guardar o perfil (o jogo continua):', err);
     }
+  }
+
+  // Trocar de som no lobby. Aceite ou não, todos ficam a ver o que está ocupado.
+  setTeamSound(teamId, soundId) {
+    if (!teamId) return { ok: false, code: 'sem_equipa' };
+    const result = this.phase === 'lobby' ? this.state.setSound(teamId, soundId) : { ok: false, code: 'so_no_lobby' };
+    const profile = result.ok && this.profiles?.get(this.state.getTeam(teamId).profileId);
+    if (profile) this._updateProfile(profile, { soundId });
+    this.broadcastTeams();
+    return result;
   }
 
   // Guarda uma equipa em jogo como perfil novo — ao entrar ou já no fim.
@@ -458,6 +472,7 @@ class Game {
       const result = this.profiles.create({
         name: team.name,
         character: team.character,
+        soundId: team.soundId,
         avatar: this.state.getAvatar(teamId),
       });
       if (!result.ok) return result;

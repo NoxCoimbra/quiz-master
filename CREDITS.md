@@ -4,7 +4,9 @@
 - Músicas de fundo `sons/ui/fundo-*.mp3` e apresentações `round-chaoCai`, `round-oQueEIsto`,
   `round-salto` e `round-theFloor`: compostas e sintetizadas por `scripts/gerar-musica.py`,
   sem amostras de terceiros.
-- Efeitos e campainhas: sintetizados em tempo real (`client/src/sound/SoundManager.js`).
+- Sons das equipas `sons/equipas/*.mp3`: sintetizados por `scripts/gerar-sons-equipas.py`,
+  sem amostras nem vozes de terceiros.
+- Efeitos: sintetizados em tempo real (`client/src/sound/SoundManager.js`).
 - Texto do apresentador: `GUIAO_APRESENTADOR.md`.
 
 ## Voz gerada (`sons/voz/tts/`)

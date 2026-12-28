@@ -1,6 +1,7 @@
 const { newTeamId, normalizeName } = require('../utils/ids');
 const { cleanName: clean } = require('../utils/names');
 const { validateRecipe, defaultRecipe } = require('../players/recipe');
+const { isSound, defaultSound } = require('../players/sound');
 
 // Estado do jogo. Equipas SEMPRE indexadas por teamId (uuid) — nunca por socket.id.
 // O socket é um detalhe de transporte: cai, volta, é substituído; a equipa sobrevive.
@@ -32,8 +33,8 @@ class GameState {
     return changed;
   }
 
-  // team: { teamId, name, colorId, score, connected, socketId, avatarVersion, character, joinedAt }
-  joinOrResume({ name, teamId, avatar, character }, socketId) {
+  // team: { teamId, name, colorId, score, connected, socketId, avatarVersion, character, soundId, joinedAt }
+  joinOrResume({ name, teamId, avatar, character, soundId }, socketId) {
     const cleanName = clean(name);
 
     // 1) resume por teamId (telemóvel guardou a identidade)
@@ -57,6 +58,7 @@ class GameState {
       this.socketToTeam.set(socketId, team.teamId);
       if (avatar) this.setAvatar(team.teamId, avatar);
       if (character) this.setCharacter(team.teamId, character);
+      if (soundId) this.setSound(team.teamId, soundId);
       return { ok: true, team, resumed: true, replacedSocketId };
     }
 
@@ -75,12 +77,14 @@ class GameState {
       avatarVersion: 0,
       profileId: null, // perfil guardado (ver src/profiles) — null = convidado
       character: defaultRecipe(id, this.activeTeams().map((t) => t.character)),
+      soundId: defaultSound(id, this.activeTeams().map((t) => t.soundId)),
       joinedAt: Date.now(),
     };
     this.teams.set(id, team);
     this.socketToTeam.set(socketId, id);
     if (avatar) this.setAvatar(id, avatar);
     if (character) this.setCharacter(id, character);
+    if (soundId) this.setSound(id, soundId);
     return { ok: true, team, resumed: false, replacedSocketId: null };
   }
 
@@ -112,6 +116,15 @@ class GameState {
     if (!team || !result.ok) return false;
     team.character = result.recipe;
     return true;
+  }
+
+  // Som desconhecido ou já de outra equipa: fica o que tinha.
+  setSound(teamId, soundId) {
+    const team = this.teams.get(teamId);
+    if (!team || !isSound(soundId)) return { ok: false, code: 'som_invalido' };
+    if (this.activeTeams().some((t) => t !== team && t.soundId === soundId)) return { ok: false, code: 'som_ocupado' };
+    team.soundId = soundId;
+    return { ok: true };
   }
 
   getAvatar(teamId) {
@@ -177,6 +190,7 @@ class GameState {
         score: t.score,
         connected: t.connected,
         character: t.character,
+        soundId: t.soundId,
         profileId: t.profileId,
         avatarUrl: this.avatars.has(t.teamId)
           ? `/api/avatars/${t.teamId}?v=${t.avatarVersion}`
