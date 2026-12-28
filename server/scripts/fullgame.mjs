@@ -11,6 +11,7 @@ import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { io } from 'socket.io-client';
+import { tapAway, wheelMove } from './wheelBot.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 3997;
@@ -147,6 +148,14 @@ admin.on('round:phase', (p) => {
     setTimeout(() => display.emit('display:event', { name: 'wheelDone' }), 400);
     const spinner = players.find((x) => x.teamId === p.phaseData.spinnerTeamId);
     if (spinner) setTimeout(() => spinner.socket.emit('player:pick', { kind: 'spin', value: true }), 200);
+    return;
+  }
+  if (p.phase === 'challenge') {
+    players.forEach((pl) => {
+      if (p.phaseData.step === 'taps') tapAway(pl.socket, p);
+      const move = wheelMove(p.phaseData, pl.teamId);
+      if (move) setTimeout(() => pl.socket.emit('player:pick', move), 200 + Math.random() * 500);
+    });
     return;
   }
   if (p.phase === 'media') return void setTimeout(() => display.emit('display:event', { name: 'mediaEnded' }), 400);

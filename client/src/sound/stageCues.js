@@ -103,7 +103,7 @@ const REVEALS = {
   interprete: ({ perTeam }) => [[350, 'reveal'], [T.interprete.verdict, verdict(perTeam)]],
   wheel: ({ perTeam, effectLog = [] }) => {
     const cues = [[0, 'reveal'], [T.wheel.base, verdict(perTeam)]];
-    if (effectLog.some((e) => e.effect !== 'base')) cues.push([T.wheel.effect, 'steal']);
+    if (effectLog.some((e) => e.effect === 'swapRandom')) cues.push([T.wheel.effect, 'steal']);
     return cues;
   },
   bomb: () => [[T.bomb.landed, 'thud']], // a explosão tem evento próprio
@@ -126,6 +126,8 @@ export function stageCues({ phase, roundType, phaseData = {} }) {
     case 'wheel':
       if (phaseData.landed) return [[0, 'reveal']];
       return phaseData.spun ? [[0, 'lever'], ...wheelTicks()] : [];
+    case 'challenge': // passos dos desafios da roleta: a apitadela da corrida, o palco do desafio físico
+      return [[0, { taps: 'roundStart', dare: 'reveal', bet: 'whoosh', judge: 'reveal' }[phaseData.step] || 'lockin']];
     default:
       return [];
   }

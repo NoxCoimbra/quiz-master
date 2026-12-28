@@ -59,7 +59,7 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **fim-salto** — Acabaram os saltos. Uns voaram, outros caíram, e todos perderam alguma dignidade.
 
 ### Roleta da Sorte
-- **regras-wheel** — Roleta da Sorte! Uma equipa sorteada gira a roleta e sai um efeito. Se for roxo, é só para quem girou. Se for amarelo, vale para todos. Depois vem a pergunta, e quem acertar ganha sempre qualquer coisa. É a ronda ideal para quem não estudou e acredita em horóscopos.
+- **regras-wheel** — Roleta da Sorte! Uma equipa sorteada gira a roleta, e o que sair… é para fazer! Se for roxo, o desafio é de quem girou. Se for amarelo, jogam todos. Duelos, corridas de dedos, talento em palco… ou falta dele! Eu explico cada um quando sair.
 - **fim-wheel** — A roleta parou. Quem ganhou, foi talento. Quem perdeu, foi azar. É sempre assim, não é?
 
 ### Apostas Altas
@@ -278,18 +278,29 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 
 ---
 
-## 6. Efeitos da roleta
+## 6. Desafios da roleta
 - **roleta-girar** — Girem a roleta! É só carregar. Não é preciso soprar.
-- **roleta-x2** — Pontos a dobrar! Quem acertar leva o dobro. O dobro de zero continua a ser zero, só para avisar alguns.
-- **roleta-stealFromLeader** — Rouba ao líder! Se quem girou acertar, tira pontos ao primeiro lugar. Robin dos Bosques, mas com pior pontaria.
-- **roleta-lightning** — Relâmpago! Cinco segundos para responder, e as certas valem o dobro. Não pensem. Vocês já têm prática.
+- **roleta-duel** — Duelo! Quem girou escolhe um rival, e o primeiro a acertar rouba pontos ao outro. O resto da sala aposta. Amizades, foi um gosto.
+- **roleta-taps** — Dedos em brasa! Quando o botão aparecer, carreguem como se a vossa vida dependesse disso! Finalmente, uma prova sem cultura geral.
+- **roleta-hotSeat** — Cadeira quente! A sala escolhe o tema, e quem girou responde sozinho. Escolham com carinho. Ou não!
+- **roleta-words** — Palavra a palavra! A pergunta vai aparecendo aos bocadinhos. O primeiro a acertar leva o grande prémio, mas só há uma tentativa. Coragem ou juízo, vocês é que sabem!
+- **roleta-dare** — Desafio em palco! Uma pessoa da equipa vai lá à frente e faz o que a televisão mandar. No fim, a sala vota. Quero ver entrega!
+- **roleta-peek** — Às cegas! As respostas passam uma de cada vez, e o telemóvel só tem as cores. Se a vossa memória é como a minha… boa sorte!
+- **roleta-finger** — Dedo apontado! Quem girou lê a pergunta e escolhe quem tem de responder. Se a vítima falhar, os pontos são de quem apontou. Que maldade… adoro!
+- **roleta-mind** — Cabeças iguais! Não há resposta certa. Ganha quem escolher o mesmo que a maioria. Hoje, pela primeira vez, compensa não ter opinião própria!
 - **roleta-swapRandom** — Troca para cima! Se quem girou acertar, troca de pontos com uma equipa que esteja acima. Trabalhar para quê?
-- **roleta-rain** — Chuva de pontos! As certas valem mais, e errar não custa nada. Podem ser vocês próprios à vontade.
-- **roleta-chooseCategory** — Escolhe o tema! Quem girou escolhe o assunto e ganha um extra se acertar. Se errarem no tema que vocês próprios escolheram, eu vou comentar.
-- **roleta-allLoseUnlessCorrect** — Acerta ou perde! Quem acerta ganha, quem erra perde. A vida como ela é.
-- **roleta-secondChance** — Duas chances! Se quem girou errar à primeira, é perdoado. Que é mais do que a vossa família faz.
-- **roleta-giftToLast** — Oferta ao último! O último lugar recebe pontos, aconteça o que acontecer. Chama-se caridade.
-- **roleta-tax** — Imposto! Se quem girou acertar, todos os outros lhe pagam. Finalmente uma ronda realista.
+- **roleta-lightning** — Relâmpago! Cinco segundos para responder, e as certas valem o dobro. Não pensem. Vocês já têm prática.
+
+### Durante e no fim dos desafios
+- **roleta-apostas** — Façam as vossas apostas! Quem é que sai daqui de cabeça erguida?
+- **roleta-votar** — E agora, a sala decide! Polegar para cima… ou polegar para baixo?
+- **roleta-aprovado** — A sala aprovou! Que artista! Eu até me emocionava, se me pagassem para isso.
+- **roleta-chumbado** — Ai, a sala não ficou convencida! O júri é duro… e eu concordo com ele.
+- **roleta-passou** — Passou à frente! Também é preciso coragem para dizer que não.
+- **roleta-toques** — Parou! Larguem os telemóveis! Isto é que foi dar ao dedo!
+- **roleta-iguais** — Temos maioria! Grandes mentes pensam igual. As vossas também!
+- **roleta-diferentes** — Cada cabeça, sua sentença! Ninguém se entende nesta sala, e ninguém ganha nada!
+- **roleta-duelo-fim** — E está decidido o duelo! Um sai com os pontos… e o outro com uma boa desculpa.
 
 ---
 

@@ -13,8 +13,7 @@ export const TEAM_SOUND_RULES = {
   ordering: { answer: 'team' }, // idem
   chaoCai: { answer: 'team' }, // vê-se quem já decidiu, não para que lado
   salto: { answer: 'team' }, // ✓ na placa; o palpite fica escondido
-  // ✓ em cada equipa. Nas "Duas chances" a 2.ª tentativa não volta a tocar
-  // (heard, em useSoundCues): dois sons diziam que a 1.ª estava errada.
+  // ✓ em cada equipa.
   wheel: { answer: 'team' },
   highStakes: { stake: 'team', answer: 'team' }, // vê-se que apostou, nunca quanto
   dart: { answer: 'team', buzz: 'team' }, // buzz = lançar; o atirador está em cena

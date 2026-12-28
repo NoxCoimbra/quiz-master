@@ -53,7 +53,7 @@ export function useSoundCues() {
     const later = createPausableTimers(); // efeitos à espera da animação; morrem com a fase
 
     const onAnswered = ({ teamId }) => {
-      if (heard.has(teamId)) return; // 2.ª tentativa nas "Duas chances" da roleta
+      if (heard.has(teamId)) return; // cada equipa só se ouve uma vez por fase
       heard.add(teamId);
       teamSound(teamId, answeredMoment(useStore.getState().round?.phase));
     };

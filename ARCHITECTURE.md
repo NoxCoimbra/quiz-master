@@ -163,6 +163,14 @@ Adicionar uma ronda = criar `src/rounds/XRound.js`, registá-la em
   `presenters/acting.js`. Não dança: dançar é só do primeiro lugar (`standingsMoods` em `players/moods.js`).
 - `locomotion.jsx` é o único sítio das cenas comuns que diz às personagens que andam.
 
+**Roleta da Sorte**: `WheelRound.js` trata do que é comum (girar, passos com prazo, perguntas,
+pontos, REVEAL) e `rounds/wheel/challenges.js` do que se faz em cada fatia. Um passo é a fase
+`challenge` com `phaseData.step`; `openStep` recolhe uma entrada por equipa e fecha-se quando já não
+falta ninguém ligado ou no fim do prazo. Fatia nova = entrada em `effects` (`gameConfig.js` + `.en.js`),
+desafio em `challenges.js`, textos da TV em `client/src/display/wheelParts.jsx`, ecrã do telemóvel em
+`play/controls/WheelChallengeControls.jsx` e fala `roleta-<id>` no guião. Desafios físicos e perguntas
+de opinião: `config/wheelPrompts.js`.
+
 `O Chão Cai` (`chaoCai`) é a ronda de referência com as três camadas.
 Para ver uma cena sem montar uma festa: `node server/scripts/stage/<ronda>.mjs [animated|classic]`
 tira fotografias de cada fase (precisa de `npm run build`). `show.mjs` fotografa as
@@ -176,7 +184,7 @@ fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada f
 | Ordena Lá Isso | ordenar 4 itens; crédito parcial + bónus se perfeito |
 | O Chão Cai | verdadeiro/falso por ondas; o lado errado cai e quem cai fica de fora até à onda seguinte |
 | O Que É Isto? | imagem em grande plano extremo que vai recuando; buzz para responder sozinho — quanto mais cedo, mais vale |
-| Roleta da Sorte | roleta de efeitos + pergunta que os resolve |
+| Roleta da Sorte | 4 giros, 4 desafios diferentes de 10: duelo, corrida de toques, cadeira quente, desafio físico votado pela sala… |
 | Apostas Altas | aposta secreta antes da pergunta; certa ganha, errada perde |
 | O Salto | resposta numérica; cada equipa salta para o seu número numa ponte de min a max, que se parte no número certo: ganha o mais perto SEM passar, quem passou cai |
 | Lança o Dardo | 2 vidas cada; o 1.º a acertar lança um dardo num alvo em movimento |

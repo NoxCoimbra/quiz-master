@@ -105,6 +105,22 @@ test('O Chão Cai e O Salto: a fala espera pela animação que mostra o resultad
   assert.ok(said[0].delay > 2300 && said[1].delay > 9000 * 0.86);
 });
 
+test('roleta: o fim de um desafio sem pergunta tem fala própria e quem não jogou não conta', async () => {
+  const { said, phase } = await setup();
+  const perTeam = [{ teamId: 'a', played: true, answered: true, correct: true }, { teamId: 'b', played: false }, { teamId: 'c', played: false }];
+  const reveal = (id, outcome, questionId = null) => phase('wheel', 'reveal', { effect: { id }, outcome, questionId, perTeam });
+  reveal('dare', { approved: true });
+  reveal('dare', { approved: false });
+  reveal('dare', { passed: true });
+  reveal('mind', { best: [] });
+  reveal('taps', { taps: {} });
+  reveal('duel', { winnerId: 'a' }, 'q');
+  assert.deepEqual(said.map((s) => s[0]), ['roleta-aprovado', 'roleta-chumbado', 'roleta-passou', 'roleta-diferentes', 'roleta-toques', 'roleta-duelo-fim']);
+  said.length = 0;
+  reveal('hotSeat', { success: true }, 'q');
+  assert.ok(!/^(so-um|vazio|ninguem)/.test(said[0]?.at(-1) || ''), 'a plateia não é gente que não respondeu');
+});
+
 test('O Que É Isto?: re-anunciar a mesma imagem não repete a abertura', async () => {
   const { said, phase } = await setup({ random: () => 0.9 });
   const zoom = (running, progressStart, extra) => phase('oQueEIsto', 'question', { question: { id: 'q' }, zoom: { running, progressStart }, ...extra });

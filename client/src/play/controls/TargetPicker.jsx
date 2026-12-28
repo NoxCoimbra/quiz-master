@@ -6,8 +6,8 @@ import { TeamAvatar } from '../../ui/TeamAvatar';
 import { ControlHeader } from '../parts';
 
 // Escolha de equipa-alvo: vítima do Ladrão (kind='victim') ou passe da
-// Bomba (kind='pass'). Lista todas menos a própria.
-export function TargetPicker({ kind, title, subtitle, deadline, totalMs, excludeTeamIds = [] }) {
+// Bomba (kind='pass'), rival ou aposta da Roleta (kind='challenge'). Lista todas menos a própria.
+export function TargetPicker({ kind, title, subtitle, deadline, totalMs, excludeTeamIds = [], onPicked }) {
   const teams = useStore((s) => s.teams);
   const identity = useStore((s) => s.identity);
   const candidates = teams.filter(
@@ -29,6 +29,7 @@ export function TargetPicker({ kind, title, subtitle, deadline, totalMs, exclude
             onClick={() => {
               haptics.lockIn();
               sendPick(kind, team.teamId);
+              onPicked?.(team.teamId);
             }}
             className="key flex min-w-0 items-center gap-3 rounded-2xl px-3 py-2.5 text-cream"
           >

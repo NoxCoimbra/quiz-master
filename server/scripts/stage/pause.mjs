@@ -8,7 +8,7 @@ const rounds = (process.argv[2] || 'highStakes,batoteiro,wheel,finalCountdown').
 const out = process.argv[3] || '/tmp/stage-shots/pause';
 let failed = false;
 for (const media of ['video', 'audio']) {
-  const s = await startRigged({ teams: 4, out, media });
+  const s = await startRigged({ teams: 4, out, media, effects: 'swapRandom' });
   const look = () =>
     s.page.evaluate(() => {
       const nodes = { canvas: document.querySelector('canvas'), hud: document.querySelector('[data-scene] > .fixed.inset-0.z-10 > div'), clip: document.querySelector('video, audio') };

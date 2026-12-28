@@ -9,6 +9,7 @@ import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreCue } from '../play/ScoreCue';
 import { ScoreNumber } from '../ui/ScoreNumber';
 import { controlsFor, ROUND_VIEWS, SELF_MANAGED } from '../play/controls';
+import { SaltoHeaderScore } from '../play/controls/SaltoControls';
 import { usePause } from '../hooks/usePause';
 import { PauseKey, PausedBanner } from '../show/PauseControls';
 import { TeamSoundBar } from '../play/TeamSoundBar';
@@ -305,7 +306,11 @@ export default function Play() {
             )}
           </div>
           <div className="screen relative flex shrink-0 items-baseline gap-1.5 rounded-xl border-2 border-cream/70 px-3 py-1">
-            <ScoreNumber value={myTeam.score} className="font-display text-2xl leading-none text-accent" />
+            {round?.roundType === 'salto' && round.phase === Phase.REVEAL ? (
+              <SaltoHeaderScore round={round} team={myTeam} className="font-display text-2xl leading-none text-accent" />
+            ) : (
+              <ScoreNumber value={myTeam.score} className="font-display text-2xl leading-none text-accent" />
+            )}
             <span className="text-xs font-bold text-cream/85">{t('pts', 'pts')}</span>
             <ScoreCue teamId={myTeam.teamId} />
           </div>

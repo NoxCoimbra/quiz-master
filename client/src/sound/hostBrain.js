@@ -73,7 +73,7 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
     const say = (ids, opts) => sayNow(ids, { ...opts, delay });
     const { lastQuestion } = getState();
     if (lastQuestion?.media && lastQuestion.media.type !== 'image') return; // o clip volta a tocar
-    const teams = (data.perTeam || []).filter((p) => !p.describer);
+    const teams = (data.perTeam || []).filter((p) => !p.describer && p.played !== false); // na roleta nem sempre jogam todos
     if (!teams.length) return;
     const right = teams.filter((p) => p.correct);
     const answered = teams.filter((p) => p.answered);
@@ -177,6 +177,26 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
     return line('salto-ninguem');
   }
 
+  // Roleta: os desafios sem pergunta (e o duelo) têm um desfecho próprio.
+  function wheelReveal(data, delay) {
+    const { outcome = {}, effect } = data;
+    const line = (id) => say([id], { prio: KEY, delay });
+    switch (effect?.id) {
+      case 'dare':
+        if (outcome.passed) return line('roleta-passou');
+        return line(outcome.approved ? 'roleta-aprovado' : 'roleta-chumbado');
+      case 'taps':
+        return line('roleta-toques');
+      case 'mind':
+        return line(outcome.best?.length ? 'roleta-iguais' : 'roleta-diferentes');
+      case 'duel':
+        if (outcome.winnerId) return line('roleta-duelo-fim');
+        return revealLine(data, delay);
+      default:
+        return revealLine(data, delay);
+    }
+  }
+
   // Quem erra com 0 pontos não gera score:applied — por isso o erro lê-se na lista
   // de bloqueados, e do score:applied só se aproveita saber se foi por tempo.
   function failLine(lockedOut = [], wrongLine) {
@@ -256,6 +276,8 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
         return saltoReveal(data, delay);
       case 'oQueEIsto':
         return data.winnerTeamId ? undefined : say(['zoom-ninguem'], { prio: REACT });
+      case 'wheel':
+        return wheelReveal(data, delay);
       case 'theFloor': {
         if (data.final) return say(['territorio-final'], { prio: KEY });
         const mine = (data.grid?.tiles || []).filter((id) => id === data.result?.winnerTeamId).length;
@@ -324,6 +346,11 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
           if (data.effect) return say([`roleta-${data.effect.id}`], { prio: KEY });
           if (data.spun) return undefined;
           return say(chance(0.3) ? [color(data.spinnerTeamId), pick('farpa-vez')] : ['roleta-girar'], { prio: REACT });
+        case Phase.CHALLENGE:
+          if (data.step === 'dare' || data.step === 'taps') return stop(); // o palco é deles
+          if (data.step === 'bet') return say(['roleta-apostas'], { prio: REACT });
+          if (data.step === 'judge') return say(['roleta-votar'], { prio: KEY });
+          return undefined;
         case Phase.DUEL_PICK:
           if (data.state === 'matchup') return fresh('duelo-frente') ? say(['duelo-frente'], { prio: KEY }) : undefined;
           return say(once('duelo-escolher') ? ['duelo-escolher'] : [color(data.challengerTeamId), pick('farpa-vez')], { prio: REACT });

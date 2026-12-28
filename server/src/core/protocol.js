@@ -11,7 +11,7 @@ module.exports = {
     JOIN: 'player:join', // { name, avatar? (data URL), character? (receita completa), soundId?, profileId? | saveProfile? }
     ANSWER: 'player:answer', // { value: number | boolean | number[] }
     BUZZ: 'player:buzz',
-    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote'|'challenge'|'bet', value }
+    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote'|'challenge'|'bet'|'taps'|'dare', value }
     SAVE_PROFILE: 'player:saveProfile', // convidado guarda a equipa como perfil
     SET_SOUND: 'player:setSound', // { soundId } — só no lobby; a resposta é teams:update (som ocupado: fica o que tinha)
     HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound'|'setPlayMode'|(as de admin:show), … } — só o anfitrião
@@ -63,6 +63,7 @@ module.exports = {
     BOMB_PASSED: 'bomb:passed', // { fromId, toId }
     BOMB_EXPLODED: 'bomb:exploded', // { holderId, penalty }
     WHEEL_SPIN: 'wheel:spin', // { effectId, targetTeamId }
+    WHEEL_TAPS: 'wheel:taps', // { taps: { teamId: n } } — corrida de toques, ~6×/s
     REFLEX_FLASH: 'reflex:flash', // { left, right, flashNo, of, deadline }
     REFLEX_RESULT: 'reflex:result', // { isMatch, winnerId?, penalizedIds, points, at }
     DRAIN_TICK: 'drain:tick', // { scores: {teamId: n}, eliminated: [teamId] }

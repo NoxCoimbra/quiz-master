@@ -2,6 +2,8 @@
 // Tudo o que é afinável vive aqui — as classes das rondas não têm números mágicos.
 // `rules` = como se joga · `pointsInfo` = como se ganham/perdem pontos (mostrado ao anfitrião).
 
+const wheelPrompts = require('./wheelPrompts');
+
 module.exports = {
   maxTeams: 8,
   pickTimeoutSec: 12, // tempo para escolher categoria/vítima/passe antes do auto-pick
@@ -104,43 +106,47 @@ module.exports = {
       name: 'Roleta da Sorte',
       tagline: 'Gira a roleta e deixa o caos decidir',
       rules: [
-        'Uma equipa sorteada gira a roleta de efeitos',
-        'Fatias ROXAS: o efeito é só para quem girou · AMARELAS: vale para todas as equipas',
-        'Depois vem uma pergunta — quem acertar ganha SEMPRE os pontos base (10)',
+        'Uma equipa sorteada gira a roleta e sai um DESAFIO — nunca o mesmo duas vezes',
+        'Fatias ROXAS: o desafio é de quem girou · AMARELAS: jogam todas as equipas',
+        'As regras de cada desafio aparecem na TV assim que a roleta pára',
       ],
       pointsInfo: [
-        'Base (todos os giros): certa +10, para qualquer equipa',
-        'AMARELOS — Pontos a dobrar e Relâmpago (só 5 s): certas valem 20 · Chuva: certas valem 15, errar não castiga · Acerta ou perde: certos +10, errados −10 · Oferta ao último: +25 garantidos',
-        'ROXOS — Rouba ao líder: quem girou saca 20 se acertar · Troca para cima: troca de pontos com uma equipa ACIMA (líder: +10 extra) · Escolhe o tema e Duas chances: +10 extra se acertar · Imposto: cada equipa paga 10 a quem girou',
+        'AMARELAS — Relâmpago e Às cegas: certa +20 · Palavra a palavra: a primeira certa +30, as outras +10 · Dedos em brasa: 30/20/10 para quem der mais toques (o último não ganha) · Cabeças iguais: +20 para quem estiver com a maioria',
+        'ROXAS — Duelo: o primeiro a acertar rouba 20 ao outro, e quem apostou nele ganha 10 · Cadeira quente: certa +30, falhar dá 10 a cada adversário · Dedo apontado: +20 para a vítima se acertar, +20 para quem apontou se ela falhar',
+        'ROXAS — Desafio em palco: +30 se a sala aprovar, e +5 para cada 👍 (empate aprova) · Troca para cima: certas +10, e se quem girou acertar troca de pontos com uma equipa ACIMA (líder: +10 extra)',
       ],
       spins: 4,
       timeLimit: 20,
-      baseline: 10, // pontos base por certa, em todos os giros
+      baseline: 10, // o que vale uma certa quando o desafio não diz outra coisa
       spinTriggerTimeoutSec: 12, // se a equipa sorteada não girar, a roleta gira sozinha
-      effectRevealSec: 12, // tempo a mostrar na TV o que saiu + as regras, antes da pergunta
+      effectRevealSec: 11, // tempo a mostrar na TV o que saiu + as regras, antes do desafio
+      dares: wheelPrompts.pt.dares,
+      minds: wheelPrompts.pt.minds,
+      // O que cada fatia FAZ está em src/rounds/wheel/challenges.js.
+      // color: 'amarelo' = jogam todas as equipas · 'roxo' = o desafio é de quem girou
+      // desc: UMA frase, mostrada em GRANDE na TV quando a roleta pára
+      // minTeams: a fatia só sai com pelo menos estas equipas ligadas
       effects: [
-        // color: 'amarelo' = aplica a todas as equipas · 'roxo' = só a quem girou
-        // desc: explicação mostrada em GRANDE na TV quando a roleta pára (o anfitrião lê)
-        { id: 'x2', label: 'Pontos a dobrar', color: 'amarelo', weight: 2,
-          desc: 'Quem acertar leva o DOBRO dos pontos (20 em vez de 10).' },
-        { id: 'stealFromLeader', label: 'Rouba ao líder', color: 'roxo', amount: 20, weight: 1,
-          desc: 'Se quem girou acertar, ROUBA 20 pontos à equipa que está em 1.º lugar.' },
-        { id: 'lightning', label: 'Relâmpago', color: 'amarelo', timeLimit: 5, weight: 1,
-          desc: 'Só 5 SEGUNDOS para responder! Quem acertar leva o dobro (20).' },
+        { id: 'duel', label: 'Duelo', color: 'roxo', weight: 2, minTeams: 2, amount: 20, betAmount: 10, pickSec: 12, betSec: 10, timeLimit: 20,
+          desc: 'Quem girou escolhe um rival: o primeiro dos dois a acertar ROUBA 20 pontos ao outro.' },
+        { id: 'taps', label: 'Dedos em brasa', color: 'amarelo', weight: 2, readySec: 4, tapSec: 8, graceMs: 700, prizes: [30, 20, 10],
+          desc: 'Carreguem no botão do telemóvel o mais depressa que conseguirem durante 8 SEGUNDOS.' },
+        { id: 'hotSeat', label: 'Cadeira quente', color: 'roxo', weight: 2, minTeams: 2, amount: 30, othersAmount: 10, voteSec: 12, timeLimit: 20,
+          desc: 'A sala escolhe o tema e quem girou responde SOZINHO: 30 pontos se acertar, 10 para cada adversário se falhar.' },
+        { id: 'words', label: 'Palavra a palavra', color: 'amarelo', weight: 2, amount: 30, everyMs: 600, minWords: 8, maxWords: 22, thinkSec: 9,
+          desc: 'A pergunta aparece PALAVRA A PALAVRA: a primeira equipa a acertar leva 30, mas só há uma tentativa.' },
+        { id: 'dare', label: 'Desafio em palco', color: 'roxo', weight: 2, minTeams: 2, amount: 30, voterAmount: 5, doSec: 30, voteSec: 12,
+          desc: 'Uma pessoa da equipa que girou faz o desafio da TV: se a sala APROVAR, são 30 pontos.' },
+        { id: 'peek', label: 'Às cegas', color: 'amarelo', weight: 2, amount: 20, everyMs: 2200, timeLimit: 24,
+          desc: 'A TV mostra UMA resposta de cada vez e o telemóvel só tem as cores: decorem onde está a certa.' },
+        { id: 'finger', label: 'Dedo apontado', color: 'roxo', weight: 2, minTeams: 2, amount: 20, pickSec: 15, timeLimit: 15,
+          desc: 'Quem girou lê a pergunta e aponta QUEM responde: 20 pontos para a vítima se acertar, para quem apontou se ela falhar.' },
+        { id: 'mind', label: 'Cabeças iguais', color: 'amarelo', weight: 2, minTeams: 2, amount: 20, voteSec: 15,
+          desc: 'Não há resposta certa: ganha 20 quem escolher O MESMO que a maioria.' },
         { id: 'swapRandom', label: 'Troca para cima', color: 'roxo', weight: 1,
           desc: 'Se quem girou acertar, TROCA a pontuação com uma equipa acima na tabela.' },
-        { id: 'rain', label: 'Chuva de pontos', color: 'amarelo', amount: 15, weight: 1,
-          desc: 'Quem acertar leva 15 pontos — e errar NÃO custa nada.' },
-        { id: 'chooseCategory', label: 'Escolhe o tema', color: 'roxo', bonus: 10, weight: 1,
-          desc: 'Quem girou escolhe o tema da pergunta — e ganha +10 extra se acertar.' },
-        { id: 'allLoseUnlessCorrect', label: 'Acerta ou perde', color: 'amarelo', amount: 10, weight: 1,
-          desc: 'Todos respondem: certos ganham 10, ERRADOS perdem 10.' },
-        { id: 'secondChance', label: 'Duas chances', color: 'roxo', bonus: 10, weight: 1,
-          desc: 'A 1.ª resposta errada de quem girou é perdoada. +10 extra se acertar.' },
-        { id: 'giftToLast', label: 'Oferta ao último', color: 'amarelo', amount: 25, weight: 1,
-          desc: 'A equipa em ÚLTIMO recebe +25 pontos, aconteça o que acontecer.' },
-        { id: 'tax', label: 'Imposto', color: 'roxo', amount: 10, weight: 1,
-          desc: 'Se quem girou acertar, cada uma das outras equipas paga-lhe 10 pontos.' },
+        { id: 'lightning', label: 'Relâmpago', color: 'amarelo', weight: 1, timeLimit: 5, amount: 20,
+          desc: 'Só 5 SEGUNDOS para responder! Quem acertar leva 20 pontos.' },
       ],
     },
     {

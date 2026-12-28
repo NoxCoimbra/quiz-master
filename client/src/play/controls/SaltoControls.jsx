@@ -3,6 +3,7 @@ import { Minus, Plus } from 'lucide-react';
 import { sendAnswer } from '../../net/socket';
 import { haptics } from '../../lib/haptics';
 import { useMyTeam } from '../../state/store';
+import { ScoreNumber } from '../../ui/ScoreNumber';
 import { TeamAvatar } from '../../ui/TeamAvatar';
 import { t } from '../../i18n';
 import { ControlHeader, Points } from '../parts';
@@ -153,6 +154,13 @@ export function SaltoControls({ round }) {
       </div>
     </div>
   );
+}
+
+// Marcador do cabeçalho no REVEAL: os pontos só sobem quando a TV mostra o resultado.
+export function SaltoHeaderScore({ round, team, className }) {
+  const shown = useRevealStep(round, [BEAT.result]) >= 1;
+  const delta = round.phaseData?.perTeam?.find((entry) => entry.teamId === team.teamId)?.delta || 0;
+  return <ScoreNumber value={shown ? team.score : team.score - delta} className={className} />;
 }
 
 // REVEAL no telemóvel: o resultado só aparece quando a TV já o mostrou.

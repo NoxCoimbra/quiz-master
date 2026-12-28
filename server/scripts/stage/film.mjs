@@ -5,6 +5,7 @@
 import { startStage } from './harness.mjs';
 
 process.env.STAGE_SLOW ||= '1';
+process.env.WHEEL_EFFECTS ||= 'swapRandom'; // roleta: um giro que acaba numa pergunta para todos
 process.env.NODE_OPTIONS = `${process.env.NODE_OPTIONS || ''} --require ${new URL('./rig.cjs', import.meta.url).pathname}`;
 const [round = 'chaoCai', out = `/tmp/stage-shots/film-${process.argv[2]}`, teams = '6'] = process.argv.slice(2);
 const s = await startStage({ teams: Number(teams), out, film: true, viewport: { width: 1120, height: 630 }, dist: process.env.CLIENT_DIST });

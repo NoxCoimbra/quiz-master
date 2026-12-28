@@ -152,34 +152,39 @@ aparece só 🔊 — o som é para a sala).
 
 ## Ronda 6 — Roleta da Sorte 🎡 (4 giros · sem tema)
 
-**Quem joga**: todos respondem; um gira. **Botões**: girar + 4 cores.
+**Quem joga**: depende da fatia; um gira. **Botões**: girar + o que o desafio pedir.
 
-**Regra de ouro: em TODOS os giros há pontos base — qualquer equipa que acerte a pergunta
-ganha +10.** O efeito da roleta aplica-se por cima. E a roda tem **duas cores**:
-**🟣 ROXO = o efeito é só para quem girou · 🟡 AMARELO = vale para todas as equipas**
-(a legenda aparece na TV debaixo da roda).
+A roda tem **10 desafios** e saem **4 por ronda, nunca repetidos**. Duas cores:
+**🟣 ROXO = o desafio é de quem girou · 🟡 AMARELO = jogam todas as equipas**.
 
-Os **10 efeitos** (pesos entre parêntesis — afináveis em `gameConfig.js`):
+| Desafio | Cor | O que se faz | Pontos |
+|---|---|---|---|
+| **Duelo** | 🟣 | quem girou escolhe um rival; os outros apostam em quem ganha; respondem só os dois | o 1.º a acertar rouba 20 ao outro · aposta certa +10 |
+| **Dedos em brasa** | 🟡 | carregar no botão o mais depressa possível durante 8 s; na TV cada equipa sobe numa coluna | 30/20/10 (o último não ganha) |
+| **Cadeira quente** | 🟣 | a sala vota no tema; quem girou responde sozinho | certa +30 · falhar dá 10 a cada adversário |
+| **Palavra a palavra** | 🟡 | a pergunta escreve-se aos poucos; só há uma tentativa | 1.ª certa +30, as outras +10 |
+| **Desafio em palco** | 🟣 | uma pessoa faz um desafio físico (pode trocar uma vez, ou passar); a sala vota 👍/👎 | aprovado +30, e +5 para cada 👍 · empate aprova |
+| **Às cegas** | 🟡 | a TV mostra uma resposta de cada vez; o telemóvel só tem as cores | certa +20 |
+| **Dedo apontado** | 🟣 | quem girou lê a pergunta (sem respostas) e aponta quem responde | a vítima acerta: +20 para ela · falha: +20 para quem apontou |
+| **Cabeças iguais** | 🟡 | pergunta de opinião, sem resposta certa | +20 para quem estiver com a maioria (pelo menos 2) |
+| **Troca para cima** | 🟣 | pergunta para todos | certa +10; se quem girou acertar, troca de pontos com uma equipa ACIMA (líder: +10 extra) |
+| **Relâmpago** | 🟡 | pergunta de 5 segundos | certa +20 |
 
-| Efeito | Cor | O que faz |
-|---|---|---|
-| **Pontos a dobrar** (2) | 🟡 | as certas valem 20 para toda a gente |
-| **Relâmpago** (1) | 🟡 | a pergunta tem SÓ 5 segundos; certas valem 20 |
-| **Chuva de pontos** (1) | 🟡 | certas valem 15; errar não castiga ninguém |
-| **Acerta ou perde** (1) | 🟡 | certos +10, errados/calados −10 |
-| **Oferta ao último** (1) | 🟡 | o último classificado recebe +25, aconteça o que acontecer |
-| **Rouba ao líder** (1) | 🟣 | se quem girou acertar, saca 20 ao 1.º classificado |
-| **Troca para cima** (1) | 🟣 | se quem girou acertar, **troca os pontos totais com uma equipa sorteada de entre as que estão ACIMA** — só pode ganhar. Líder: +10 extra |
-| **Escolhe o tema** (1) | 🟣 | quem girou escolhe a categoria da pergunta no telemóvel; +10 extra se acertar |
-| **Duas chances** (1) | 🟣 | quem girou pode errar UMA vez — o telemóvel desbloqueia com "tens mais uma!"; +10 extra se acertar |
-| **Imposto** (1) | 🟣 | se quem girou acertar, cada uma das outras equipas paga-lhe 10 |
+- **Só 2 equipas**: o rival e a vítima já estão escolhidos e não há apostas. **1 equipa**: só saem
+  os desafios que se jogam sozinho.
+- **Ninguém carrega?** Tudo tem prazo: a roleta gira sozinha, o rival e o tema saem à sorte, e um
+  desafio em palco sem votos conta como feito se quem o fez ainda estiver ligado.
+- Pesos, tempos e pontos: `gameConfig.js`. Desafios físicos e perguntas de opinião:
+  `server/src/config/wheelPrompts.js` (uma linha por desafio, é só acrescentar).
+
+**Exemplo**
 
 1. Sorteio pesado (os últimos giram mais vezes) → os **Pixels** (últimos) giram.
 2. Sai **"Troca para cima"** (🟣): os Pixels precisam de ACERTAR a pergunta que vem a seguir
    para trocar de pontos com alguém acima — e como estão em último, **qualquer troca é lucro**.
    Acertam… e a sorte calha nas **Moléculas**. Os Pixels saltam de último para vice-líder.
-3. Nos outros giros, mesmo quem não girou joga a sério: há sempre os +10 base — e num
-   **Relâmpago** ou **Acerta ou perde** o efeito morde toda a gente.
+3. Nos outros giros quem não girou também joga: aposta no duelo, vota no tema ou no desafio, ou
+   entra na corrida de toques.
 
 **Placar**: Bugs 690 · Pixels 660 · Cambistas 540 · Moléculas 520
 ## Ronda 7 — Apostas Altas 💰 (4 perguntas)
@@ -288,7 +293,7 @@ Os **10 efeitos** (pesos entre parêntesis — afináveis em `gameConfig.js`):
 | 3 | Botão Vermelho | escolha | fila de buzz | 🔴 + 4 cores | 40−5/salto; errar −15 |
 | 4 | Memória | — | todos | 4 cores | +35 |
 | 5 | Sequência V/F | **— (mistura, sem escolha)** | todos | ✓✗ | 10×vel×streak (máx 40) |
-| 6 | Roleta da Sorte | — | todos | girar + 4 cores | +10 base sempre; 10 efeitos 🟣/🟡 |
+| 6 | Roleta da Sorte | — | varia | girar + o do desafio | 4 desafios de 10, 🟣/🟡 |
 | 7 | Apostas Altas | revelado, ninguém escolhe | todos | aposta + 4 cores | ±aposta (10–100) |
 | 8 | Lança o Dardo | — | todos (2 vidas) | 4 cores + 🔴 | +60/+30 sobreviver; −40… cair |
 | 9 | A Bomba | escolha (por bomba) | só o portador | 4 cores + passar | explodir −40 (rastilho 45-60 s) |

@@ -52,7 +52,7 @@ test('todos os efeitos pedidos existem no SoundManager', async () => {
   const phases = [
     ...['chaoCai', 'ordering', 'interprete', 'bomb', 'fastFinger'].map((roundType) => ({ phase: 'reveal', roundType, phaseData: { perTeam } })),
     { phase: 'reveal', roundType: 'salto', phaseData: { perTeam, revealMs: 9000, answer: 6, min: 0, max: 10 } },
-    { phase: 'reveal', roundType: 'wheel', phaseData: { perTeam, effectLog: [{ effect: 'tax' }] } },
+    { phase: 'reveal', roundType: 'wheel', phaseData: { perTeam, effectLog: [{ effect: 'swapRandom' }] } },
     { phase: 'reveal', roundType: 'dart', phaseData: { dartResult: { eliminated: true } } },
     { phase: 'reveal', roundType: 'theFloor', phaseData: { result: { tilesWon: 4, betWinners: ['a'] } } },
     { phase: 'question', roundType: 'chaoCai', phaseData: { wave: 2, questionInWave: 1 } },
@@ -60,6 +60,7 @@ test('todos os efeitos pedidos existem no SoundManager', async () => {
     { phase: 'vote', roundType: 'batoteiro', phaseData: { done: { votes: [1, 2], caughtBy: ['a'] } } },
     { phase: 'passPick', roundType: 'bomb' },
     { phase: 'wheel', roundType: 'wheel', phaseData: { spun: true } },
+    ...['rival', 'bet', 'taps', 'dare', 'judge'].map((step) => ({ phase: 'challenge', roundType: 'wheel', phaseData: { step } })),
   ];
   for (const p of phases) {
     const cues = stageCues(p);

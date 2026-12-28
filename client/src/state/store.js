@@ -26,7 +26,6 @@ export const useStore = create(() => ({
   answeredTeamIds: [],
   lastQuestion: null,
   lastScoreCue: null, // { seq, teamId, delta, reason, balance }
-  answerRetryCue: null, // { seq } — roleta "Duas chances": 1.ª errada perdoada
   lastError: null,
 
   // extras por ronda (M3+): fila de buzz, drenagem, reflexo, dardo...
@@ -34,6 +33,7 @@ export const useStore = create(() => ({
   drain: null,
   reflexFlash: null,
   reflexResult: null,
+  wheelTaps: null, // { teamId: n } — corrida de toques da Roleta, ao vivo
   dartTarget: null, // teamId onde o alvo está agora
   batoteiroSecret: null, // { questionId, correct } — só chega ao telemóvel do batoteiro
   interpreteSecret: null, // { questionId, correctText, forbidden } — só ao descritor

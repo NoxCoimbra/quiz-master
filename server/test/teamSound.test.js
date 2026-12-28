@@ -8,7 +8,6 @@ const Game = require('../src/core/Game');
 const GameState = require('../src/core/GameState');
 const ProfileStore = require('../src/profiles/ProfileStore');
 const BatoteiroRound = require('../src/rounds/BatoteiroRound');
-const WheelRound = require('../src/rounds/WheelRound');
 const CadeiaRound = require('../src/rounds/CadeiaRound');
 const { SOUND_IDS, isSound } = require('../src/players/sound');
 const gameConfig = require('../src/config/gameConfig');
@@ -163,20 +162,6 @@ test('o som próprio só sai pela tabela', () => {
   assert.equal(cues.split('playTeamSound(').length, 2);
   assert.equal(cues.split('queue.push(').length, 2);
   assert.match(cues, /soundFor\(roundType, moment,[\s\S]*?=== 'neutral'\) soundManager\.play\('lockin'\);\s+else queue\.push\(/);
-});
-
-test('Duas chances: a 2.ª tentativa volta a emitir a mesma equipa, e a TV só a ouve uma vez', () => {
-  const h = createRoundHarness(WheelRound, 'wheel', { teams: 3 });
-  h.round.pickEffect = () => gameConfig.rounds.find((r) => r.type === 'wheel').effects.find((e) => e.id === 'secondChance') || { id: 'secondChance', label: '', color: '' };
-  h.round.onStart();
-  h.round.onAdminNext();
-  h.round.onAdminSkip();
-  const { spinnerTeamId: spinner, currentQuestion: q } = h.round;
-  h.round.onAnswer(spinner, (q.correct + 1) % 4);
-  h.round.onAnswer(spinner, q.correct);
-  assert.equal(h.eventsOf('question:answered').filter((e) => e.teamId === spinner).length, 2);
-  const cues = fs.readFileSync(path.join(CLIENT, 'src/sound/useSoundCues.js'), 'utf8');
-  assert.match(cues, /if \(heard\.has\(teamId\)\) return;/);
 });
 
 test('som ou vídeo da pergunta: respostas caladas, buzz baixinho; com o apresentador a falar, resposta baixinha', async () => {
