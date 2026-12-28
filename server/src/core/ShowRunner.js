@@ -153,7 +153,7 @@ class ShowRunner {
     if (!this.running) return;
     const { round, phase } = this.game;
     if (phase === 'intermission') {
-      this._arm(this.config.dwell.intermission, () => this._launch(this.show.index + 1));
+      this._arm(this._standingsMs(), () => this._launch(this.show.index + 1));
     } else if (round && !this.timers.hasPrefix('round:')) {
       this._arm(this._dwellFor(round), () => this._forceAhead());
     }
@@ -174,9 +174,15 @@ class ShowRunner {
       return voice.leadMs + opening + voice.rulesMs[round.type] + voice.marginMs;
     }
     if (round.phase === Phase.SCOREBOARD) {
-      return voice.outroLeadMs + voice.outroMs[round.type] + voice.tableMs + voice.outroMarginMs;
+      return voice.outroLeadMs + voice.outroMs[round.type] + voice.roundBestMs + voice.outroMarginMs;
     }
     return 0;
+  }
+
+  // A classificação revela-se equipa a equipa: com mais equipas, mais tempo.
+  _standingsMs() {
+    const { baseMs, perTeamMs } = this.config.dwell.intermission;
+    return baseMs + perTeamMs * this.game.state.teams.size;
   }
 
   _dwellFor(round) {
@@ -219,7 +225,8 @@ class ShowRunner {
 
   _resultByScore() {
     const finalLeaderboard = this.game.state.leaderboard();
-    return { winner: finalLeaderboard[0] || null, finalLeaderboard };
+    const winners = finalLeaderboard.filter((team) => team.score === finalLeaderboard[0].score);
+    return { winners, finalLeaderboard };
   }
 
   // ── leituras ───────────────────────────────────────────────────────

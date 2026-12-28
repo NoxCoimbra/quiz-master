@@ -22,7 +22,7 @@ export function StudioShow({ show, teams, round, lockedIds, reducedMotion }) {
   const chooser = teams.findIndex((team) => team.teamId === chooserId);
   const focus = slots[show.focusTeamId]?.position;
   const lookAt = focus ? [focus[0], focus[1] + 1.4, focus[2]] : show.gaze;
-  const leader = standings && show.scene !== 'scoreboard' ? slots[standings.leaderId] : null;
+  const leaders = (standings?.leaderIds || []).map((id) => slots[id]).filter(Boolean);
 
   return (
     <>
@@ -31,6 +31,7 @@ export function StudioShow({ show, teams, round, lockedIds, reducedMotion }) {
         slots={slots}
         states={show.podiums}
         standings={standings}
+        clockRound={show.clockRound}
         finale={show.finale}
         quiet={show.safes}
         entrance={scene === 'lobby'}
@@ -64,11 +65,11 @@ export function StudioShow({ show, teams, round, lockedIds, reducedMotion }) {
         {scene === 'recap' && <RecapBoard round={round} teams={teams} reducedMotion={reducedMotion} />}
       </SetPiece>
 
-      {leader && (
-        <group position={[leader.position[0], 0, leader.position[2]]}>
+      {leaders.map(({ position }) => (
+        <group key={position[0]} position={[position[0], 0, position[2]]}>
           <Beam color={THEME.lighting.celebrate.spotA} radius={1.15} height={13} opacity={0.3} />
         </group>
-      )}
+      ))}
       {scene === 'victory' && !reducedMotion && <Confetti />}
     </>
   );

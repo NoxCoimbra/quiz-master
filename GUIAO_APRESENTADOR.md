@@ -8,7 +8,7 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - Deixa ~0,2 s de silêncio no início e no fim. Mesma distância ao microfone em tudo.
 - *(Itálico entre parênteses)* é indicação de tom: não se lê.
 - Sem música por trás: o jogo mistura-a.
-- As falas não dizem nomes de equipas (mudam em cada festa) nem valores de pontos
+- As gravações não dizem nomes de equipas (mudam em cada festa; na secção 7 é a voz do browser que os diz) nem valores de pontos
   (se os afinares, a gravação não fica errada). Para meter-se com alguém em concreto há as cores.
 
 **Se tiveres pouco tempo**, grava por esta ordem: secção 2 (regras) → 4 (reações) → 1 e 7 → resto.
@@ -295,7 +295,31 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 
 ## 7. Classificação, intervalo e fim
 
-### Classificação no fim da ronda
+### Quem mais faturou na ronda
+Animado, a puxar pela sala. As que acabam em reticências ficam **suspensas**: logo a seguir o jogo
+diz o nome da equipa. **Têm de ser curtas**: no máximo o tempo indicado (o teste `hostVoiceTiming` avisa).
+- **placar-ronda-1** — E quem mais faturou nesta ronda foi…
+- **placar-ronda-2** — E a estrela desta ronda é…
+- **placar-ronda-empate** — E a ronda foi ganha a meias por…
+- **placar-ronda-todos** — Todos com os mesmos pontos! Combinaram, foi?
+- **placar-ronda-zero** — Ninguém ganhou nada! Que grande trabalho de equipa!
+
+As três primeiras até 1,9 s.
+
+### Classificação, do último ao primeiro
+Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lugar até 1,7 s.
+- **placar-subida** — E quem mais subiu foi…
+- **placar-terceiro-1** — Em terceiro lugar…
+- **placar-terceiro-2** — O bronze vai para…
+- **placar-segundo-1** — Em segundo lugar…
+- **placar-segundo-2** — A prata vai para…
+- **placar-primeiro-1** — E em primeiro lugar…
+- **placar-primeiro-2** — E quem manda nisto é…
+- **placar-primeiro-empate** — Empatados em primeiro lugar…
+- **placar-primeiro-multidao** — Tanta gente em primeiro! Não cabem todos no pódio!
+- **placar-empate** — Está tudo empatado! Tanto suor para isto!
+
+### Comentário à classificação (só com anfitrião, quando há tempo)
 - **tabela-1** — Vamos à classificação! Se estão em cima, sorriam. Se estão em baixo, já estão habituados.
 - **tabela-2** — Ora vejamos os estragos.
 - **tabela-lider-igual** — O primeiro lugar não mexe. Começa a ser aborrecido. Alguém faça alguma coisa.
@@ -316,6 +340,8 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **voltou-equipa** — Estão de volta! Que bom. Estávamos quase a dividir os vossos pontos.
 
 ### Vitória
+- **placar-campeao** — E a grande vitória vai para…
+- **placar-campeoes** — A vitória é a dividir! Ganharam…
 - **vitoria-1** — E temos campeões! Parabéns! São oficialmente os menos maus da sala!
 - **vitoria-2** — Ganharam! Gozem o momento, tirem fotografias e, por favor, não falem disto durante meses. *(pausa)* Vão falar, não vão?
 - **vitoria-ultimo** — E uma salva de palmas para o último lugar! Sem vocês, os outros não pareciam tão espertos.

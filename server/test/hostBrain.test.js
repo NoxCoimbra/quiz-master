@@ -35,6 +35,10 @@ test('todas as falas que o código pode dizer existem no guião (e vice-versa)',
   for (let i = 0; i < 8; i++) used.add(`cor-${i}`);
   for (const r of gameConfig.rounds) used.add(`regras-${r.type}`).add(`fim-${r.type}`);
   for (const e of gameConfig.rounds.find((r) => r.type === 'wheel').effects) used.add(`roleta-${e.id}`);
+  // as da classificação escolhem-se na encenação (variant() dá -1 ou -2)
+  const staging = fs.readFileSync(path.join(ROOT, 'client/src/display3d/standings.js'), 'utf8');
+  for (const [, id] of staging.matchAll(/'(placar-[a-z-]+)'/g)) used.add(id);
+  for (const group of ['ronda', 'terceiro', 'segundo', 'primeiro']) used.delete(`placar-${group}`), used.add(`placar-${group}-1`).add(`placar-${group}-2`);
   for (const [, id] of src.matchAll(/'([a-z]+(?:-[a-z0-9]+)*)'/g)) if (known.has(id)) used.add(id);
 
   assert.deepEqual([...used].filter((id) => !known.has(id)), [], 'ditas mas fora do guião');
@@ -145,4 +149,31 @@ test('pausa: o que esperava pela animação continua de onde parou', async () =>
   assert.equal(waits[1].ms, 2000);
   waits[1].fn();
   assert.equal(fired, 1);
+});
+
+test('placar: fim da ronda, a frase e o nome de quem mais faturou, na mesma fila', async () => {
+  const named = teams.map((t, i) => ({ ...t, name: ['Os Bugs 🐛', 'Xutos', 'Zé'][i] }));
+  const { createHostBrain } = await load();
+  const said = [];
+  const state = { teams: named, game: { phase: 'round' }, show: { running: true }, answeredTeamIds: [], round: null };
+  const brain = createHostBrain({ say: (ids, opts) => said.push({ ids, opts }), stop() {}, getState: () => state, roundStart: () => ({ a: 0, b: 80, c: 80 }), random: () => 0 });
+  brain.handlers['round:phase']({ roundType: 'bomb', phase: 'scoreboard', phaseData: { leaderboard: named } });
+  const [outro, best] = said[0].ids;
+  assert.deepEqual([outro.id, best.id.replace(/-\d$/, ''), best.name], ['fim-bomb', 'placar-ronda', 'Os Bugs']);
+  assert.ok(best.nameAt > best.at);
+
+  brain.handlers['round:ended']({ summary: { roundType: 'bomb' } });
+  assert.deepEqual(said[1].ids.map((line) => line.name), ['Zé', 'Xutos', 'Os Bugs']);
+  assert.equal(said.length, 2, 'em espetáculo não há comentário a seguir');
+  state.show = null;
+  brain.handlers['round:ended']({ summary: { roundType: 'bomb' } });
+  assert.match(said.at(-1).ids[0], /^tabela/);
+});
+
+test('fim do jogo: diz quem ganhou; no empate diz todos e não fala da contagem que não houve', async () => {
+  const { said, on } = await setup();
+  on('game:ended', { endedBy: 'finalCountdown', winner: { teamId: 'a', name: 'Zé' }, winners: [{ teamId: 'a', name: 'Zé' }] });
+  on('game:ended', { winner: { teamId: 'a', name: 'Zé' }, winners: [{ teamId: 'a', name: 'Zé' }, { teamId: 'b', name: 'Xutos' }] });
+  assert.deepEqual([said[0][0], said[0][1].id, said[0][1].name], ['fim-finalCountdown', 'placar-campeao', 'Zé']);
+  assert.deepEqual([said[1][0].id, said[1][0].name], ['placar-campeoes', 'Zé e Xutos']);
 });

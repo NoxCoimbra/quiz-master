@@ -5,6 +5,7 @@ const { pickChooser } = require('../services/categoryChooser');
 // O Ladrão de Pontos (à Buzz!): carrega-se no botão vermelho para entrar na
 // fila; o primeiro responde SOZINHO. Certa = pontos + rouba stealPoints a uma
 // vítima à escolha. Errada ou timeout = penalização e a vez passa ao seguinte.
+// Só se rouba a quem tem pontos; se ninguém tiver, o roubo é saltado com aviso.
 // Vítima nunca fica negativa (clamp 0). Escolha com timeout → auto-rouba ao líder.
 // Estrutura: N blocos, cada um com escolha de tema + M perguntas — o tema dá
 // vantagem a quem o escolhe, por isso o 2.º nunca vai para a mesma equipa.
@@ -211,19 +212,18 @@ class PointThiefRound extends Round {
       this.thiefTeamId = null;
       return;
     }
-    const candidates = this.ctx.state
-      .activeTeams()
-      .filter((t) => t.teamId !== this.thiefTeamId)
-      .map((t) => ({ teamId: t.teamId, name: t.name, score: t.score }));
-
-    if (candidates.length === 0) {
+    const others = this.ctx.state.activeTeams().filter((t) => t.teamId !== this.thiefTeamId);
+    if (others.length === 0) {
       this.thiefTeamId = null;
       return;
     }
+    const candidates = others.filter((t) => t.score > 0).map((t) => ({ teamId: t.teamId, name: t.name, score: t.score }));
+    const scene = { thiefTeamId: this.thiefTeamId, thiefName: thief.name, candidates, amount: this.config.stealPoints };
+    if (candidates.length === 0) return this.skipSteal('sem_pontos', scene);
 
     this.setPhase(
       Phase.STEAL_PICK,
-      { thiefTeamId: this.thiefTeamId, thiefName: thief.name, candidates, amount: this.config.stealPoints },
+      scene,
       {
         inMs: this.config.stealTimeoutSec * 1000,
         key: 'round:stealPick',
@@ -234,17 +234,22 @@ class PointThiefRound extends Round {
 
   autoSteal(candidates) {
     if (this.config.autoStealOnTimeout === 'none') {
-      this.stealDone = { skipped: true };
-      this.setPhase(Phase.STEAL_PICK, { ...this.phaseData, done: this.stealDone });
+      this.skipSteal();
       return;
     }
-    // rouba ao líder (entre os candidatos que ainda estão em jogo)
+    // rouba ao líder (entre os candidatos que ainda estão em jogo e com pontos)
     const leader = candidates
-      .filter((c) => this.ctx.state.getTeam(c.teamId))
+      .map((c) => this.ctx.state.getTeam(c.teamId))
+      .filter((team) => team?.score > 0)
       .sort((a, b) => b.score - a.score)[0];
     if (leader && this.ctx.state.getTeam(this.thiefTeamId)) return this.executeSteal(leader.teamId);
-    this.stealDone = { skipped: true };
-    this.setPhase(Phase.STEAL_PICK, { ...this.phaseData, done: this.stealDone });
+    this.skipSteal();
+  }
+
+  // Ninguém é roubado. reason: 'sem_pontos' = não havia a quem.
+  skipSteal(reason, scene = this.phaseData) {
+    this.stealDone = { skipped: true, ...(reason ? { reason } : {}) };
+    this.setPhase(Phase.STEAL_PICK, { ...scene, done: this.stealDone });
   }
 
   onPick(teamId, pick) {
@@ -255,6 +260,7 @@ class PointThiefRound extends Round {
     if (teamId !== this.thiefTeamId) return { accepted: false, reason: 'nao_es_o_ladrao' };
     const victim = this.ctx.state.getTeam(pick.value);
     if (!victim || victim.teamId === teamId) return { accepted: false, reason: 'vitima_invalida' };
+    if (victim.score <= 0) return { accepted: false, reason: 'vitima_sem_pontos' };
     this.executeSteal(victim.teamId);
     return { accepted: true };
   }

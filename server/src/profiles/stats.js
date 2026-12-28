@@ -45,6 +45,9 @@ const groupBy = (list, key) => {
 const timedCorrect = (answers) =>
   answers.filter((a) => a.correct && a.ms !== null && !UNTIMED.includes(a.roundType)).map((a) => a.ms);
 
+// num empate no topo ganham todos (os jogos antigos só têm winnerTeamId)
+const hasWon = (game, team) => (game.winnerTeamIds || [game.winnerTeamId]).includes(team.teamId);
+
 // entrou na sala mas não chegou a fazer nenhuma ronda: não é um jogo jogado
 const hasPlayed = (game, team) => game.rounds.some((r) => r.results[team.teamId]);
 
@@ -75,7 +78,7 @@ function profileStats(profileId, games) {
   }
 
   const contested = played.filter(({ game }) => isCompetitive(game));
-  const won = contested.map(({ game, mine }) => mine.some((t) => t.teamId === game.winnerTeamId));
+  const won = contested.map(({ game, mine }) => mine.some((t) => hasWon(game, t)));
   const wins = won.filter(Boolean).length;
   const correct = answers.filter((a) => a.correct).length;
   const times = timedCorrect(answers);
@@ -133,7 +136,7 @@ function profileStats(profileId, games) {
 // Contra quem mais se ganha e mais se perde (jogos acabados, pela pontuação;
 // o vencedor da Contagem Final fica sempre à frente).
 function rivalries(profileId, games, profiles) {
-  const standing = (game, team) => (team.teamId === game.winnerTeamId ? Infinity : team.score);
+  const standing = (game, team) => (hasWon(game, team) ? Infinity : team.score);
   return profiles
     .filter((p) => p.id !== profileId)
     .map((opponent) => {
@@ -158,9 +161,10 @@ const summarizeGame = (game) => ({
   status: game.status,
   rounds: game.rounds.map((r) => r.type),
   winnerTeamId: game.winnerTeamId,
+  winnerTeamIds: game.teams.filter((t) => hasWon(game, t)).map((t) => t.teamId),
   teams: game.teams
     .map((t) => ({ ...t, name: cleanName(t.name) })) // jogos antigos têm nomes mais compridos
-    .sort((a, b) => (b.teamId === game.winnerTeamId) - (a.teamId === game.winnerTeamId) || b.score - a.score),
+    .sort((a, b) => hasWon(game, b) - hasWon(game, a) || b.score - a.score),
 });
 
 // Quadro de honra: um ranking por pergunta que toda a gente faz.

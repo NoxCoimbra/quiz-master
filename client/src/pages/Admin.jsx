@@ -283,7 +283,6 @@ function TeamsTable({ teams }) {
 
 export default function Admin() {
   const [pin, setPin] = useState(() => sessionStorage.getItem('qm.adminPin'));
-  const [failed, setFailed] = useState(false);
   useHello('admin', pin ? { pin } : {});
 
   const helloAck = useStore((s) => s.helloAck);
@@ -296,12 +295,11 @@ export default function Admin() {
 
   const authed = helloAck?.ok && helloAck.role === 'admin';
 
+  const failed = helloAck?.role === 'admin' && !helloAck.ok;
+
   useEffect(() => {
-    if (helloAck && helloAck.role === 'admin' && !helloAck.ok) {
-      setFailed(true);
-      sessionStorage.removeItem('qm.adminPin');
-    }
-  }, [helloAck]);
+    if (failed) sessionStorage.removeItem('qm.adminPin');
+  }, [failed, helloAck]); // cada PIN errado traz um ack novo
 
   if (!authed) {
     return (
@@ -310,7 +308,6 @@ export default function Admin() {
         <PinGate
           failed={failed}
           onSubmit={(value) => {
-            setFailed(false);
             sessionStorage.setItem('qm.adminPin', value);
             setPin(value);
           }}

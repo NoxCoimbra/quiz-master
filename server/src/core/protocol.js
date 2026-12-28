@@ -52,7 +52,7 @@ module.exports = {
     HOST_ACK: 'host:ack', // { accepted, reason? } — resposta a player:hostAction e player:pause
     SCORE: 'score:applied', // { teamId, delta, reason, balance }
     ROUND_ENDED: 'round:ended', // { summary }
-    GAME_ENDED: 'game:ended', // { finalLeaderboard, winner }
+    GAME_ENDED: 'game:ended', // { finalLeaderboard, winner, winners, endedBy?, highlights } — winners > 1 = empate
     GAME_RESET: 'game:reset',
     GAME_PAUSED: 'game:paused', // { paused: bool, pausedBy: { teamId, name } | null (admin), pausedAt: ms | null }
     ERROR: 'error', // { code, message }

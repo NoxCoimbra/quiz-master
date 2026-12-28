@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { teamColor } from '../config';
 import { useStore } from '../state/store';
 import { TeamAvatar } from '../ui/TeamAvatar';
@@ -13,11 +13,11 @@ import { t } from '../i18n';
 function useFinaleCues() {
   const cue = useStore((s) => s.lastScoreCue);
   const [byTeam, setByTeam] = useState({});
-  useEffect(() => {
-    if (!cue) return;
-    if (cue.reason !== 'contagem:certa' && cue.reason !== 'contagem:errada') return;
-    setByTeam((prev) => ({ ...prev, [cue.teamId]: cue }));
-  }, [cue]);
+  const [seen, setSeen] = useState(null);
+  if (cue !== seen) {
+    setSeen(cue);
+    if (cue?.reason === 'contagem:certa' || cue?.reason === 'contagem:errada') setByTeam((prev) => ({ ...prev, [cue.teamId]: cue }));
+  }
   return byTeam;
 }
 

@@ -12,6 +12,8 @@ import { TeamAvatar } from '../ui/TeamAvatar';
 import { TimerRing } from '../ui/TimerRing';
 import { MyNight } from '../profiles/MyNight';
 import { ControlHeader, OthersAnswering, Points } from './parts';
+import { listNames } from '../display3d/standings';
+import { winnersOf } from '../state/winners';
 import { t } from '../i18n';
 
 const ordinalEn = (n) => n + (['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th');
@@ -212,8 +214,10 @@ export function StandingScreen({ teams, myTeamId, title = t('Fim da ronda!', 'Ro
 
 // Fim do jogo
 export function ResultScreen({ gameResult, myTeamId }) {
-  const winner = gameResult?.winner;
-  const iWon = !!winner && winner.teamId === myTeamId;
+  const winners = winnersOf(gameResult);
+  const [winner] = winners;
+  const iWon = winners.some((team) => team.teamId === myTeamId);
+  const others = listNames(winners.filter((team) => team.teamId !== myTeamId).map((team) => team.name), t('e', 'and'));
   const teams = useStore((s) => s.teams);
   const myTeam = useMyTeam();
   const champion = teams.find((team) => team.teamId === winner?.teamId);
@@ -229,7 +233,8 @@ export function ResultScreen({ gameResult, myTeamId }) {
         badge={winner ? <Trophy strokeWidth={3} /> : null}
         size="min(50vw, 27dvh, 14rem)"
       />
-      {winner && !iWon && <p className="max-w-full break-words text-lg font-bold text-cream/85">{t('Vencedores:', 'Winners:')} {winner.name}</p>}
+      {winner && !iWon && <p className="max-w-full break-words text-lg font-bold text-cream/85">{t('Vencedores:', 'Winners:')} {others}</p>}
+      {iWon && others && <p className="max-w-full break-words text-lg font-bold text-cream/85">{t('Vitória partilhada com', 'A win shared with')} {others}</p>}
       <MyNight gameResult={gameResult} myTeamId={myTeamId} />
     </div>
   );

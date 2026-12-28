@@ -122,6 +122,7 @@ test('ladrão: vítima removida durante a escolha não rebenta o roubo automáti
   h.round.onAdminNext();
   h.round.handleCategoryPick(h.round.phaseData.chooserTeamId, h.round.phaseData.options[0]);
   h.clock.advance(2500);
+  h.state.getTeam(h.teamIds[1]).score = 50;
   h.round.onBuzz(h.teamIds[0]);
   h.round.onAnswer(h.teamIds[0], h.round.currentQuestion.correct);
   h.clock.advance(3500);

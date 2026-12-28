@@ -8,6 +8,7 @@ const { nightAwards, newUnlocks } = require('./stats');
 //   QUESTION { question: { id, category } } → REVEAL { perTeam: [{ teamId, answered, correct }] }
 //
 // Registo: { id, startedAt, endedAt, status: 'incomplete'|'finished', winnerTeamId,
+//   winnerTeamIds (todos os que ganharam; falta nos jogos antigos),
 //   teams: [{ teamId, profileId, name, colorId, score }],
 //   rounds: [{ type, startedAt, results: { teamId: { points, place, beat } },
 //              tallies: { teamId: { motivo: n } }, answers: [{ teamId, category, correct, ms }] }] }
@@ -24,7 +25,7 @@ class MatchRecorder {
     this.round = null;
     this.question = null;
     this.phase = null;
-    this.finaleWinner = null; // só enquanto se fecha a Contagem Final
+    this.finaleWinners = null; // só enquanto se fecha a Contagem Final
   }
 
   onEvent(event, payload) {
@@ -66,6 +67,7 @@ class MatchRecorder {
         endedAt: null,
         status: 'incomplete',
         winnerTeamId: null,
+        winnerTeamIds: [],
         teams: [],
         rounds: [],
       };
@@ -137,7 +139,7 @@ class MatchRecorder {
     this._syncTeams();
     // ronda fechada antes de alguém fazer alguma coisa: não aconteceu
     // (a Contagem Final decide o jogo mesmo que ninguém responda)
-    const played = this.finaleWinner || round.answers.length > 0 || Object.keys(round.tallies).length > 0;
+    const played = this.finaleWinners?.length || round.answers.length > 0 || Object.keys(round.tallies).length > 0;
     if (!played) return;
     this.game.rounds.push({
       type: round.type,
@@ -155,7 +157,7 @@ class MatchRecorder {
     const rank = (id) => {
       if (round.type !== 'finalCountdown') return round.points.get(id);
       const fell = round.eliminated.indexOf(id);
-      return id === this.finaleWinner || fell === -1 ? Infinity : fell;
+      return this.finaleWinners?.includes(id) || fell === -1 ? Infinity : fell;
     };
     const ids = [...round.points.keys()];
     return Object.fromEntries(
@@ -188,14 +190,15 @@ class MatchRecorder {
   }
 
   // Fim do jogo: devolve o que a TV e os telemóveis festejam.
-  finish(winnerTeamId) {
+  finish(winnerTeamIds) {
     if (!this.game || this.game.status === 'finished') return null;
-    this.finaleWinner = winnerTeamId;
+    this.finaleWinners = winnerTeamIds;
     this._closeRound();
-    this.finaleWinner = null;
+    this.finaleWinners = null;
     this.game.status = 'finished';
     this.game.endedAt = Date.now();
-    this.game.winnerTeamId = winnerTeamId;
+    this.game.winnerTeamId = winnerTeamIds[0] ?? null;
+    this.game.winnerTeamIds = winnerTeamIds;
     this._save();
     return {
       awards: nightAwards(this.game),

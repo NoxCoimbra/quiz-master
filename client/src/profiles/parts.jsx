@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { useStore } from '../state/store';
+import { winnerIdsOf } from '../state/winners';
 import { date, roundIcon, roundName } from './format';
 import { t } from '../i18n';
 
@@ -70,9 +71,9 @@ export function GameList({ games, roundNames }) {
           <span className="w-32 shrink-0 text-sm text-cream/80">{date(game.startedAt)}</span>
           <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
             {game.teams.map((team, i) => (
-              <span key={team.teamId} className={team.teamId === game.winnerTeamId ? 'font-bold' : 'text-cream/85'}>
+              <span key={team.teamId} className={winnerIdsOf(game).includes(team.teamId) ? 'font-bold' : 'text-cream/85'}>
                 {i > 0 && ' · '}
-                {team.teamId === game.winnerTeamId && '🏆 '}
+                {winnerIdsOf(game).includes(team.teamId) && '🏆 '}
                 {team.name} {team.score}
               </span>
             ))}
