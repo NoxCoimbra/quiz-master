@@ -33,15 +33,19 @@ function validateRecipe(input) {
   return errors.length ? { ok: false, errors } : { ok: true, recipe };
 }
 
-// Quem não escolhe recebe uma personagem ditada pelo teamId; se já estiver em
-// palco (`taken` = receitas das outras equipas), a seguinte que esteja livre.
-function defaultRecipe(teamId, taken = []) {
+// O que calha a quem não escolhe: ditado pelo teamId, ou o seguinte da lista que
+// não esteja ocupado.
+function firstFree(teamId, options, isTaken) {
   let hash = 0;
   for (const char of String(teamId)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  const { presets } = CATALOG;
-  const used = new Set(taken.map((recipe) => JSON.stringify(recipe)));
-  const inOrder = presets.map((_, i) => presets[(hash + i) % presets.length].recipe);
-  return structuredClone(inOrder.find((recipe) => !used.has(JSON.stringify(recipe))) || inOrder[0]);
+  const inOrder = options.map((_, i) => options[(hash + i) % options.length]);
+  return inOrder.find((option) => !isTaken(option)) ?? inOrder[0];
 }
 
-module.exports = { CATALOG, validateRecipe, defaultRecipe };
+// `taken` = receitas das outras equipas
+function defaultRecipe(teamId, taken = []) {
+  const used = new Set(taken.map((recipe) => JSON.stringify(recipe)));
+  return structuredClone(firstFree(teamId, CATALOG.presets, ({ recipe }) => used.has(JSON.stringify(recipe))).recipe);
+}
+
+module.exports = { CATALOG, validateRecipe, defaultRecipe, firstFree };

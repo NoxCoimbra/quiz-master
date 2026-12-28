@@ -60,6 +60,13 @@ Só um jogo que chega ao fim da Contagem Final conta para vitórias; as resposta
 rondas contam sempre. Jogos só com convidados não são guardados.
 Páginas: `/records` e `/records/:id`.
 
+### Som da equipa
+`team.soundId`, um dos ids de `shared/sounds/team.json` (validado em `src/players/sound.js`).
+Escolhe-se ao entrar ou no lobby (`player:setSound`) e guarda-se no perfil. Nunca há dois iguais no
+mesmo jogo: fica quem chegou primeiro (mesmo que caia), e os outros recebem um livre. Se o som do
+perfil estiver ocupado hoje, o perfil não muda.
+Os mp3 saem de `scripts/gerar-sons-equipas.py`, todos com o mesmo volume.
+
 ### Inputs atrasados e quedas
 - **`phaseId`**: cada `round:phase` traz um id único e os inputs devolvem-no. Uma
   reação a uma fase que já passou (ex: duplo toque em "Próxima") é recusada. Nas
@@ -180,7 +187,11 @@ Conteúdo (pt-PT) em `server/src/questions/banks/`. O arranque valida schema +
 oferta vs procura + existência dos media (`validate.js`) e falha se algo faltar.
 
 ## Som (só na TV)
-- `sound/SoundManager.js` — canais (música, fundo, efeitos, voz), campainhas e volumes.
+- `sound/SoundManager.js` — canais (música, fundo, efeitos, voz), sons das equipas e volumes.
+- `sound/teamSounds.js` — o som que cada equipa escolheu: `TEAM_SOUND_RULES` diz, ronda a ronda,
+  quando a TV o pode tocar. **Só quando já se vê no ecrã quem foi**; senão, som neutro (no Batoteiro,
+  sempre). Uma ronda nova tem de lá estar (`server/test/teamSound.test.js`). A fila que evita o
+  barulho de 8 respostas juntas também está aqui.
 - `sound/useSoundCues.js` — evento do servidor → efeito; `bedFor` escolhe a música de fundo.
 - `sound/hostBrain.js` — decide o que o apresentador diz (puro, testado em Node);
   `useHost.js` decide se cabe (prioridades e silêncios). Só existe em português.

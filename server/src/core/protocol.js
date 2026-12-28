@@ -8,11 +8,12 @@ module.exports = {
   C2S: {
     HELLO: 'client:hello', // { role: 'player'|'display'|'admin', pin?, teamId? }
     REQUEST_SYNC: 'client:requestSync',
-    JOIN: 'player:join', // { name, avatar? (data URL), character? (receita completa), profileId? | saveProfile? }
+    JOIN: 'player:join', // { name, avatar? (data URL), character? (receita completa), soundId?, profileId? | saveProfile? }
     ANSWER: 'player:answer', // { value: number | boolean | number[] }
     BUZZ: 'player:buzz',
     PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote'|'challenge'|'bet', value }
     SAVE_PROFILE: 'player:saveProfile', // convidado guarda a equipa como perfil
+    SET_SOUND: 'player:setSound', // { soundId } — só no lobby; a resposta é teams:update (som ocupado: fica o que tinha)
     HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound'|'setPlayMode'|(as de admin:show), … } — só o anfitrião
     PAUSE: 'player:pause', // { paused: bool } — qualquer equipa nos modos show/remote; em hosted só o anfitrião. Resposta: host:ack
     DISPLAY_EVENT: 'display:event', // { name: 'mediaEnded'|'wheelDone' }
@@ -44,7 +45,7 @@ module.exports = {
     PROFILES_CHANGED: 'profiles:changed', // perfis criados/mudados: recarregar /api/profiles
     SESSION_REPLACED: 'session:replaced',
     SHOW: 'show:update', // { show } — o mesmo objeto que state:sync leva em `show` (ShowRunner.snapshot)
-    TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl; character = receita)
+    TEAMS: 'teams:update', // { teams } (sem base64; avatarUrl; character = receita; soundId = shared/sounds/team.json)
     ROUND_STARTED: 'round:started', // { type, name, tagline, rules }
     PHASE: 'round:phase', // { roundType, phase, phaseId, phaseData, deadline, startedAt, serverTime, questionNumber, totalQuestions }
     ANSWERED: 'question:answered', // { teamId, answeredCount, eligibleCount }

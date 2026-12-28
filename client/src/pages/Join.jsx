@@ -12,6 +12,7 @@ import { games, sameName, wins } from '../profiles/format';
 import { ProfileAvatar } from '../profiles/ProfileAvatar';
 import { CharacterStage } from '../ui/CharacterStage';
 import { CharacterPicker } from '../ui/CharacterPicker';
+import { SoundPicker } from '../ui/SoundPicker';
 import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { NameInput } from '../ui/NameInput';
 import { LogoLockup } from '../ui/LogoLockup';
@@ -76,6 +77,9 @@ function JoinForm({ profile, profiles, submitting, error, onJoin, onPickProfile,
   const [name, setName] = useState('');
   const [characterId, setCharacterId] = useState(() => presetFor(profile?.character)?.id ?? null);
   const [save, setSave] = useState(true);
+  const [soundId, setSoundId] = useState(profile?.soundId ?? null);
+  // o lugar deste jogador (caiu e está a voltar) não conta como "outra equipa"
+  const others = useTeams().filter((team) => (profile ? team.profileId !== profile.id : true) && !sameName(team.name, profile?.name || cleanName(name)));
 
   const typed = cleanName(name);
   const namesake = !profile && profiles.find((p) => sameName(p.name, typed));
@@ -85,29 +89,34 @@ function JoinForm({ profile, profiles, submitting, error, onJoin, onPickProfile,
     e.preventDefault();
     // vai a receita completa: um dia pode vir de um editor em vez de um preset
     const character = PRESETS.find((p) => p.id === characterId)?.recipe;
-    onJoin(profile ? { profileId: profile.id, character } : { name: typed, character, saveProfile: save });
+    // um som que entretanto ficou ocupado vai na mesma: o servidor dá outro
+    const picked = soundId ?? undefined;
+    onJoin(profile ? { profileId: profile.id, character, soundId: picked } : { name: typed, character, soundId: picked, saveProfile: save });
   }
 
   return (
     <form onSubmit={onSubmit} className="flex w-full max-w-sm flex-col items-center gap-5 animate-slide-up short:max-w-2xl">
       <CharacterStage
         key={characterId}
+        // o nome que se escreve é o da personagem: aparece logo na placa dela
+        nameplate={t('Sem nome', 'No name yet')}
         team={{ name: profile?.name || typed, character: PRESETS.find((p) => p.id === characterId)?.recipe ?? profile?.character }}
         size="min(42vw, 24dvh, 11rem)"
       />
 
-      {profile ? (
-        <h2 className="max-w-full break-words text-center font-display text-3xl">{profile.name}</h2>
-      ) : (
+      {!profile && (
         <>
-          <NameInput
-            value={name}
-            onChange={setName}
-            placeholder={t('O teu nome ou da equipa', 'Your name or team name')}
-            aria-label={t('O teu nome ou da equipa', 'Your name or team name')}
-            autoComplete="off"
-            className="px-3 py-4 text-center text-xl font-bold"
-          />
+          <div className="flex w-full flex-col gap-2">
+            <label htmlFor="nome" className="text-center font-display text-lg">{t('Dá um nome à tua personagem', 'Name your character')}</label>
+            <NameInput
+              id="nome"
+              value={name}
+              onChange={setName}
+              placeholder={t('O teu nome ou da equipa', 'Your name or team name')}
+              autoComplete="off"
+              className="px-3 py-4 text-center text-xl font-bold"
+            />
+          </div>
           {namesake && (
             <button
               type="button"
@@ -132,6 +141,14 @@ function JoinForm({ profile, profiles, submitting, error, onJoin, onPickProfile,
       )}
 
       <CharacterPicker value={characterId} onChange={setCharacterId} />
+
+      <fieldset className="w-full">
+        <legend className="w-full text-center font-display text-lg">{t('Escolhe o teu som', 'Pick your sound')}</legend>
+        <p className="mb-3 text-center text-sm text-cream/85">
+          {t('Toca na TV quando carregas ou respondes. Sem escolha, calha-te um.', 'Plays on the TV when you buzz or answer. No pick? You get a random one.')}
+        </p>
+        <SoundPicker value={soundId} onChange={setSoundId} teams={others} />
+      </fieldset>
 
       {error && <p role="alert" className="flex items-center gap-2 rounded-2xl bg-danger px-4 py-3 text-center font-bold text-white animate-shake">{error}</p>}
 

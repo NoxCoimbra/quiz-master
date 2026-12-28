@@ -12,6 +12,7 @@ function profilesApi(store, config) {
     id: p.id,
     name: p.name,
     character: p.character,
+    soundId: p.soundId,
     avatarUrl: p.avatar ? `/api/profiles/${p.id}/avatar?v=${p.avatar.version}` : null,
   });
 

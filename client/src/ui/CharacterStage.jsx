@@ -4,8 +4,10 @@ import { characterThumb } from '../lib/characters';
 // A personagem de uma equipa dentro de um televisor, à frente de raios
 // a rodar. `mood` muda a animação e a luz: idle | wait | win | lose | out.
 // `badge` é o carimbo no canto: diz por ícone o que a cor sugere.
+// `nameplate`: true = placa com o nome da equipa; um texto = o que dizer enquanto não há nome.
 export function CharacterStage({ team, mood = 'idle', size = 'min(46vw, 25dvh, 13rem)', badge = null, badgeTone = 'accent', nameplate = false }) {
   const image = characterThumb(team?.character);
+  const plate = nameplate && (team?.name || (typeof nameplate === 'string' && nameplate));
   const tone = {
     accent: 'bg-accent text-stage-950',
     success: 'bg-success text-white',
@@ -38,12 +40,12 @@ export function CharacterStage({ team, mood = 'idle', size = 'min(46vw, 25dvh, 1
           )}
         </div>
       </div>
-      {nameplate && team?.name && (
+      {plate && (
         <div
           className="screen relative mt-3 max-w-[min(20rem,86vw)] truncate rounded-xl border-b-4 px-4 py-1.5 text-center font-display text-lg text-cream"
-          style={{ borderColor: teamColor(team.colorId) }}
+          style={{ borderColor: teamColor(team?.colorId) }}
         >
-          {team.name}
+          {plate}
         </div>
       )}
     </div>

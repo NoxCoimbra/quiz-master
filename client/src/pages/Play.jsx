@@ -11,6 +11,7 @@ import { ScoreNumber } from '../ui/ScoreNumber';
 import { controlsFor, ROUND_VIEWS, SELF_MANAGED } from '../play/controls';
 import { usePause } from '../hooks/usePause';
 import { PauseKey, PausedBanner } from '../show/PauseControls';
+import { TeamSoundBar } from '../play/TeamSoundBar';
 import { HostBar, HostRoundPicker } from '../play/HostControls';
 import { TargetPicker } from '../play/controls/TargetPicker';
 import { BatoteiroVote } from '../play/controls/BatoteiroControls';
@@ -312,6 +313,7 @@ export default function Play() {
 
       {/* em pausa o servidor recusa inputs: não deixar "gastar" um toque */}
       <main className={`flex flex-1 flex-col ${game?.paused ? 'pointer-events-none opacity-50' : ''}`}>
+        {game?.phase === 'lobby' && <TeamSoundBar />}
         {resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret, isHost })}
       </main>
 

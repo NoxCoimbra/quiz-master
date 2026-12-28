@@ -24,7 +24,7 @@ test('payloads inválidos não rebentam nenhum handler nem derrubam a ligação'
   const joined = once(socket, 'player:joined');
   socket.emit('player:join', { name: 'Alfa' });
   await joined;
-  for (const event of ['client:hello', 'player:join', 'player:answer', 'player:buzz', 'player:pick', 'player:hostAction', 'player:pause', 'display:event', 'admin:next']) {
+  for (const event of ['client:hello', 'player:join', 'player:answer', 'player:buzz', 'player:pick', 'player:setSound', 'player:hostAction', 'player:pause', 'display:event', 'admin:next']) {
     for (const junk of [null, 7, 'x', []]) socket.emit(event, junk);
   }
   const synced = once(socket, 'state:sync');
