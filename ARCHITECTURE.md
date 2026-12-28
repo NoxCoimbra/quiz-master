@@ -144,6 +144,8 @@ Adicionar uma ronda = criar `src/rounds/XRound.js`, registá-la em
 - Entre o estúdio e um palco de ronda passa uma cortina (`useStageSwap`): o palco
   antigo fica montado até ela fechar, e só abre com o novo já desenhado.
 - O modo clássico (2D) só com `?mode=classic` (não é lembrado) ou sem WebGL2.
+- O apresentador anda a pé de marca em marca; o que faz parado ou a falar sai de
+  `presenters/acting.js`. Não dança: dançar é só do primeiro lugar (`standingsMoods` em `players/moods.js`).
 - `locomotion.jsx` é o único sítio das cenas comuns que diz às personagens que andam.
 
 `O Chão Cai` (`chaoCai`) é a ronda de referência com as três camadas.

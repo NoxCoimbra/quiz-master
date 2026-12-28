@@ -95,11 +95,11 @@ const scenes = {
     s.player(pick.phaseData.chooserTeamId).pick('category', pick.phaseData.options[0]);
     let q = await next;
     await s.sleep(2500);
-    await s.film('1-na-cabeca', { frames: 8, stepMs: 110 });
+    await s.film('1-nas-maos', { frames: 8, stepMs: 110 });
     next = later('passPick');
     s.player(q.phaseData.holderTeamId).answer(correctOf(q.phaseData.question));
     await next;
-    await s.film('2-cabecada', { frames: 14, stepMs: 110 });
+    await s.film('2-passe', { frames: 18, stepMs: 100 });
     // o rastilho (rig.cjs) acaba com a TV parada: filma-se desde o estoiro
     next = later('reveal', 180000);
     await s.resume();
@@ -259,6 +259,40 @@ const scenes = {
     s.admin.endRound();
     await Promise.race([next.catch(() => {}), s.sleep(3000)]);
     await s.film('4-classificacao', { frames: 20, stepMs: 300 });
+  },
+
+  // o apresentador sozinho: passeio, gestos e afazeres durante uma pergunta longa
+  async apresentador() {
+    await s.startRound('pointThief');
+    let next = later('categoryPick');
+    s.admin.next();
+    const pick = await next;
+    next = later('question', 90000);
+    s.player(pick.phaseData.chooserTeamId).pick('category', pick.phaseData.options[0]);
+    await next;
+    await s.film('1-pergunta', { frames: 90, stepMs: 200, skipMs: 3000 });
+  },
+
+  // classificação e vitória: só o primeiro lugar dança
+  async vitoria() {
+    const tie = process.env.TIE;
+    s.players.forEach((p, i) => s.admin.adjust(p.teamId, tie === 'zero' ? 0 : tie ? 50 - Math.max(0, i - 1) * 10 : 80 - i * 15));
+    await s.startRound('fastFinger');
+    await s.sleep(2500);
+    await s.hold();
+    s.admin.endRound();
+    await s.sleep(1500);
+    await s.film('1-classificacao', { frames: 16, stepMs: 300 });
+    await run(500);
+    await s.startRound('finalCountdown');
+    const next = later('question');
+    s.admin.next();
+    await next;
+    await run(2500);
+    await s.hold();
+    s.admin.endRound();
+    await s.sleep(1500);
+    await s.film('2-vitoria', { frames: 16, stepMs: 300 });
   },
 
   async reflex() {

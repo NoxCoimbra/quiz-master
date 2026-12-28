@@ -1,78 +1,103 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Billboard } from '@react-three/drei';
-import { MathUtils, Vector3 } from 'three';
+import { MathUtils, Quaternion, Vector3 } from 'three';
 import { Phase } from '../../../net/protocol';
 import { THEME } from '../../theme';
 import { useCanvasTexture } from '../../useCanvasTexture';
 import { Beam, Burst, Plate, PopText, secondsSince } from '../effects';
 import { makeMotion } from '../../players/cast';
 import { Figure, clamp01, phaseElapsedMs, smooth, teamHex } from '../shared';
-import { CLIP } from '../travel';
 import { LivingRoom } from './Scenery';
-import { HEAD, seatXZ } from './layout';
+import { seatXZ } from './layout';
+import { BOMB_RADIUS, PASS, arc, flightU, holder, receiver, thrower } from './throw';
 
-// A Bomba: as equipas em roda, cada uma no seu pufe; quem tem a bomba anda a
-// dar-lhe toques de cabeça. Acertou → cabeçada em arco para a próxima vítima.
-// Rebentou → fumarada, o portador vai ao ar e aterra chamuscado.
+// A Bomba: as equipas em roda, cada uma no seu pufe; quem tem a bomba agarra-a com as
+// duas mãos, a tremer. Acertou → balanço, atira-a em arco, e a próxima vítima apanha-a no
+// ar e leva o coice. Rebentou → é nas mãos; o portador vai ao ar e aterra chamuscado.
 // O rastilho tem SEMPRE o mesmo aspeto: ninguém pode adivinhar quanto falta.
+// Quem faz o quê e quando está em throw.js; onde a bomba fica sai da pose de quem a
+// segura (motion.grip), por isso nunca larga as mãos.
 
 const C = THEME.rounds.bomb;
 const POUF = 0.42; // altura do pufe
 const SCALE = 0.78;
-const TOSS = { from: 0.25, to: 1.05, peak: 2.1 }; // s dentro do salto (dura 1,8 s)
-const HOP = { period: 0.85, height: 0.55 }; // o período é o do clip Juggle
+const CHEST = [0, POUF + 1.0 * SCALE, 0.62]; // mãos de quem ainda não tem modelo
+const TOSS_OVER = 0.55; // s de voo quando a bomba muda de dono sem passe (saiu do jogo)
+const TURN_MAX = 1.15; // rad: atira de lado, sem dar as costas à câmara
 const BLAST_LIFT = { seconds: 0.95, height: 1.7 };
 const SMOKE = [C.smoke, C.fire, C.smokeLight, C.spark, C.smoke];
 const CALM_SMOKE = [C.smoke, C.smokeLight];
+const UP = new Vector3(0, 1, 0);
 
-// Segundos desde o último toque de cabeça. A bomba e o corpo de quem a tem usam a
-// mesma conta: `origin` é o elapsedTime do canvas em que ela lhe caiu em cima.
-const sinceTouch = (origin, time) => ((time - origin) % HOP.period + HOP.period) % HOP.period;
-const hopAt = (origin, time) => {
-  const u = sinceTouch(origin, time) / HOP.period;
-  return 4 * u * (1 - u);
-};
+const handsAt = (xz) => new Vector3(xz[0] + CHEST[0], CHEST[1], xz[1] + CHEST[2]);
 
-function Bomb({ flight, juggleRef, spotRef, reducedMotion }) {
-  const group = useRef(null);
+// Onde está a bomba neste frame. Chama-se logo que a pose de uma das mãos envolvidas
+// fica feita (onGrip), e no próprio frame da bomba para quem não tem modelo.
+function placeBomb(live) {
+  const { flight, spot, grips } = live;
+  if (!flight) return;
+  const grip = (id, xz) => grips[id] || handsAt(xz);
+  let t = flight.seconds?.() ?? Infinity;
+  if (live.calm && t < PASS.CATCH) t = 0; // movimento reduzido: muda de mãos sem voar
+  const to = grip(flight.toId, flight.to);
+  if (t >= PASS.CATCH || !flight.fromId) {
+    spot.copy(to);
+    live.turn = 0;
+    // mudou de mãos sem passe: voa do sítio onde estava
+    if (live.jump) {
+      const u = clamp01((live.time - live.jump.since) / TOSS_OVER);
+      if (u >= 1) live.jump = null;
+      else arc(live.jump.from, to, u, spot);
+    }
+  } else if (t < PASS.RELEASE) {
+    spot.copy(grip(flight.fromId, flight.from));
+    live.turn = 0;
+  } else {
+    // o ponto de largada fica fixo; o de chegada segue as mãos que a esperam
+    if (live.released?.flight !== flight) live.released = { flight, from: grip(flight.fromId, flight.from).clone() };
+    live.jump = null;
+    const u = flightU(t);
+    arc(live.released.from, to, u, spot);
+    live.turn = u;
+  }
+  live.seen = true;
+  live.mesh?.position.copy(spot);
+}
+
+function Bomb({ flight, liveRef, reducedMotion }) {
   const body = useRef(null);
   const spark = useRef(null);
   const light = useRef(null);
-  const at = useRef(null);
-  const goal = useMemo(() => new Vector3(), []);
+  const { axis, spin } = useMemo(() => ({ axis: new Vector3(), spin: new Quaternion() }), []);
 
-  useFrame(({ clock }, rawDelta) => {
-    if (!group.current) return;
-    group.current.visible = !!flight;
-    if (!flight) {
-      at.current = null;
-      return;
-    }
+  useFrame(({ clock }) => {
+    const live = liveRef.current;
+    if (!live.mesh) return;
     const time = clock.elapsedTime;
-    const { from, to, seconds } = flight;
-    const u = seconds ? clamp01((seconds() - TOSS.from) / (TOSS.to - TOSS.from)) : 1;
-    const resting = u >= 1 || u <= 0;
-    if (seconds && u >= 1 && juggleRef.current.flight !== flight) Object.assign(juggleRef.current, { flight, origin: time - (seconds() - TOSS.to) });
-    const waiting = u <= 0 && !!seconds; // ainda na cabeça de quem a vai mandar
-    // pousa mesmo no cocuruto de cada um, com ou sem chapéu
-    const top = (seat) => juggleRef.current.tops[seat] ?? HEAD;
-    const base = POUF + MathUtils.lerp(top(from), top(to), u) + 0.4;
-    goal.set(
-      MathUtils.lerp(from[0], to[0], u),
-      base + (resting ? (reducedMotion || waiting ? 0 : hopAt(juggleRef.current.origin, time) * HOP.height) : Math.sin(u * Math.PI) * TOSS.peak),
-      MathUtils.lerp(from[1], to[1], u)
-    );
-    // fora do salto persegue o alvo (ex: o portador saiu do jogo a meio)
-    if (!at.current || !resting || reducedMotion) at.current = goal.clone();
-    else at.current.lerp(goal, 1 - Math.exp(-14 * Math.min(rawDelta, 0.1)));
-    group.current.position.copy(at.current);
-    at.current.toArray(spotRef.current); // para onde olha toda a gente
-    body.current.rotation.z = resting ? Math.sin(time * 2.1) * (reducedMotion ? 0 : 0.22) : -u * Math.PI * 2 * Math.sign(to[0] - from[0] || 1);
+    live.time = time;
+    live.calm = reducedMotion;
+    if (live.flight !== flight) {
+      // mesma vítima ou passe em curso: nada a fazer; dono novo sem passe: voa até lá
+      const passed = live.flight?.toId === flight?.toId || flight?.fromId;
+      live.jump = flight && live.flight && !passed && live.seen && !reducedMotion ? { from: live.spot.clone(), since: time } : null;
+      live.flight = flight;
+      if (!flight) live.seen = false;
+    }
+    live.mesh.visible = !!flight;
+    if (!flight) return;
+    placeBomb(live);
+    // no ar dá uma volta e meia para a frente; nas mãos abana só um pouco
+    const { from, to } = flight;
+    const yawOf = (id) => live.yaws[id] ?? 0;
+    const thrown = live.turn > 0 || (flight.fromId && flight.seconds() < (reducedMotion ? PASS.CATCH : PASS.RELEASE));
+    const yaw = thrown ? MathUtils.lerp(yawOf(flight.fromId), yawOf(flight.toId), live.turn) : yawOf(flight.toId);
+    body.current.quaternion.setFromAxisAngle(UP, yaw + (reducedMotion || thrown ? 0 : Math.sin(time * 1.7) * 0.12));
+    if (live.turn > 0) body.current.quaternion.premultiply(spin.setFromAxisAngle(axis.set(to[1] - from[1], 0, from[0] - to[0]).normalize(), live.turn * Math.PI * 2));
     const flicker = reducedMotion ? 1 : 0.8 + Math.abs(Math.sin(time * 23) * Math.sin(time * 9.7)) * 0.5;
     spark.current.scale.setScalar(flicker);
     spark.current.rotation.z = reducedMotion ? 0 : time * 6;
-    light.current.intensity = 14 * flicker;
+    light.current.intensity = 10 * flicker;
   });
 
   const drawSpark = useCallback((ctx, w, h) => {
@@ -90,8 +115,13 @@ function Bomb({ flight, juggleRef, spotRef, reducedMotion }) {
   const sparkTexture = useCanvasTexture(128, 128, drawSpark);
 
   return (
-    <group ref={group} visible={false}>
-      <group ref={body} scale={0.86}>
+    <group
+      ref={(mesh) => {
+        liveRef.current.mesh = mesh;
+      }}
+      visible={false}
+    >
+      <group ref={body} scale={BOMB_RADIUS / 0.5}>
         <mesh>
           <sphereGeometry args={[0.5, 28, 20]} />
           <meshStandardMaterial color={C.bomb} roughness={0.28} metalness={0.35} />
@@ -116,7 +146,7 @@ function Bomb({ flight, juggleRef, spotRef, reducedMotion }) {
               <meshBasicMaterial map={sparkTexture} transparent toneMapped={false} depthWrite={false} />
             </mesh>
           </Billboard>
-          <pointLight ref={light} color={C.spark} intensity={14} distance={6} decay={1.8} />
+          <pointLight ref={light} color={C.spark} intensity={10} distance={6} decay={1.8} />
         </group>
       </group>
     </group>
@@ -151,7 +181,7 @@ function BoomStar({ seconds, reducedMotion }) {
     group.current.scale.setScalar(reducedMotion ? 0.56 : Math.max(0.01, scale));
   });
   return (
-    <group ref={group} position={[0, 1.15, -0.9]} visible={false}>
+    <group ref={group} position={[0, 0.35, -1.4]} visible={false}>
       <Billboard>
         <mesh>
           <planeGeometry args={[3.7, 3.7]} />
@@ -162,17 +192,31 @@ function BoomStar({ seconds, reducedMotion }) {
   );
 }
 
-function Seat({ team, xz, mood, holding, sender, tossed, juggleRef, sooty, blast, penalty, startled, spotRef, reducedMotion }) {
+// role: 'holder' (tem-na nas mãos) | 'thrower' | 'receiver' | null
+function Seat({ team, xz, mood, role, other, passed, heldFor, liveRef, sooty, blast, penalty, startled, reducedMotion }) {
+  const id = team.teamId;
   const mover = useRef(null);
-  const motion = useRef(makeMotion());
+  const facing = useRef(null);
+  const motion = useRef(null);
+  motion.current ??= makeMotion();
   const color = teamHex(team);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, rawDelta) => {
     if (!mover.current) return;
+    const live = liveRef.current;
+    const channel = motion.current;
     let y = POUF;
     let spin = 0;
     let action = null;
+    let act = null;
     const time = blast?.() ?? null;
+    if (role === 'holder') act = holder(reducedMotion ? 0 : clock.elapsedTime, reducedMotion ? 0 : heldFor());
+    else if (role === 'thrower') act = thrower(passed());
+    else if (role === 'receiver') act = receiver(passed());
+    // veio a voar sem passe (o dono saiu do jogo): espera-a de mãos abertas
+    if (role === 'holder' && live.jump) act.gap = 0.1 * (1 - smooth(((live.time - live.jump.since) / TOSS_OVER - 0.75) / 0.25));
+    // movimento reduzido: a bomba troca de mãos de uma vez, sem coreografia
+    if (act && role !== 'holder' && reducedMotion) act = (passed() >= PASS.CATCH) === (role === 'receiver') ? holder(0, 0) : null;
     if (!reducedMotion) {
       if (sooty && time !== null && time < BLAST_LIFT.seconds) {
         const u = time / BLAST_LIFT.seconds;
@@ -182,15 +226,34 @@ function Seat({ team, xz, mood, holding, sender, tossed, juggleRef, sooty, blast
       } else if (sooty && time !== null) {
         // aterra sentado, abana a cabeça e levanta-se
         action = { name: 'GetUp', time: time - BLAST_LIFT.seconds };
-      } else if (sender) action = { name: 'Header', time: tossed() - TOSS.from + CLIP.header };
-      else if (holding) action = { name: 'Juggle', time: sinceTouch(juggleRef.current.origin, clock.elapsedTime) };
-      else if (startled && time !== null) action = { name: 'Startle', time };
+      } else if (startled && time !== null) action = { name: 'Startle', time };
+      else if (act?.clip) action = act.clip;
     }
-    motion.current.action = action;
-    juggleRef.current.tops[xz] = motion.current.tall * SCALE;
-    motion.current.look = sooty || holding ? null : spotRef.current;
+    channel.action = action;
+    channel.carry = act && act.weight > 0 ? { at: act.at, gap: act.gap, weight: act.weight, radius: BOMB_RADIUS } : null;
+    channel.onGrip = (grip) => {
+      live.grips[id] = grip;
+      placeBomb(live);
+    };
+    if (!channel.carry) delete live.grips[id];
+
+    // quem a segura mostra a cara de aflito à câmara e deita-lhe um olho de vez em quando
+    const has = role === 'holder' || (role === 'receiver' && passed() > PASS.CATCH + 0.45);
+    const brave = has && Math.sin(clock.elapsedTime * 1.1 + xz[0]) < 0.45;
+    channel.look = sooty || brave ? null : has ? [xz[0], live.spot.y + 0.45, xz[1] + 1.1] : role === 'thrower' && passed() < PASS.RELEASE && other ? [other[0], 1.9, other[1]] : live.spot.toArray();
     mover.current.position.y = y;
     mover.current.rotation.y = spin;
+
+    // vira-se um pouco para a roda; no passe, para o outro (sem dar as costas à câmara)
+    const home = -xz[0] * 0.09;
+    const aim = other ? MathUtils.clamp(Math.atan2(other[0] - xz[0], other[1] - xz[1]), -TURN_MAX, TURN_MAX) : home;
+    const goal = reducedMotion ? home : MathUtils.lerp(home, aim, act?.turn ?? 0);
+    const before = facing.current.rotation.y;
+    // com guião a rotação já vem suavizada; sem ele, volta ao sítio devagar
+    facing.current.rotation.y = act?.turn || reducedMotion ? goal : MathUtils.lerp(before, goal, 1 - Math.exp(-6 * Math.min(rawDelta, 0.1)));
+    facing.current.rotation.x = reducedMotion ? 0 : act?.lean ?? 0;
+    live.yaws[id] = facing.current.rotation.y;
+    channel.turning = action || rawDelta <= 0 ? 0 : Math.abs(facing.current.rotation.y - before) / rawDelta;
   });
 
   return (
@@ -201,21 +264,21 @@ function Seat({ team, xz, mood, holding, sender, tossed, juggleRef, sooty, blast
       </mesh>
       <mesh position={[0, POUF - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.66, 0.05, 8, 28]} />
-        <meshStandardMaterial color={holding ? C.spark : C.piping} emissive={holding ? C.spark : '#000000'} emissiveIntensity={0.8} roughness={0.6} />
+        <meshStandardMaterial color={role === 'holder' ? C.spark : C.piping} emissive={role === 'holder' ? C.spark : '#000000'} emissiveIntensity={0.8} roughness={0.6} />
       </mesh>
       <group ref={mover} position={[0, POUF, 0]}>
-        {/* vira-se um pouco para a roda, sem dar as costas à câmara */}
-        <group rotation={[0, -xz[0] * 0.09, 0]}>
+        <group ref={facing} rotation={[0, -xz[0] * 0.09, 0, 'YXZ']}>
           <Figure team={team} mood={mood} motion={motion} dimmed={!team.connected || sooty} tag={false} scale={SCALE} />
         </group>
       </group>
       <group position={[0, 0.2, 0.86]} rotation={[-0.35, 0, 0]}>
         <Plate name={team.name || '?'} color={color} dimmed={!team.connected} width={1.55} height={0.42} />
       </group>
-      {holding && <Beam color={C.spark} radius={1.05} opacity={0.16} floor={POUF + 0.02} />}
-      {sooty && <Burst seconds={blast} colors={reducedMotion ? CALM_SMOKE : SMOKE} count={26} spread={2.1} rise={1.4} size={0.62} life={2.4} />}
+      {role === 'holder' && <Beam color={C.spark} radius={1.05} opacity={0.16} floor={POUF + 0.02} />}
+      {/* rebenta nas mãos */}
       {sooty && (
-        <group position={[0, POUF, 0]}>
+        <group position={CHEST}>
+          <Burst seconds={blast} colors={reducedMotion ? CALM_SMOKE : SMOKE} count={26} spread={2.1} rise={1.4} size={0.52} life={2.4} />
           <BoomStar seconds={blast} reducedMotion={reducedMotion} />
         </group>
       )}
@@ -231,34 +294,45 @@ export function BombStage({ round, teams, reducedMotion }) {
   const explodedAt = explosion ? data.explodedAt || round.serverTime : null;
   const blast = useCallback(() => secondsSince(explodedAt), [explodedAt]);
 
-  // momentos dentro da fase que mudam a expressão: a bomba a chegar, a poeira a assentar
+  // momentos do passe e da explosão que mudam a expressão
+  const passed = useCallback(() => phaseElapsedMs(round) / 1000, [round]);
   const [beat, setBeat] = useState(0);
   useFrame(() => {
-    const now = passing ? (phaseElapsedMs(round) / 1000 >= TOSS.to ? 1 : 0) : explosion && blast() > 1.3 ? 1 : 0;
+    const now = passing ? (passed() >= PASS.CATCH ? 2 : passed() >= PASS.RELEASE ? 1 : 0) : explosion && blast() > 1.3 ? 1 : 0;
     if (now !== beat) setBeat(now);
   });
 
   // partilhado a cada frame entre a bomba e os corpos, sem passar pelo React
-  const juggle = useRef({ origin: 0, flight: null, tops: {} });
-  const bombSpot = useRef([0, 2, 0]);
-  const tossed = useCallback(() => phaseElapsedMs(round) / 1000, [round]);
+  const live = useRef(null);
+  live.current ??= { mesh: null, flight: null, grips: {}, yaws: {}, spot: new Vector3(0, 2, 0), turn: 0, time: 0, calm: false, jump: null, released: null, seen: false, held: { id: null, level: 0 } };
 
   const seats = Object.fromEntries(teams.map((team, i) => [team.teamId, seatXZ(i, teams.length)]));
   const holderId = explosion ? null : data.holderTeamId;
-  const target = seats[holderId];
+  const fromId = passing && seats[data.fromId] && data.fromId !== holderId ? data.fromId : null;
   const flight = useMemo(() => {
-    if (!target) return null;
-    const origin = passing ? seats[data.fromId] || target : target;
-    return { from: origin, to: target, seconds: passing ? () => phaseElapsedMs(round) / 1000 : null };
+    if (!seats[holderId]) return null;
+    return { toId: holderId, to: seats[holderId], fromId, from: seats[fromId] || seats[holderId], seconds: fromId ? passed : null };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- os lugares só mudam com o nº de equipas
-  }, [round, holderId, teams.length]);
+  }, [passed, holderId, fromId, teams.length]);
 
+  // nervos de quem segura: sobem com o tempo da pergunta e não descem quando erra
+  const heldFor = useCallback(() => {
+    const { held } = live.current;
+    if (held.id !== holderId) Object.assign(held, { id: holderId, level: 0 });
+    const now = round.phase === Phase.QUESTION ? smooth(phaseElapsedMs(round) / 9000) : 0;
+    held.level = Math.max(held.level, now);
+    return held.level;
+  }, [round, holderId]);
+
+  const roleOf = (id) => {
+    if (explosion) return null;
+    if (id === holderId) return fromId ? 'receiver' : 'holder';
+    return id === fromId ? 'thrower' : null;
+  };
   const moodOf = (id) => {
     if (explosion) return id === explosion.holderId ? (beat ? 'dizzy' : 'wrong') : beat ? 'correct' : 'idle';
-    if (passing) {
-      if (id === data.fromId) return 'correct';
-      return id === data.toId ? 'nervous' : 'idle';
-    }
+    if (fromId && id === fromId) return beat ? 'correct' : 'nervous';
+    if (id === holderId) return fromId && beat < 2 ? 'buzz' : 'nervous';
     return 'idle';
   };
 
@@ -275,11 +349,11 @@ export function BombStage({ round, teams, reducedMotion }) {
             team={team}
             xz={seats[id]}
             mood={moodOf(id)}
-            holding={!explosion && id === holderId && (!passing || beat === 1)}
-            sender={passing && id === data.fromId}
-            tossed={tossed}
-            juggleRef={juggle}
-            spotRef={bombSpot}
+            role={roleOf(id)}
+            other={fromId ? (id === fromId ? seats[holderId] : id === holderId ? seats[fromId] : null) : null}
+            passed={passed}
+            heldFor={heldFor}
+            liveRef={live}
             sooty={sooty}
             blast={explosion ? blast : null}
             startled={!!explosion && !sooty}
@@ -288,7 +362,7 @@ export function BombStage({ round, teams, reducedMotion }) {
           />
         );
       })}
-      <Bomb flight={flight} juggleRef={juggle} spotRef={bombSpot} reducedMotion={reducedMotion} />
+      <Bomb flight={flight} liveRef={live} reducedMotion={reducedMotion} />
     </>
   );
 }

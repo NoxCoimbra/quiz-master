@@ -3,7 +3,7 @@
     python tools/presenter/render.py file.blend outdir turn
     python tools/presenter/render.py file.blend outdir clip Idle:0.5 Talk:0.5:1.9 ...
     python tools/presenter/render.py file.blend outdir close Correct:0.5 ...   (upper body)
-    python tools/presenter/render.py file.blend outdir look shaggy body=Intro:1.45 face=Talk:2.45 action=Celebrate:2
+    python tools/presenter/render.py file.blend outdir look shaggy body=Intro:1.45 face=Talk:2.45 action=Point:0.5
         -> shaggy-body.png ...: comparison shots for variants.py, neutral backdrop, camera follows the head/hips
 """
 import os

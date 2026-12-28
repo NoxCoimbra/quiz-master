@@ -323,7 +323,8 @@ module.exports = {
       fuseMinMs: 45000, // rastilho ~45-55s → ~5-6 perguntas por bomba (10s cada)
       fuseMaxMs: 55000,
       questionTimeLimit: 10,
-      passRevealMs: 1800, // beat de suspense a mostrar para quem saltou a bomba
+      passRevealMs: 1800, // a TV mostra o passe (balanço, voo, apanhar) antes da pergunta seguinte
+      passCatchMs: 1100, // instante em que a bomba chega às mãos (PASS.CATCH em display3d/rounds/bomb/throw.js)
       explosionPenalty: 40,
       // um tema só é oferecido se tiver este nº de perguntas utilizáveis (texto
       // ou imagem; áudio/vídeo não contam) por usar — uma bomba consome 5-9

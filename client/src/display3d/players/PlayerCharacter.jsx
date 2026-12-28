@@ -2,15 +2,17 @@ import { useContext, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import {
-  AnimationMixer, Euler, Group, MathUtils, MeshToonMaterial, Object3D, Quaternion, Skeleton, SkinnedMesh, Vector3,
+  AnimationMixer, Euler, Group, MathUtils, Matrix4, MeshToonMaterial, Object3D, Quaternion, Skeleton, SkinnedMesh, Vector3,
 } from 'three';
 import { useReducedMotion } from '../useReducedMotion';
 import { CASTS, MotionContext } from './cast';
 import { MORPHS, bodyShape, characterGeometry, readLibrary, restFace } from './assemble';
+import { armBones, boneInModel, clapHands, findArms, holdBall } from './arms';
 
 // Um concorrente montado a partir de uma receita (shared/players/catalog.json).
 //   recipe  { body, head, hair, …, colors }
-//   mood    'idle' | 'answered' | 'buzz' | 'correct' | 'wrong' | 'win' | 'lose'
+//   mood    'idle' | 'answered' | 'buzz' | 'correct' | 'wrong' | 'win' | 'lose' | 'clap'
+//           'dance' (só para quem vai em primeiro: ver standingsMoods em moods.js)
 //           e, de pé num palco: 'nervous' | 'cower' | 'dizzy' | 'talk'
 //   stance  'desk' (mãos no tampo do pódio) | 'free' (de pé, braços soltos)
 //   motion  ref de makeMotion() (cast.js): velocidade no chão, ação, olhar. Por
@@ -74,6 +76,8 @@ function makeRig(library) {
   face.name = 'Face';
   face.morphTargetInfluences = MORPHS.map(() => 0);
   model.add(root, face);
+  const arms = findArms(root);
+  const overlaid = [...['neck', 'head'].map((name) => root.getObjectByName(name)), ...armBones(arms)];
   return {
     model, skeleton, face,
     mixer: new AnimationMixer(model),
@@ -85,7 +89,12 @@ function makeRig(library) {
     stride: 0, // fração do ciclo de andar/correr, contada em metros andados
     cue: null, // humor em cena: { mood, clip, once, exit, face, time }
     fidget: { at: 2 + Math.random() * 7, name: null, time: 0 },
-    head: ['neck', 'head'].map((name) => ({ bone: root.getObjectByName(name), rest: new Quaternion() })),
+    head: ['neck', 'head'].map((name) => root.getObjectByName(name)),
+    chest: root.getObjectByName('chest'),
+    arms,
+    // ossos com camadas por cima do clip, e a pose limpa deles
+    overlaid: overlaid.map((bone) => ({ bone, clean: new Quaternion() })),
+    clap: 0,
     gaze: { yaw: 0, pitch: 0 },
   };
 }
@@ -96,6 +105,7 @@ function wantedLayers(rig, library, { mood, cast, motion, delta, reducedMotion }
   const wanted = [];
   let rest = 1;
 
+  rig.busy = true;
   const { action } = motion;
   const acting = action && clips[action.name];
   if (acting && action.time >= 0 && !(reducedMotion && !action.hold)) {
@@ -128,16 +138,18 @@ function wantedLayers(rig, library, { mood, cast, motion, delta, reducedMotion }
   // humor
   if (rig.cue?.mood !== mood || rig.cue.cast !== cast) {
     const options = cast.moods[mood] || cast.moods.idle;
-    const { loop, once, exit, face } = options[rig.traits.pick % options.length];
-    rig.cue = { mood, cast, loop, once, face, exit: exit ?? clips[once || loop].exit, time: 0 };
+    const { loop, once, exit, face, again, hands } = options[rig.traits.pick % options.length];
+    rig.cue = { mood, cast, loop, once, face, again, hands, exit: exit ?? clips[once || loop].exit, time: 0 };
     rig.fidget.name = null;
   }
   const { cue, fidget } = rig;
   cue.time += delta;
+  if (cue.again && cue.time > cue.exit + cue.again * (0.8 + rig.traits.phase * 0.5)) cue.time = 0;
   // movimento reduzido: só poses calmas, a reação fica na expressão
   const busy = cue.once && cue.time < cue.exit && !reducedMotion;
+  rig.busy = busy || rest < 0.9;
   const calm = cast.rest;
-  let name = busy ? cue.once : (cue.once || (reducedMotion && mood === 'win') ? calm : cue.loop);
+  let name = busy ? cue.once : (cue.once || (reducedMotion && mood === 'dance') ? calm : cue.loop);
   cue.settled = name === calm;
   if (name === calm && rest > 0.95 && !reducedMotion && cast.fidgets.length) {
     fidget.at -= delta;
@@ -196,6 +208,20 @@ function animate(rig, library, wanted, delta) {
 }
 
 // Vira pescoço e cabeça para um ponto do mundo, por cima do clip.
+// Até onde chega a barriga (com roupa), à altura a que se segura uma coisa.
+const girths = new WeakMap();
+function girthOf(geometry) {
+  if (!girths.has(geometry)) {
+    const { array } = geometry.attributes.position;
+    let front = 0.2;
+    for (let i = 0; i < array.length; i += 3) {
+      if (Math.abs(array[i]) < 0.16 && array[i + 1] > 0.8 && array[i + 1] < 1.15) front = Math.max(front, array[i + 2]);
+    }
+    girths.set(geometry, front);
+  }
+  return girths.get(geometry);
+}
+
 const target = new Vector3();
 const twist = new Quaternion();
 const angles = new Euler(0, 0, 0, 'YXZ');
@@ -212,10 +238,48 @@ function turnHead(rig, look, delta) {
   rig.gaze.yaw = MathUtils.lerp(rig.gaze.yaw, MathUtils.clamp(yaw, -0.95, 0.95), k);
   rig.gaze.pitch = MathUtils.lerp(rig.gaze.pitch, MathUtils.clamp(pitch, -0.4, 0.5), k);
   if (Math.abs(rig.gaze.yaw) + Math.abs(rig.gaze.pitch) < 0.002) return;
-  rig.head.forEach(({ bone }, i) => {
+  rig.head.forEach((bone, i) => {
     const share = i ? 0.65 : 0.35;
     bone.quaternion.premultiply(twist.setFromEuler(angles.set(rig.gaze.pitch * share, rig.gaze.yaw * share, 0)));
   });
+}
+
+// Segura (ou espera de mãos abertas) uma bola à frente do peito: segue o tronco, e as
+// mãos seguem-na a ela. Escreve em motion.grip onde a bola fica no mundo.
+const CHEST_Y = 0.98; // altura do osso do peito em repouso
+const radii = new Vector3();
+const ball = new Vector3();
+const chestFrame = new Matrix4();
+function carryBall(rig, motion) {
+  const { carry } = motion;
+  if (!carry) return;
+  const { model } = rig;
+  boneInModel(model, rig.chest, chestFrame);
+  const { elements } = model.matrixWorld;
+  const wide = Math.hypot(elements[0], elements[1], elements[2]) || 1;
+  const tall = Math.hypot(elements[4], elements[5], elements[6]) || 1;
+  radii.set(carry.radius / wide, carry.radius / tall, carry.radius / wide);
+  const [x, y, out] = carry.at;
+  // encostada à barriga de cada um: `out` conta-se a partir dela
+  ball.set(x, y - CHEST_Y, rig.girth + radii.z + out).applyMatrix4(chestFrame);
+  const turn = new Quaternion().setFromRotationMatrix(chestFrame);
+  holdBall(model, rig.arms, { ball, radii, gap: carry.gap, turn }, carry.weight);
+  motion.grip.copy(ball).applyMatrix4(model.matrixWorld);
+  motion.onGrip?.(motion.grip);
+}
+
+const CLAP = 0.44; // s entre palmas
+function clapAlong(rig, delta, time, reducedMotion) {
+  const goal = rig.cue?.hands === 'clap' && !rig.busy && !reducedMotion ? 1 : 0;
+  rig.clap += MathUtils.clamp(goal - rig.clap, -delta / 0.3, delta / 0.3);
+  if (rig.clap <= 0) return;
+  // cada um bate ao seu ritmo e descansa de vez em quando
+  const { pace, phase } = rig.traits;
+  const beats = (time * pace) / CLAP + phase * 7;
+  const u = beats % 1;
+  const beat = u < 0.42 ? (u / 0.42) ** 2 : 1 - ease((u - 0.5) / 0.5);
+  const lull = ease((Math.sin(beats * 0.22 + phase * 6) + 0.72) / 0.3);
+  clapHands(rig.model, rig.arms, { y: 1.22, z: rig.girth + 0.27, beat: beat * lull + (1 - lull) * 0.98 }, ease(rig.clap));
 }
 
 export function PlayerCharacter({ recipe, mood = 'idle', stance = 'desk', motion = null, dimmed = false }) {
@@ -259,6 +323,7 @@ export function PlayerCharacter({ recipe, mood = 'idle', stance = 'desk', motion
     rig.meshes = meshes;
     geometry.head.boundingBox ?? geometry.head.computeBoundingBox();
     rig.tall = geometry.head.boundingBox.max.y * bodyShape(look).scale[1];
+    rig.girth = girthOf(geometry.body);
     return () => rig.model.remove(...meshes);
   }, [library, look]);
 
@@ -274,12 +339,14 @@ export function PlayerCharacter({ recipe, mood = 'idle', stance = 'desk', motion
     const time = clock.elapsedTime;
     const moving = channelRef?.current || STILL;
     if (channelRef) channelRef.current.tall = rig.tall;
-    // o misturador só escreve quando o valor muda: desfaz-se primeiro o olhar do frame anterior
-    for (const { bone, rest: before } of rig.head) if (rig.looked) bone.quaternion.copy(before);
+    // o misturador só escreve quando o valor muda: desfazem-se primeiro as camadas do frame anterior
+    if (rig.posed) for (const { bone, clean } of rig.overlaid) bone.quaternion.copy(clean);
     animate(rig, library, wantedLayers(rig, library, { mood, cast: CASTS[stance], motion: moving, delta, reducedMotion }), delta);
-    for (const { bone, rest: before } of rig.head) before.copy(bone.quaternion);
-    rig.looked = true;
+    for (const { bone, clean } of rig.overlaid) clean.copy(bone.quaternion);
+    rig.posed = true;
     turnHead(rig, reducedMotion ? null : moving.look, delta);
+    clapAlong(rig, delta, time, reducedMotion);
+    carryBall(rig, moving);
 
     if (time > now.blinkAt + 0.16) now.blinkAt = time + 1.5 + Math.random() * 3.5;
     const blink = Math.max(0, 1 - Math.abs(time - now.blinkAt - 0.08) / 0.08);

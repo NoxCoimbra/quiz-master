@@ -61,7 +61,7 @@ class BombRound extends Round {
     const fuseMs =
       this.config.fuseMinMs +
       Math.floor(this.ctx.random() * (this.config.fuseMaxMs - this.config.fuseMinMs));
-    this.ctx.timers.set('round:bomb:fuse', fuseMs, () => this.explode());
+    this.ctx.timers.set('round:bomb:fuse', fuseMs, () => this.fuseBurnt());
 
     this.nextHolderQuestion();
   }
@@ -181,6 +181,14 @@ class BombRound extends Round {
     this.setHolder(toTeamId);
     this.ctx.emit(S2C.BOMB_PASSED, { fromId, toId: toTeamId });
     this.nextHolderQuestion();
+  }
+
+  // Rastilho gasto com a bomba no ar: rebenta quando chega às mãos (fração de segundo).
+  // A vítima é a mesma: quem a vai receber já é o portador desde o início do passe.
+  fuseBurnt() {
+    const airborne = this.phase === Phase.PASS_PICK ? this.config.passCatchMs - (this.ctx.wallNow() - this.startedAt) : 0;
+    if (airborne > 0) this.ctx.timers.set('round:bomb:fuse', airborne, () => this.explode());
+    else this.explode();
   }
 
   explode() {

@@ -4,7 +4,6 @@
 const RING = { x: 6.4, z: 2.35 };
 const GAP = 2.3;
 const HALF_WIDTH = 5.25;
-export const HEAD = 2.2; // altura a que a bomba pousa (em cima da cabeça)
 
 export function seatXZ(index, count) {
   const gap = Math.min(GAP, (HALF_WIDTH * 2) / Math.max(1, count - 1));

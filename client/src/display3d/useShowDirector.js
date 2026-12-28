@@ -6,6 +6,7 @@ import { useHostSpeaking } from '../sound/useHostSpeaking';
 import { useStore } from '../state/store';
 import { formation } from './formation';
 import { hostLine } from './hostLines';
+import { standingsMoods } from './players/moods';
 import { stageFor } from './rounds';
 import { phaseElapsedMs } from '../state/stageClock';
 
@@ -303,9 +304,13 @@ export function useShowDirector({ game, round, gameResult }) {
       moods[data?.thiefTeamId] = data?.done && !data.done.skipped ? 'win' : 'answered';
       if (data?.done?.victimId) moods[data.done.victimId] = 'wrong';
     }
-    if (cue.scene === 'intermission' && standings?.leaderId) moods[standings.leaderId] = 'win';
-    if (cue.scene === 'scoreboard') {
-      for (const [id, gain] of Object.entries(standings?.gains || {})) moods[id] = gain > 0 ? 'correct' : gain < 0 ? 'wrong' : 'idle';
+    // na classificação só dança quem vai em primeiro, e só depois de se saber quem é
+    if (standings && (cue.climbed || cue.scene === 'victory')) {
+      Object.assign(moods, standingsMoods({
+        scores: standings.scores,
+        gains: cue.scene === 'scoreboard' ? standings.gains : null,
+        champion: cue.scene === 'victory' ? cue.focusTeamId : null,
+      }));
     }
     return Object.fromEntries(Object.entries(plan.slots).map(([id, slot]) => [id, moods[id] ? { ...slot, mood: moods[id] } : slot]));
   }, [cue, plan, standings, data]);

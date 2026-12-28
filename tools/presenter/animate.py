@@ -49,6 +49,57 @@ def beat(*pairs):
 
 sin = lambda t, period, phase=0.0: np.sin(2 * np.pi * (t / period + phase))
 
+
+def window(t, a, b, soft=0.25):
+    """0 -> 1 at a, back to 0 at b"""
+    return float(np.clip((t - a) / soft, 0, 1) * np.clip((b - t) / soft, 0, 1))
+
+
+# -- locomotion: the same gait as the contestants' (tools/players/moves.py) --------------
+STROLL_UP = dict(R=(-0.47, -0.34, 0.88), Rf=(0.05, -0.72, -0.68), Rt=(0.35, -0.60, 0.70), Rpole=(-0.7, 0.6, -0.3))
+STROLL_BACK = dict(R=(-0.55, 0.12, 0.81), Rf=(-0.10, -0.05, -0.98), Rt=(0.30, -0.95, 0.05), Rpole=(-0.6, 0.8, 0.0))
+JOG_UP = dict(R=(-0.32, -0.42, 1.12), Rf=(0.35, -0.65, 0.65), Rt=(0.10, 0.70, 0.70), Rpole=(-0.75, 0.40, -0.60))
+JOG_BACK = dict(R=(-0.52, 0.12, 0.92), Rf=(-0.05, -0.72, -0.62), Rt=(0.15, -0.60, 0.78), Rpole=(-0.55, 0.85, 0.10))
+
+
+def cycle(T, contact, front, back, lift, roll, strike, width, *, lean, bob, hip, twist, sway, nod, arms, face, laps=1, top=None):
+    """Feet: straight back at constant speed while planted, a tangent-matched arc while they swing."""
+    speed = (front + back) / (contact * T)
+    swing = (1 - contact) * T
+
+    def foot(phase):
+        phase %= 1
+        if phase < contact:
+            u = phase / contact
+            return -front + (front + back) * u, 0.0, strike * (1 - min(1, u / 0.22)) + roll * max(0, (u - 0.62) / 0.38) ** 1.6
+        u = (phase - contact) / (1 - contact)
+        m = speed * swing
+        y = (2 * u**3 - 3 * u**2 + 1) * back + (u**3 - 2 * u**2 + u) * m + (3 * u**2 - 2 * u**3) * -front + (u**3 - u**2) * m
+        toe = roll * (1 - u) ** 1.2 * (1 + 1.1 * np.sin(np.pi * min(1, u * 1.7))) + strike * max(0, (u - 0.55) / 0.45)
+        return y, lift * np.sin(np.pi * u ** 0.72) ** 1.25, toe
+
+    def pose(t):
+        a = t / T
+        w = 2 * np.pi * (a - contact * 0.5)  # 0 when the left foot passes under the body
+        c = np.cos(2 * np.pi * a)            # 1 when the left foot is in front
+        drop, bounce, high = bob
+        out = dict(pos=(sway * np.cos(w), 0, drop + bounce * np.cos(2 * (w - high * np.pi))),
+                   hips=(lean * 0.4, -hip * np.cos(w), -twist * 0.6 * c), spine=(lean * 0.3, 0, twist * 0.4 * c),
+                   chest=(lean * 0.3, hip * 0.6 * np.cos(w), twist * c), head=(-lean * 0.75 + nod * np.sin(2 * w), 0, -twist * 0.7 * c), **face)
+        for side, m, phase in (('L', 1, a), ('R', -1, a + 0.5)):
+            y, z, toe = foot(phase)
+            out[f'foot{side}'], out[f'toe{side}'] = (width * m, y, z), (toe, 0, 6 * m)
+        if arms:  # the right arm swings with the left foot; the microphone stays at his chest
+            u = 0.5 + 0.5 * np.cos(2 * np.pi * (a - 0.03))
+            ahead, behind = arms
+            out.update({n: np.asarray(behind[n], float) * (1 - u) + np.asarray(ahead[n], float) * u for n in ahead})
+            out['R'] = out['R'] + (-0.07 * np.sin(np.pi * u), 0, 0)
+        if top:
+            out.update(top(t))
+        return out
+    return dict(dur=T * laps, loop=True, keys=[k(0)], fn=pose, speed=round(speed, 4))
+
+
 CLIPS = {
     # breathing, weight shift, a glance around
     'Idle': dict(dur=4.0, loop=True, keys=[
@@ -142,30 +193,91 @@ CLIPS = {
         k(3.0, RHead=0, R=(-0.45, -0.38, 1.05), Rf=(0, -0.6, 0.3), Rt=(-0.3, -0.3, 0.8), Rcurl=0.6, cards=0, blink=0.1, head=(8, -3, 2), frown=0.5),
         k(3.4, frown=0.25, smile=0.05)]),
 
-    # disco: point to the sky, point to the floor, twice; arms up; full spin
-    'Celebrate': dict(dur=4.0, loop=True, keys=[
-        k(0.0, cards=0, Rcurl=1, Rpoint=1, R=(-0.66, -0.26, 1.70), Rf=(-0.55, -0.18, 0.82), Rt=(0.55, -0.70, 0.3), Rpole=(-0.5, 0.3, -0.7), L=(0.46, -0.10, 0.84), Lf=(-0.5, -0.8, 0), Lt=(-0.35, -0.2, 0.9), Lpole=(0.8, 0.5, 0.1),
-          pos=(0.055, 0, 0), hips=(0, 8, 6), chest=(-4, -9, -10), head=(-9, -4, -16), smile=1, mouthOpen=0.7, browsUp=0.9, eyes=(-8, 6), spin=0, footL=(0.08, 0, 0), footR=(-0.08, 0, 0), toeR=(0, 0, -16), toeL=(0, 0, 16)),
-        k(0.5, R=(-0.02, -0.46, 0.86), Rf=(0.62, -0.42, -0.62), Rt=(0.2, -0.75, 0.6), pos=(-0.055, 0, -0.03), hips=(0, -8, -4), chest=(9, 6, 14), head=(9, 4, 8), mouthOpen=0.35, eyes=(6, -6)),
-        k(1.0, R=(-0.66, -0.26, 1.70), Rf=(-0.55, -0.18, 0.82), Rt=(0.55, -0.70, 0.3), pos=(0.055, 0, 0), hips=(0, 8, 6), chest=(-4, -9, -10), head=(-9, -4, -16), mouthOpen=0.8, eyes=(-8, 6)),
-        k(1.5, R=(-0.02, -0.46, 0.86), Rf=(0.62, -0.42, -0.62), Rt=(0.2, -0.75, 0.6), pos=(-0.055, 0, -0.03), hips=(0, -8, -4), chest=(9, 6, 14), head=(9, 4, 8), mouthOpen=0.35, L=(0.46, -0.10, 0.84), eyes=(6, -6)),
-        k(2.0, R=(-0.66, -0.16, 1.72), Rf=(-0.2, -0.1, 0.97), Rt=(0.8, -0.5, 0.1), L=(0.66, -0.16, 1.70), Lf=(0.1, -0.35, 0.9), Lt=(-0.6, -0.7, -0.1), Lpole=(0.7, 0.3, -0.6), pos=(0.05, 0, 0.0), hips=(0, 8, 0), chest=(-6, -8, 0), head=(-8, 9, 0), mouthOpen=0.9, eyes=(0, 0)),
-        k(2.5, pos=(-0.05, 0, 0.0), hips=(0, -8, 0), chest=(-6, 8, 0), head=(-8, -9, 0), R=(-0.66, -0.16, 1.70), L=(0.66, -0.16, 1.72)),
-        k(3.0, pos=(0.0, 0, -0.06), hips=(0, 0, 10), chest=(6, 0, 16), head=(4, 0, 8), R=(-0.30, -0.42, 1.10), Rf=(0.6, -0.6, 0.4), Rt=(-0.4, -0.2, 0.9), L=(0.30, -0.42, 1.10), Lf=(-0.6, -0.6, 0.4), Lt=(-0.4, -0.2, 0.9), spin=20, footL=(0.02, 0, 0), footR=(-0.02, 0, 0), mouthOpen=0.4),
-        k(3.35, pos=(0, 0, 0.05), spin=-170, hips=(0, 0, 0), chest=(0, 0, -8), head=(0, 0, -20), footL=(0.0, 0, 0.03), footR=(0.0, 0, 0.03), toeL=(16, 0, 5), toeR=(16, 0, -5)),
-        k(3.72, pos=(0.02, 0, -0.04), spin=-366, chest=(4, 0, 4), head=(3, 0, 6), toeL=(0, 0, 16), toeR=(0, 0, -16), footL=(0.07, 0, 0), footR=(-0.07, 0, 0), R=(-0.36, -0.40, 1.16), mouthOpen=0.5)],
-        end=dict(spin=-360), add=dict(pos=lambda t: (0, 0, -0.022 * abs(np.sin(2 * np.pi * t)) if t < 3 else 0))),
+    # one good laugh: throws his head back, doubles over, recovers
+    'Laugh': dict(dur=3.2, keys=[
+        k(0.0),
+        k(0.35, POINT_CAM, R=(-0.44, -0.58, 1.14), cards=0, L=(0.24, -0.37, 0.90), Lf=(-0.85, -0.5, 0), Lt=(-0.4, -0.3, 0.8), spine=(-5, 0, 0), chest=(-7, 0, 8), head=(-9, 7, -8), smile=1, mouthOpen=0.65, browsUp=0.7, blink=0.0),
+        k(0.95, R=(-0.43, -0.60, 1.16), Rpoint=1, head=(-12, 4, -4), spine=(-8, 0, 0), chest=(-9, 0, 3), blink=0.7),
+        k(1.45, R=(-0.20, -0.36, 0.82), Rf=(0.85, -0.45, 0.0), Rt=(0.3, -0.2, 0.9), Rcurl=0.4, Rpoint=0, cards=0, pos=(0, 0.05, -0.05), spine=(14, 0, 0), chest=(14, 0, -4), head=(6, -5, 4), blink=1, mouthOpen=0.9, L=(0.24, -0.37, 0.90), Lf=(-0.85, -0.5, 0), Lt=(-0.4, -0.3, 0.8)),
+        k(2.15, spine=(11, 0, 0), chest=(11, 0, 4), head=(3, 5, -4), blink=0.9, pos=(0, 0.05, -0.045), mouthOpen=0.55, R=(-0.20, -0.36, 0.82), Rf=(0.85, -0.45, 0.0), Rt=(0.3, -0.2, 0.9), cards=0),
+        k(3.2, smile=0.7)],
+        add=dict(chest=lambda t: (2.0 * sin(t, 0.25) * window(t, 0.3, 2.6), 0, 0), shrug=lambda t: (4 * sin(t, 0.25) * window(t, 0.3, 2.6),) * 2,
+                 head=lambda t: (2.0 * sin(t, 0.25, 0.2) * window(t, 0.3, 2.6), 0, 0))),
 
-    # belly laugh, points, doubles over
-    'Taunt': dict(dur=4.0, loop=True, keys=[
-        k(0.0, POINT_CAM, R=(-0.44, -0.60, 1.16), cards=0, L=(0.24, -0.37, 0.90), Lf=(-0.85, -0.5, 0), Lt=(-0.4, -0.3, 0.8), spine=(-5, 0, 0), chest=(-7, 0, 8), head=(-9, 7, -8), smile=1, mouthOpen=0.65, browsUp=0.7, blink=0.0),
-        k(0.9, R=(-0.43, -0.61, 1.18), head=(-11, 9, -6), spine=(-7, 0, 0), blink=0.0),
-        k(1.35, R=(-0.36, -0.42, 1.00), Rf=(0.5, -0.8, 0.2), Rt=(-0.2, 0, 0.95), Rcurl=0.9, Rpoint=0.3, head=(-13, 0, 0), blink=0.9, spine=(-9, 0, 0), chest=(-9, 0, 0)),
-        k(1.85, R=(-0.20, -0.36, 0.82), Rf=(0.85, -0.45, 0.0), Rt=(0.3, -0.2, 0.9), Rcurl=0.4, Rpoint=0, pos=(0, 0.05, -0.05), spine=(14, 0, 0), chest=(15, 0, -4), head=(8, -5, 4), blink=1, mouthOpen=0.9),
-        k(2.7, spine=(12, 0, 0), chest=(13, 0, 4), head=(5, 5, -4), blink=1, pos=(0, 0.05, -0.045), mouthOpen=0.7),
-        k(3.25, POINT_CAM, R=(-0.40, -0.40, 1.12), Rf=(0.3, -0.9, 0.3), spine=(0, 0, 0), chest=(0, 0, 0), head=(-4, 0, 0), blink=0.2, pos=(0, 0, 0)),
-        k(3.6, R=(-0.43, -0.64, 1.18), chest=(-2, 0, 11), head=(-4, 8, -11), blink=0)],
-        add=dict(chest=lambda t: (2.2 * sin(t, 0.25), 0, 0), shrug=lambda t: (4 * sin(t, 0.25),) * 2, mouthOpen=lambda t: 0.18 * sin(t, 0.25), head=lambda t: (2.0 * sin(t, 0.25, 0.2), 0, 0), pos=lambda t: (0, 0, 0.006 * sin(t, 0.25)))),
+    # a confidence: leans in with the hand cupped, then opens up
+    'Talk2': dict(dur=4.0, loop=True, keys=[
+        k(0.0, MIC_MOUTH, R=(-0.40, -0.44, 1.10), Rf=(0.10, -0.80, 0.58), Rt=(-0.70, 0.35, 0.60), Rpole=(-0.6, 0.4, -0.7), Rcurl=0.55, hips=(0, 0, -5), chest=(5, 0, -6), head=(3, 4, -6), smile=0.45, browsUp=0.15, pos=(-0.015, 0, 0)),
+        k(0.55, R=(-0.37, -0.50, 1.02), head=(7, 5, -8), chest=(8, 0, -7), browsUp=0.1),
+        k(0.95, R=(-0.40, -0.46, 1.12), head=(-1, 5, -5), chest=(5, 0, -6), browsUp=0.6),
+        k(1.35, R=(-0.38, -0.50, 1.01), head=(6, 3, -4), browsUp=0.2),
+        k(1.95, R=(-0.66, -0.34, 1.12), Rf=(-0.70, -0.55, 0.45), Rt=(-0.60, 0.72, 0.2), Rpole=(-0.5, 0.5, -0.7), Rcurl=0.25, chest=(-3, 0, 4), hips=(0, 0, 3), head=(-6, -5, 6), browsUp=0.95, smile=0.75, pos=(0.015, 0, 0)),
+        k(2.35, R=(-0.64, -0.36, 1.04), head=(3, -5, 7), browsUp=0.5),
+        k(2.75, R=(-0.67, -0.33, 1.14), head=(-3, -6, 4), browsUp=0.85),
+        k(3.35, R=(-0.46, -0.42, 1.02), Rf=(-0.15, -0.85, 0.40), Rt=(-0.75, 0.40, 0.45), Rcurl=0.4, chest=(4, 0, 0), hips=(0, 0, -1), head=(5, 0, 0), browsUp=0.2, smile=0.5)]),
+
+    # hand on heart, then a flourish off to his right
+    'Talk3': dict(dur=4.6, loop=True, keys=[
+        k(0.0, MIC_MOUTH, R=(-0.225, -0.335, 1.06), Rf=(0.90, -0.10, 0.35), Rt=(-0.30, -0.30, 0.90), Rpole=(-0.75, 0.3, -0.6), Rcurl=0.15, cards=0, hips=(0, 0, 3), chest=(-1, 2, 4), head=(-2, 6, 3), browsUp=0.7, smile=0.6, pos=(0.015, 0, 0)),
+        k(0.6, R=(-0.225, -0.340, 1.05), head=(5, 6, 5), browsUp=0.35, chest=(2, 2, 4)),
+        k(1.1, R=(-0.225, -0.335, 1.06), head=(-3, 4, 0), browsUp=0.8),
+        k(1.75, R=(-0.74, -0.28, 1.14), Rf=(-0.88, -0.35, 0.30), Rt=(-0.35, 0.90, 0.25), Rpole=(-0.4, 0.5, -0.75), Rcurl=0.1, hips=(0, 0, -5), chest=(0, -2, -11), head=(0, -4, -9), browsUp=0.6, smile=0.8, pos=(-0.02, 0, 0)),
+        k(2.35, R=(-0.76, -0.24, 1.17), head=(5, -4, -5), browsUp=0.3),
+        k(2.85, R=(-0.72, -0.30, 1.10), head=(-3, -2, 0), browsUp=0.7),
+        k(3.6, R=(-0.46, -0.44, 1.06), Rf=(-0.10, -0.90, 0.40), Rt=(-0.80, 0.35, 0.45), Rcurl=0.35, hips=(0, 0, 0), chest=(5, 0, 0), head=(6, 2, 2), browsUp=0.15, smile=0.45, pos=(0, 0, 0))]),
+
+    # reads the cue card, moves his lips, nods and puts it away
+    'Card': dict(dur=3.4, keys=[
+        k(0.0),
+        k(0.45, READ, R=(-0.235, -0.435, 1.17), chest=(3, 0, -5), head=(16, -3, -8), eyes=(-6, -12), browsDown=0.25, smile=0.1),
+        k(0.70, R=(-0.235, -0.435, 1.13)),
+        k(1.15, head=(18, -3, -4), eyes=(6, -13)),
+        k(1.55, head=(18, -2, -9), eyes=(-6, -14)),
+        k(1.95, READ, R=(-0.235, -0.430, 1.14), head=(17, -2, -5), eyes=(5, -14), browsDown=0.0, browsUp=0.2),
+        k(2.30, READ, R=(-0.250, -0.420, 1.12), chest=(1, 0, -3), head=(-4, 3, -2), eyes=(0, 0), browsUp=0.8, smile=0.55),
+        k(2.55, head=(7, 2, 0), browsUp=0.4), k(3.4)]),
+
+    # nudges the frame up with a finger
+    'Glasses': dict(dur=2.2, keys=[
+        k(0.0),
+        k(0.55, R=(-0.385, -0.505, 1.630), Rf=(0.50, 0.12, 0.86), Rt=(-0.82, 0.20, 0.50), Rpole=(-0.85, -0.1, -0.5), Rcurl=0.95, Rpoint=1, RHead=1, cards=0, head=(5, 0, 5), chest=(1, 0, 4), blink=0.0, browsDown=0.3, smile=0.2),
+        k(0.80, R=(-0.385, -0.505, 1.665), RHead=1, head=(-3, 0, 5), blink=0.9, browsDown=0, browsUp=0.6),
+        k(1.10, R=(-0.390, -0.510, 1.660), Rf=(0.50, 0.12, 0.86), Rt=(-0.82, 0.20, 0.50), Rcurl=0.95, Rpoint=1, cards=0, RHead=1, head=(-5, 2, 3), blink=0.1, browsUp=0.8, smile=0.5),
+        k(1.55, RHead=0, Rpoint=0, R=(-0.46, -0.30, 1.05), head=(-1, 1, 1)), k(2.2)]),
+
+    # "you!": the arm goes out, stays there with little jabs, comes back
+    'Point': dict(dur=2.6, keys=[
+        k(0.0),
+        k(0.22, R=(-0.38, -0.20, 1.12), Rf=(0.3, -0.9, 0.3), Rt=(-0.1, 0.0, 0.95), Rcurl=0.9, Rpoint=0.4, cards=0, chest=(-4, 0, -8), head=(-3, 0, 3), browsUp=0.6),
+        k(0.45, POINT_CAM, R=(-0.38, -0.665, 1.20), cards=0, chest=(6, 0, 9), hips=(0, 0, 5), pos=(0, -0.03, -0.02), head=(3, 4, -9), browsUp=0.8, smile=0.8),
+        k(0.70, R=(-0.39, -0.60, 1.18), chest=(4, 0, 6), head=(0, 5, -7)),
+        k(1.00, R=(-0.38, -0.655, 1.21), chest=(6, 0, 8), head=(4, 5, -8)),
+        k(1.65, POINT_CAM, R=(-0.39, -0.61, 1.19), cards=0, chest=(4, 0, 6), hips=(0, 0, 5), pos=(0, -0.03, -0.02), head=(0, 6, -6), browsUp=0.7, smile=0.8),
+        k(2.6)]),
+
+    # warm applause: the free hand pats the hand that holds the microphone
+    'Applaud': dict(dur=2.0, loop=True, keys=[
+        k(0, cards=0, L=(0.150, -0.460, 1.090), Lf=(-0.45, -0.72, 0.52), Lt=(-0.30, 0.45, 0.80), Lpole=(0.8, 0.3, -0.55), Rf=(0.45, -0.68, 0.56), Rt=(-0.20, 0.40, 0.85), Rpole=(-0.8, 0.3, -0.55), Rcurl=0.12, smile=0.9, browsUp=0.5, chest=(-2, 0, 0))],
+        fn=lambda t: dict(R=(-0.200 - 0.125 * (0.5 - 0.5 * np.cos(2 * np.pi * t / 0.4)), -0.455, 1.095 - 0.01 * np.cos(2 * np.pi * t / 0.4)),
+                          head=(-3 + 2.5 * sin(t, 1.0), 4 * sin(t, 2.0), 7 * sin(t, 2.0, 0.2)), chest=(-2 + 0.8 * sin(t, 0.4), 0, 4 * sin(t, 2.0, 0.1)), pos=(0.010 * sin(t, 2.0), 0, 0))),
+
+    # weighs up the room: chin out, one side, then the other
+    'LookAround': dict(dur=3.6, keys=[
+        k(0.0),
+        k(0.60, hips=(0, 1.5, 6), chest=(-2, 0, 7), head=(-4, 0, 14), eyes=(10, 0), browsUp=0.5, pos=(0.02, 0, 0)),
+        k(1.35, hips=(0, 1.5, 5), chest=(-2, 0, 6), head=(1, 3, 12), eyes=(6, 0), smile=0.6),
+        k(2.05, hips=(0, -1.5, -6), chest=(-2, 0, -7), head=(-4, 0, -14), eyes=(-10, 0), pos=(-0.02, 0, 0), browsUp=0.6),
+        k(2.75, hips=(0, -1.5, -5), chest=(-1, 0, -6), head=(3, -3, -11), eyes=(-6, 0), smile=0.6, browsUp=0.2),
+        k(3.6)]),
+
+    # locomotion; `speed` is for the classic build (DoutorPerguntas.jsx scales it with the legs)
+    'Walk': cycle(22 / 24, 0.60, 0.20, 0.22, 0.085, 32, -18, -0.030, lean=2, bob=(-0.028, 0.017, 0), hip=5, twist=8, sway=0.024, nod=1.5, arms=(STROLL_UP, STROLL_BACK), face=dict(smile=0.45)),
+    'WalkTalk': cycle(22 / 24, 0.60, 0.20, 0.22, 0.085, 32, -18, -0.030, laps=2, lean=2, bob=(-0.028, 0.017, 0), hip=5, twist=5, sway=0.024, nod=1.5, arms=None, face=dict(smile=0.5),
+                      top=lambda t: {**MIC_MOUTH, **OPEN_R, 'R': (-0.60 - 0.05 * sin(t, 44 / 24), -0.38, 1.08 + 0.07 * sin(t, 22 / 24, 0.1)), 'browsUp': 0.4 + 0.35 * sin(t, 44 / 24, 0.3)}),
+    'Run': cycle(12 / 24, 0.38, 0.27, 0.32, 0.18, 44, -10, -0.060, lean=13, bob=(-0.045, 0.036, 0.5), hip=5, twist=13, sway=0.016, nod=2.5, arms=(JOG_UP, JOG_BACK), face=dict(smile=0.6, browsUp=0.3)),
+    # little steps on the spot while the body turns
+    'Turn': dict(dur=14 / 24, loop=True, keys=[k(0)],
+                 fn=lambda t: dict(footL=(0.02, 0, 0.065 * max(0, sin(t, 14 / 24))), footR=(-0.02, 0, 0.065 * max(0, -sin(t, 14 / 24))), toeL=(22 * max(0, sin(t, 14 / 24)), 0, 12),
+                                   toeR=(22 * max(0, -sin(t, 14 / 24)), 0, -12), pos=(-0.018 * sin(t, 14 / 24), 0, -0.018), hips=(0, -2.5 * sin(t, 14 / 24), 0))),
 }
 
 
@@ -338,6 +450,8 @@ def pose_at(clip, ch, t):
     p = {n: np.array(f(t), float) for n, f in ch.items()}
     for n, f in clip.get('add', {}).items():
         p[n] = p[n] + np.atleast_1d(f(t))
+    if 'fn' in clip:  # exact paths instead of keys
+        p.update({n: np.atleast_1d(np.asarray(v, float)) for n, v in clip['fn'](t).items()})
     return p
 
 

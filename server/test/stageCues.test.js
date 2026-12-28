@@ -36,6 +36,13 @@ test('os tempos do som são os dos palcos 3D', async () => {
   assert.equal(T.interprete.verdict, num(stage('interprete/layout.js'), 'VERDICT'));
   const wheel = stage('wheel/Stage.jsx');
   assert.deepEqual([T.wheel.base, T.wheel.effect], [num(wheel, 'BASE_MS'), num(wheel, 'EFFECT_MS')]);
+  const bomb = stage('bomb/throw.js');
+  assert.deepEqual([T.bomb.release, T.bomb.caught], [Math.round(num(bomb, 'RELEASE') * 1000), Math.round(num(bomb, 'CATCH') * 1000)]);
+  assert.equal(T.bomb.landed, Math.round(num(stage('bomb/Stage.jsx'), 'seconds') * 1000));
+  // o servidor não rebenta a bomba no ar, e o passe acaba antes da pergunta seguinte
+  const config = require('../src/config/gameConfig').rounds.find((round) => round.type === 'bomb');
+  assert.equal(config.passCatchMs, T.bomb.caught);
+  assert.ok(num(bomb, 'STEADY') * 1000 < config.passRevealMs);
   const salto = stage('salto/model.js');
   for (const key of Object.keys(T.salto)) assert.equal(T.salto[key], num(salto, key), key);
 });
