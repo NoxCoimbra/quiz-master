@@ -1,7 +1,7 @@
 const { Round, Phase } = require('../core/Round');
 
-// O Salto: a resposta é um NÚMERO e o palpite é o comprimento do salto. A
-// plataforma acaba exatamente na resposta certa: ganha quem ficar mais perto
+// O Salto: a resposta é um NÚMERO. Cada equipa salta para o seu palpite numa ponte
+// que vai de min a max; a ponte parte-se no número certo: ganha quem ficar mais perto
 // SEM passar; quem passa cai. Todos voltam a saltar na pergunta seguinte.
 // O reveal não tem prazo: a TV anima durante revealMs e o anfitrião avança.
 class SaltoRound extends Round {
@@ -86,7 +86,7 @@ class SaltoRound extends Round {
       };
     });
 
-    // quem aterrou na plataforma, do mais perto da borda ao mais longe;
+    // quem ficou na ponte, do mais perto da ponta ao mais longe;
     // palpites iguais partilham o lugar e o seguinte é saltado (1, 1, 3)
     const landed = perTeam.filter((p) => p.answered && !p.over).sort((a, b) => b.guess - a.guess);
     landed.forEach((entry, index) => {

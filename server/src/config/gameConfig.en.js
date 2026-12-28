@@ -185,17 +185,16 @@ const rounds = {
   },
   salto: {
     name: 'The Jump',
-    tagline: 'Get as close to the number as you can — without going over',
+    tagline: 'As close to the right number as you can — without going over!',
     rules: [
-      'The answer is a NUMBER: set your guess on your phone',
-      'Your guess is how far you jump — the platform ends exactly at the right answer',
-      'CLOSEST without going over wins; go over and you fall into the abyss',
-      'Everyone jumps again on the next question',
+      'The answer is a NUMBER: pick yours on your phone',
+      'CLOSEST to the right number wins',
+      'GO OVER the right number and you fall!',
     ],
     pointsInfo: [
       'Closest without going over: +40 · 2nd: +25 · 3rd: +10',
       'Spot on: +20 extra',
-      'Falling (going over) or not jumping: 0',
+      'Falling (going over the right number) or not jumping: 0',
     ],
   },
   theFloor: {

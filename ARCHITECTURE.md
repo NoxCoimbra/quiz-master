@@ -161,7 +161,7 @@ fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada f
 | O Que É Isto? | imagem em grande plano extremo que vai recuando; buzz para responder sozinho — quanto mais cedo, mais vale |
 | Roleta da Sorte | roleta de efeitos + pergunta que os resolve |
 | Apostas Altas | aposta secreta antes da pergunta; certa ganha, errada perde |
-| O Salto | resposta numérica; ganha quem ficar mais perto SEM passar — o palpite é o comprimento do salto |
+| O Salto | resposta numérica; cada equipa salta para o seu número numa ponte de min a max, que se parte no número certo: ganha o mais perto SEM passar, quem passou cai |
 | Lança o Dardo | 2 vidas cada; o 1.º a acertar lança um dardo num alvo em movimento |
 | O Batoteiro | uma equipa recebe a resposta às escondidas; depois vota-se em quem foi |
 | Palavras Proibidas | uma equipa descreve em voz alta sem dizer as palavras proibidas |
@@ -185,7 +185,8 @@ oferta vs procura + existência dos media (`validate.js`) e falha se algo faltar
 - `sound/hostBrain.js` — decide o que o apresentador diz (puro, testado em Node);
   `useHost.js` decide se cabe (prioridades e silêncios). Só existe em português.
 - `sound/stageCues.js` — efeitos sincronizados com as animações 3D. Se mudares os tempos de
-  um palco, `server/test/stageCues.test.js` avisa para atualizar aqui.
+  um palco, `server/test/stageCues.test.js` avisa para atualizar aqui. O Salto não tem cópia:
+  som, TV (3D e clássica) e telemóvel leem o mesmo guião (`display3d/rounds/salto/timeline.js`).
 - `sound/useHostSpeaking.js` — hook: há voz a sair agora? (para a boca do apresentador 3D).
 - Origem e licença de todos os sons: `CREDITS.md`.
 

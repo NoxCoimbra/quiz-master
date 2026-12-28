@@ -121,11 +121,17 @@ aparece só 🔊 — o som é para a sala).
 
 ## O Salto 🦘 (5 perguntas · resposta numérica)
 
-- A resposta é um **número** (um ano, uma altura, uma contagem). Cada equipa escolhe o palpite no telemóvel
-  com um slider e os botões −/+ e carrega em **SALTAR**.
-- Na TV o palpite é o **comprimento do salto**: a plataforma acaba exatamente na resposta certa, escondida
-  pelo nevoeiro. Saltam todos ao mesmo tempo; o nevoeiro recua e quem passou da borda **cai**.
-- **Pontos:** mais perto sem passar **+40** · 2.º +25 · 3.º +10 · em cheio **+20** extra · cair ou não saltar: 0.
+**A regra numa frase:** o mais perto possível do número certo, sem passar — quem passa, cai.
+
+- A resposta é um **número** (um ano, uma altura, uma contagem). No telemóvel arrasta-se a personagem até ao
+  número (de números redondos em números redondos), acerta-se com **−/+** e carrega-se em **SALTAR PARA …**.
+  O botão só acende depois de mexer; quem não carregar não salta.
+- Na TV há uma **ponte que é uma reta de números**: o mínimo à esquerda, o máximo à direita. Cada equipa salta
+  para o seu número. Depois a ponte **parte-se do máximo para trás**, com um contador agarrado à ponta, e pára
+  no **número certo**: quem estava para lá dele cai.
+- Palpites iguais ou colados ficam lado a lado, sempre pela ordem certa em relação à ponta.
+- **Pontos** (aparecem por baixo de cada equipa): mais perto sem passar **+40** · 2.º +25 · 3.º +10 · em cheio
+  **+20** extra · cair ou não saltar: 0. Empates partilham o lugar e os pontos.
 - O telemóvel só mostra o resultado no fim da animação, para não estragar o suspense da TV.
 
 ---

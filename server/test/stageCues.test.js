@@ -36,8 +36,6 @@ test('os tempos do som são os dos palcos 3D', async () => {
   assert.equal(T.interprete.verdict, num(stage('interprete/layout.js'), 'VERDICT'));
   const wheel = stage('wheel/Stage.jsx');
   assert.deepEqual([T.wheel.base, T.wheel.effect], [num(wheel, 'BASE_MS'), num(wheel, 'EFFECT_MS')]);
-  const salto = stage('salto/model.js');
-  for (const key of Object.keys(T.salto)) assert.equal(T.salto[key], num(salto, key), key);
 });
 
 test('todos os efeitos pedidos existem no SoundManager', async () => {
@@ -46,7 +44,7 @@ test('todos os efeitos pedidos existem no SoundManager', async () => {
   const perTeam = [{ teamId: 'a', answered: true, correct: true, inWave: true, guess: 5 }, { teamId: 'b', answered: true, fell: true, inWave: true, over: true, guess: 9 }];
   const phases = [
     ...['chaoCai', 'ordering', 'interprete', 'bomb', 'fastFinger'].map((roundType) => ({ phase: 'reveal', roundType, phaseData: { perTeam } })),
-    { phase: 'reveal', roundType: 'salto', phaseData: { perTeam, revealMs: 16000, min: 0, max: 10 } },
+    { phase: 'reveal', roundType: 'salto', phaseData: { perTeam, revealMs: 9000, answer: 6, min: 0, max: 10 } },
     { phase: 'reveal', roundType: 'wheel', phaseData: { perTeam, effectLog: [{ effect: 'tax' }] } },
     { phase: 'reveal', roundType: 'dart', phaseData: { dartResult: { eliminated: true } } },
     { phase: 'reveal', roundType: 'theFloor', phaseData: { result: { tilesWon: 4, betWinners: ['a'] } } },
@@ -71,7 +69,7 @@ test('nada denuncia o resultado antes da animação', async () => {
   const at = (p, cue) => stageCues(p).find(([, c]) => c === cue)?.[0];
   const perTeam = [{ teamId: 'a', answered: true, inWave: true, fell: true, over: true, guess: 9 }];
   assert.ok(at({ phase: 'reveal', roundType: 'chaoCai', phaseData: { perTeam } }, 'fall') >= T.chaoCai.drop);
-  assert.ok(at({ phase: 'reveal', roundType: 'salto', phaseData: { perTeam, revealMs: 16000, min: 0, max: 10 } }, 'fall') > 8000);
+  assert.ok(at({ phase: 'reveal', roundType: 'salto', phaseData: { perTeam, revealMs: 9000, answer: 6, min: 0, max: 10 } }, 'fall') > 9000 * 0.44, 'só cai depois de a ponte começar a partir');
   for (const reason of ['chaoCai:aguentou', 'salto:aterrou', 'ordering:posicoes', 'cadeia:certa', 'dart:eliminado', 'batoteiro:escapou']) assert.ok(isStagedScore(reason), reason);
   for (const reason of ['fastFinger:certa', 'batoteiro:certa', 'pointThief:certa', 'dart:sobreviveu', 'theFloor:territorio']) assert.ok(!isStagedScore(reason), reason);
 });

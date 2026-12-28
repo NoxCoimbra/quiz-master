@@ -103,7 +103,7 @@ test('pausa a meio do reveal: o avanço automático continua a esperar pela anim
   const { game, clock, until, view, pauseFor } = startShow('salto');
   until(() => reveal(game));
   const { phaseId } = game.round;
-  clock.advance(9000);
+  clock.advance(5000);
   pauseFor();
   clock.advance(1000);
   pauseFor();

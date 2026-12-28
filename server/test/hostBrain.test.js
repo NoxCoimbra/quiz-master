@@ -96,9 +96,9 @@ test('O Chão Cai e O Salto: a fala espera pela animação que mostra o resultad
   const { said, phase } = await setup();
   const perTeam = [{ teamId: 'a', inWave: true, fell: true }, { teamId: 'b', inWave: true, fell: true }];
   phase('chaoCai', 'reveal', { perTeam, waveOver: true, waveWinnerIds: [] });
-  phase('salto', 'reveal', { revealMs: 16000, perTeam: [{ teamId: 'a', answered: true, over: true }, { teamId: 'b', answered: true, exact: true }] });
+  phase('salto', 'reveal', { revealMs: 9000, perTeam: [{ teamId: 'a', answered: true, over: true }, { teamId: 'b', answered: true, exact: true }] });
   assert.deepEqual(said.map((s) => s[0]), ['chao-todos', 'salto-exato']);
-  assert.ok(said[0].delay > 2300 && said[1].delay > 14000);
+  assert.ok(said[0].delay > 2300 && said[1].delay > 9000 * 0.86);
 });
 
 test('O Que É Isto?: re-anunciar a mesma imagem não repete a abertura', async () => {

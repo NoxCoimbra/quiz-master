@@ -3,6 +3,7 @@
 // (server/test/hostBrain.test.js). Os ids são os do GUIAO_APRESENTADOR.md.
 import { S2C, Phase } from '../net/protocol.js';
 import { T, unmaskAt } from './stageCues.js';
+import { BEAT as SALTO } from '../display3d/rounds/salto/timeline.js';
 
 // Quantas variantes há de cada grupo (grupo-1 … grupo-n)
 const VARIANTS = {
@@ -28,7 +29,7 @@ const OWN_REVEAL = ['bomb', 'dart', 'cadeia', 'finalCountdown', 'reflex', 'point
 // Tempos dos palcos em display3d/rounds/*/layout.js (a TV clássica é mais rápida).
 const REVEAL_DELAY = { ordering: 6400, interprete: 1000, wheel: 1800, dart: 1300, cadeia: 1300, chaoCai: 3300, theFloor: 1700 };
 const revealDelay = ({ roundType, phaseData }) =>
-  roundType === 'salto' ? (phaseData?.revealMs || 0) * 0.95 : REVEAL_DELAY[roundType] || 0;
+  roundType === 'salto' ? (phaseData?.revealMs || 0) * (SALTO.result + 0.02) : REVEAL_DELAY[roundType] || 0;
 
 // say(ids, { prio, delay }) · getState() → { teams, game, answeredTeamIds, lastQuestion }
 export function createHostBrain({ say: sayNow, stop, getState, random = Math.random }) {

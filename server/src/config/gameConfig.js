@@ -165,23 +165,22 @@ module.exports = {
     {
       type: 'salto',
       name: 'O Salto',
-      tagline: 'Aproxima-te do número certo — mas sem passar',
+      tagline: 'O mais perto possível do número certo — sem passar!',
       rules: [
-        'A resposta é um NÚMERO: escolhe o teu palpite no telemóvel',
-        'O palpite é o comprimento do teu salto — a plataforma acaba exatamente na resposta certa',
-        'Ganha quem ficar MAIS PERTO sem passar; quem passar cai no abismo',
-        'Na pergunta seguinte voltam todos a saltar',
+        'A resposta é um NÚMERO: escolhe o teu no telemóvel',
+        'Ganha quem ficar MAIS PERTO do número certo',
+        'Se PASSARES do número certo, cais!',
       ],
       pointsInfo: [
         'Mais perto sem passar: +40 · 2.º: +25 · 3.º: +10',
         'Acertar em cheio: +20 extra',
-        'Cair (passar da resposta) ou não saltar: 0',
+        'Cair (passar do número certo) ou não saltar: 0',
       ],
       questionCount: 5,
       timeLimit: 30,
       points: [40, 25, 10],
       exactBonus: 20,
-      revealMs: 16000, // duração da animação salto → nevoeiro → queda na TV
+      revealMs: 9000, // duração da animação na TV: saltam → a ponte parte → resultado
     },
     {
       type: 'dart',
