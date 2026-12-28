@@ -38,14 +38,13 @@ if (teams > 1 && !worst) s.admin.reveal();
 await reveal;
 const t0 = Date.now();
 const at = async (name, ms) => s.shot(name, Math.max(0, ms - (Date.now() - t0)));
-await at('reveal-balanco', 900);
-await at('reveal-salto', 3800);
-await at('reveal-no-nevoeiro', 7400);
-await at('reveal-nevoeiro-recua', 10300);
-await at('reveal-queda', 12900);
-await at('reveal-resultado', 17500);
+await at('reveal-salto', 1300);
+await at('reveal-aterraram', 3300);
+await at('reveal-ponte-parte', 4700);
+await at('reveal-numero-certo', 6700);
+await at('reveal-resultado', 8700);
 
-// 2.ª pergunta: todos de volta à falésia; desta vez passam todos
+// 2.ª pergunta: todos de volta à partida; desta vez passam todos
 let next = s.phase('question', 20000);
 s.admin.next();
 q = fullOf((await next).phaseData.question.id);
@@ -54,8 +53,7 @@ await s.shot('pergunta-2-regresso', 3000);
 reveal = s.phase('reveal', 20000);
 s.players.forEach((p, i) => p.answer(near(q, worst ? -Math.floor(i / 3) : Math.max(1, Math.round(span(q) * 0.05 * (i + 1))))));
 await reveal;
-if (worst) await s.shot('reveal-2-no-nevoeiro', 7000);
-await s.shot(worst ? 'reveal-2-empates' : 'reveal-2-todos-passam', worst ? 9500 : 17500);
+await s.shot(worst ? 'reveal-2-empates' : 'reveal-2-todos-passam', 9000);
 
 console.log('erros de consola:', s.consoleErrors.length ? s.consoleErrors : 'nenhum');
 await s.close();

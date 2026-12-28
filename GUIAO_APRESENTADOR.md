@@ -55,7 +55,7 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **fim-oQueEIsto** — Fim das imagens. Marquem consulta no oftalmologista. Digam que vão da minha parte.
 
 ### O Salto
-- **regras-salto** — O Salto! A resposta é um número, e o vosso palpite é o tamanho do salto. A plataforma acaba exatamente na resposta certa. Ganha quem ficar mais perto da borda sem passar. Quem exagerar cai no abismo. Portanto, nada de armarem-se em grandes. Eu sei que é pedir muito.
+- **regras-salto** — O Salto! A resposta é um número, e cada equipa salta para o seu. Depois, a ponte parte-se no número certo. Quem ficou mais perto, ganha. Quem passou, cai. É só isto: perto, bom; a mais, abismo. Portanto, nada de armarem-se em grandes. Eu sei que é pedir muito.
 - **fim-salto** — Acabaram os saltos. Uns voaram, outros caíram, e todos perderam alguma dignidade.
 
 ### Roleta da Sorte
@@ -245,8 +245,8 @@ melhor e desconta nos concorrentes. Seco e com pausas; sarcástico, nunca zangad
 - **zoom-ninguem** — Ninguém soube? A imagem estava inteira. Só faltava a legenda.
 
 ### O Salto
-- **salto-inicio** — Escolham o tamanho do salto. E lembrem-se: o abismo não devolve ninguém.
-- **salto-cairam-1** — Ambição a mais, plataforma a menos. Adeus!
+- **salto-inicio** — Escolham o vosso número. E lembrem-se: se passarem, o abismo não devolve ninguém.
+- **salto-cairam-1** — Ambição a mais, ponte a menos. Adeus!
 - **salto-cairam-2** — Passaram do limite. Como sempre, dirão os vossos amigos.
 - **salto-todos** — Foram todos parar ao abismo! Está cheio lá em baixo. Que convívio.
 - **salto-ninguem** — Ninguém caiu! Que gente tão cautelosa. Que gente tão aborrecida.

@@ -1,7 +1,10 @@
 // Que efeitos tocam, e quando, em cada animação da TV: [[ms desde o início da
 // fase, cue], …]. Função pura do anúncio da fase; quem agenda (e pára na pausa)
 // é o useSoundCues. Os tempos são cópias dos palcos em display3d/rounds — o
-// teste server/test/stageCues.test.js falha se deixarem de bater certo.
+// teste server/test/stageCues.test.js falha se deixarem de bater certo. O Salto não
+// precisa de cópia: usa o mesmo guião que o palco (salto/timeline.js).
+import { BEAT, planReveal } from '../display3d/rounds/salto/timeline.js';
+
 export const T = {
   chaoCai: { run: 120, rumble: 1950, drop: 2500, told: 2750, cheer: 3000, launch: 200, air: 950 },
   cadeia: { letGo: 260, land: 750, snap: 1500, fall: 1700, timeoutFall: 350, close: 700 },
@@ -11,7 +14,6 @@ export const T = {
   batoteiro: { arrowEvery: 380, arrow: 520, hunt: 2200 },
   interprete: { verdict: 900 },
   wheel: { spin: 4500, base: 500, effect: 1700 },
-  salto: { windup: 0.08, land: 0.42, fogStart: 0.5, fogEnd: 0.8, hang: 0.06, result: 0.9 },
   bomb: { header: 250, received: 1050, landed: 950 },
 };
 
@@ -46,22 +48,17 @@ function cadeia({ lastMove, reason }) {
   return [...played, [t.snap, 'snap'], [t.snap, 'wrong'], [t.fall, 'fall']];
 }
 
-function salto({ perTeam = [], revealMs = 0, min, max }) {
-  const t = T.salto;
-  const jumpers = perTeam.filter((p) => p.answered);
-  if (!jumpers.length) return [[0, 'wrong']];
-  const cues = [[t.windup * revealMs, 'jump']];
-  for (const p of jumpers) {
-    const far = max > min ? Math.min(1, Math.max(0, (p.guess - min) / (max - min))) : 0;
-    cues.push([(t.windup + (t.land - t.windup) * (0.5 + 0.5 * far)) * revealMs, 'thud']);
-    if (p.over) {
-      // o nevoeiro vai de 0,35 a 26 m e destapa meio metro à frente (salto/model.js)
-      const seen = t.fogStart + (t.fogEnd - t.fogStart) * Math.min(1, (far * 22 + 0.15) / 25.65);
-      cues.push([(seen + t.hang) * revealMs, 'fall']);
-    }
-  }
-  cues.push([t.result * revealMs, verdict(perTeam)]);
-  return cues;
+function salto(data) {
+  const { perTeam = [], revealMs = 0, answer, max } = data;
+  const jumps = Object.values(planReveal(data).jumps);
+  const cues = jumps.flatMap((jump) => [
+    [jump.takeOff * revealMs, 'jump'],
+    [jump.landAt * revealMs, 'thud'],
+    ...(jump.over ? [[jump.dropAt * revealMs, 'fall']] : []),
+  ]);
+  // a ponte a desfazer-se e, no fim, a travar no número certo
+  if (answer < max) cues.push([BEAT.breakStart * revealMs, 'rumble'], ...[0.08, 0.16, 0.24].map((at) => [(BEAT.breakStart + at) * revealMs, 'plank']));
+  return [...cues, [BEAT.breakEnd * revealMs, 'reveal'], [BEAT.result * revealMs, verdict(perTeam)]];
 }
 
 function dart({ dartResult }) {

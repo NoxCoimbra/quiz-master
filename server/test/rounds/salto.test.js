@@ -61,7 +61,7 @@ test('salto: mais perto sem passar ganha; quem passa cai; quem não salta fica a
   assert.equal(payload.deadline, null, 'o reveal não tem prazo: avança o anfitrião');
   const reveal = payload.phaseData;
   assert.equal(reveal.answer, q.answer);
-  assert.equal(reveal.revealMs, 16000);
+  assert.equal(reveal.revealMs, 9000);
   assert.equal(reveal.revealAt, h.clock.now());
   const per = byTeam(reveal);
   assert.deepEqual(
