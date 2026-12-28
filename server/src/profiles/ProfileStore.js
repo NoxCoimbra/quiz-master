@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { normalizeName } = require('../utils/ids');
+const { writeAtomic, readJson, DATA_DIR } = require('../utils/jsonFile');
 const { cleanName, cutName, NAME_MAX } = require('../utils/names');
 const { validateRecipe, defaultRecipe } = require('../players/recipe');
 
@@ -11,38 +12,11 @@ const { validateRecipe, defaultRecipe } = require('../players/recipe');
 //   <dir>/games/<id>.json    um ficheiro por jogo
 // Só se guardam FACTOS; as estatísticas são sempre calculadas a partir deles.
 
-const DEFAULT_DIR = path.join(__dirname, '../../data');
 const MAX_PROFILES = 200; // o link remoto é público: ninguém enche o disco
 const UUID = /^[0-9a-f-]{36}$/;
 
-// tmp + rename: uma falha de energia a meio nunca deixa um ficheiro truncado.
-function writeAtomic(file, data) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, data);
-  fs.renameSync(tmp, file);
-}
-
-// Ficheiro ilegível: põe-se de lado (não se apaga) e o jogo arranca na mesma.
-function readJson(file) {
-  let raw;
-  try {
-    raw = fs.readFileSync(file, 'utf8');
-  } catch (err) {
-    if (err.code !== 'ENOENT') console.error(`⚠️  não foi possível ler ${file}:`, err.message);
-    return null;
-  }
-  try {
-    return JSON.parse(raw);
-  } catch {
-    console.error(`⚠️  ${file} está corrompido — guardado como .corrompido e ignorado`);
-    fs.renameSync(file, `${file}.corrompido`);
-    return null;
-  }
-}
-
 class ProfileStore {
-  constructor(dir = process.env.QUIZ_DATA_DIR || DEFAULT_DIR) {
+  constructor(dir = process.env.QUIZ_DATA_DIR || DATA_DIR) {
     this.dir = dir;
     this.profiles = new Map(); // id -> { id, name, character, avatar: {mime, version} | null, createdAt }
     this.games = new Map(); // id -> registo de jogo (ver MatchRecorder)

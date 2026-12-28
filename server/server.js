@@ -8,6 +8,7 @@ const { Server } = require('socket.io');
 const gameConfig = require('./src/config/gameConfig');
 const { validateAll } = require('./src/questions');
 const Game = require('./src/core/Game');
+const QuestionHistory = require('./src/questions/history');
 const ProfileStore = require('./src/profiles/ProfileStore');
 const profilesApi = require('./src/profiles/api');
 const setupSockets = require('./src/sockets');
@@ -49,6 +50,7 @@ const io = new Server(server, {
 const profiles = new ProfileStore();
 const game = new Game(io, gameConfig, {
   profiles,
+  questionHistory: new QuestionHistory(profiles.dir),
   remoteAvailable: getServerInfo(PORT).remote, // há um URL público (scripts/remote.sh)
   playMode: process.env.PLAY_MODE,
 });

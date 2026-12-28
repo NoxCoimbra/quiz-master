@@ -54,6 +54,9 @@ O que sobrevive entre jogos, em `server/data/` (fora do git; `QUIZ_DATA_DIR` mud
   é registado na consola e nunca interrompe o jogo.
 - **`stats.js` / `achievements.js`**: funções puras sobre os jogos guardados. Mudar uma
   regra ou juntar uma conquista recalcula o passado inteiro.
+- **`questions/history.js`** (`question-history.json`): que perguntas e temas já saíram e em
+  que jogo. O sorteio tira primeiro as nunca vistas, depois as vistas há mais tempo; os temas
+  oferecidos seguem a mesma ideia. Só ordena, nunca exclui. Apagar o ficheiro recomeça do zero.
 - **`api.js`**: leitura (`/api/profiles`, `/api/records`). Escreve-se só por socket.
 
 Só um jogo que chega ao fim da Contagem Final conta para vitórias; as respostas e
