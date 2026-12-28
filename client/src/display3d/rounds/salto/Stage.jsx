@@ -80,7 +80,11 @@ function Jumper({ team, home, jump, size, progress, seconds, answered, reducedMo
 // aproxima-se da ponte e fica parada até ao fim.
 const FLOOR_AT = 0.61; // altura do ecrã onde fica o chão (0 = topo)
 
-function SaltoCamera({ ledge, stay, progress }) {
+// Fração do ecrã, a contar do topo, tapada pelo painel da pergunta: numa janela pequena
+// uma pergunta de duas linhas ocupa muito mais. offsetHeight não conta a animação dele.
+const barBottom = (height) => 0.025 + (document.querySelector('[data-question-bar]')?.offsetHeight || 0) / height;
+
+function SaltoCamera({ ledge, stay, topAt, progress }) {
   const camera = useThree((state) => state.camera);
   useEffect(() => {
     camera.clearViewOffset();
@@ -90,8 +94,10 @@ function SaltoCamera({ ledge, stay, progress }) {
     const k = u === null || stay ? 0 : smooth((u - BEAT.windup) / 0.2);
     const left = MathUtils.lerp(-ledge - 0.55, -0.55, k);
     const right = BRIDGE + 0.55;
-    const width = right - left;
-    const height = (width * size.height) / size.width;
+    // recua o que for preciso para nada do que está em cena ficar atrás do painel
+    const top = MathUtils.lerp(topAt, SIGN.y + SIGN.height * 0.65, k);
+    const room = Math.max(0.2, FLOOR_AT - barBottom(size.height) - 0.01);
+    const height = Math.max(((right - left) * size.height) / size.width, top / room);
     const distance = height / 2 / Math.tan(MathUtils.degToRad(camera.fov / 2)) + DECK.depth / 2;
     const middle = (FLOOR_AT - 0.5) * height;
     camera.position.set((left + right) / 2, middle, distance);
@@ -234,7 +240,7 @@ export function SaltoStage({ round, teams, reducedMotion }) {
   return (
     <group>
       <Sky />
-      <SaltoCamera ledge={ledge} stay={stay} progress={progress} />
+      <SaltoCamera ledge={ledge} stay={stay} topAt={Math.max(SIGN.y + SIGN.height / 2, rows > 1 ? STEP_UP + 2.55 * size + 0.45 : 0)} progress={progress} />
       <Canyon ledge={ledge} rows={rows} />
       <Bridge frontOf={frontOf} edgeX={plan.edgeX} progress={progress} seconds={seconds} />
       <Plate position={[end.width / 2 + 0.03, -0.78, FACE_Z + 0.04]} {...end} lines={endLabel(min)} />

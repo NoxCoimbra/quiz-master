@@ -6,7 +6,7 @@ import { useReducedMotion } from '../../useReducedMotion';
 import { BEAT, useRevealStep } from './model';
 import { verdictOf } from './verdict';
 
-const BIG = 'text-[clamp(1.2rem,1.6vw+0.4rem,2.6rem)] leading-tight';
+const BIG = 'text-[clamp(0.9rem,min(1.6vw+0.4rem,1.95vw),2.6rem)] leading-tight whitespace-nowrap';
 
 // Pergunta em cima; em baixo, a regra enquanto se escolhe e quem ganhou no fim.
 // Os números e os pontos estão na própria ponte (Stage), debaixo de cada equipa.
@@ -35,15 +35,15 @@ export function SaltoHud({ round }) {
       <div className="mt-auto flex flex-col items-center">
         {!isReveal && (
           <div className={`flex items-stretch gap-[1.2vw] font-display text-white ${BIG}`}>
-            <div className="flex items-center gap-3 rounded-3xl bg-success px-7 py-3 shadow-2xl animate-pop-in">
+            <div className="flex items-center gap-3 rounded-3xl bg-success px-[1.5vw] py-3 shadow-2xl animate-pop-in">
               <span aria-hidden="true">✓</span>
               {t('Mais perto do número certo ganha', 'Closest to the right number wins')}
             </div>
-            <div className="flex items-center gap-3 rounded-3xl bg-danger px-7 py-3 shadow-2xl animate-pop-in">
+            <div className="flex items-center gap-3 rounded-3xl bg-danger px-[1.5vw] py-3 shadow-2xl animate-pop-in">
               <span aria-hidden="true">✗</span>
               {t('Se passares, cais!', 'Go over and you fall!')}
             </div>
-            <div className="flex items-center rounded-3xl bg-stage-950/92 px-6 py-3 text-accent">
+            <div className="flex items-center rounded-3xl bg-stage-950/92 px-[1.3vw] py-3 text-accent">
               {waiting > 0 ? t(waiting === 1 ? 'falta 1' : `faltam ${waiting}`, `${waiting} to go`) : t('todos prontos', 'all set')}
             </div>
           </div>
