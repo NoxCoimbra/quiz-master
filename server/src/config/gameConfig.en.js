@@ -6,6 +6,8 @@
 // label/desc de cada efeito da roleta por id. Uma ronda sem entrada aqui fica
 // em português (e o teste lang.test.js falha para avisar).
 
+const wheelPrompts = require('./wheelPrompts');
+
 const rounds = {
   fastFinger: {
     name: 'Fastest Finger',
@@ -37,15 +39,17 @@ const rounds = {
   wheel: {
     name: 'Wheel of Fortune',
     tagline: 'Spin the wheel and let chaos decide',
+    dares: wheelPrompts.en.dares,
+    minds: wheelPrompts.en.minds,
     rules: [
-      'A randomly drawn team spins the effects wheel',
-      'PURPLE slices: the effect is only for the spinner · YELLOW: it applies to every team',
-      'Then comes a question — a correct answer ALWAYS earns the base points (10)',
+      'A randomly drawn team spins the wheel and gets a CHALLENGE — never the same one twice',
+      'PURPLE slices: the challenge is for the spinner · YELLOW: every team plays',
+      'The rules of each challenge show up on the TV as soon as the wheel stops',
     ],
     pointsInfo: [
-      'Base (every spin): correct +10, for any team',
-      'YELLOW — Double points and Lightning (only 5 s): correct answers are worth 20 · Points rain: correct answers are worth 15, wrong ones cost nothing · Right or lose: correct +10, wrong −10 · Gift to last place: +25 guaranteed',
-      'PURPLE — Rob the leader: the spinner takes 20 if correct · Swap up: swap scores with a team ABOVE you (leader: +10 extra) · Pick the category and Two chances: +10 extra if correct · Tax: every team pays the spinner 10',
+      'YELLOW — Lightning and Blindfold: correct +20 · Word by word: first correct +30, the others +10 · Fingers on fire: 30/20/10 for the most taps (last place gets nothing) · Same wavelength: +20 for siding with the majority',
+      'PURPLE — Duel: first correct answer steals 20 from the other, and whoever bet on them gets 10 · Hot seat: correct +30, a miss gives every opponent 10 · Pointed finger: +20 for the victim if correct, +20 for the spinner if they miss',
+      'PURPLE — Center stage: +30 if the room approves, and +5 for each 👍 (a tie approves) · Swap up: correct +10, and if the spinner is correct they swap scores with a team ABOVE (leader: +10 extra)',
     ],
   },
   highStakes: {
@@ -248,43 +252,16 @@ const rounds = {
 };
 
 const wheelEffects = {
-  x2: { label: 'Double points', desc: 'A correct answer earns DOUBLE points (20 instead of 10).' },
-  stealFromLeader: {
-    label: 'Rob the leader',
-    desc: 'If the spinner answers correctly, they STEAL 20 points from the team in 1st place.',
-  },
-  lightning: {
-    label: 'Lightning',
-    desc: 'Only 5 SECONDS to answer! A correct answer earns double (20).',
-  },
-  swapRandom: {
-    label: 'Swap up',
-    desc: 'If the spinner answers correctly, they SWAP scores with a team above them in the table.',
-  },
-  rain: {
-    label: 'Points rain',
-    desc: 'A correct answer earns 15 points — and a wrong one costs NOTHING.',
-  },
-  chooseCategory: {
-    label: 'Pick the category',
-    desc: 'The spinner picks the category of the question — and gets +10 extra if correct.',
-  },
-  allLoseUnlessCorrect: {
-    label: 'Right or lose',
-    desc: 'Everyone answers: correct teams win 10, WRONG teams lose 10.',
-  },
-  secondChance: {
-    label: 'Two chances',
-    desc: "The spinner's 1st wrong answer is forgiven. +10 extra if correct.",
-  },
-  giftToLast: {
-    label: 'Gift to last place',
-    desc: 'The team in LAST place gets +25 points, no matter what.',
-  },
-  tax: {
-    label: 'Tax',
-    desc: 'If the spinner answers correctly, every other team pays them 10 points.',
-  },
+  duel: { label: 'Duel', desc: 'The spinner picks a rival: the first of the two to answer correctly STEALS 20 points from the other.' },
+  taps: { label: 'Fingers on fire', desc: 'Tap the button on your phone as fast as you can for 8 SECONDS.' },
+  hotSeat: { label: 'Hot seat', desc: 'The room picks the category and the spinner answers ALONE: 30 points if correct, 10 for every opponent if not.' },
+  words: { label: 'Word by word', desc: 'The question appears WORD BY WORD: the first team to get it right takes 30, but you only get one try.' },
+  dare: { label: 'Center stage', desc: "One person from the spinner's team does the dare on the TV: if the room APPROVES, it's worth 30 points." },
+  peek: { label: 'Blindfold', desc: 'The TV shows ONE answer at a time and your phone only has the colours: remember where the right one is.' },
+  finger: { label: 'Pointed finger', desc: 'The spinner reads the question and points at WHO must answer: 20 points for the victim if correct, for the spinner if not.' },
+  mind: { label: 'Same wavelength', desc: 'There is no right answer: 20 points for picking THE SAME as the majority.' },
+  swapRandom: { label: 'Swap up', desc: 'If the spinner answers correctly, they SWAP scores with a team above them in the table.' },
+  lightning: { label: 'Lightning', desc: 'Only 5 SECONDS to answer! A correct answer earns 20 points.' },
 };
 
 const showPresets = { quick: 'Quick', normal: 'Normal', marathon: 'Marathon' };

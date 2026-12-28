@@ -11,6 +11,7 @@ const Phase = Object.freeze({
   STEAL_PICK: 'stealPick', // Ladrão: vencedor escolhe a vítima
   PASS_PICK: 'passPick', // Bomba: portador escolhe a quem passa
   WHEEL: 'wheel', // Roleta: TV a animar o giro
+  CHALLENGE: 'challenge', // Roleta: passo de um desafio (phaseData.step)
   DART: 'dart', // Lança o Dardo: alvo a saltar, atirador carrega no vermelho
   VOTE: 'vote', // Batoteiro: todos votam em quem acham que fez batota
   DUEL_PICK: 'duelPick', // Território: o desafiador escolhe o vizinho (e depois apostas)

@@ -3,14 +3,25 @@
 //   WHEEL_EFFECTS=x2,tax   efeitos da roleta, por esta ordem
 //   STAGE_SLOW=1           fases sem relógio a apertar, para harness.film()
 //   STAGE_MEDIA=image|video|audio|none   que perguntas de 4 opções saem
+//   WHEEL_SPINNER=1        quem gira é sempre a 1.ª equipa
 const questions = require('../../src/questions');
+// tem de ser antes de a ronda ser carregada
+if (process.env.WHEEL_SPINNER) require('../../src/services/categoryChooser').pickChooser = (teams) => teams[0] || null;
 const WheelRound = require('../../src/rounds/WheelRound');
 
 // em GL por software uma fotografia demora segundos: os prazos não podem mandar nela
 const gameConfig = require('../../src/config/gameConfig');
 for (const round of gameConfig.rounds) {
   if (round.type === 'dart') Object.assign(round, { timeLimit: 90, dartTimeoutSec: 60 });
-  if (round.type === 'wheel') Object.assign(round, { timeLimit: 90, effectRevealSec: 30, spinTriggerTimeoutSec: 60 });
+  if (round.type === 'wheel') {
+    Object.assign(round, { timeLimit: 90, effectRevealSec: 30, spinTriggerTimeoutSec: 60 });
+    for (const effect of round.effects) {
+      // 'words' e 'taps' têm tempos que fazem parte do que se fotografa
+      for (const key of ['pickSec', 'betSec', 'voteSec', 'doSec', 'thinkSec']) if (effect[key]) effect[key] = 90;
+      if (effect.timeLimit) effect.timeLimit = 90;
+      if (effect.tapSec) effect.tapSec = 20;
+    }
+  }
 }
 
 // STAGE_SLOW=1: fases auto-conduzidas compridas, para filmar fotograma a fotograma
@@ -41,8 +52,9 @@ if (process.env.STAGE_SLOW) {
 
 const effects = (process.env.WHEEL_EFFECTS || '').split(',').filter(Boolean);
 if (effects.length) {
+  let spins = 0; // continua de uma ronda para a outra
   WheelRound.prototype.pickEffect = function pickEffect() {
-    const id = effects[(this.spinNumber - 1) % effects.length];
+    const id = effects[spins++ % effects.length];
     return this.config.effects.find((effect) => effect.id === id);
   };
 }

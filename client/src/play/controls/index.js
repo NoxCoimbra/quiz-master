@@ -14,6 +14,7 @@ import { chaoCaiView } from '../views/chaoCai';
 import { oQueEIstoView } from '../views/oQueEIsto';
 import { saltoView } from '../views/salto';
 import { theFloorView } from '../views/theFloor';
+import { wheelView } from '../views/wheel';
 
 // Registo de controlos por ronda (fase QUESTION). Rondas novas acrescentam aqui.
 export const ROUND_CONTROLS = {
@@ -47,6 +48,7 @@ export const ROUND_VIEWS = {
   oQueEIsto: oQueEIstoView,
   salto: saltoView,
   theFloor: theFloorView,
+  wheel: wheelView,
 };
 
 // Rondas cujo controlo da fase QUESTION gere sozinho o "já respondi".

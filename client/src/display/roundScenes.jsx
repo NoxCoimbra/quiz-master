@@ -2,7 +2,6 @@
 import { Phase } from '../net/protocol';
 import { ANSWER_LABELS } from '../config';
 import { useStore } from '../state/store';
-import { displayEvent } from '../net/socket';
 import { TeamAvatar } from '../ui/TeamAvatar';
 import { t } from '../i18n';
 import { QuestionScene, SpeedRanking } from './QuestionScene';
@@ -10,12 +9,12 @@ import { StageShell, SceneHeader } from './StageShell';
 import { TimerRing } from '../ui/TimerRing';
 import { MediaFrame } from '../ui/MediaFrame';
 import { TeamStrip } from './TeamStrip';
-import { Wheel } from './Wheel';
 import { Towers } from './Towers';
 import { ChaoCaiScene } from './rounds/ChaoCaiScene';
 import { OQueEIstoScene } from './rounds/OQueEIstoScene';
 import { SaltoScene } from './rounds/SaltoScene';
 import { TheFloorScene } from './rounds/TheFloorScene';
+import { WheelScene } from './rounds/WheelScene';
 
 const ANSWER_BG = ['bg-answer-0', 'bg-answer-1', 'bg-answer-2', 'bg-answer-3'];
 
@@ -420,93 +419,6 @@ function ReflexScene({ round }) {
         <div className="font-display text-2xl text-accent animate-pulse">{t('Combina? Carreguem no vermelho!', 'A match? Hit the red button!')}</div>
       )}
     </StageShell>
-  );
-}
-
-// ── Roleta da Sorte: gira até ao efeito, depois pergunta ──────────────
-const WHEEL_CHIP = {
-  roxo: { background: '#8E44AD', color: '#ffffff' },
-  amarelo: { background: '#F9CA24', color: '#0b0e2a' },
-};
-
-function WheelScene({ round }) {
-  if (round.phase === Phase.WHEEL) {
-    const { spinnerName, effects, resultEffectId, spun, landed, effect } = round.phaseData || {};
-
-    // roleta parou → cartão grande com o que saiu + as regras (o anfitrião lê)
-    if (landed && effect) {
-      const chipStyle = WHEEL_CHIP[effect.color] || WHEEL_CHIP.amarelo;
-      const scope = effect.color === 'roxo' ? t('Só para quem girou', 'Only for the spinner') : t('Para TODAS as equipas', 'For ALL teams');
-      return (
-        <StageShell header={<SceneHeader label={t('Roleta da Sorte', 'Wheel of Fortune')} />} bodyClassName="gap-8">
-          <div className="text-sm font-bold uppercase tracking-[0.3em] text-white/50 animate-slide-up">{t('A roleta parou em…', 'The wheel landed on…')}</div>
-          <div className="rounded-3xl px-12 py-6 font-display text-hero shadow-2xl animate-pop-in" style={chipStyle}>
-            🎡 {effect.label}
-          </div>
-          <div
-            className="rounded-full px-5 py-1.5 text-sm font-bold uppercase tracking-widest"
-            style={{ background: chipStyle.background, color: chipStyle.color }}
-          >
-            {scope}
-          </div>
-          <p className="max-w-3xl text-center font-display text-3xl leading-snug text-white animate-slide-up">
-            {effect.desc}
-          </p>
-          {round.deadline && (
-            <TimerRing deadline={round.deadline} totalMs={round.durationMs} size={72} />
-          )}
-        </StageShell>
-      );
-    }
-
-    return (
-      <StageShell header={<SceneHeader label={t('Roleta da Sorte', 'Wheel of Fortune')} />} bodyClassName="gap-8">
-        <div className="text-center animate-slide-up">
-          <div className="text-sm font-bold uppercase tracking-[0.3em] text-accent">
-            {spun ? t('A roleta gira para', 'The wheel spins for') : t('Vez de girar:', 'Up to spin:')}
-          </div>
-          <h1 className="font-display text-hero text-white">{spinnerName}</h1>
-        </div>
-        <Wheel
-          effects={effects || []}
-          resultEffectId={resultEffectId}
-          spinning={!!spun}
-          onDone={() => displayEvent('wheelDone')}
-        />
-        {!spun ? (
-          <p className="font-display text-2xl text-accent animate-pulse">
-            {t(`${spinnerName} — carrega no telemóvel para GIRAR! 🎡`, `${spinnerName} — tap your phone to SPIN! 🎡`)}
-          </p>
-        ) : (
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-bold uppercase tracking-widest text-white/60 animate-slide-up">
-            <span><span className="mr-2 inline-block size-3 rounded-full" style={{ background: '#8E44AD' }} />{t('Roxo: só para quem girou', 'Purple: only for the spinner')}</span>
-            <span><span className="mr-2 inline-block size-3 rounded-full" style={{ background: '#F9CA24' }} />{t('Amarelo: para todas as equipas', 'Yellow: for all teams')}</span>
-          </div>
-        )}
-      </StageShell>
-    );
-  }
-
-  const effect = round.phaseData?.effect;
-  const chipStyle = effect ? WHEEL_CHIP[effect.color] || WHEEL_CHIP.amarelo : null;
-  return (
-    <QuestionScene
-      round={round}
-      extraContent={
-        effect && (
-          <div className="rounded-full px-6 py-3 font-display text-xl animate-pop-in" style={chipStyle}>
-            🎡 {effect.label}
-          </div>
-        )
-      }
-      extraReveal={
-        effect && (
-          <div className="rounded-full px-6 py-3 font-display text-xl animate-pop-in" style={chipStyle}>
-            {t(`🎡 ${effect.label} aplicado!`, `🎡 ${effect.label} applied!`)}
-          </div>
-        )
-      }
-    />
   );
 }
 
