@@ -5,6 +5,7 @@ const TimerService = require('./TimerService');
 const ShowRunner = require('./ShowRunner');
 const { createScoring } = require('./scoring');
 const { createDrawPool, categoryInfo } = require('../questions');
+const QuestionHistory = require('../questions/history');
 const MatchRecorder = require('../profiles/MatchRecorder');
 const { isSound } = require('../players/sound');
 const PRESENTER_LOOKS = require('../../../shared/presenters/looks.json');
@@ -53,7 +54,7 @@ const PLAY_MODES = ['show', 'hosted', 'remote'];
 // O orquestrador: um jogo por processo. Dono do estado, da ronda ativa e dos
 // timers. Todos os inputs dos sockets passam por aqui já resolvidos para teamId.
 class Game {
-  constructor(io, gameConfig, { random = Math.random, timers = null, profiles = null, remoteAvailable = false, playMode = 'show' } = {}) {
+  constructor(io, gameConfig, { random = Math.random, timers = null, profiles = null, questionHistory = new QuestionHistory(), remoteAvailable = false, playMode = 'show' } = {}) {
     this.io = io;
     this.config = gameConfig;
     this.random = random;
@@ -62,7 +63,8 @@ class Game {
     this.profiles = profiles; // ProfileStore, ou null = sem perfis nem recordes
     this.recorder = profiles && new MatchRecorder({ store: profiles, state: this.state, now: () => this.gameNow() });
     this.scoring = createScoring(this.state, { emit: (event, payload) => this._broadcast(event, payload) });
-    this.draw = createDrawPool(this.state.usedQuestionIds);
+    this.questionHistory = questionHistory; // sem pasta = só dura até o servidor fechar
+    this.draw = createDrawPool(this.state.usedQuestionIds, questionHistory);
     this.round = null;
     this.phase = 'lobby'; // lobby | round | intermission | ended
     this.remoteAvailable = remoteAvailable;
@@ -358,7 +360,7 @@ class Game {
   newGame() {
     this._record((recorder) => recorder.reset());
     this.state.resetScores();
-    this.draw.recycle();
+    this.questionHistory.newGame();
     this.playedRounds = [];
     this.gameResult = null;
     this.broadcastTeams();
@@ -371,6 +373,7 @@ class Game {
     this.timers.resume(); // reiniciar em pausa não pode deixar os timers congelados
     this.round = null;
     this.state.reset();
+    this.questionHistory.newGame();
     this.phase = 'lobby';
     this.playMode = this.defaultPlayMode;
     this.pauseActions.clear();

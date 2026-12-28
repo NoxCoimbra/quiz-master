@@ -17,10 +17,13 @@ function pickChooser(teams, random = Math.random) {
 }
 
 // 4 categorias com oferta suficiente, excluindo as já jogadas quando possível.
-function offerCategories(availableCategories, usedCategories, { count = 4, random = Math.random } = {}) {
+// rank(categoria): menor sai primeiro (ver categoryRank); empates à sorte.
+function offerCategories(availableCategories, usedCategories, { count = 4, random = Math.random, rank = () => 0 } = {}) {
   const fresh = availableCategories.filter((c) => !usedCategories.has(c));
   const pool = fresh.length >= count ? fresh : availableCategories;
-  return shuffle(pool, random).slice(0, count);
+  return shuffle(pool, random)
+    .sort((a, b) => rank(a) - rank(b))
+    .slice(0, count);
 }
 
 module.exports = { pickChooser, offerCategories };

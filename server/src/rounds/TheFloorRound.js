@@ -56,7 +56,10 @@ class TheFloorRound extends Round {
         for (let k = 0; k < size; k++) this.tiles[snake[at++]] = teamId;
       });
     }
-    const topics = this.shuffle(duelCategories(this.config.minCategoryItems));
+    // temas jogados há mais tempo primeiro (o sort é estável: empates à sorte)
+    const rank = this.ctx.draw.categoryRank('pair', 0);
+    const topics = this.shuffle(duelCategories(this.config.minCategoryItems)).sort((a, b) => rank(a) - rank(b));
+    this.ctx.draw.markOffered('pair', topics.slice(0, teamIds.length));
     teamIds.forEach((teamId, i) => {
       this.topics[teamId] = topics[i % topics.length];
     });

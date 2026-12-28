@@ -202,10 +202,12 @@ class GameState {
     return this.publicTeams().sort((a, b) => b.score - a.score);
   }
 
-  // Jogo novo com as mesmas equipas. As perguntas já vistas continuam gastas.
+  // Jogo novo com as mesmas equipas. As perguntas já vistas ficam para o fim da
+  // fila (ver questions/history.js), por isso não é preciso excluí-las aqui.
   resetScores() {
     for (const team of this.teams.values()) team.score = 0;
     this.scoreLog = [];
+    this.usedQuestionIds.clear();
     this.usedCategories.clear();
   }
 

@@ -1,5 +1,6 @@
 const path = require('path');
 const { shuffle, weightedSample } = require('../utils/shuffle');
+const QuestionHistory = require('./history');
 const { loadAuthoredBanks } = require('./authoring');
 const {
   validateBanks,
@@ -31,7 +32,10 @@ function validateAll(gameConfig) {
 
 // Fonte de perguntas de um jogo: nunca repete ids dentro do mesmo jogo.
 // usedIds é partilhado (vive no GameState) para o reset limpar tudo de uma vez.
-function createDrawPool(usedIds) {
+// history lembra-se dos jogos anteriores: saem primeiro as perguntas nunca vistas
+// e depois as vistas há mais tempo. Só ordena, nunca exclui — uma ronda não fica
+// sem perguntas por causa dele.
+function createDrawPool(usedIds, history = new QuestionHistory()) {
   function available({ type, category, categories, mediaType, tags, noMedia, excludeMediaTypes } = {}) {
     let pool = banks[type === 'pair' ? 'pairs' : type] || [];
     pool = pool.filter((q) => !usedIds.has(q.id));
@@ -66,12 +70,35 @@ function createDrawPool(usedIds) {
   function draw(opts) {
     const { count = 1, category, noMedia, excludeMediaTypes } = opts;
     const pool = available(opts);
-    const picked =
-      category || noMedia || (excludeMediaTypes && excludeMediaTypes.length)
-        ? shuffle(pool).slice(0, count)
-        : weightedSample(pool, count, (q) => (q.media ? MEDIA_WEIGHT : 1));
+    const uniform = category || noMedia || (excludeMediaTypes && excludeMediaTypes.length);
+    // um escalão por jogo em que a pergunta foi vista (0 = nunca); os pesos só
+    // contam dentro do escalão, por isso a media nunca traz de volta uma repetida
+    const tiers = new Map();
+    for (const q of pool) {
+      const game = history.lastSeen(q);
+      if (!tiers.has(game)) tiers.set(game, []);
+      tiers.get(game).push(q);
+    }
+    const picked = [];
+    for (const game of [...tiers.keys()].sort((a, b) => a - b)) {
+      const missing = count - picked.length;
+      if (missing <= 0) break;
+      const tier = tiers.get(game);
+      picked.push(
+        ...(uniform
+          ? shuffle(tier).slice(0, missing)
+          : weightedSample(tier, missing, (q) => (q.media ? MEDIA_WEIGHT : 1)))
+      );
+    }
     picked.forEach((q) => usedIds.add(q.id));
+    history.markSeen(picked);
     return picked;
+  }
+
+  // Perguntas sorteadas que afinal não chegaram ao ecrã: voltam a estar por ver.
+  function release(questions) {
+    questions.forEach((q) => usedIds.delete(q.id));
+    history.unmarkSeen(questions);
   }
 
   // Categorias com pelo menos minQuestions perguntas ainda disponíveis.
@@ -84,18 +111,20 @@ function createDrawPool(usedIds) {
       .map(([category]) => category);
   }
 
-  // Jogos seguidos com as mesmas equipas: um tema quase todo gasto volta a estar
-  // disponível, para nenhuma ronda ficar sem perguntas ao fim de alguns jogos.
-  function recycle(minUnused = 1 / 3) {
-    for (const bank of Object.values(banks)) {
-      for (const items of Object.values(groupByCategory(bank))) {
-        const unused = items.filter((q) => !usedIds.has(q.id)).length;
-        if (unused < items.length * minUnused) items.forEach((q) => usedIds.delete(q.id));
-      }
-    }
+  // Ordem de preferência para oferecer temas (menor = primeiro): os que ainda têm
+  // perguntas por ver que cheguem, e entre esses os oferecidos há mais tempo.
+  function categoryRank(type, minQuestions, filters = {}) {
+    const unseen = available({ type, ...filters }).filter((q) => history.lastSeen(q) === 0);
+    const groups = groupByCategory(unseen);
+    return (category) => {
+      const stale = (groups[category]?.length || 0) < minQuestions;
+      return (stale ? 1e9 : 0) + history.lastOffered(type, category);
+    };
   }
 
-  return { available, draw, categoriesWithSupply, recycle };
+  const markOffered = (type, categories) => history.markOffered(type, categories);
+
+  return { available, draw, release, categoriesWithSupply, categoryRank, markOffered };
 }
 
 // Info por categoria (para o seletor de temas do admin)

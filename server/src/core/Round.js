@@ -239,11 +239,15 @@ class Round {
       const filtered = available.filter((c) => enabled.has(c));
       if (filtered.length > 0) available = filtered;
     }
-    const options = offerCategories(available, this.ctx.state.usedCategories, { random: this.ctx.random });
+    const options = offerCategories(available, this.ctx.state.usedCategories, {
+      random: this.ctx.random,
+      rank: this.ctx.draw.categoryRank(questionType, minSupply, supplyFilters),
+    });
     if (!chooser || options.length === 0) {
       onChosen(null);
       return;
     }
+    this.ctx.draw.markOffered(questionType, options);
     this._categoryPick = { chooserTeamId: chooser.teamId, options, onChosen };
     this.setPhase(
       Phase.CATEGORY_PICK,

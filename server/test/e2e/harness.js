@@ -3,6 +3,8 @@
 // ronda (que chamam onAnswer/onPick diretamente), isto passa pela camada de
 // sockets — foi lá que se esconderam os bugs do voto do Batoteiro e da Cadeia.
 const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const io = require('socket.io-client');
 
@@ -28,7 +30,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function startServer({ port = 3999, pin = '1234' } = {}) {
   const proc = spawn('node', [SERVER], {
-    env: { ...process.env, PORT: String(port), ADMIN_PIN: pin },
+    env: { ...process.env, PORT: String(port), ADMIN_PIN: pin, QUIZ_DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), 'quiz-e2e-')) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const errors = [];
