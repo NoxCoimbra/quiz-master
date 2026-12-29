@@ -31,7 +31,7 @@ CACHE = ROOT / '.voz-cache'
 REFERENCIAS = ROOT / 'scripts/vozes'
 
 # A voz do jogo. Mudar a voz (ou a afinação dela) refaz tudo na próxima execução.
-VOZ_DO_JOGO = 'tugao'
+VOZ_DO_JOGO = 'apresentador'
 VOZES = {
     # Piper: instantâneo. A afinação original, tal e qual.
     'tugao': {'motor': 'piper', 'length_scale': 0.98, 'noise_scale': 0.6, 'noise_w_scale': 0.6},
@@ -42,6 +42,8 @@ VOZES = {
     'mestre': {'motor': 'voxcpm', 'referencia': 'mestre', 'tempo': 1.1},
     'foliao': {'motor': 'voxcpm', 'referencia': 'foliao'},
     'euforico': {'motor': 'voxcpm', 'referencia': 'euforico'},
+    # O apresentador em inglês (o guião está em inglês; as perguntas ficam em português).
+    'apresentador': {'motor': 'voxcpm', 'referencia': 'apresentador', 'lingua': 'en', 'passos': 25},
 }
 ENTRE_FRASES = 0.22
 PAUSAS = {'pausa curta': 0.45, 'pausa longa': 1.3, 'pausa': 0.8, 'suspiro longo': 0.9}
@@ -117,11 +119,12 @@ class VoxCPM:
         if os.environ.get('VOZ_THREADS'):
             torch.set_num_threads(int(os.environ['VOZ_THREADS']))
         nome = voz['referencia']
+        self.passos = voz.get('passos', 10)
         self.ref = str(REFERENCIAS / f'{nome}.wav')
         self.ref_texto = (REFERENCIAS / f'{nome}.txt').read_text(encoding='utf8').strip()
         self.modelo = Modelo.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=torch.cuda.is_available())
         self.rate = self.modelo.tts_model.sample_rate
-        self.juiz = Juiz(self.rate)
+        self.juiz = Juiz(self.rate, voz.get('lingua', 'pt'))
 
     def dizer(self, fala):
         partes = ['']
@@ -134,14 +137,18 @@ class VoxCPM:
     def melhor(self, texto):
         """Às vezes come palavras ou foge para o sotaque do Brasil: ouve-se e repete-se."""
         tentativas = []
-        for semente in range(1, self.TENTATIVAS + 1):
+        for semente in range(1, self.TENTATIVAS + 2):
+            # MAIÚSCULAS dão ênfase, mas às vezes a palavra sai soletrada: a última tentativa é sem elas
+            dito = texto if semente <= self.TENTATIVAS else re.sub(r'\b[A-Z]{2,}\b', lambda m: m[0].lower(), texto)
+            if semente > self.TENTATIVAS and dito == texto:
+                break
             self.torch.manual_seed(semente)
             som = self.modelo.generate(
-                text=texto, reference_wav_path=self.ref, prompt_wav_path=self.ref, prompt_text=self.ref_texto,
-                retry_badcase_ratio_threshold=2.5, retry_badcase_max_times=2)
+                text=dito, reference_wav_path=self.ref, prompt_wav_path=self.ref, prompt_text=self.ref_texto,
+                inference_timesteps=self.passos, retry_badcase_ratio_threshold=2.5, retry_badcase_max_times=2)
             nota, ouvido = self.juiz(som, texto)
             tentativas.append((nota, -semente, som, ouvido))
-            if nota >= 0.85:
+            if nota >= self.juiz.chega:
                 break
         nota, _, som, ouvido = max(tentativas, key=lambda t: t[:2])
         if nota < 0.7:
@@ -152,11 +159,15 @@ class VoxCPM:
 class Juiz:
     """Nota de 0 a 1: percebem-se as palavras (Whisper) e o sotaque é de Portugal?"""
 
-    def __init__(self, rate):
+    def __init__(self, rate, lingua='pt'):
         from faster_whisper import WhisperModel
-        from transformers import AutoFeatureExtractor, AutoModelForAudioClassification
         self.rate = rate
+        self.lingua = lingua
+        self.chega = 0.85 if lingua == 'pt' else 0.93
         self.whisper = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=2)
+        if lingua != 'pt':
+            return
+        from transformers import AutoFeatureExtractor, AutoModelForAudioClassification
         sotaque = 'lgris/portuguese-accent-classifier'
         self.extrator = AutoFeatureExtractor.from_pretrained(sotaque)
         self.sotaque = AutoModelForAudioClassification.from_pretrained(sotaque).eval()
@@ -165,9 +176,11 @@ class Juiz:
         import torch
         import torchaudio
         y = torchaudio.functional.resample(torch.from_numpy(som), self.rate, 16000).numpy()
-        ouvido = ' '.join(s.text.strip() for s in self.whisper.transcribe(y, language='pt')[0])
+        ouvido = ' '.join(s.text.strip() for s in self.whisper.transcribe(y, language=self.lingua)[0])
         letras = lambda t: re.sub(r'\W', '', t.lower().replace('cuíze máster', 'quiz master'))
         palavras = difflib.SequenceMatcher(None, letras(texto), letras(ouvido), autojunk=False).ratio()
+        if self.lingua != 'pt':
+            return palavras, ouvido
         with torch.no_grad():
             p = self.sotaque(**self.extrator(y, sampling_rate=16000, return_tensors='pt')).logits.softmax(-1)[0]
         portugal = float(p[self.sotaque.config.label2id['pt_pt']])
@@ -229,6 +242,8 @@ def main():
     args.saida.mkdir(parents=True, exist_ok=True)
     indice = args.saida / 'indice.json'
 
+    if VOZES[args.voz].get('lingua', 'pt') != 'pt':
+        PRONUNCIA.clear()  # a escrita «como se lê» é só para vozes portuguesas
     falas = dict(FALA.findall(args.guiao.read_text(encoding='utf8')))
     antigo = json.loads(indice.read_text()) if indice.exists() else {}
     base = receita(args.voz)

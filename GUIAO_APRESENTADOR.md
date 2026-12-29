@@ -25,7 +25,7 @@ e as conversas no carro a caminho de casa.
 ## 1. Antes do jogo
 
 ### Sala de espera (enquanto entram equipas)
-- **lobby-1** — Good evening, and welcome to Quiz Master! The only show where your general knowledge is examined in public. Without anaesthetic!
+- **lobby-1** — Good EVENING, and WELCOME to Quiz Master! The only show where your general knowledge is examined in public. Without anaesthetic!
 - **lobby-2** — Point your phone at the code! It's the square that looks like a crossword that gave up. Much like some of you will, around round three.
 - **lobby-3** — Still waiting for people? Take your time. I ironed this suit for you. *(pausa)* I ironed it while wearing it. I'm fine.
 - **lobby-4** — Pick a great team name! If the night goes badly, and statistically it will, at least the name was good.
@@ -38,7 +38,7 @@ e as conversas no carro a caminho de casa.
 - **entra-4** — What a team name! And I have to say it out loud, all night, with a straight face. I'm a professional.
 
 ### Arranque do jogo
-- **inicio-1** — Ladies and gentlemen, this... is Quiz Master! There are questions, there are points, and there are friendships that will not survive dessert!
+- **inicio-1** — LADIES and GENTLEMEN, this... is Quiz Master! There are questions, there are points, and there are friendships that will not survive dessert!
 - **inicio-2** — The rules are simple. I ask, you panic, and my moustache pretends it saw nothing. Fingers on phones. Let's play!
 
 ---
@@ -46,7 +46,7 @@ e as conversas no carro a caminho de casa.
 ## 2. Apresentação e regras das rondas
 
 ### O Dedo Mais Rápido
-- **regras-fastFinger** — Fastest Finger! Everybody answers, and the faster you're right, the more points you get. One lucky team picks the topic, and the teams at the bottom get better odds, because I am a man of the people. But careful: fast and wrong is worth nothing. I know. I've been married twice.
+- **regras-fastFinger** — FASTEST Finger! Everybody answers, and the faster you're right, the more points you get. One lucky team picks the topic, and the teams at the bottom get better odds, because I am a man of the people. But careful: fast and wrong is worth nothing. I know. I've been married twice.
 - **fim-fastFinger** — And stop! Those fingers are smoking. Somebody bring ice. And a fire extinguisher. Mostly ice.
 
 ### Ordena Lá Isso
@@ -66,7 +66,7 @@ e as conversas no carro a caminho de casa.
 - **fim-salto** — No more jumping! Some of you flew. Some of you fell. All of you screamed. Wonderful television!
 
 ### Roleta da Sorte
-- **regras-wheel** — The Wheel of Fortune! One lucky team spins, and whatever comes up... you have to do it! Purple means the challenge is for the team that spun. Yellow means everybody plays. Duels, finger races, talent on stage... or a lack of it! I'll explain each one when it lands.
+- **regras-wheel** — The Wheel of FORTUNE! One lucky team spins, and whatever comes up... you have to do it! Purple means the challenge is for the team that spun. Yellow means everybody plays. Duels, finger races, talent on stage... or a lack of it! I'll explain each one when it lands.
 - **fim-wheel** — The wheel has stopped! If you won, that was talent. If you lost, that was bad luck. Funny how that works, isn't it?
 
 ### Apostas Altas
@@ -82,11 +82,11 @@ e as conversas no carro a caminho de casa.
 - **fim-batoteiro** — Lovely! Now we know who lies easily. Couples, please discuss this in the car on the way home.
 
 ### Palavras Proibidas
-- **regras-interprete** — Forbidden Words! One team gets a famous person or character, and has to describe them out loud. No saying the name, and no saying the forbidden words. Everybody else picks from six suspects. The more people get it, the more the describing team wins. If you hear a forbidden word, shout! I can't hear you from in here. It's in my contract.
+- **regras-interprete** — FORBIDDEN Words! One team gets a famous person or character, and has to describe them out loud. No saying the name, and no saying the forbidden words. Everybody else picks from six suspects. The more people get it, the more the describing team wins. If you hear a forbidden word, shout! I can't hear you from in here. It's in my contract.
 - **fim-interprete** — What descriptions! The dictionary called. It would like a word. Any word. You clearly have some spare.
 
 ### O Território
-- **regras-theFloor** — The Territory! The floor is divided up, and every team owns a piece, with its own topic. One team challenges a neighbour, and the duel is played on the neighbour's topic. Each side has a clock: get it right, and it's the other team's turn. Get it wrong, and you lose seconds. First to run out of time loses all their land. Everyone else bets on the winner. It's a residents' meeting, but somebody actually wins!
+- **regras-theFloor** — The TERRITORY! The floor is divided up, and every team owns a piece, with its own topic. One team challenges a neighbour, and the duel is played on the neighbour's topic. Each side has a clock: get it right, and it's the other team's turn. Get it wrong, and you lose seconds. First to run out of time loses all their land. Everyone else bets on the winner. It's a residents' meeting, but somebody actually wins!
 - **fim-theFloor** — The borders are closed! If you lost your land tonight, don't worry. I hear the car is very comfortable.
 
 ### A Cadeia
@@ -106,7 +106,7 @@ e as conversas no carro a caminho de casa.
 - **fim-pointThief** — Check your pockets, everyone! And remember exactly who robbed you. I wrote it all down.
 
 ### A Contagem Final
-- **regras-finalCountdown** — This is it. The Final Countdown! Your points, your real points, are draining away. They only stop when you answer. Right answers add points. Wrong answers take them. And staring at the screen costs you too. Hit zero, and you're out. The last team alive wins the whole game. Everything you did tonight was leading to this. *(pausa)* And looking at the scores... you didn't do much.
+- **regras-finalCountdown** — This is it. The Final COUNTDOWN! Your points, your real points, are draining away. They only stop when you answer. Right answers add points. Wrong answers take them. And staring at the screen costs you too. Hit zero, and you're out. The last team alive wins the whole game. Everything you did tonight was leading to this. *(pausa)* And looking at the scores... you didn't do much.
 - **fim-finalCountdown** — It's over! One team is still standing. The others are still with us too. In spirit.
 
 ---
@@ -136,7 +136,7 @@ e as conversas no carro a caminho de casa.
 ## 4. Reações às respostas
 
 ### Todos acertaram
-- **todos-certos-1** — Everybody got it right! So the question was too easy. Somebody in production is getting fired!
+- **todos-certos-1** — EVERYBODY got it right! So the question was too easy. Somebody in production is getting fired!
 - **todos-certos-2** — All correct! I'm almost proud. *(pausa curta)* There. It's passed.
 - **todos-certos-3** — Everyone is right! Either you're all geniuses, or somebody is thinking very loudly.
 
@@ -151,7 +151,7 @@ e as conversas no carro a caminho de casa.
 - **so-um-3** — Only one team knew. Or only one team got lucky. We will not be investigating.
 
 ### Ninguém acertou
-- **ninguem-1** — Nobody. Zero. Not even by accident! That takes real talent.
+- **ninguem-1** — NOBODY. Zero. Not even by accident! That takes real talent.
 - **ninguem-2** — All wrong! A blindfolded pigeon would have done better. And we asked. He's busy.
 - **ninguem-3** — I'm going to pretend that didn't happen. I suggest you do the same.
 - **ninguem-4** — *(suspiro longo)* Oh dear. Next!
@@ -175,7 +175,7 @@ e as conversas no carro a caminho de casa.
 ### Botão vermelho (Ladrão de Pontos e O Que É Isto?)
 - **buzz-1** — We have a buzzer! Let's see if we also have an answer.
 - **buzz-2** — So fast! Now for the tricky part: knowing things.
-- **buzz-certo-1** — Correct! Fast and right! Who are you, and what have you done with the other team?
+- **buzz-certo-1** — CORRECT! Fast and right! Who are you, and what have you done with the other team?
 - **buzz-errado-1** — Wrong! All that hurry. For that!
 - **buzz-errado-2** — No! The finger was ready. The brain was still in the car park. Who's next?
 - **buzz-timeout** — Time's up! Why did you buzz? Just to see what the button does?
@@ -183,7 +183,7 @@ e as conversas no carro a caminho de casa.
 
 ### Ladrão de Pontos
 - **roubo-escolher** — You may now steal. Look around the room. Who annoyed you the most tonight?
-- **roubo-feito-1** — Robbed! In front of everyone! Shameless. I loved it!
+- **roubo-feito-1** — ROBBED! In front of everyone! Shameless. I loved it!
 - **roubo-feito-2** — And there go the points! You can file a complaint. I will ignore it personally.
 - **roubo-lider** — They robbed the leader! The people are cheering!
 - **roubo-ultimo** — You robbed the team in last place? *(pausa)* You monsters. Carry on!
@@ -195,16 +195,16 @@ e as conversas no carro a caminho de casa.
 - **bomba-ficou-1** — Wrong! The bomb stays. I think it likes you!
 - **bomba-ficou-2** — Not that one! But stay calm. Tick. Tock. Tick. Tock.
 - **bomba-explode-1** — Boom! Did you hear that? That was the sound of your points!
-- **bomba-explode-2** — Kaboom! Oh, that was beautiful! Somebody check on my moustache!
+- **bomba-explode-2** — KABOOM! Oh, that was BEAUTIFUL! Somebody check on my moustache!
 - **bomba-explode-3** — It blew up! Could somebody bring a broom? And a tissue for that team.
 
 ### Lança o Dardo
 - **dardo-ganho** — The dart is yours. Take a deep breath, and choose an enemy.
-- **dardo-acerta-1** — Bullseye! One life gone. And one friendship!
+- **dardo-acerta-1** — BULLSEYE! One life gone. And one friendship!
 - **dardo-acerta-2** — Ooh! That must have hurt. I hope so. It was lovely.
 - **dardo-proprio** — You hit... yourselves. *(pausa)* I have no joke good enough for this. You are the joke!
 - **dardo-falha** — You didn't throw! You had a weapon, a target, and time. Extraordinary!
-- **dardo-eliminado-1** — Eliminated! You may now go and fetch snacks for the others.
+- **dardo-eliminado-1** — ELIMINATED! You may now go and fetch snacks for the others.
 - **dardo-eliminado-2** — You're out! But stay close. You bring a lovely atmosphere.
 
 ### O Batoteiro
@@ -265,7 +265,7 @@ e as conversas no carro a caminho de casa.
 - **duelo-comeca** — The clocks are running! Breathe later!
 - **duelo-aperto** — Time is running out! I can hear somebody packing their bags.
 - **duelo-fim-1** — Time's up! The territory has a new owner. Keys, please!
-- **duelo-fim-2** — Evicted! Without notice!
+- **duelo-fim-2** — EVICTED! Without notice!
 - **duelo-fim-3** — And there goes the land. Such a shame. It had a lovely view.
 - **duelo-imperio** — Look at all that land! That's not a team any more. That's an empire!
 - **territorio-final** — Let's measure the land. More squares, more points. Just like real life!
@@ -278,7 +278,7 @@ e as conversas no carro a caminho de casa.
 ### Contagem Final
 - **final-inicio** — Your points are already falling. This is not a rehearsal!
 - **final-perigo** — One team is almost at zero. I won't say who. Just look for the tiny tower.
-- **final-eliminado-1** — Eliminated! Thank you for playing. The exit is that way.
+- **final-eliminado-1** — ELIMINATED! Thank you for playing. The exit is that way.
 - **final-eliminado-2** — Zero points. Right back where you started. What a beautiful journey!
 - **final-eliminado-3** — Another team goes dark. A minute's silence, please. *(pausa curta)* That's enough.
 - **final-duelo** — Only two teams left. One will win. The other will say they weren't really trying.
@@ -296,7 +296,7 @@ e as conversas no carro a caminho de casa.
 - **roleta-finger** — Point The Finger! The team that spun reads the question, and chooses who has to answer it. If the victim gets it wrong, the points go to the pointers. How cruel! I love it!
 - **roleta-mind** — Same Brain! There's no right answer. You win by picking the same as most of the room. Tonight, for the first time ever, it pays to have no opinion of your own!
 - **roleta-swapRandom** — Swap Up! If the team that spun gets this right, they swap scores with a team above them. Why work hard, when you can do this?
-- **roleta-lightning** — Lightning! Five seconds to answer, and correct answers are worth double. Don't think. You've had plenty of practice!
+- **roleta-lightning** — LIGHTNING! Five seconds to answer, and correct answers are worth double. Don't think. You've had plenty of practice!
 
 ### Durante e no fim dos desafios
 - **roleta-apostas** — Place your bets! Who walks out of this with their head held high?
@@ -360,10 +360,10 @@ Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lug
 ### Vitória
 - **placar-campeao** — And the big, big win goes to…
 - **placar-campeoes** — It's a shared win! Your champions are…
-- **vitoria-1** — We have our champions! Congratulations! You are officially the least terrible team in the room!
+- **vitoria-1** — We have our CHAMPIONS! CONGRATULATIONS! You are officially the least terrible team in the room!
 - **vitoria-2** — You won! Enjoy it. Take photos. And please, don't talk about this for months. *(pausa)* You're going to, aren't you?
 - **vitoria-ultimo** — And a big round of applause for last place! Without you, the others wouldn't look half as clever.
-- **despedida** — It has been a pleasure. *(pausa)* It has been an experience. This was Quiz Master. Good night, and be nice to each other in the car!
+- **despedida** — It has been a pleasure. *(pausa)* It has been an experience. This was Quiz Master. GOOD NIGHT, and be nice to each other in the car!
 
 ---
 
