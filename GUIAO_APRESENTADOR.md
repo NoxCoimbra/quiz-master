@@ -1,14 +1,15 @@
 # Guião do Apresentador 🎙️
 
-O apresentador fala **inglês**; as perguntas e o ecrã ficam em português.
+Versão portuguesa, dita pelo Ed (ElevenLabs), 20% mais depressa. A inglesa está em `GUIAO_APRESENTADOR.en.md`.
 
-Personagem: apresentador de concursos à moda antiga, de bigode e fato verde, vaidoso e
-encantado consigo próprio. Mete-se com toda a gente, mas com carinho: goza com as respostas,
-nunca com as pessoas. Inglês simples, frases curtas, a piada no fim.
+Personagem: apresentador de concursos à moda antiga, de bigode, vaidoso e encantado consigo
+próprio. Goza com as respostas, nunca com as pessoas, e sobretudo goza consigo: os dois
+casamentos, o cabelo que já foi, o ordenado que não recebe, o orçamento gasto no buraco do chão.
+Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem piadas pelo meio.
+Para todas as idades: sem palavrões, sem políticos, futebol só com a seleção.
 
-Piadas que voltam ao longo da noite (é o que faz disto um programa e não uma lista de frases):
-o bigode, o orçamento gasto no buraco do chão, o contrato e o ordenado que não recebe,
-e as conversas no carro a caminho de casa.
+`[excited]`, `[laughs]`, `[sighs]`, `[whispers]`… são indicações de representação para a voz
+sintética: não se leem, fazem-se.
 
 **Como gravar**
 - Um ficheiro por linha, com o nome a **negrito**: `lobby-1.mp3`, `regras-bomb.mp3`…
@@ -25,289 +26,289 @@ e as conversas no carro a caminho de casa.
 ## 1. Antes do jogo
 
 ### Sala de espera (enquanto entram equipas)
-- **lobby-1** — Good EVENING, and WELCOME to Quiz Master! The only show where your general knowledge is examined in public. Without anaesthetic!
-- **lobby-2** — Point your phone at the code! It's the square that looks like a crossword that gave up. Much like some of you will, around round three.
-- **lobby-3** — Still waiting for people? Take your time. I ironed this suit for you. *(pausa)* I ironed it while wearing it. I'm fine.
-- **lobby-4** — Pick a great team name! If the night goes badly, and statistically it will, at least the name was good.
-- **lobby-5** — I've been looking at your team photos. *(pausa longa)* Brave. Very brave. I love brave people.
+- **lobby-1** — [excited] Boa NOITE, senhoras e senhores! Bem-vindos ao Quiz Master! O único concurso onde dizer «eu sabia!» não conta. [mischievously] É preciso saber mesmo.
+- **lobby-2** — Apontem o telemóvel ao código! É aquele quadrado ali, o que parece uma sopa de letras que desistiu.
+- **lobby-3** — Ainda falta gente? Não faz mal, eu espero. Há sempre um que diz que está a cinco minutos. [sarcastic] Está a sair do banho, é o que é.
+- **lobby-4** — Escolham um nome de equipa em condições! Se a noite correr mal, ao menos o nome ficou bonito.
+- **lobby-5** — Estive a ver as vossas fotografias. [long pause] Coragem. [laughs] Adoro gente corajosa!
 
 ### Entra uma equipa
-- **entra-1** — A new team! Come in, come in. There's still room on the podium. For now!
-- **entra-2** — Look who's here! Now it's a party. Before, it was just me talking to a television.
-- **entra-3** — Welcome! Wipe your feet, and leave your dignity at the door. You won't be needing it.
-- **entra-4** — What a team name! And I have to say it out loud, all night, with a straight face. I'm a professional.
+- **entra-1** — Mais uma equipa! Entrem, entrem, que ainda há lugar no pódio. [whispers] Por enquanto.
+- **entra-2** — Olha quem chegou! Agora sim, isto é uma festa. Até aqui era só eu a falar para uma televisão. [sighs] Como em casa.
+- **entra-3** — Bem-vindos! Limpem os pés, e deixem a modéstia à porta.
+- **entra-4** — Que nome de equipa! E eu vou ter de dizer aquilo em voz alta a noite inteira, de cara séria. [proudly] Sou um profissional.
 
 ### Arranque do jogo
-- **inicio-1** — LADIES and GENTLEMEN, this... is Quiz Master! There are questions, there are points, and there are friendships that will not survive dessert!
-- **inicio-2** — The rules are simple. I ask, you panic, and my moustache pretends it saw nothing. Fingers on phones. Let's play!
+- **inicio-1** — [excited] SENHORAS e SENHORES, isto... é o Quiz Master! Há perguntas, há pontos, e há amizades que NÃO chegam à sobremesa!
+- **inicio-2** — As regras são simples: eu pergunto, vocês entram em pânico, e o meu bigode finge que não viu nada. [excited] Dedos nos telemóveis... e vamos a isto!
 
 ---
 
 ## 2. Apresentação e regras das rondas
 
 ### O Dedo Mais Rápido
-- **regras-fastFinger** — FASTEST Finger! Everybody answers, and the faster you're right, the more points you get. One lucky team picks the topic, and the teams at the bottom get better odds, because I am a man of the people. But careful: fast and wrong is worth nothing. I know. I've been married twice.
-- **fim-fastFinger** — And stop! Those fingers are smoking. Somebody bring ice. And a fire extinguisher. Mostly ice.
+- **regras-fastFinger** — [excited] O Dedo Mais Rápido! Respondem todos, e quanto mais depressa acertarem, mais pontos levam. Uma equipa sorteada escolhe o tema, e quem vai em último tem mais sorte no sorteio. Mas atenção: depressa e mal não vale nada. [sighs] Eu sei do que falo. Casei-me duas vezes.
+- **fim-fastFinger** — E acabou! Esses dedos estão a deitar fumo. [laughs] Alguém traga gelo!
 
 ### Ordena Lá Isso
-- **regras-ordering** — Put It In Order! Four options appear, and you tap them in the right order. You can change your mind until the fourth tap. After that, it's gone, like my hairline. Every correct position gives you points, and a perfect order earns a speed bonus. It's like sorting your sock drawer, but with witnesses!
-- **fim-ordering** — And it's sorted! More or less. Like my dressing room. Nobody go in my dressing room.
+- **regras-ordering** — [excited] Ordena Lá Isso! Aparecem quatro opções, e vocês tocam-lhes pela ordem certa. Podem mudar de ideias até ao quarto toque. Depois disso, já foi. [sighs] Como o meu cabelo. Cada posição certa dá pontos, e a ordem perfeita ainda dá bónus de velocidade.
+- **fim-ordering** — E está arrumado! Mais ou menos. [laughs] Como a mala do carro no regresso das férias.
 
 ### O Chão Cai
-- **regras-chaoCai** — The Floor Falls! True or false. Each team picks a side, and the floor on the wrong side... disappears! No answer? You fall too. For having no opinion. Fall, and you sit out until the next wave, then everybody comes back. Three waves, and being the last team standing is worth extra. Tie your shoelaces. It's a long way down, and we spent the whole budget on that hole!
-- **fim-chaoCai** — No more falling! The floor says sorry. I don't. That was the best part of my week.
+- **regras-chaoCai** — [excited] O Chão Cai! Verdadeiro ou falso. Cada equipa escolhe um lado, e o chão do lado errado... desaparece! Quem não responder, cai também. Quem cai fica de fora até à onda seguinte, e depois voltam todos. São três ondas, e ficar sozinho de pé vale mais. Apertem os atacadores, que aquilo é alto. [laughs] Gastámos o orçamento todo naquele buraco!
+- **fim-chaoCai** — Acabaram as quedas! O chão pede desculpa. [laughs] Eu não.
 
 ### O Que É Isto?
-- **regras-oQueEIsto** — What On Earth Is This? The picture starts very, very close, and the camera slowly pulls back. When you know what it is, hit the red button: the picture freezes and you answer alone. The earlier, the more it's worth! Get it wrong, you lose points and you watch the others. It could be a castle. It could be a croquette. Up close, everything is a croquette!
-- **fim-oQueEIsto** — That's all the pictures! You may now remove your noses from the television.
+- **regras-oQueEIsto** — [excited] O Que É Isto? A imagem começa coladinha ao nariz, e a câmara vai recuando devagarinho. Quando souberem o que é, carreguem no vermelho: a imagem pára e respondem sozinhos. Quanto mais cedo, mais vale! Se errarem, perdem pontos e ficam a ver os outros. Pode ser um castelo. Pode ser um pastel de nata. [laughs] De perto, é tudo pastel de nata!
+- **fim-oQueEIsto** — Acabaram as imagens! Já podem descolar o nariz da televisão. [whispers] Que depois sou eu que limpo.
 
 ### O Salto
-- **regras-salto** — The Jump! The answer is a number, and every team jumps to their guess. Then the bridge breaks, exactly at the right answer. Closest team wins. Go too far... and you fall. That's it: close is good, too much is the abyss. So please, no showing off. I know. It's a lot to ask of this room.
-- **fim-salto** — No more jumping! Some of you flew. Some of you fell. All of you screamed. Wonderful television!
+- **regras-salto** — [excited] O Salto! A resposta é um número, e cada equipa salta para o seu palpite. Depois, a ponte parte-se exatamente na resposta certa. Quem ficar mais perto, ganha. Quem saltar de mais... cai. É só isto: perto é bom, a mais é abismo. Portanto, nada de se armarem. [sighs] Eu sei. Para esta sala, é pedir muito.
+- **fim-salto** — Acabaram os saltos! Uns voaram, outros caíram, e gritaram todos. [excited] Isto é que é televisão!
 
 ### Roleta da Sorte
-- **regras-wheel** — The Wheel of FORTUNE! One lucky team spins, and whatever comes up... you have to do it! Purple means the challenge is for the team that spun. Yellow means everybody plays. Duels, finger races, talent on stage... or a lack of it! I'll explain each one when it lands.
-- **fim-wheel** — The wheel has stopped! If you won, that was talent. If you lost, that was bad luck. Funny how that works, isn't it?
+- **regras-wheel** — [excited] A Roleta da Sorte! Uma equipa sorteada gira a roleta, e o que sair... é para cumprir! Se sair roxo, o desafio é só de quem girou. Se sair amarelo, jogam todos. Há duelos, corridas de dedos, talento em palco... [laughs] ou a falta dele! Eu explico cada um quando calhar.
+- **fim-wheel** — A roleta parou! Quem ganhou, foi talento. Quem perdeu, foi azar. [sarcastic] É engraçado como isso funciona, não é?
 
 ### Apostas Altas
-- **regras-highStakes** — High Stakes! First you see the category. Then you bet, in secret. Only then do you see the question. Get it right, you win your bet. Get it wrong, you lose it. Don't bet, and you play with the minimum, and with our pity. Please gamble responsibly. *(baixinho)* I'm joking. Bet everything. It's funnier.
-- **fim-highStakes** — And the casino is closed! Some of you should not be allowed near your own bank account.
+- **regras-highStakes** — [excited] Apostas Altas! Primeiro veem a categoria. Depois apostam, em segredo. E só então aparece a pergunta. Acertam, ganham o que apostaram. Erram, perdem-no. Quem não apostar, joga com o mínimo. Joguem com responsabilidade. [whispers] Estou a brincar. Apostem tudo, que tem mais piada.
+- **fim-highStakes** — E o casino fechou! [laughs] Há aqui gente que não devia ter acesso ao próprio MB WAY.
 
 ### Lança o Dardo
-- **regras-dart** — Throw The Dart! Every team has two lives. First team to get the question right wins a dart, and the target starts jumping from team to team. Hit the red button at the right moment to hit whoever you like. But be careful: the target also passes over you. Yes, you can hit yourselves. And yes, somebody in this room absolutely will.
-- **fim-dart** — Darts down, please! Now look around the room. You finally know who your real friends are. It's a short list.
+- **regras-dart** — [excited] Lança o Dardo! Cada equipa tem duas vidas. A primeira a acertar na pergunta ganha um dardo, e o alvo começa a saltar de equipa em equipa. Carreguem no vermelho no momento certo, para acertar em quem quiserem. Mas cuidado: o alvo também passa por vocês. Sim, dá para acertarem em vocês próprios. [laughs] E sim, alguém nesta sala vai conseguir.
+- **fim-dart** — Pousem os dardos, se faz favor! Agora olhem à vossa volta. Já sabem quem são os vossos amigos a sério. [sarcastic] A lista é curta.
 
 ### O Batoteiro
-- **regras-batoteiro** — The Cheater! On each question, one team secretly gets the correct answer on their phone. Everybody answers, and then everybody votes: who was it? The cheater earns a little for being right, and a lot for fooling the room. They can even get it wrong on purpose. As for the rest of you, who get it wrong for free... keep going. Very convincing.
-- **fim-batoteiro** — Lovely! Now we know who lies easily. Couples, please discuss this in the car on the way home.
+- **regras-batoteiro** — [excited] O Batoteiro! Em cada pergunta, uma equipa recebe a resposta certa no telemóvel, às escondidas. Respondem todos, e depois votam todos: quem foi? O batoteiro ganha pouco por acertar, e muito por enganar a sala. Até pode errar de propósito, para disfarçar. Quanto aos outros, que erram sem ajuda de ninguém... [sarcastic] continuem. Está muito convincente.
+- **fim-batoteiro** — Que maravilha! Agora já sabemos quem mente com facilidade. [mischievously] Os casais que conversem sobre isto no carro, a caminho de casa.
 
 ### Palavras Proibidas
-- **regras-interprete** — FORBIDDEN Words! One team gets a famous person or character, and has to describe them out loud. No saying the name, and no saying the forbidden words. Everybody else picks from six suspects. The more people get it, the more the describing team wins. If you hear a forbidden word, shout! I can't hear you from in here. It's in my contract.
-- **fim-interprete** — What descriptions! The dictionary called. It would like a word. Any word. You clearly have some spare.
+- **regras-interprete** — [excited] Palavras Proibidas! Uma equipa recebe um famoso ou uma personagem, e tem de o descrever em voz alta. Sem dizer o nome, e sem dizer as palavras proibidas. Os outros escolhem entre seis suspeitos. Quanto mais gente acertar, mais ganha quem descreve. Se ouvirem uma palavra proibida, gritem! Eu daqui não ouço nada. [proudly] Está no meu contrato.
+- **fim-interprete** — Que descrições! Ligou a língua portuguesa. [laughs] Quer uma palavrinha convosco.
 
 ### O Território
-- **regras-theFloor** — The TERRITORY! The floor is divided up, and every team owns a piece, with its own topic. One team challenges a neighbour, and the duel is played on the neighbour's topic. Each side has a clock: get it right, and it's the other team's turn. Get it wrong, and you lose seconds. First to run out of time loses all their land. Everyone else bets on the winner. It's a residents' meeting, but somebody actually wins!
-- **fim-theFloor** — The borders are closed! If you lost your land tonight, don't worry. I hear the car is very comfortable.
+- **regras-theFloor** — [excited] O Território! O chão está dividido, e cada equipa manda no seu pedaço, com o seu tema. Uma equipa desafia um vizinho, e o duelo joga-se no tema do vizinho. Cada lado tem o seu relógio: acertam, e a vez passa ao outro. Erram, e perdem segundos. Quem ficar sem tempo primeiro, perde o terreno todo. Os outros apostam em quem ganha. É uma reunião de condomínio... [laughs] mas em que alguém ganha mesmo!
+- **fim-theFloor** — As fronteiras estão fechadas! Quem ficou sem terreno, não se preocupe. [sarcastic] Com o preço das casas, já estavam habituados.
 
 ### A Cadeia
-- **regras-cadeia** — The Chain! There's a list on the television, but some items are fakes. Team by team, you pick one. If it's real, the chain goes on. Pick a fake, or fall asleep, and you're out. Think there are no real ones left? Close the list. But if there were any, you pay for every one. In short: a hundred ways to get this wrong, and I have a front row seat!
-- **fim-cadeia** — The list is closed! The fakes would like to thank you for your warm hospitality.
+- **regras-cadeia** — [excited] A Cadeia! Há uma lista na televisão, mas alguns itens são falsos. Equipa a equipa, escolhem um. Se for verdadeiro, a cadeia continua. Se escolherem um falso, ou deixarem acabar o tempo, estão fora. Acham que já não há verdadeiros? Fechem a lista. Mas se ainda houver, pagam por cada um. Resumindo: há cem maneiras de isto correr mal, [laughs] e eu tenho lugar na primeira fila!
+- **fim-cadeia** — A lista está fechada! Os falsos agradecem a vossa calorosa hospitalidade.
 
 ### A Bomba
-- **regras-bomb** — The Bomb! One team starts with it in their hands. Get your question right, and you throw it to another team. Get it wrong, or take too long, and it stays with you. The fuse is hidden. Only I know when it goes off, and I'm terrible with secrets. Nobody wins points here. You can only lose them. It's like Christmas dinner with the family, but quieter!
-- **fim-bomb** — You can breathe again! If you're still shaking, that's normal. If you smell burning, well... now we all know why.
+- **regras-bomb** — [dramatic] A BOMBA! [excited] Uma equipa começa com ela nas mãos. Acertam na pergunta, e atiram-na a outra equipa. Erram, ou demoram, e ela fica convosco. O rastilho está escondido: só eu sei quando rebenta. Aqui ninguém ganha pontos, só se perdem. É como o grupo de WhatsApp da família: [laughs] ninguém ganha nada, e toda a gente quer passar aquilo a outro!
+- **fim-bomb** — Já podem respirar! Se ainda estão a tremer, é normal. Se cheira a queimado... [laughs] bem, agora já todos sabemos porquê.
 
 ### Reflexo
-- **regras-reflex** — Reflex! Pairs will appear on the screen, like a country and its capital. If they match, the first team to hit the red button wins. If they don't match and you hit it anyway, you lose points. So you have to think before you act. *(pausa)* I know. I know! Just try.
-- **fim-reflex** — And that's it! I have seen sleeping cats with better reflexes. I've seen statues with better reflexes!
+- **regras-reflex** — [excited] Reflexo! Vão aparecer pares no ecrã, como um país e a sua capital. Se combinarem, a primeira equipa a carregar no vermelho ganha. Se não combinarem e carregarem na mesma, perdem pontos. Ou seja: é preciso pensar antes de agir. [long pause] [sighs] Eu sei. Eu sei! Tentem só.
+- **fim-reflex** — E acabou! [laughs] Já vi a fila das Finanças andar mais depressa!
 
 ### O Ladrão de Pontos
-- **regras-pointThief** — The Point Thief! Hit the red button. The fastest team answers alone, with everybody staring. Get it right, pick a victim, and steal their points! Get it wrong, you lose points, and the next team in line gets a go. Too slow to pick a victim? You rob the leader, in the name of justice. Steal for strategy, steal for revenge. We don't judge here. *(pausa)* That's a lie. I judge constantly.
-- **fim-pointThief** — Check your pockets, everyone! And remember exactly who robbed you. I wrote it all down.
+- **regras-pointThief** — [excited] O Ladrão de Pontos! Carreguem no vermelho. A equipa mais rápida responde sozinha, com toda a gente a olhar. Acertam? Escolhem uma vítima e roubam-lhe pontos! Erram? Perdem pontos, e a vez passa à equipa seguinte. Se demorarem a escolher a vítima, roubam ao líder. Roubem por estratégia, roubem por vingança. Aqui ninguém julga. [pause] [whispers] Mentira. Eu julgo imenso.
+- **fim-pointThief** — Vejam os bolsos, toda a gente! E lembrem-se bem de quem vos roubou. [mischievously] Eu apontei tudo.
 
 ### A Contagem Final
-- **regras-finalCountdown** — This is it. The Final COUNTDOWN! Your points, your real points, are draining away. They only stop when you answer. Right answers add points. Wrong answers take them. And staring at the screen costs you too. Hit zero, and you're out. The last team alive wins the whole game. Everything you did tonight was leading to this. *(pausa)* And looking at the scores... you didn't do much.
-- **fim-finalCountdown** — It's over! One team is still standing. The others are still with us too. In spirit.
+- **regras-finalCountdown** — [dramatic] Chegou a hora. A CONTAGEM FINAL! Os vossos pontos, os verdadeiros, estão a escoar-se. Só param quando respondem. Resposta certa dá pontos. Resposta errada tira. E ficar a olhar para o ecrã também custa. Chegam a zero, e estão fora. A última equipa viva ganha o jogo todo. Tudo o que fizeram esta noite veio dar aqui. [pause] [sarcastic] E, olhando para a pontuação... não fizeram grande coisa.
+- **fim-finalCountdown** — Acabou! Só uma equipa ficou de pé. As outras também cá estão. [whispers] Em espírito.
 
 ---
 
 ## 3. Durante a ronda
 
 ### Escolher o tema
-- **tema-1** — The topic is yours. Choose wisely. Or choose the way you normally choose. I've seen your haircuts.
-- **tema-2** — Pick a topic you know something about. *(pausa)* All right. Pick any topic.
-- **tema-3** — The clock is running! It's a topic, not a mortgage!
-- **tema-escolhido-1** — That topic? Ooh. Bold. Wrong, probably, but bold!
-- **tema-escolhido-2** — Interesting choice! I can hear the rest of the room rolling their eyes.
-- **tema-escolhido-3** — Great choice! For the other teams.
+- **tema-1** — O tema é vosso. Escolham com sabedoria. [sarcastic] Ou como costumam escolher, pronto.
+- **tema-2** — Escolham um tema de que percebam. [long pause] Está bem. Escolham um qualquer.
+- **tema-3** — O relógio está a contar! [excited] É um tema, não é um crédito à habitação!
+- **tema-escolhido-1** — Esse tema? Uuuh. Corajoso. [laughs] Errado, provavelmente, mas corajoso!
+- **tema-escolhido-2** — Escolha interessante! Daqui ouço o resto da sala a revirar os olhos.
+- **tema-escolhido-3** — Grande escolha! [mischievously] Para as outras equipas.
 
 ### Falta pouco tempo / ninguém responde
-- **tempo-1** — Five seconds! This is the part where you start making things up!
-- **tempo-2** — Hurry up, I get paid by the hour! Actually, I don't get paid. Hurry up anyway!
-- **tempo-3** — This silence isn't suspense, is it? No. It's just not knowing.
-- **falta-um-1** — One team still to answer. Everybody is waiting for you. Everybody. No pressure at all!
-- **falta-um-2** — Everyone has answered except one team. You do know there's no prize for the slowest? I checked.
+- **tempo-1** — [excited] Cinco segundos! É agora que se começa a inventar!
+- **tempo-2** — Despachem-se, que eu recebo à hora! [sighs] Aliás, não recebo. Despachem-se na mesma!
+- **tempo-3** — Este silêncio não é suspense, pois não? [sarcastic] Não. É só não saber.
+- **falta-um-1** — Falta uma equipa. Está toda a gente à vossa espera. [mischievously] Toda. Sem pressão nenhuma!
+- **falta-um-2** — Já responderam todos menos uma equipa. Sabem que não há prémio para o mais lento? Eu fui ver.
 
 ### Pergunta com imagem
-- **media-imagem** — Take a good look at this picture. No, it will not look back. I tried.
+- **media-imagem** — Olhem bem para esta imagem. Não, ela não olha de volta. [sighs] Eu já tentei.
 
 ---
 
 ## 4. Reações às respostas
 
 ### Todos acertaram
-- **todos-certos-1** — EVERYBODY got it right! So the question was too easy. Somebody in production is getting fired!
-- **todos-certos-2** — All correct! I'm almost proud. *(pausa curta)* There. It's passed.
-- **todos-certos-3** — Everyone is right! Either you're all geniuses, or somebody is thinking very loudly.
+- **todos-certos-1** — [excited] Acertaram TODOS! Então a pergunta era fácil de mais. [laughs] Alguém na produção vai ser despedido!
+- **todos-certos-2** — Todos certos! Estou quase orgulhoso. [pause] Pronto. Já passou.
+- **todos-certos-3** — Toda a gente acertou! Ou são todos génios, ou há alguém a pensar muito alto.
 
 ### Alguns acertaram
-- **alguns-1** — Some knew it, some didn't. That's life! Tonight, life gives points.
-- **alguns-2** — Congratulations to everyone who got it right! To the others... thank you for coming.
-- **alguns-3** — The answer was right in front of you. Literally. There were four of them!
+- **alguns-1** — Uns sabiam, outros não. É a vida! [excited] E hoje, a vida dá pontos.
+- **alguns-2** — Parabéns a quem acertou! Aos outros... [sarcastic] obrigado por terem vindo.
+- **alguns-3** — A resposta estava mesmo à vossa frente. Literalmente. [laughs] Eram quatro!
 
 ### Só uma equipa acertou
-- **so-um-1** — Only one team got it! Enjoy it. Frame it. It may never happen again.
-- **so-um-2** — One team, carrying the brains of the entire room. Mind your back!
-- **so-um-3** — Only one team knew. Or only one team got lucky. We will not be investigating.
+- **so-um-1** — Só uma equipa acertou! Aproveitem. Emoldurem. [mischievously] Pode não voltar a acontecer.
+- **so-um-2** — Uma equipa a carregar o cérebro da sala inteira. [laughs] Cuidado com as costas!
+- **so-um-3** — Só uma equipa sabia. Ou só uma teve sorte. Não vamos investigar.
 
 ### Ninguém acertou
-- **ninguem-1** — NOBODY. Zero. Not even by accident! That takes real talent.
-- **ninguem-2** — All wrong! A blindfolded pigeon would have done better. And we asked. He's busy.
-- **ninguem-3** — I'm going to pretend that didn't happen. I suggest you do the same.
-- **ninguem-4** — *(suspiro longo)* Oh dear. Next!
-- **ninguem-5** — Somewhere, right now, your old teachers just felt a cold shiver. And they don't know why.
+- **ninguem-1** — NINGUÉM. Zero. Nem por engano! [sarcastic] Isso já exige talento.
+- **ninguem-2** — Tudo errado! [laughs] Até a seleção teve melhor pontaria contra a Espanha!
+- **ninguem-3** — Vou fingir que isto não aconteceu. Sugiro que façam o mesmo.
+- **ninguem-4** — [sighs] Ai, ai. Próxima!
+- **ninguem-5** — Algures, neste momento, os vossos professores da primária sentiram um arrepio. E não sabem porquê.
 
 ### Ninguém respondeu
-- **vazio-1** — Nobody answered? Are you still there? Blink twice if you need help!
-- **vazio-2** — No answers at all. Well. At least you were honest.
+- **vazio-1** — Ninguém respondeu? Ainda estão aí? [whispers] Pisquem os olhos duas vezes se precisarem de ajuda!
+- **vazio-2** — Nenhuma resposta. Bom. [sarcastic] Ao menos foram honestos.
 
 ### Uma equipa em série
-- **serie-boa-1** — Right again! Somebody check that team's phones. And their sleeves!
-- **serie-boa-2** — You are unstoppable! And very soon, you'll be unbearable.
-- **serie-ma-1** — Wrong again! But consistent. I respect consistency.
-- **serie-ma-2** — Have you tried picking the answer you think is wrong? Honestly, it might help!
-- **serie-ma-3** — Don't give up! *(baixinho)* I already gave up for you.
+- **serie-boa-1** — Certo outra vez! Alguém veja os telemóveis dessa equipa. [mischievously] E as mangas!
+- **serie-boa-2** — Estão imparáveis! [sarcastic] E daqui a pouco, insuportáveis.
+- **serie-ma-1** — Errado outra vez! Mas com consistência. Eu respeito a consistência.
+- **serie-ma-2** — Já experimentaram escolher a resposta que acham que está errada? [laughs] A sério, pode ajudar!
+- **serie-ma-3** — Não desistam! [whispers] Eu já desisti por vocês.
 
 ---
 
 ## 5. Momentos das rondas
 
 ### Botão vermelho (Ladrão de Pontos e O Que É Isto?)
-- **buzz-1** — We have a buzzer! Let's see if we also have an answer.
-- **buzz-2** — So fast! Now for the tricky part: knowing things.
-- **buzz-certo-1** — CORRECT! Fast and right! Who are you, and what have you done with the other team?
-- **buzz-errado-1** — Wrong! All that hurry. For that!
-- **buzz-errado-2** — No! The finger was ready. The brain was still in the car park. Who's next?
-- **buzz-timeout** — Time's up! Why did you buzz? Just to see what the button does?
-- **buzz-ninguem** — Nobody buzzes. At last, a moment of self-knowledge. Beautiful.
+- **buzz-1** — Temos botão! Vamos ver se também temos resposta.
+- **buzz-2** — Que rapidez! Agora vem a parte difícil: [sarcastic] saber.
+- **buzz-certo-1** — [excited] CERTO! Rápidos e certos! Quem são vocês, e o que fizeram à outra equipa?
+- **buzz-errado-1** — Errado! Tanta pressa. [sighs] Para isto!
+- **buzz-errado-2** — Não! O dedo estava pronto. A cabeça ainda vinha no parque de estacionamento. Quem se segue?
+- **buzz-timeout** — Acabou o tempo! Carregaram para quê? [sarcastic] Para ver se o botão funcionava?
+- **buzz-ninguem** — Ninguém carrega. Finalmente, um momento de autoconhecimento. [sighs] Que bonito.
 
 ### Ladrão de Pontos
-- **roubo-escolher** — You may now steal. Look around the room. Who annoyed you the most tonight?
-- **roubo-feito-1** — ROBBED! In front of everyone! Shameless. I loved it!
-- **roubo-feito-2** — And there go the points! You can file a complaint. I will ignore it personally.
-- **roubo-lider** — They robbed the leader! The people are cheering!
-- **roubo-ultimo** — You robbed the team in last place? *(pausa)* You monsters. Carry on!
+- **roubo-escolher** — Podem roubar. Olhem à volta da sala. [mischievously] Quem é que vos irritou mais esta noite?
+- **roubo-feito-1** — [excited] ROUBADOS! À frente de toda a gente! Sem vergonha nenhuma. [laughs] Adorei!
+- **roubo-feito-2** — E lá vão os pontos! Podem apresentar queixa. [sarcastic] Há um livro de reclamações. Está em branco, e assim vai ficar.
+- **roubo-lider** — Roubaram o líder! [excited] O povo aplaude!
+- **roubo-ultimo** — Roubaram a equipa que ia em último? [long pause] Que monstros. [laughs] Continuem!
 
 ### A Bomba
-- **bomba-inicio** — The bomb has been delivered! No returns, no refunds, no exchanges.
-- **bomba-passou-1** — Passed! It's somebody else's problem now!
-- **bomba-passou-2** — There it goes! Feels good, doesn't it? Enjoy it. It's coming back.
-- **bomba-ficou-1** — Wrong! The bomb stays. I think it likes you!
-- **bomba-ficou-2** — Not that one! But stay calm. Tick. Tock. Tick. Tock.
-- **bomba-explode-1** — Boom! Did you hear that? That was the sound of your points!
-- **bomba-explode-2** — KABOOM! Oh, that was BEAUTIFUL! Somebody check on my moustache!
-- **bomba-explode-3** — It blew up! Could somebody bring a broom? And a tissue for that team.
+- **bomba-inicio** — A bomba está entregue! Não há devoluções, nem trocas, nem talão.
+- **bomba-passou-1** — [excited] Passou! Agora é problema de outro!
+- **bomba-passou-2** — Lá vai ela! Sabe bem, não sabe? Aproveitem. [mischievously] Que ela volta.
+- **bomba-ficou-1** — Errado! A bomba fica. [laughs] Acho que gosta de vocês!
+- **bomba-ficou-2** — Não é essa! Mas calma. [whispers] Tic. Tac. Tic. Tac.
+- **bomba-explode-1** — [shouting] BUM! [laughs] Ouviram? Era o som dos vossos pontos!
+- **bomba-explode-2** — [shouting] CABUM! Ai, que lindo! [excited] Alguém veja como está o meu bigode!
+- **bomba-explode-3** — Rebentou! Alguém traz uma vassoura? [sarcastic] E um lenço para aquela equipa.
 
 ### Lança o Dardo
-- **dardo-ganho** — The dart is yours. Take a deep breath, and choose an enemy.
-- **dardo-acerta-1** — BULLSEYE! One life gone. And one friendship!
-- **dardo-acerta-2** — Ooh! That must have hurt. I hope so. It was lovely.
-- **dardo-proprio** — You hit... yourselves. *(pausa)* I have no joke good enough for this. You are the joke!
-- **dardo-falha** — You didn't throw! You had a weapon, a target, and time. Extraordinary!
-- **dardo-eliminado-1** — ELIMINATED! You may now go and fetch snacks for the others.
-- **dardo-eliminado-2** — You're out! But stay close. You bring a lovely atmosphere.
+- **dardo-ganho** — O dardo é vosso. Respirem fundo... [mischievously] e escolham um inimigo.
+- **dardo-acerta-1** — [excited] EM CHEIO! Uma vida a menos. [laughs] E uma amizade também!
+- **dardo-acerta-2** — Uuuh! Isso deve ter doído. [mischievously] Espero bem que sim.
+- **dardo-proprio** — Acertaram... em vocês próprios. [long pause] Não tenho piada à altura disto. [laughs] A piada são vocês!
+- **dardo-falha** — Não atiraram! Tinham uma arma, um alvo, e tempo. [sarcastic] Extraordinário.
+- **dardo-eliminado-1** — ELIMINADOS! Já podem ir buscar aperitivos para os outros.
+- **dardo-eliminado-2** — Estão fora! Mas fiquem por perto. [sarcastic] Dão um ambiente ótimo.
 
 ### O Batoteiro
-- **batoteiro-segredo** — Somebody in this room just received the answer. Act natural. *(pausa)* More natural than that!
-- **batoteiro-votar** — Time to vote! Who looks guilty? And no, you can't vote for someone just because of their face.
-- **batoteiro-apanhado** — Caught! With a face like that, never, ever rob a bank.
-- **batoteiro-escapou** — Nobody suspected a thing! A perfect crime. This says a lot about you. None of it good!
-- **batoteiro-dividido** — Some of you got it. Some of you accused the innocent. You can say sorry at the break.
+- **batoteiro-segredo** — Alguém nesta sala acabou de receber a resposta. Façam um ar natural. [pause] [laughs] Mais natural do que isso!
+- **batoteiro-votar** — Hora de votar! Quem tem cara de culpado? [mischievously] E não, não vale votar em alguém só por causa da cara.
+- **batoteiro-apanhado** — Apanhados! [laughs] Com essa cara, nunca tentem assaltar um banco.
+- **batoteiro-escapou** — Ninguém desconfiou de nada! O crime perfeito. [sarcastic] Isto diz muito sobre vocês. Nada de bom!
+- **batoteiro-dividido** — Uns acertaram. Outros acusaram inocentes. [sighs] Podem pedir desculpa no intervalo.
 
 ### Apostas Altas
-- **aposta-hora** — Place your bets! The points are yours. So is the regret.
-- **aposta-alta** — Somebody just bet everything! Either they know a lot, or they know nothing about maths.
-- **aposta-ganha** — You took the risk, and it paid off! And now you'll think it was skill.
-- **aposta-perdida** — And there goes the bet. It was beautiful while it lasted.
+- **aposta-hora** — Façam as vossas apostas! Os pontos são vossos. [mischievously] O arrependimento também.
+- **aposta-alta** — Alguém apostou TUDO! Ou sabe muito, ou não sabe nada de matemática.
+- **aposta-ganha** — Arriscaram, e compensou! [sarcastic] E agora vão achar que foi mérito.
+- **aposta-perdida** — E lá se foi a aposta. Foi bonita enquanto durou. [sighs] Como o meu segundo casamento.
 
 ### O Chão Cai
-- **chao-onda** — Everybody's back! So is the floor. Let's ruin that again, shall we?
-- **chao-cair-1** — Down they go! Have a lovely trip. Send a postcard!
-- **chao-cair-2** — They fell! It was the other side. It's always the other side.
-- **chao-cair-3** — What a fall! As elegant as the answer.
-- **chao-todos** — Everybody fell! Nobody left. Finally, some peace and quiet.
-- **chao-ninguem** — Nobody fell? How disappointing. I paid good money for that hole!
-- **chao-sozinho** — Only one team standing! The others send their regards, from downstairs.
-- **chao-varios** — The wave is over, and people are still standing. I must be losing my touch.
+- **chao-onda** — Voltaram todos! E o chão também. [mischievously] Vamos lá estragar isto outra vez?
+- **chao-cair-1** — Lá vão eles! Boa viagem. [laughs] Mandem um postal!
+- **chao-cair-2** — Caíram! Era o outro lado. [sighs] É sempre o outro lado.
+- **chao-cair-3** — Que queda! [sarcastic] Tão elegante como a resposta.
+- **chao-todos** — Caíram TODOS! Não sobrou ninguém. [sighs] Finalmente, um bocadinho de sossego.
+- **chao-ninguem** — Ninguém caiu? Que desilusão. [excited] Aquele buraco custou-me um dinheirão!
+- **chao-sozinho** — Só uma equipa de pé! As outras mandam cumprimentos, [laughs] lá de baixo.
+- **chao-varios** — A onda acabou, e ainda há gente de pé. [sighs] Devo estar a perder o jeito.
 
 ### Palavras Proibidas
-- **interprete-vez** — Whoever is describing, please stand up. Everyone else, pretend you understand.
-- **interprete-ninguem** — Nobody got it. That wasn't a description. That was a cry for help!
-- **interprete-todos** — Everybody got it! What a wonderful description. Or somebody cheated. My money is on cheating.
+- **interprete-vez** — Quem vai descrever, levante-se. Os outros, [sarcastic] finjam que percebem.
+- **interprete-ninguem** — Ninguém percebeu. Aquilo não foi uma descrição. [laughs] Foi um pedido de socorro!
+- **interprete-todos** — Acertaram todos! Que bela descrição. Ou então houve batota. [mischievously] Eu aposto na batota.
 
 ### A Cadeia
-- **cadeia-certo** — That one is real! The chain goes on.
-- **cadeia-intruso-1** — Fake! You walked right into that one. With confidence!
-- **cadeia-intruso-2** — That isn't even on the list! But you said it so beautifully.
-- **cadeia-tempo** — Time's up! Were you reading the list, or learning it by heart?
-- **cadeia-fechou-bem** — You closed the list at exactly the right time! I'm... impressed. What a strange feeling. I don't like it.
-- **cadeia-fechou-mal** — You closed too early! There were still real ones up there. And here comes the bill!
+- **cadeia-certo** — Esse é verdadeiro! A cadeia continua.
+- **cadeia-intruso-1** — Falso! Foram direitinhos lá ter. [laughs] E com que confiança!
+- **cadeia-intruso-2** — Isso nem sequer está na lista! [sarcastic] Mas disseram-no tão bem.
+- **cadeia-tempo** — Acabou o tempo! Estavam a ler a lista, ou a decorá-la?
+- **cadeia-fechou-bem** — Fecharam a lista na altura certa! Estou... impressionado. [sighs] Que sensação estranha. Não gosto.
+- **cadeia-fechou-mal** — Fecharam cedo de mais! Ainda havia verdadeiros. [mischievously] E agora vem a conta!
 
 ### O Que É Isto?
-- **zoom-inicio-1** — Look closely. No, I don't know what it is either. But I'm not the one playing.
-- **zoom-inicio-2** — It's very close, I know. That's the whole idea!
-- **zoom-cedo** — Already? It's still a blur! You're either geniuses, or in a great hurry to lose.
-- **zoom-certo-1** — Correct! What an eye! Shame you only use it here.
-- **zoom-certo-2** — That's exactly it! I am pretending not to be impressed. How am I doing?
-- **zoom-ninguem** — Nobody knew? The whole picture was right there! All it needed was a label.
+- **zoom-inicio-1** — Olhem com atenção. Não, eu também não sei o que é. [laughs] Mas não sou eu que estou a jogar.
+- **zoom-inicio-2** — Está muito perto, eu sei. A ideia é mesmo essa!
+- **zoom-cedo** — Já? Ainda é uma mancha! [sarcastic] Ou são génios, ou têm muita pressa de perder.
+- **zoom-certo-1** — Certo! Que olho! [sarcastic] Pena só o usarem aqui.
+- **zoom-certo-2** — É isso mesmo! Estou a fingir que não fiquei impressionado. [whispers] Estou a conseguir?
+- **zoom-ninguem** — Ninguém sabia? Estava lá a imagem toda! [laughs] Só faltava a legenda.
 
 ### O Salto
-- **salto-inicio** — Pick your number. And remember: jump too far, and the abyss does not do refunds.
-- **salto-cairam-1** — Too much ambition, not enough bridge. Goodbye!
-- **salto-cairam-2** — You went too far. As usual, your friends would say.
-- **salto-todos** — Everybody is in the abyss! It's getting crowded down there. What a lovely get-together!
-- **salto-ninguem** — Nobody fell! What careful people. What boring, boring people.
-- **salto-exato** — Spot on! Right on the edge! Was that wisdom, or was that luck? It was luck.
+- **salto-inicio** — Escolham o vosso número. E lembrem-se: se saltarem de mais, [mischievously] o abismo não faz devoluções.
+- **salto-cairam-1** — Ambição a mais, ponte a menos. [laughs] Adeus!
+- **salto-cairam-2** — Foram longe de mais. [sarcastic] Como sempre, diriam os vossos amigos.
+- **salto-todos** — Está TUDO no abismo! Aquilo lá em baixo está a ficar cheio. [laughs] Que belo convívio!
+- **salto-ninguem** — Ninguém caiu! Que gente cuidadosa. [sighs] Que gente aborrecida.
+- **salto-exato** — [excited] EM CHEIO! Mesmo na borda! Foi sabedoria, ou foi sorte? [sarcastic] Foi sorte.
 
 ### O Território
-- **duelo-escolher** — Pick a neighbour to challenge. The one who plays loud music, for example.
-- **duelo-frente** — We have a duel! Everyone else can bet. It's ugly, but it pays.
-- **duelo-comeca** — The clocks are running! Breathe later!
-- **duelo-aperto** — Time is running out! I can hear somebody packing their bags.
-- **duelo-fim-1** — Time's up! The territory has a new owner. Keys, please!
-- **duelo-fim-2** — EVICTED! Without notice!
-- **duelo-fim-3** — And there goes the land. Such a shame. It had a lovely view.
-- **duelo-imperio** — Look at all that land! That's not a team any more. That's an empire!
-- **territorio-final** — Let's measure the land. More squares, more points. Just like real life!
+- **duelo-escolher** — Escolham um vizinho para desafiar. [mischievously] Aquele que faz obras ao domingo, por exemplo.
+- **duelo-frente** — Temos duelo! Os outros podem apostar. É feio, mas dá pontos.
+- **duelo-comeca** — Os relógios estão a contar! [excited] Respirem depois!
+- **duelo-aperto** — O tempo está a acabar! [mischievously] Já ouço alguém a fazer as malas.
+- **duelo-fim-1** — Acabou o tempo! O terreno tem novo dono. [excited] As chaves, se faz favor!
+- **duelo-fim-2** — DESPEJADOS! [laughs] E sem aviso prévio!
+- **duelo-fim-3** — E lá se foi o terreno. Que pena. [sighs] Tinha uma vista tão bonita.
+- **duelo-imperio** — Olhem para aquele terreno todo! Aquilo já não é uma equipa. [excited] É um império!
+- **territorio-final** — Vamos medir os terrenos. Mais quadrados, mais pontos. [sarcastic] Tal como na vida real!
 
 ### Reflexo
-- **reflexo-errado-1** — That didn't match! The finger was faster than the brain. It wasn't a close race.
-- **reflexo-errado-2** — Easy on the button! It's not a lift. Pressing it more doesn't help!
-- **reflexo-perdido** — That one matched, and nobody pressed. I was hoping. Not a lot. But I was hoping.
+- **reflexo-errado-1** — Não combinava! O dedo foi mais rápido do que a cabeça. [sarcastic] E nem foi uma corrida renhida.
+- **reflexo-errado-2** — Calma com o botão! Não é o elevador. [laughs] Carregar mais vezes não ajuda!
+- **reflexo-perdido** — Esse combinava, e ninguém carregou. Eu tinha esperança. [sighs] Pouca. Mas tinha.
 
 ### Contagem Final
-- **final-inicio** — Your points are already falling. This is not a rehearsal!
-- **final-perigo** — One team is almost at zero. I won't say who. Just look for the tiny tower.
-- **final-eliminado-1** — ELIMINATED! Thank you for playing. The exit is that way.
-- **final-eliminado-2** — Zero points. Right back where you started. What a beautiful journey!
-- **final-eliminado-3** — Another team goes dark. A minute's silence, please. *(pausa curta)* That's enough.
-- **final-duelo** — Only two teams left. One will win. The other will say they weren't really trying.
+- **final-inicio** — Os vossos pontos já estão a cair. [excited] Isto não é um ensaio!
+- **final-perigo** — Há uma equipa quase a zero. Não digo qual. [mischievously] Procurem só a torre pequenina.
+- **final-eliminado-1** — ELIMINADOS! Obrigado por terem jogado. [sarcastic] A saída é por ali.
+- **final-eliminado-2** — Zero pontos. Voltaram ao ponto de partida. [laughs] Que viagem tão bonita!
+- **final-eliminado-3** — Apaga-se mais uma equipa. Um minuto de silêncio, por favor. [pause] Já chega.
+- **final-duelo** — Só restam duas equipas. Uma vai ganhar. [sarcastic] A outra vai dizer que não estava a jogar a sério.
 
 ---
 
 ## 6. Desafios da roleta
-- **roleta-girar** — Spin the wheel! Just press. There's no need to blow on it.
-- **roleta-duel** — Duel! The team that spun picks a rival, and the first to answer correctly steals points from the other. The rest of the room bets on it. Friendships, it was nice knowing you!
-- **roleta-taps** — Finger Frenzy! When the button appears, tap like your life depends on it! At last, a challenge with no knowledge required. Your time to shine!
-- **roleta-hotSeat** — Hot Seat! The room picks the topic, and the team that spun answers alone. Choose with kindness. Or don't!
-- **roleta-words** — Word By Word! The question appears a little bit at a time. First to get it right takes the big prize, but you only get one try. Courage or common sense. Your choice!
-- **roleta-dare** — Dare On Stage! One person from the team comes up front and does whatever the television says. Then the room votes. I want commitment. I want drama!
-- **roleta-peek** — Blind Pick! The answers go by one at a time, and your phone only shows the colours. If your memory is like mine... what was I saying?
-- **roleta-finger** — Point The Finger! The team that spun reads the question, and chooses who has to answer it. If the victim gets it wrong, the points go to the pointers. How cruel! I love it!
-- **roleta-mind** — Same Brain! There's no right answer. You win by picking the same as most of the room. Tonight, for the first time ever, it pays to have no opinion of your own!
-- **roleta-swapRandom** — Swap Up! If the team that spun gets this right, they swap scores with a team above them. Why work hard, when you can do this?
-- **roleta-lightning** — LIGHTNING! Five seconds to answer, and correct answers are worth double. Don't think. You've had plenty of practice!
+- **roleta-girar** — Girem a roleta! É só carregar. [laughs] Não é preciso soprar.
+- **roleta-duel** — [excited] Duelo! Quem girou escolhe um rival, e o primeiro a acertar rouba pontos ao outro. O resto da sala aposta. [mischievously] Amizades, foi um prazer!
+- **roleta-taps** — [excited] Dedos em Brasa! Quando o botão aparecer, toquem como se a vossa vida dependesse disso! [laughs] Finalmente, um desafio que não exige saber nada!
+- **roleta-hotSeat** — [excited] Cadeira Quente! A sala escolhe o tema, e quem girou responde sozinho. Escolham com carinho. [mischievously] Ou não!
+- **roleta-words** — [excited] Palavra a Palavra! A pergunta vai aparecendo aos bocadinhos. O primeiro a acertar leva o prémio grande, mas só têm uma tentativa. Coragem ou juízo. Vocês é que sabem!
+- **roleta-dare** — [excited] Desafio em Palco! Uma pessoa da equipa vem cá à frente, e faz o que a televisão mandar. Depois, a sala vota. [dramatic] Eu quero entrega. Eu quero drama!
+- **roleta-peek** — [excited] Às Cegas! As respostas passam uma de cada vez, e o telemóvel só mostra as cores. Se a vossa memória for como a minha... [pause] de que é que eu estava a falar?
+- **roleta-finger** — [excited] Dedo Apontado! Quem girou lê a pergunta, e escolhe quem tem de responder. Se a vítima errar, os pontos vão para quem apontou. Que crueldade! [laughs] Adoro!
+- **roleta-mind** — [excited] Cabeças Iguais! Não há resposta certa. Ganha quem escolher o mesmo que a maioria da sala. [sarcastic] Hoje, pela primeira vez, compensa não ter opinião própria!
+- **roleta-swapRandom** — [excited] Troca para Cima! Se quem girou acertar, troca de pontos com uma equipa que esteja acima. [sarcastic] Trabalhar para quê, quando se pode fazer isto?
+- **roleta-lightning** — [excited] RELÂMPAGO! Cinco segundos para responder, e as certas valem a dobrar. Não pensem. [laughs] Vocês já têm muita prática!
 
 ### Durante e no fim dos desafios
-- **roleta-apostas** — Place your bets! Who walks out of this with their head held high?
-- **roleta-votar** — And now, the room decides! Thumbs up... or thumbs down?
-- **roleta-aprovado** — The room loved it! What a star! I'd be moved, if they paid me to be.
-- **roleta-chumbado** — Ooh, the room was not convinced! A tough jury. And I agree with them.
-- **roleta-passou** — They passed! It takes courage to say no. A different kind of courage. A smaller kind.
-- **roleta-toques** — Stop! Phones down! Now that's what I call a workout!
-- **roleta-iguais** — We have a majority! Great minds think alike. So do yours!
-- **roleta-diferentes** — Everybody picked something different! Nobody agrees in this room, and nobody wins a thing!
-- **roleta-duelo-fim** — And the duel is decided! One team leaves with the points. The other, with a very good excuse.
+- **roleta-apostas** — Façam as vossas apostas! Quem é que sai disto de cabeça erguida?
+- **roleta-votar** — E agora, a sala decide! [dramatic] Polegar para cima... ou polegar para baixo?
+- **roleta-aprovado** — A sala adorou! Que artista! [sarcastic] Eu ficava comovido, se me pagassem para isso.
+- **roleta-chumbado** — Uuuh, a sala não ficou convencida! Que júri exigente. [mischievously] E eu concordo com ele.
+- **roleta-passou** — Passaram! É preciso coragem para dizer que não. [sarcastic] Uma coragem pequenina. Mas é coragem.
+- **roleta-toques** — [shouting] PAROU! Larguem os telemóveis! [laughs] Isto é que foi ginásio!
+- **roleta-iguais** — Temos maioria! As grandes cabeças pensam todas da mesma maneira. [sarcastic] As vossas também!
+- **roleta-diferentes** — Cada um escolheu uma coisa diferente! Nesta sala ninguém se entende, [laughs] e ninguém ganha nada!
+- **roleta-duelo-fim** — Está decidido o duelo! Uma equipa leva os pontos. [mischievously] A outra, uma desculpa muito boa.
 
 ---
 
@@ -316,54 +317,54 @@ e as conversas no carro a caminho de casa.
 ### Quem mais faturou na ronda
 Animado, a puxar pela sala. As que acabam em reticências ficam **suspensas**: logo a seguir o jogo
 diz o nome da equipa. **Têm de ser curtas**: no máximo o tempo indicado (o teste `hostVoiceTiming` avisa).
-- **placar-ronda-1** — And the big winner this round is…
-- **placar-ronda-2** — And the star of this round is…
-- **placar-ronda-empate** — And this round is shared by…
-- **placar-ronda-todos** — All on the same points! Did you plan that?
-- **placar-ronda-zero** — Nobody won a thing! What teamwork!
+- **placar-ronda-1** — [excited] E quem ganhou esta ronda foi…
+- **placar-ronda-2** — [excited] E a estrela desta ronda é…
+- **placar-ronda-empate** — [excited] Esta ronda foi a meias entre…
+- **placar-ronda-todos** — Todos com os mesmos pontos! [laughs] Combinaram isto?
+- **placar-ronda-zero** — Ninguém ganhou nada! [sarcastic] Que trabalho de equipa!
 
 As três primeiras até 1,9 s.
 
 ### Classificação, do último ao primeiro
 Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lugar até 1,7 s.
-- **placar-subida** — And the biggest climber is…
-- **placar-terceiro-1** — In third place…
-- **placar-terceiro-2** — The bronze goes to…
-- **placar-segundo-1** — In second place…
-- **placar-segundo-2** — The silver goes to…
-- **placar-primeiro-1** — And in first place…
-- **placar-primeiro-2** — And the team to beat is…
-- **placar-primeiro-empate** — Tied for first place…
-- **placar-primeiro-multidao** — So many teams in first! You won't all fit on the podium!
-- **placar-empate** — It's all tied up! All that sweat, for this!
+- **placar-subida** — [excited] E quem mais subiu foi…
+- **placar-terceiro-1** — Em terceiro lugar…
+- **placar-terceiro-2** — O bronze vai para…
+- **placar-segundo-1** — Em segundo lugar…
+- **placar-segundo-2** — A prata vai para…
+- **placar-primeiro-1** — [excited] E em primeiro lugar…
+- **placar-primeiro-2** — [excited] E quem manda nisto é…
+- **placar-primeiro-empate** — [excited] Empatados em primeiro…
+- **placar-primeiro-multidao** — Tanta gente em primeiro! [laughs] Não cabem todos no pódio!
+- **placar-empate** — Está tudo empatado! [sighs] Tanto suor, para isto!
 
 ### Comentário à classificação (só com anfitrião, quando há tempo)
-- **tabela-1** — Time for the scores! If you're at the top, smile. If you're at the bottom, well, you know the way.
-- **tabela-2** — Right. Let's have a look at the damage.
-- **tabela-lider-igual** — First place hasn't moved. It's getting boring up there. Somebody do something!
-- **tabela-lider-novo** — We have a new leader! To the old one: get used to the view from down here.
-- **tabela-renhido** — It's so close! You are all exactly as average as each other.
-- **tabela-fosso** — The leader is so far ahead they can't even see you. Wave anyway!
-- **tabela-ultimo-1** — To the team in last place, a word of comfort: somebody had to be.
-- **tabela-ultimo-2** — Last place again? You might as well hang a picture and get some plants.
-- **tabela-subida** — What a climb! Who saw that coming? Not me!
+- **tabela-1** — Vamos à classificação! Quem está em cima, sorria. Quem está em baixo, [sarcastic] bem, já conhece o caminho.
+- **tabela-2** — Ora bem. Vamos lá ver os estragos.
+- **tabela-lider-igual** — O primeiro lugar não mexeu. Aquilo lá em cima está uma seca. [excited] Alguém faça alguma coisa!
+- **tabela-lider-novo** — Temos novo líder! [mischievously] Ao antigo: habitue-se à vista cá de baixo.
+- **tabela-renhido** — Isto está renhido! [sarcastic] São todos exatamente tão medianos uns como os outros.
+- **tabela-fosso** — O líder vai tão à frente que já nem vos vê. [laughs] Acenem na mesma!
+- **tabela-ultimo-1** — À equipa do último lugar, uma palavra de conforto: [pause] alguém tinha de ser.
+- **tabela-ultimo-2** — Último lugar outra vez? [laughs] Já podem pendurar uns quadros e pôr umas plantas.
+- **tabela-subida** — Que subida! Quem diria? [sarcastic] Eu não!
 
 ### Entre rondas
-- **intervalo-1** — A short break. Drink some water. Yes, water. Look at yourselves.
-- **intervalo-2** — Pick the next round. Try one you're good at. *(pausa)* All right. Pick at random.
-- **intervalo-3** — Use the break to think about your answers. And about your life choices in general.
-- **pausa** — Game paused! Somebody went to the toilet, didn't they? There's always one.
-- **retoma** — We're back! Did you miss me? Don't answer that.
-- **caiu-equipa** — We've lost the connection to one team. Was it the internet, or was it shame?
-- **voltou-equipa** — You're back! Wonderful. We were just about to share out your points.
+- **intervalo-1** — Um pequeno intervalo. Bebam água. [pause] Sim, água. Olhem bem para vocês.
+- **intervalo-2** — Escolham a próxima ronda. Tentem uma em que sejam bons. [long pause] Está bem. Escolham à sorte.
+- **intervalo-3** — Aproveitem o intervalo para pensar nas vossas respostas. [sarcastic] E nas vossas escolhas de vida, já agora.
+- **pausa** — Jogo em pausa! Alguém foi à casa de banho, não foi? [sighs] Há sempre um.
+- **retoma** — Estamos de volta! Tiveram saudades minhas? Não respondam. [sighs] As minhas ex-mulheres também nunca responderam.
+- **caiu-equipa** — Perdemos a ligação a uma equipa. Foi a internet, [mischievously] ou foi vergonha?
+- **voltou-equipa** — Voltaram! Que bom. [mischievously] Já íamos dividir os vossos pontos pelos outros.
 
 ### Vitória
-- **placar-campeao** — And the big, big win goes to…
-- **placar-campeoes** — It's a shared win! Your champions are…
-- **vitoria-1** — We have our CHAMPIONS! CONGRATULATIONS! You are officially the least terrible team in the room!
-- **vitoria-2** — You won! Enjoy it. Take photos. And please, don't talk about this for months. *(pausa)* You're going to, aren't you?
-- **vitoria-ultimo** — And a big round of applause for last place! Without you, the others wouldn't look half as clever.
-- **despedida** — It has been a pleasure. *(pausa)* It has been an experience. This was Quiz Master. GOOD NIGHT, and be nice to each other in the car!
+- **placar-campeao** — [excited] E a grande, GRANDE vitória vai para…
+- **placar-campeoes** — [excited] Vitória partilhada! Os vossos campeões são…
+- **vitoria-1** — [shouting] Temos CAMPEÕES! PARABÉNS! [laughs] São oficialmente a equipa menos má da sala!
+- **vitoria-2** — Ganharam! Aproveitem. Tirem fotografias. E por favor, não falem disto durante meses. [pause] [sighs] Vão falar, não vão?
+- **vitoria-ultimo** — E uma grande salva de palmas para o último lugar! [laughs] Sem vocês, os outros não pareciam tão espertos.
+- **despedida** — Foi um prazer. [pause] Foi uma experiência. [excited] Isto foi o Quiz Master! BOA NOITE, e portem-se bem uns com os outros no carro!
 
 ---
 
@@ -372,30 +373,30 @@ Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lug
 Como os nomes mudam, o jogo pode juntar **cor + farpa**: "Equipa vermelha…" + "…isso foi de propósito?".
 Grava as cores com entoação suspensa, como quem ainda vai continuar a frase.
 
-- **cor-0** — Red team…
-- **cor-1** — Blue team…
-- **cor-2** — Green team…
-- **cor-3** — Orange team…
-- **cor-4** — Purple team…
-- **cor-5** — Pink team…
-- **cor-6** — Cyan team… *(pausa)* that's blue, with ideas above its station…
-- **cor-7** — Yellow team…
+- **cor-0** — Equipa vermelha…
+- **cor-1** — Equipa azul…
+- **cor-2** — Equipa verde…
+- **cor-3** — Equipa laranja…
+- **cor-4** — Equipa roxa…
+- **cor-5** — Equipa cor-de-rosa…
+- **cor-6** — Equipa ciano… [pause] que é azul, mas com a mania…
+- **cor-7** — Equipa amarela…
 
 **Quando acertam**
-- **farpa-boa-1** — …I'm as surprised as you are.
-- **farpa-boa-2** — …correct! Who whispered it?
-- **farpa-boa-3** — …very good. Don't get used to it.
+- **farpa-boa-1** — …estou tão surpreendido como vocês.
+- **farpa-boa-2** — …certo! [mischievously] Quem é que soprou?
+- **farpa-boa-3** — …muito bem. Não se habituem.
 
 **Quando erram**
-- **farpa-ma-1** — …did you do that on purpose?
-- **farpa-ma-2** — …really? That was your answer?
-- **farpa-ma-3** — …let's all agree your finger slipped.
-- **farpa-ma-4** — …I believed in you. That's a lie.
+- **farpa-ma-1** — …isso foi de propósito?
+- **farpa-ma-2** — …a sério? [sarcastic] Era essa a vossa resposta?
+- **farpa-ma-3** — …vamos todos fazer de conta que o dedo escorregou.
+- **farpa-ma-4** — …eu acreditava em vocês. [pause] Mentira.
 
 **Quando demoram**
-- **farpa-lenta-1** — …any time today!
-- **farpa-lenta-2** — …do you need help? I can't give any. I was just curious.
+- **farpa-lenta-1** — …é para hoje!
+- **farpa-lenta-2** — …precisam de ajuda? Eu não posso dar. [mischievously] Era só curiosidade.
 
 **Quando é a vez deles**
-- **farpa-vez-1** — …it's your turn. Try not to embarrass us.
-- **farpa-vez-2** — …over to you. I'm sorry, everyone.
+- **farpa-vez-1** — …é a vossa vez. Tentem não nos envergonhar.
+- **farpa-vez-2** — …é convosco. [sighs] Peço desculpa a todos.
