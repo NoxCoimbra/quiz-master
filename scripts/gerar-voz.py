@@ -43,7 +43,7 @@ VOZES = {
     'foliao': {'motor': 'voxcpm', 'referencia': 'foliao'},
     'euforico': {'motor': 'voxcpm', 'referencia': 'euforico'},
     # O apresentador em inglês (o guião está em inglês; as perguntas ficam em português).
-    'apresentador': {'motor': 'voxcpm', 'referencia': 'apresentador', 'lingua': 'en', 'tomadas': 3},
+    'apresentador': {'motor': 'voxcpm', 'referencia': 'apresentador', 'lingua': 'en', 'tomadas': 2, 'viva': 4.0, 'mp3': '96k'},
 }
 ENTRE_FRASES = 0.22
 PAUSAS = {'pausa curta': 0.45, 'pausa longa': 1.3, 'pausa': 0.8, 'suspiro longo': 0.9}
@@ -122,6 +122,7 @@ class VoxCPM:
         nome = voz['referencia']
         self.passos = voz.get('passos', 10)
         self.tomadas = voz.get('tomadas', 0)
+        self.viva = voz.get('viva', self.VIVA)
         self.ref = str(REFERENCIAS / f'{nome}.wav')
         self.ref_texto = (REFERENCIAS / f'{nome}.txt').read_text(encoding='utf8').strip()
         self.modelo = Modelo.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=torch.cuda.is_available())
@@ -154,7 +155,7 @@ class VoxCPM:
             boa = nota >= self.juiz.chega
             tentativas.append((boa, vida(som, self.rate) if self.tomadas else 0, nota, -n, som, ouvido))
             # chega quando se percebe e já tem vida; senão grava-se outra, até 'tomadas'
-            if boa and (len(tentativas) >= max(1, self.tomadas) or tentativas[-1][1] >= self.VIVA):
+            if boa and (len(tentativas) >= max(1, self.tomadas) or tentativas[-1][1] >= self.viva):
                 break
         boa, _, nota, _, som, ouvido = max(tentativas, key=lambda t: t[:4])
         if nota < 0.7 or (self.tomadas and not boa):
@@ -225,7 +226,7 @@ def aparar(som, rate):
     return som[max(0, alto[0] - folga):alto[-1] + folga] if len(alto) else som
 
 
-def sintetizar(motor, texto, destino, tempo=1):
+def sintetizar(motor, texto, destino, tempo=1, mp3='64k'):
     pcm = silencio(motor.rate, 0.05)
     for fala, pausa in pedacos(texto):
         if fala:
@@ -234,7 +235,7 @@ def sintetizar(motor, texto, destino, tempo=1):
     filtros = 'highpass=f=70,' + (f'atempo={tempo},' if tempo != 1 else '') + 'loudnorm=I=-16:TP=-1.5:LRA=11'
     subprocess.run(
         ['ffmpeg', '-y', '-v', 'error', '-f', 's16le', '-ar', str(motor.rate), '-ac', '1', '-i', '-', '-af',
-         filtros, '-ar', '44100', '-ac', '1', '-b:a', '64k', str(destino)],
+         filtros, '-ar', '44100', '-ac', '1', '-b:a', mp3, str(destino)],
         input=pcm, check=True)
 
 
@@ -271,7 +272,7 @@ def main():
     voz = VOZES[args.voz]
     motor = MOTORES[voz['motor']](voz) if fazer else None
     for i, nome in enumerate(fazer, 1):
-        sintetizar(motor, falas[nome], args.saida / f'{nome}.mp3', voz.get('tempo', 1))
+        sintetizar(motor, falas[nome], args.saida / f'{nome}.mp3', voz.get('tempo', 1), voz.get('mp3', '64k'))
         antigo[nome] = impressao[nome]
         # a cada fala: nas vozes lentas, uma interrupção não deita nada fora
         indice.write_text(json.dumps({n: antigo[n] for n in sorted(falas) if n in antigo}, indent=0) + '\n')
