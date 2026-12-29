@@ -8,7 +8,7 @@
     .voz/bin/python scripts/gerar-voz.py --voz mestre        # outra voz (ver VOZES)
 
 As vozes "voxcpm" soam muito melhor mas são lentas sem GPU (~1 min por fala) e pedem:
-    .voz/bin/pip install voxcpm soundfile faster-whisper "torch==2.9.*" "torchaudio==2.9.*" "transformers<5"
+    .voz/bin/pip install voxcpm soundfile faster-whisper praat-parselmouth "torch==2.9.*" "torchaudio==2.9.*" "transformers<5"
 Podem ser interrompidas: ao voltar a correr, continuam de onde ficaram.
 
 Precisa de ffmpeg. Escreve em client/public/media/sons/voz/tts/ — NUNCA toca nas
@@ -43,7 +43,7 @@ VOZES = {
     'foliao': {'motor': 'voxcpm', 'referencia': 'foliao'},
     'euforico': {'motor': 'voxcpm', 'referencia': 'euforico'},
     # O apresentador em inglês (o guião está em inglês; as perguntas ficam em português).
-    'apresentador': {'motor': 'voxcpm', 'referencia': 'apresentador', 'lingua': 'en', 'passos': 25},
+    'apresentador': {'motor': 'voxcpm', 'referencia': 'apresentador', 'lingua': 'en', 'tomadas': 3},
 }
 ENTRE_FRASES = 0.22
 PAUSAS = {'pausa curta': 0.45, 'pausa longa': 1.3, 'pausa': 0.8, 'suspiro longo': 0.9}
@@ -110,6 +110,7 @@ class Piper:
 class VoxCPM:
     """https://huggingface.co/openbmb/VoxCPM2 (Apache-2.0)"""
     TENTATIVAS = 3
+    VIVA = 5.5  # meios-tons de sobe-e-desce a partir dos quais a fala já não é monótona
     MAX = 200  # letras de cada vez: em textos longos a voz começa a fugir
 
     def __init__(self, voz):
@@ -120,6 +121,7 @@ class VoxCPM:
             torch.set_num_threads(int(os.environ['VOZ_THREADS']))
         nome = voz['referencia']
         self.passos = voz.get('passos', 10)
+        self.tomadas = voz.get('tomadas', 0)
         self.ref = str(REFERENCIAS / f'{nome}.wav')
         self.ref_texto = (REFERENCIAS / f'{nome}.txt').read_text(encoding='utf8').strip()
         self.modelo = Modelo.from_pretrained('openbmb/VoxCPM2', load_denoiser=False, optimize=torch.cuda.is_available())
@@ -135,25 +137,41 @@ class VoxCPM:
         return silencio(self.rate, ENTRE_FRASES).join(self.melhor(p) for p in partes)
 
     def melhor(self, texto):
-        """Às vezes come palavras ou foge para o sotaque do Brasil: ouve-se e repete-se."""
+        """Às vezes come palavras ou foge para o sotaque do Brasil: ouve-se e repete-se.
+        Com 'tomadas', grava-se sempre esse número e fica a mais viva das que se percebem."""
+        sem_enfase = re.sub(r'\b[A-Z]{2,}\b', lambda m: m[0].lower(), texto)
         tentativas = []
-        for semente in range(1, self.TENTATIVAS + 2):
-            # MAIÚSCULAS dão ênfase, mas às vezes a palavra sai soletrada: a última tentativa é sem elas
-            dito = texto if semente <= self.TENTATIVAS else re.sub(r'\b[A-Z]{2,}\b', lambda m: m[0].lower(), texto)
-            if semente > self.TENTATIVAS and dito == texto:
+        # a 5 é a semente da abertura de que gostámos; MAIÚSCULAS dão ênfase mas podem sair soletradas
+        planos = [(5, texto), (1, texto), (2, texto), (3, sem_enfase)]
+        for n, (semente, dito) in enumerate(planos):
+            if n == len(planos) - 1 and (dito == texto or any(t[0] for t in tentativas)):
                 break
             self.torch.manual_seed(semente)
             som = self.modelo.generate(
                 text=dito, reference_wav_path=self.ref, prompt_wav_path=self.ref, prompt_text=self.ref_texto,
                 inference_timesteps=self.passos, retry_badcase_ratio_threshold=2.5, retry_badcase_max_times=2)
             nota, ouvido = self.juiz(som, texto)
-            tentativas.append((nota, -semente, som, ouvido))
-            if nota >= self.juiz.chega:
+            boa = nota >= self.juiz.chega
+            tentativas.append((boa, vida(som, self.rate) if self.tomadas else 0, nota, -n, som, ouvido))
+            # chega quando se percebe e já tem vida; senão grava-se outra, até 'tomadas'
+            if boa and (len(tentativas) >= max(1, self.tomadas) or tentativas[-1][1] >= self.VIVA):
                 break
-        nota, _, som, ouvido = max(tentativas, key=lambda t: t[:2])
-        if nota < 0.7:
+        boa, _, nota, _, som, ouvido = max(tentativas, key=lambda t: t[:4])
+        if nota < 0.7 or (self.tomadas and not boa):
             print(f'   ⚠️  ouvir esta (nota {nota:.2f}): «{ouvido}»')
         return em_pcm(aparar(som, self.rate))
+
+
+def vida(som, rate):
+    """Quanto a voz sobe e desce (meios-tons); guinchos muito acima do tom normal descontam."""
+    import numpy as np
+    import parselmouth
+    f = parselmouth.Sound(som.astype(float), rate).to_pitch(0.01, 60, 500).selected_array['frequency']
+    f = f[f > 0]
+    if len(f) < 20:
+        return 0
+    st = 12 * np.log2(f / np.median(f))
+    return float(np.clip(st, -12, 12).std() - 20 * (st > 14).mean())
 
 
 class Juiz:
