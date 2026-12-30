@@ -6,7 +6,6 @@ import { createHostBrain } from './hostBrain';
 import { createPausableTimers } from './pausableTimers';
 import { useStore, serverNow } from '../state/store';
 import { baselineScores, readBaseline } from '../state/roundBaseline';
-import { getLang } from '../i18n';
 
 const BANTER_GAP_MS = 8000; // bocas (prio 1) só com este silêncio antes
 const LOBBY_EVERY_MS = 40000;
@@ -16,8 +15,6 @@ const idOf = (line) => (typeof line === 'string' ? line : line.id);
 // (prioridades, silêncios mínimos, falas atrasadas que perderam o sentido).
 export function useHost() {
   useEffect(() => {
-    if (getLang() !== 'pt') return undefined; // o guião só existe em português
-
     let speaking = 0; // prioridade da fala atual (0 = calado)
     let current = null; // identifica a fala atual (o fim das antigas não conta)
     let held = null; // { current, speaking } da fala parada pela pausa

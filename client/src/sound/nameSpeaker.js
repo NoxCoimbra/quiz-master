@@ -1,6 +1,7 @@
+import { getLang } from '../i18n.js';
 // ── Quem diz os nomes das equipas ─────────────────────────────────────
 // Os nomes são escritos pelos jogadores: não podem estar gravados. Usa-se a voz do
-// próprio browser da TV, só em português; sem nenhuma, o nome fica só no balão.
+// próprio browser da TV, na língua do jogo; sem nenhuma, o nome fica só no balão.
 // Para outro motor (um TTS no servidor, por exemplo) basta outro objeto com a mesma forma:
 //   warm()                       chamado num toque do utilizador
 //   speak(text, { onStart, onEnd }) → { cancel() }
@@ -23,13 +24,14 @@ export function spokenName(name) {
     .join(' ');
 }
 
-// pt-PT primeiro, depois qualquer português; entre iguais, as vozes "naturais" e as
-// que vivem na máquina (não dependem da internet da festa).
-export function pickVoice(voices) {
+// A língua do jogo: pt-PT primeiro (en-US no jogo inglês), depois qualquer variante; entre
+// iguais, as vozes "naturais" e as que vivem na máquina (não dependem da internet da festa).
+export function pickVoice(voices, game = getLang()) {
+  const best = game === 'en' ? 'en-us' : 'pt-pt';
   const lang = (voice) => String(voice.lang || '').replace('_', '-').toLowerCase();
   const score = (voice) =>
-    (lang(voice) === 'pt-pt' ? 8 : 0) + (/natural|neural|enhanced|premium/i.test(voice.name) ? 2 : 0) + (voice.localService ? 1 : 0);
-  return voices.filter((voice) => /^pt(-|$)/.test(lang(voice))).sort((a, b) => score(b) - score(a))[0] || null;
+    (lang(voice) === best ? 8 : 0) + (/natural|neural|enhanced|premium/i.test(voice.name) ? 2 : 0) + (voice.localService ? 1 : 0);
+  return voices.filter((voice) => lang(voice).split('-')[0] === game).sort((a, b) => score(b) - score(a))[0] || null;
 }
 
 export function createNameSpeaker({

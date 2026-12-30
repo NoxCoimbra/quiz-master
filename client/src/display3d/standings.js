@@ -16,6 +16,8 @@
 //               `line` (id do guião, ou null = só balão) em `at`, os nomes em `revealAt`
 //   marks       instantes em que muda alguma coisa além dos números
 
+import { getLang } from '../i18n.js';
+
 export const RECAP_MS = 7500; // quadro dos pares do Reflexo, antes dos pontos
 const RACE = { startMs: 1200, endMs: 9000, afterRecapMs: 5200, loneMs: 1500, tailMs: 1700 };
 const CLIMB = { startMs: 700, silentMs: 320, climberMs: 2100, moveMs: 900, tailMs: 1500 };
@@ -191,6 +193,6 @@ export function speechOf(plan, nameOf) {
   }));
 }
 
-export function listNames(names, and = 'e') {
+export function listNames(names, and = getLang() === 'en' ? 'and' : 'e') {
   return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
 }
