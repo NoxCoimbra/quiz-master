@@ -17,6 +17,7 @@ export const ROUND_META = {
   interprete: { icon: '🗣️', accent: 'text-info' },
   cadeia: { icon: '⛓️', accent: 'text-accent' },
   chaoCai: { icon: '🕳️', accent: 'text-danger' },
+  cofre: { icon: '💰', accent: 'text-accent' },
   oQueEIsto: { icon: '🔍', accent: 'text-info' },
   salto: { icon: '🦘', accent: 'text-accent' },
   theFloor: { icon: '🗺️', accent: 'text-info' },

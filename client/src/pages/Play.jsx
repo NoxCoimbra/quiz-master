@@ -9,8 +9,10 @@ import { TeamAvatar } from '../ui/TeamAvatar';
 import { ScoreCue } from '../play/ScoreCue';
 import { ScoreNumber } from '../ui/ScoreNumber';
 import { controlsFor, ROUND_VIEWS, SELF_MANAGED } from '../play/controls';
+import { SaltoHeaderScore } from '../play/controls/SaltoControls';
 import { usePause } from '../hooks/usePause';
 import { PauseKey, PausedBanner } from '../show/PauseControls';
+import { TeamSoundBar } from '../play/TeamSoundBar';
 import { HostBar, HostRoundPicker } from '../play/HostControls';
 import { TargetPicker } from '../play/controls/TargetPicker';
 import { BatoteiroVote } from '../play/controls/BatoteiroControls';
@@ -124,8 +126,11 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
       return <RevealScreen reveal={round.phaseData} myTeamId={identity?.teamId} />;
 
     case Phase.STEAL_PICK: {
-      const { thiefName, thiefTeamId, done, amount } = round.phaseData || {};
+      const { thiefName, thiefTeamId, done, amount, candidates = [] } = round.phaseData || {};
       if (done) {
+        if (done.reason === 'sem_pontos') {
+          return <WaitingScreen title={t('Não há nada para roubar', 'Nothing to steal')} subtitle={t('Mais ninguém tem pontos', 'Nobody else has any points')} tone="muted" />;
+        }
         if (done.skipped) {
           return <WaitingScreen title={t('Ninguém foi roubado', 'Nobody got robbed')} subtitle={t('O ladrão adormeceu', 'The thief fell asleep')} tone="muted" />;
         }
@@ -147,6 +152,7 @@ function resolveView({ game, round, you, myTeam, teams, gameResult, identity, dr
             subtitle={t('Escolhe a vítima', 'Pick your victim')}
             deadline={round.deadline}
             totalMs={round.durationMs}
+            excludeTeamIds={teams.filter((team) => !candidates.some((c) => c.teamId === team.teamId)).map((team) => team.teamId)}
           />
         );
       }
@@ -300,7 +306,11 @@ export default function Play() {
             )}
           </div>
           <div className="screen relative flex shrink-0 items-baseline gap-1.5 rounded-xl border-2 border-cream/70 px-3 py-1">
-            <ScoreNumber value={myTeam.score} className="font-display text-2xl leading-none text-accent" />
+            {round?.roundType === 'salto' && round.phase === Phase.REVEAL ? (
+              <SaltoHeaderScore round={round} team={myTeam} className="font-display text-2xl leading-none text-accent" />
+            ) : (
+              <ScoreNumber value={myTeam.score} className="font-display text-2xl leading-none text-accent" />
+            )}
             <span className="text-xs font-bold text-cream/85">{t('pts', 'pts')}</span>
             <ScoreCue teamId={myTeam.teamId} />
           </div>
@@ -312,6 +322,7 @@ export default function Play() {
 
       {/* em pausa o servidor recusa inputs: não deixar "gastar" um toque */}
       <main className={`flex flex-1 flex-col ${game?.paused ? 'pointer-events-none opacity-50' : ''}`}>
+        {game?.phase === 'lobby' && <TeamSoundBar />}
         {resolveView({ game, round, you, myTeam, teams, gameResult, identity, drain, batoteiroSecret, isHost })}
       </main>
 

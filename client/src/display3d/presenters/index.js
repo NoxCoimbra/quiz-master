@@ -5,7 +5,7 @@ import { readPersistedParam } from '../../display/displayMode';
 // Registo de apresentadores. Contrato (props) de cada componente:
 //   mood    'idle' | 'intro' | 'asking' | 'thinking' | 'correct' | 'wrong' | 'celebrate' | 'taunt'
 //   talking boolean — boca a mexer
-//   lookAt  [x, y, z] em coordenadas do mundo, ou null = olhar para o público (+Z)
+//   motion  ref de makeHostMotion() (motion.js): velocidade, clip e olhar deste frame
 // O componente desenha-se com os pés em y=0, virado para +Z, ~2,4 unidades de
 // altura e ~1,6 de largura; posição e luzes são do estúdio. Pode suspender (GLTF)
 // ou ser React.lazy. Para adicionar um: criar o ficheiro aqui e registar o id.

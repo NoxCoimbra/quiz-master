@@ -3,6 +3,10 @@
 // (server/test/hostBrain.test.js). Os ids são os do GUIAO_APRESENTADOR.md.
 import { S2C, Phase } from '../net/protocol.js';
 import { T, unmaskAt } from './stageCues.js';
+import { BEAT as SALTO } from '../display3d/rounds/salto/timeline.js';
+import { spokenName } from './nameSpeaker.js';
+import { listNames, planClimb, planRace, speechOf } from '../display3d/standings.js';
+import { winnersOf } from '../state/winners.js';
 
 // Quantas variantes há de cada grupo (grupo-1 … grupo-n)
 const VARIANTS = {
@@ -11,7 +15,7 @@ const VARIANTS = {
   buzz: 2, 'buzz-certo': 1, 'buzz-errado': 2, 'roubo-feito': 2,
   'bomba-passou': 2, 'bomba-ficou': 2, 'bomba-explode': 3,
   'dardo-acerta': 2, 'dardo-eliminado': 2, 'cadeia-intruso': 2, 'reflexo-errado': 2,
-  'chao-cair': 3, 'zoom-inicio': 2, 'zoom-certo': 2, 'salto-cairam': 2, 'duelo-fim': 3,
+  'chao-cair': 3, 'cofre-apanhados': 2, 'zoom-inicio': 2, 'zoom-certo': 2, 'salto-cairam': 2, 'duelo-fim': 3,
   'final-eliminado': 3, tabela: 2, 'tabela-ultimo': 2, intervalo: 3, vitoria: 2,
   'farpa-boa': 3, 'farpa-ma': 4, 'farpa-lenta': 2, 'farpa-vez': 2,
 };
@@ -22,16 +26,18 @@ const REACT = 2;
 const KEY = 3;
 
 // rondas em que o reveal genérico não se aplica ou não dá tempo para comentar
-const OWN_REVEAL = ['bomb', 'dart', 'cadeia', 'finalCountdown', 'reflex', 'pointThief', 'chaoCai', 'oQueEIsto', 'salto', 'theFloor'];
+const OWN_REVEAL = ['bomb', 'dart', 'cadeia', 'finalCountdown', 'reflex', 'pointThief', 'chaoCai', 'cofre', 'oQueEIsto', 'salto', 'theFloor'];
 
 // A TV encena o resultado: a fala espera por ele para não o denunciar.
 // Tempos dos palcos em display3d/rounds/*/layout.js (a TV clássica é mais rápida).
 const REVEAL_DELAY = { ordering: 6400, interprete: 1000, wheel: 1800, dart: 1300, cadeia: 1300, chaoCai: 3300, theFloor: 1700 };
 const revealDelay = ({ roundType, phaseData }) =>
-  roundType === 'salto' ? (phaseData?.revealMs || 0) * 0.95 : REVEAL_DELAY[roundType] || 0;
+  roundType === 'salto' ? (phaseData?.revealMs || 0) * (SALTO.result + 0.02) : REVEAL_DELAY[roundType] || 0;
 
-// say(ids, { prio, delay }) · getState() → { teams, game, answeredTeamIds, lastQuestion }
-export function createHostBrain({ say: sayNow, stop, getState, random = Math.random }) {
+// say(falas, { prio, delay }) — uma fala é um id ou um passo com hora marcada (ver
+// SoundManager.say) · getState() → { teams, game, show, answeredTeamIds, lastQuestion } ·
+// roundStart(tipo) → pontos de cada equipa à entrada da ronda, ou null
+export function createHostBrain({ say: sayNow, stop, getState, roundStart = () => null, random = Math.random }) {
   const say = sayNow;
   const bags = new Map(); // grupo -> variantes por usar (não repete até esgotar)
   const pick = (group) => {
@@ -67,7 +73,7 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
     const say = (ids, opts) => sayNow(ids, { ...opts, delay });
     const { lastQuestion } = getState();
     if (lastQuestion?.media && lastQuestion.media.type !== 'image') return; // o clip volta a tocar
-    const teams = (data.perTeam || []).filter((p) => !p.describer);
+    const teams = (data.perTeam || []).filter((p) => !p.describer && p.played !== false); // na roleta nem sempre jogam todos
     if (!teams.length) return;
     const right = teams.filter((p) => p.correct);
     const answered = teams.filter((p) => p.answered);
@@ -108,7 +114,14 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
     if (chance(0.5)) say([pick('alguns')], { prio: REACT });
   }
 
-  // ── classificação no fim da ronda ──────────────────────────────────
+  // ── placar e classificação: os nomes das equipas ───────────────────
+  const nameOf = (id) => spokenName(team(id)?.name);
+  const standings = (type) => {
+    const { teams } = getState();
+    return { ids: teams.map((t) => t.teamId), before: roundStart(type), after: Object.fromEntries(teams.map((t) => [t.teamId, t.score])) };
+  };
+
+  // ── comentário à classificação (só quando há tempo: modo com anfitrião) ──
   function tableLine(board) {
     if (!board || board.length < 2) return pick('tabela');
     const [first, second] = board;
@@ -153,6 +166,28 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
     return fresh('chao-ninguem') ? line('chao-ninguem') : undefined;
   }
 
+  // O Cofre: a fala espera pela jaula (ou, na última pergunta, por quem sai a correr).
+  function cofreReveal(data) {
+    const inHeist = (data.perTeam || []).filter((p) => p.inHeist);
+    const caught = inHeist.filter((p) => p.caught);
+    const line = (id, prio, delay) => say([id], { prio, delay });
+    if (data.leavers?.length) return line('cofre-escapou', KEY, T.cofre.finalExit + 300);
+    if (!caught.length) return undefined;
+    const delay = T.cofre.cage + T.cofre.cageFall + 250;
+    if (caught.length === inHeist.length && inHeist.length > 1) return line('cofre-todos-apanhados', KEY, delay);
+    return chance(0.7) ? line(pick('cofre-apanhados'), REACT, delay) : undefined;
+  }
+
+  // Sair ou ficar: primeiro pede-se a decisão; na revelação comenta-se quem saiu.
+  function cofreDecision(data) {
+    if (!data.done) return fresh('cofre-decidir') ? say(['cofre-decidir'], { prio: REACT }) : undefined;
+    const { leavers, stayers } = data.done;
+    const line = (id, prio = REACT) => say([id], { prio, delay: T.cofre.show + 400 });
+    if (!leavers.length) return line('cofre-ninguem-sai');
+    if (!stayers.length) return line('cofre-todos-saem', KEY);
+    return chance(0.7) ? line('cofre-sairam') : undefined;
+  }
+
   function saltoReveal(data, delay) {
     const jumped = (data.perTeam || []).filter((p) => p.answered);
     const over = jumped.filter((p) => p.over);
@@ -162,6 +197,26 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
     if (jumped.some((p) => p.exact)) return line('salto-exato', KEY);
     if (over.length) return line(pick('salto-cairam'));
     return line('salto-ninguem');
+  }
+
+  // Roleta: os desafios sem pergunta (e o duelo) têm um desfecho próprio.
+  function wheelReveal(data, delay) {
+    const { outcome = {}, effect } = data;
+    const line = (id) => say([id], { prio: KEY, delay });
+    switch (effect?.id) {
+      case 'dare':
+        if (outcome.passed) return line('roleta-passou');
+        return line(outcome.approved ? 'roleta-aprovado' : 'roleta-chumbado');
+      case 'taps':
+        return line('roleta-toques');
+      case 'mind':
+        return line(outcome.best?.length ? 'roleta-iguais' : 'roleta-diferentes');
+      case 'duel':
+        if (outcome.winnerId) return line('roleta-duelo-fim');
+        return revealLine(data, delay);
+      default:
+        return revealLine(data, delay);
+    }
   }
 
   // Quem erra com 0 pontos não gera score:applied — por isso o erro lê-se na lista
@@ -204,6 +259,10 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
         return zoomLine(data);
       case 'salto':
         return once('salto') ? say(['salto-inicio'], { prio: REACT }) : undefined;
+      case 'cofre':
+        if (data.last) return once(`ultima:${data.heist}`) ? say(['cofre-ultima'], { prio: KEY }) : undefined;
+        if (data.questionInHeist === 1 && data.heist > 1 && data.carried > 0) return say(['cofre-mesa'], { prio: REACT });
+        return undefined;
       case 'chaoCai': {
         const newWave = data.wave > 1 && data.wave !== mem.wave;
         mem.wave = data.wave;
@@ -241,8 +300,12 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
         return chaoCaiReveal(data, delay);
       case 'salto':
         return saltoReveal(data, delay);
+      case 'cofre':
+        return cofreReveal(data);
       case 'oQueEIsto':
         return data.winnerTeamId ? undefined : say(['zoom-ninguem'], { prio: REACT });
+      case 'wheel':
+        return wheelReveal(data, delay);
       case 'theFloor': {
         if (data.final) return say(['territorio-final'], { prio: KEY });
         const mine = (data.grid?.tiles || []).filter((id) => id === data.result?.winnerTeamId).length;
@@ -283,6 +346,7 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
     },
 
     [S2C.ROUND_STARTED]({ type }) {
+      stop(); // a classificação pode ter ficado a meio (avançaram à mão)
       newRound(type);
       const opening = game.started ? [] : [pick('inicio')];
       game.started = true;
@@ -310,6 +374,11 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
           if (data.effect) return say([`roleta-${data.effect.id}`], { prio: KEY });
           if (data.spun) return undefined;
           return say(chance(0.3) ? [color(data.spinnerTeamId), pick('farpa-vez')] : ['roleta-girar'], { prio: REACT });
+        case Phase.CHALLENGE:
+          if (data.step === 'dare' || data.step === 'taps') return stop(); // o palco é deles
+          if (data.step === 'bet') return say(['roleta-apostas'], { prio: REACT });
+          if (data.step === 'judge') return say(['roleta-votar'], { prio: KEY });
+          return undefined;
         case Phase.DUEL_PICK:
           if (data.state === 'matchup') return fresh('duelo-frente') ? say(['duelo-frente'], { prio: KEY }) : undefined;
           return say(once('duelo-escolher') ? ['duelo-escolher'] : [color(data.challengerTeamId), pick('farpa-vez')], { prio: REACT });
@@ -331,11 +400,16 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
           if (!caughtBy.length) return say(['batoteiro-escapou'], { prio: KEY, delay });
           return say([fooled ? 'batoteiro-dividido' : 'batoteiro-apanhado'], { prio: KEY, delay });
         }
+        case Phase.DECISION:
+          return cofreDecision(data);
         case Phase.REVEAL:
           return onReveal(p);
         case Phase.SCOREBOARD:
           if (data.isFinale) return undefined; // fala no game:ended
-          return say([`fim-${p.roundType}`, tableLine(data.leaderboard)], { prio: KEY, delay: 500 });
+          return say(
+            [{ id: `fim-${p.roundType}`, at: 500 }, ...speechOf(planRace({ ...standings(p.roundType), recap: !!data.recap?.length }), nameOf)],
+            { prio: KEY }
+          );
         default:
           return undefined;
       }
@@ -414,12 +488,28 @@ export function createHostBrain({ say: sayNow, stop, getState, random = Math.ran
       }
     },
 
-    [S2C.ROUND_ENDED]() {
+    [S2C.ROUND_ENDED]({ summary } = {}) {
+      const plan = planClimb(standings(summary?.roundType ?? mem.type));
       newRound();
-      say([pick('intervalo')], { prio: BANTER, delay: 9000, unless: () => getState().game?.phase !== 'intermission' });
+      say(speechOf(plan, nameOf), { prio: KEY });
+      // em espetáculo a ronda seguinte vem já a seguir; à mão, há que encher o silêncio
+      const comment = tableLine([...getState().teams].sort((a, b) => b.score - a.score));
+      if (getState().show?.running) return;
+      say([comment, { id: pick('intervalo'), at: 14000 }], {
+        prio: REACT,
+        delay: plan.totalMs,
+        unless: () => getState().game?.phase !== 'intermission' || !!getState().show?.running,
+      });
     },
-    [S2C.GAME_ENDED]({ endedBy } = {}) {
-      say([`fim-${endedBy || 'finalCountdown'}`, pick('vitoria'), 'vitoria-ultimo', 'despedida'], { prio: KEY, delay: 2500 });
+    [S2C.GAME_ENDED](result = {}) {
+      const winners = winnersOf(result);
+      // sem endedBy a final foi saltada: não há contagem de que falar
+      const outro = result.endedBy ? [`fim-${result.endedBy}`] : [];
+      const names = listNames(winners.map((one) => spokenName(one.name)).filter(Boolean));
+      const crown = winners.length > 0 && winners.length <= 3
+        ? [{ id: winners.length > 1 ? 'placar-campeoes' : 'placar-campeao', name: names, cue: 'champion' }]
+        : [];
+      say([...outro, ...crown, pick('vitoria'), 'vitoria-ultimo', 'despedida'], { prio: KEY, delay: 2500 });
       newGame();
     },
     [S2C.GAME_RESET]() {

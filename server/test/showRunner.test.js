@@ -60,7 +60,8 @@ for (const preset of presets) {
 
 test('presets: rondas do catálogo sem repetições; a maratona tem-nas todas', () => {
   const { game } = createGame();
-  const catalog = gameConfig.rounds.map((r) => r.type);
+  // rondas desligadas (`disabled`) não entram em lista nenhuma
+  const catalog = gameConfig.rounds.filter((r) => !r.disabled).map((r) => r.type);
   for (const preset of game.show.presets()) {
     const types = preset.rounds.map((r) => r?.type);
     assert.ok(types.every((type) => catalog.includes(type)), `${preset.id}: ${types}`);
@@ -93,8 +94,9 @@ test('placar da ronda → classificação geral → próxima ronda, com o prazo 
   assert.ok(scoreboard.autoAdvance.deadline > clock.now());
   clock.advance(scoreboard.autoAdvance.durationMs);
   assert.equal(game.phase, 'intermission');
-  assert.equal(dwellOf(game).durationMs, dwell.intermission);
-  clock.advance(dwell.intermission);
+  const standingsMs = dwell.intermission.baseMs + 4 * dwell.intermission.perTeamMs;
+  assert.equal(dwellOf(game).durationMs, standingsMs);
+  clock.advance(standingsMs);
   assert.equal(game.round.type, scoreboard.playlist[1].type);
   assert.equal(game.round.phase, Phase.INTRO);
 });
@@ -174,6 +176,20 @@ test('saltar a final acaba o jogo com quem vai à frente', () => {
   game.showAction('skipRound');
   assert.equal(game.phase, 'ended');
   assert.equal(game.gameResult.winner.teamId, ids[2]);
+});
+
+test('saltar a final com empate no topo: ganham todos os empatados', () => {
+  const { game, ids, emitted, until } = createGame();
+  start(game, { preset: 'custom', rounds: ['fastFinger'] });
+  game.showAction('skipRound');
+  until(() => game.round?.type === 'finalCountdown');
+  game.adjustScore(ids[1], 80);
+  game.adjustScore(ids[3], 80);
+  game.showAction('skipRound');
+  const { payload } = emitted.find((e) => e.event === 'game:ended');
+  assert.deepEqual(payload.winners.map((team) => team.teamId), [ids[1], ids[3]]);
+  assert.equal(payload.winner.teamId, ids[1], 'quem só lê `winner` continua a ter um');
+  assert.equal(payload.endedBy, undefined);
 });
 
 test('parar: a ronda continua à mão e nada avança sozinho', () => {

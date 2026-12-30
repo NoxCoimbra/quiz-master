@@ -13,6 +13,8 @@ import { MediaFrame } from '../ui/MediaFrame';
 import { TimerRing } from '../ui/TimerRing';
 import { nextAdvance, playMode } from './gameMode';
 import { stageFor } from './rounds';
+import { listNames } from './standings';
+import { winnersOf } from '../state/winners';
 import { THEME } from './theme';
 
 // Camada DOM por cima do estúdio: todo o texto que se lê do sofá vive aqui, em
@@ -69,17 +71,19 @@ function LobbyHud() {
 function IntroHud({ round }) {
   const meta = ROUND_META[round.roundType] || {};
   const { name, tagline, rules = [] } = round.phaseData || {};
+  const titleSize = (name?.length || 0) > 15 ? 'text-[clamp(1.9rem,3.5vw,5.4rem)]' : 'text-[clamp(2.2rem,4.2vw,6.4rem)]';
   const text = rules.length > 4 || rules.some((rule) => rule.length > 120) ? 'text-[clamp(1rem,1.25vw,1.9rem)]' : 'text-[clamp(1.1rem,1.55vw,2.4rem)]';
   return (
     <div className="ml-auto flex h-full w-[60vw] flex-col items-center justify-center gap-[2.6vh] pr-[4vw]">
-      <div className="flex w-full items-center justify-center gap-[2vw] tv-drop">
+      {/* à direita fica livre o canto do anel "segue em", que nesta cena está sempre lá */}
+      <div className="flex w-full items-center justify-center gap-[2vw] pr-[7.5rem] tv-drop">
         <div className="relative size-[clamp(6rem,10vw,13rem)] shrink-0">
           <div className="tv-burst absolute inset-0 bg-accent" />
           <div className="absolute inset-0 flex items-center justify-center text-[clamp(2.6rem,4.4vw,6rem)]">{meta.icon || '★'}</div>
         </div>
         <div className="flex flex-col items-start gap-[1vh]">
           <span className="tv-kicker px-5 py-1 text-[clamp(0.85rem,0.9vw,1.3rem)] font-extrabold uppercase tracking-[0.25em]">{t('Nova ronda', 'New round')}</span>
-          <h1 className="tv-sign font-display text-[clamp(2.2rem,4.2vw,6.4rem)] leading-[1.02]">{name}</h1>
+          <h1 className={`tv-sign font-display leading-[1.02] ${titleSize}`}>{name}</h1>
         </div>
       </div>
       {tagline && <p className="tv-sign text-center font-display text-[clamp(1.1rem,1.7vw,2.6rem)] leading-tight tv-rise" style={{ '--color-accent-deep': 'transparent' }}>{tagline}</p>}
@@ -150,6 +154,7 @@ function StealHud({ round }) {
   const { thiefTeamId, thiefName, amount, done } = round.phaseData || {};
   const nameOf = (id) => teams.find((team) => team.teamId === id)?.name || '?';
   const thief = teams.some((team) => team.teamId === thiefTeamId) ? nameOf(thiefTeamId) : thiefName;
+  if (done?.reason === 'sem_pontos') return <SignHud kicker={t(`${thief} vinha roubar…`, `${thief} came to steal…`)} title={t('Mas ninguém tem pontos!', 'But nobody has any points!')} />;
   if (done?.skipped) return <SignHud kicker={t('O roubo falhou', 'The heist failed')} title={t('Ninguém foi roubado', 'Nobody got robbed')} />;
   if (done) return <SignHud kicker={t('Mãos ao ar!', 'Hands up!')} title={t(`${thief} roubou ${done.amount} a ${nameOf(done.victimId)}`, `${thief} stole ${done.amount} from ${nameOf(done.victimId)}`)} />;
   return <SignHud kicker={t(`A escolher a vítima · até ${amount} pontos`, `Picking a victim · up to ${amount} points`)} title={t(`A quem é que ${thief} vai roubar?`, `Who will ${thief} rob?`)} round={round} />;
@@ -304,9 +309,13 @@ function AwardCards({ gameResult, className = '', max = 3 }) {
 
 // Vitória no estúdio: a classificação está nos pódios, aqui só o nome e os prémios.
 function VictoryHud({ gameResult }) {
-  const { winner } = gameResult || {};
+  const winners = winnersOf(gameResult);
+  const [kicker, title] =
+    winners.length === 0 ? [t('Fim do jogo', 'Game over'), t('Obrigado a todos!', 'Thank you all!')]
+    : winners.length === 1 ? [t('Campeões da noite', 'Champions of the night'), winners[0].name]
+    : [t('Empate no topo!', 'Tie at the top!'), winners.length > 3 ? t(`${winners.length} equipas campeãs`, `${winners.length} champion teams`) : listNames(winners.map((team) => team.name), t('e', 'and'))];
   return (
-    <SignHud kicker={winner ? t('Campeões da noite', 'Champions of the night') : t('Fim do jogo', 'Game over')} title={winner?.name ?? t('Empate no topo!', 'Tie at the top!')}>
+    <SignHud kicker={kicker} title={title}>
       <AwardCards gameResult={gameResult} max={5} className="mt-auto flex w-full justify-center gap-[1.2vw] [&>li]:min-w-[17vw] [&>li]:max-w-[24vw]" />
     </SignHud>
   );

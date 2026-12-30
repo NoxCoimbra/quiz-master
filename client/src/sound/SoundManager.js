@@ -4,6 +4,10 @@
 // Vive só na TV (Display). Precisa de um gesto do utilizador para arrancar
 // (política de autoplay): o SoundGate trata disso.
 
+import { TEAM_SOUNDS } from '../lib/teamSoundCatalog';
+import { createNameSpeaker } from './nameSpeaker';
+import { createPausableTimers } from './pausableTimers';
+
 // cue → nome do ficheiro opcional em /media/sons/ui/
 const CUE_FILES = {
   buzz: 'buzz',
@@ -39,6 +43,7 @@ const CUE_FILES = {
   'round-fastFinger': 'round-fastFinger',
   'round-ordering': 'round-ordering',
   'round-chaoCai': 'round-chaoCai',
+  'round-cofre': 'round-cofre',
   'round-salto': 'round-salto',
   'round-oQueEIsto': 'round-oQueEIsto',
   'round-theFloor': 'round-theFloor',
@@ -52,8 +57,6 @@ const CUE_FILES = {
   'round-batoteiro': 'round-batoteiro',
   'round-interprete': 'round-interprete',
   'round-cadeia': 'round-cadeia',
-  // campainha de cada equipa, por colorId
-  ...Object.fromEntries(Array.from({ length: 8 }, (_, i) => [`bell-${i}`, `campainha-${i}`])),
 };
 
 const UI = '/media/sons/ui';
@@ -82,13 +85,16 @@ class SoundManager {
     this.bus = {}; // canal -> GainNode
     this.prefs = loadPrefs(); // { voice, bed } — botões no canto da TV
     this.missingVoice = new Set(); // urls de falas que não existem
+    this.teamBuffers = new Map(); // id do som de equipa -> AudioBuffer
     this.bedBuffers = new Map(); // nome -> Promise<AudioBuffer|null>
     this.bedName = null; // o que DEVIA estar a tocar (vale mesmo antes do unlock)
     this.bed = null; // { name, src, gain }
     this.voice = null; // sessão de fala atual
     this.held = null; // fala interrompida pela pausa do jogo
     this.speaking = false; // há MESMO voz a sair (para a boca do boneco 3D)
-    this.speakingListeners = new Set();
+    this.speakingListeners = new Set(); // avisados quando muda `speaking` ou `cue`
+    this.cue = null; // deixa que está a ser dita (standings.js): o balão segue-a
+    this.names = createNameSpeaker();
   }
 
   unlock() {
@@ -110,7 +116,9 @@ class SoundManager {
     }
     this.master = this.bus.sfx; // destino dos sons sintetizados
     this.enabled = true;
+    this.names.warm();
     this._discoverFiles();
+    this._loadTeamSounds();
     this._syncBed();
   }
 
@@ -162,34 +170,111 @@ class SoundManager {
   _setSpeaking(on) {
     if (this.speaking === on) return;
     this.speaking = on;
+    this._notifyVoice();
+  }
+
+  _setCue(cue) {
+    if (this.cue === cue) return;
+    this.cue = cue;
+    this._notifyVoice();
+  }
+
+  _notifyVoice() {
     this.speakingListeners.forEach((listener) => listener());
   }
 
   // ── apresentador ───────────────────────────────────────────────────
   // Diz as falas de seguida. As que não têm ficheiro são saltadas em silêncio.
   // Quem chama decide prioridades (ver useHost); aqui só há uma voz de cada vez.
-  async say(ids, { onEnd } = {}) {
+  // Cada fala é um id ou um passo com hora marcada, em ms desde o say():
+  //   { id?, name?, at?, nameAt?, by?, cue? } — a frase gravada em `at` e a seguir o
+  //   nome, dito pelo browser, em `nameAt`; passado `by` já não vale a pena dizê-la.
+  async say(lines, { onEnd } = {}) {
     if (!this.enabled || !this.prefs.voice) return void onEnd?.();
     const previous = this.voice; // (a que está em espera pela pausa fica)
     if (previous) {
       this._silence();
       this._endVoice(previous);
     }
-    const session = { audio: null, cancelled: false, onEnd };
+    const session = { audio: null, naming: null, cancelled: false, onEnd, startedAt: Date.now(), heldAt: null, timers: createPausableTimers() };
     this.voice = session;
-    for (const id of ids) {
-      for (const dir of VOICE_DIRS) {
-        const url = `${dir}/${id}.mp3`;
-        if (this.missingVoice.has(url)) continue;
-        const played = await this._speak(session, url);
-        if (session.cancelled) return;
-        if (played) break;
-        this.missingVoice.add(url);
-      }
+    lines.slice(1).forEach((line) => this._prepare(typeof line === 'string' ? line : line.id));
+    for (const line of lines) {
+      const { id, name, at, nameAt, by, cue = null } = typeof line === 'string' ? { id: line } : line;
+      if (at !== undefined) await this._until(session, at);
+      if (session.cancelled) return;
+      if (by !== undefined && Date.now() - session.startedAt > by) continue;
+      this._setCue(cue);
+      if (id) await this._speakLine(session, id);
+      if (session.cancelled) return;
+      if (!name) continue;
+      if (nameAt !== undefined) await this._until(session, nameAt);
+      if (session.cancelled) return;
+      if (cue) this._setCue(`${cue}!`);
+      await this._speakName(session, name);
+      if (session.cancelled) return;
     }
     if (this.voice === session) this.voice = null;
+    this._setCue(null);
     this._duck(false);
     onEnd?.();
+  }
+
+  // Traz já as falas seguintes: à hora delas não se perde tempo à procura do ficheiro.
+  _prepare(id) {
+    if (!id) return;
+    const next = VOICE_DIRS.map((dir) => `${dir}/${id}.mp3`).find((url) => !this.missingVoice.has(url));
+    if (!next) return;
+    const probe = new Audio();
+    probe.preload = 'auto';
+    probe.onerror = () => {
+      this.missingVoice.add(next);
+      this._prepare(id);
+    };
+    probe.src = next;
+  }
+
+  async _speakLine(session, id) {
+    for (const dir of VOICE_DIRS) {
+      const url = `${dir}/${id}.mp3`;
+      if (this.missingVoice.has(url)) continue;
+      const played = await this._speak(session, url);
+      if (session.cancelled || played) return;
+      this.missingVoice.add(url);
+    }
+  }
+
+  // Espera pela hora marcada (a pausa do jogo não conta).
+  _until(session, at) {
+    const wait = at - (Date.now() - session.startedAt);
+    if (wait <= 0) return Promise.resolve();
+    if (wait > 700) this._duck(false); // silêncio comprido: a música volta
+    return new Promise((resolve) => {
+      session.release = resolve;
+      session.timers.set(resolve, wait);
+    });
+  }
+
+  _speakName(session, name) {
+    return new Promise((resolve) => {
+      session.release = resolve;
+      const start = () => {
+        const naming = { start, voice: null };
+        session.naming = naming;
+        naming.voice = this.names.speak(name, {
+          onStart: () => {
+            this._duck(true);
+            this._setSpeaking(true);
+          },
+          onEnd: () => {
+            session.naming = null;
+            this._setSpeaking(false);
+            resolve();
+          },
+        });
+      };
+      start();
+    });
   }
 
   _speak(session, url) {
@@ -203,6 +288,7 @@ class SoundManager {
         this._setSpeaking(true);
       };
       audio.onended = () => {
+        session.audio = null; // retomar uma pausa não a pode repetir
         if (!session.cancelled) this._setSpeaking(false);
         resolve(true);
       };
@@ -214,6 +300,8 @@ class SoundManager {
   _endVoice(session) {
     if (!session) return;
     session.cancelled = true;
+    session.timers.clear();
+    session.naming?.voice?.cancel();
     session.audio?.pause();
     session.release?.();
     session.onEnd?.();
@@ -221,6 +309,7 @@ class SoundManager {
 
   _silence() {
     this.voice = null;
+    this._setCue(null);
     this._setSpeaking(false);
     this._duck(false);
   }
@@ -238,7 +327,11 @@ class SoundManager {
   holdVoice() {
     if (!this.voice || this.held) return;
     this.held = this.voice;
+    this.held.heldAt = Date.now();
+    this.held.timers.pause();
     this.held.audio?.pause();
+    this.held.naming?.voice?.cancel(); // diz-se outra vez ao retomar
+    this.held.cue = this.cue;
     this._silence();
   }
 
@@ -249,7 +342,11 @@ class SoundManager {
     this.stopVoice();
     if (!session) return false;
     this.voice = session;
-    session.audio?.play().catch(() => {});
+    session.startedAt += Date.now() - session.heldAt;
+    session.timers.resume();
+    this._setCue(session.cue);
+    if (session.naming) session.naming.start();
+    else session.audio?.play().catch(() => {});
     return true;
   }
 
@@ -259,48 +356,36 @@ class SoundManager {
     this._endVoice(session);
   }
 
-  // ── campainha de cada equipa ───────────────────────────────────────
-  playBell(colorId) {
-    if (!this.enabled) return;
-    const id = Math.abs(colorId ?? 0) % 8;
-    if (this._playFile(`bell-${id}`)) return;
-    switch (id) {
-      case 0: // buzina de concurso
-        this._tone(196, { dur: 0.4, type: 'sawtooth', gain: 0.5 });
-        this._tone(208, { dur: 0.4, type: 'square', gain: 0.25 });
-        break;
-      case 1: // ding-dong
-        this._tone(784, { dur: 0.35, type: 'sine', gain: 0.9 });
-        this._tone(622, { start: 0.22, dur: 0.5, type: 'sine', gain: 0.9 });
-        break;
-      case 2: // mola
-        this._tone(160, { dur: 0.16, type: 'triangle', gain: 1, slideTo: 640 });
-        this._tone(560, { start: 0.15, dur: 0.24, type: 'triangle', gain: 0.8, slideTo: 200 });
-        break;
-      case 3: // campainha de bicicleta
-        [0, 0.09, 0.26, 0.35].forEach((start) => {
-          this._tone(2093, { start, dur: 0.16, gain: 0.45 });
-          this._tone(2637, { start, dur: 0.12, gain: 0.3 });
-        });
-        break;
-      case 4: // laser
-        this._tone(1900, { dur: 0.16, type: 'square', gain: 0.35, slideTo: 220 });
-        this._tone(1900, { start: 0.17, dur: 0.2, type: 'square', gain: 0.35, slideTo: 140 });
-        break;
-      case 5: // pato de borracha
-        this._tone(620, { dur: 0.12, type: 'sawtooth', gain: 0.45, slideTo: 980 });
-        this._tone(900, { start: 0.15, dur: 0.16, type: 'sawtooth', gain: 0.45, slideTo: 480 });
-        break;
-      case 6: // sonar
-        this._tone(1175, { dur: 0.7, gain: 0.9 });
-        this._tone(1175, { start: 0.28, dur: 0.5, gain: 0.3 });
-        break;
-      default: // buzina de carro: pó-pó
-        [0, 0.17].forEach((start) => {
-          this._tone(415, { start, dur: 0.13, type: 'sawtooth', gain: 0.35 });
-          this._tone(523, { start, dur: 0.13, type: 'sawtooth', gain: 0.35 });
-        });
+  // ── som que cada equipa escolheu (ver teamSounds.js) ───────────────
+  async _loadTeamSounds() {
+    await Promise.all(TEAM_SOUNDS.map(async ({ id, url }) => {
+      try {
+        const res = await fetch(url);
+        this.teamBuffers.set(id, await this.ctx.decodeAudioData(await res.arrayBuffer()));
+      } catch {
+        /* sem ficheiro: playTeamSound usa o buzz sintetizado */
+      }
+    }));
+  }
+
+  // Devolve uma função que o corta sem estalido.
+  playTeamSound(id, gain = 1) {
+    if (!this.enabled) return () => {};
+    const buffer = this.teamBuffers.get(id);
+    if (!buffer) {
+      this.play('buzz');
+      return () => {};
     }
+    const src = this.ctx.createBufferSource();
+    const out = this.ctx.createGain();
+    src.buffer = buffer;
+    out.gain.value = gain;
+    src.connect(out).connect(this.bus.files);
+    src.start();
+    return () => {
+      out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015);
+      src.stop(this.ctx.currentTime + 0.1);
+    };
   }
 
   // ── música de fundo (loop sem costuras; muda com crossfade) ────────

@@ -4,7 +4,7 @@ const { C2S, S2C } = require('../core/protocol');
 // servidor rejeita silenciosamente ('valor_invalido') e a ronda parece partida
 // sem dar erro nenhum (foi o que aconteceu ao voto do Batoteiro e à Cadeia).
 // O teste sockets.contract.test.js cruza esta lista com os onPick das rondas.
-const PICK_KINDS = ['category', 'victim', 'pass', 'stake', 'spin', 'vote', 'chain', 'chainStop', 'challenge', 'bet'];
+const PICK_KINDS = ['category', 'victim', 'pass', 'stake', 'spin', 'vote', 'chain', 'chainStop', 'challenge', 'bet', 'taps', 'dare', 'leave'];
 
 // Sanidade dos valores vindos da rede: índice 0-7, booleano, array de índices,
 // ou o par {option, confidence} do Medidor de Confiança.
@@ -42,6 +42,7 @@ function registerPlayerHandlers(socket, game, on) {
         teamId: payload.teamId,
         avatar: payload.avatar,
         character: payload.character,
+        soundId: payload.soundId,
         profileId: typeof payload.profileId === 'string' ? payload.profileId : null,
         saveProfile: payload.saveProfile === true,
       },
@@ -72,6 +73,8 @@ function registerPlayerHandlers(socket, game, on) {
     const result = game.saveProfile(game.state.resolveSocket(socket.id));
     socket.emit(S2C.PROFILE_SAVED, { ok: result.ok, code: result.code, profileId: result.profileId });
   });
+
+  on(C2S.SET_SOUND, (payload) => game.setTeamSound(game.state.resolveSocket(socket.id), payload.soundId));
 
   on(C2S.ANSWER, (payload) => {
     const teamId = game.state.resolveSocket(socket.id);

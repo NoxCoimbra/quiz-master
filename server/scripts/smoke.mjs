@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { io } from 'socket.io-client';
+import { tapAway, wheelMove } from './wheelBot.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 3999;
@@ -22,7 +23,7 @@ const fail = (msg) => {
 // A bomba corre em tempo real (rastilho 25-45s × 3): precisa de mais folga.
 // A Contagem Final foi desenhada para ~10-12 min com humanos; com bots ao calhas
 // (25% certas) fecha em ~4-6 min — daí a folga maior.
-const TIMEOUT_MS = ROUND === 'bomb' ? 240000 : ROUND === 'finalCountdown' ? 420000 : 120000;
+const TIMEOUT_MS = ROUND === 'bomb' || ROUND === 'wheel' ? 240000 : ROUND === 'finalCountdown' ? 420000 : 120000;
 const timeout = setTimeout(() => fail(`timeout global de ${TIMEOUT_MS / 1000}s`), TIMEOUT_MS);
 
 // 1. arranca o servidor
@@ -146,6 +147,14 @@ adminSocket.on('round:phase', (payload) => {
     if (spinner) setTimeout(() => spinner.socket.emit('player:pick', { kind: 'spin', value: true }), 200);
   }
 
+  if (payload.phase === 'challenge') {
+    for (const player of players) {
+      if (payload.phaseData.step === 'taps') tapAway(player.socket, payload);
+      const move = wheelMove(payload.phaseData, player.teamId);
+      if (move) setTimeout(() => player.socket.emit('player:pick', move), 200 + Math.random() * 500);
+    }
+  }
+
   if (payload.phase === 'question') {
     // reflexo usa a fase question como janela de flash → buzz aleatório
     if (ROUND === 'reflex') {
@@ -194,6 +203,14 @@ adminSocket.on('round:phase', (payload) => {
     }
   }
 
+  // O Cofre: quem ainda está dentro decide sair ou ficar (um deles deixa passar o prazo)
+  if (payload.phase === 'decision' && !payload.phaseData.done) {
+    players.filter((player) => payload.phaseData.inside.includes(player.teamId)).forEach((player, i) => {
+      if (i === 2) return;
+      setTimeout(() => player.socket.emit('player:pick', { kind: 'leave', value: Math.random() < 0.5 }), 150 + Math.random() * 500);
+    });
+  }
+
   if (payload.phase === 'stakePick') {
     for (const player of players) {
       setTimeout(() => {
@@ -233,8 +250,8 @@ adminSocket.on('round:phase', (payload) => {
   }
 
   if (payload.phase === 'reveal') {
-    // rondas auto-conduzidas (chaoCai, finale) avançam sozinhas; nas outras o admin avança
-    if (ROUND !== 'chaoCai' && ROUND !== 'finalCountdown') {
+    // rondas auto-conduzidas (chaoCai, cofre, finale) avançam sozinhas; nas outras o admin avança
+    if (!['chaoCai', 'cofre', 'finalCountdown'].includes(ROUND)) {
       setTimeout(() => adminSocket.emit('admin:next'), 300);
     }
   }
@@ -281,11 +298,12 @@ const EXPECTED = {
   fastFinger: { questions: 6, categoryPick: true }, // 2 blocos x 3
   ordering: { questions: 3, categoryPick: true },
   chaoCai: { loose: true, minReveals: 3 }, // 3 ondas, n.º de perguntas por onda varia
+  cofre: { loose: true, minReveals: 2 }, // 2 assaltos, pelo menos uma pergunta cada
   pointThief: { questions: 6, categoryPick: true }, // 2 blocos x 3
   highStakes: { questions: 4, categoryPick: false, minQuestions: 4 },
   bomb: { minReveals: 3, categoryPick: true, loose: true },
   reflex: { loose: true, minReveals: 0, noReveal: true },
-  wheel: { questions: 4, categoryPick: false },
+  wheel: { loose: true, minReveals: 4 }, // nem todos os desafios têm pergunta
   dart: { loose: true, minReveals: 2 }, // pode acabar antes das 10 (eliminações)
   finalCountdown: { loose: true, minReveals: 1, finale: true },
 };

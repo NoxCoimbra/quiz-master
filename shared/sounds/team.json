@@ -1,0 +1,20 @@
+{
+  "sounds": [
+    { "id": "pato", "icon": "🦆", "name": { "pt": "Pato", "en": "Duck" } },
+    { "id": "vaca", "icon": "🐮", "name": { "pt": "Vaca", "en": "Cow" } },
+    { "id": "ovelha", "icon": "🐑", "name": { "pt": "Ovelha", "en": "Sheep" } },
+    { "id": "gato", "icon": "🐱", "name": { "pt": "Gato", "en": "Cat" } },
+    { "id": "sapo", "icon": "🐸", "name": { "pt": "Sapo", "en": "Frog" } },
+    { "id": "palhaco", "icon": "🤡", "name": { "pt": "Buzina", "en": "Clown horn" } },
+    { "id": "mola", "icon": "🪀", "name": { "pt": "Mola", "en": "Boing" } },
+    { "id": "pum", "icon": "💨", "name": { "pt": "Pum", "en": "Whoopee" } },
+    { "id": "laser", "icon": "👽", "name": { "pt": "Laser", "en": "Laser" } },
+    { "id": "apito", "icon": "🎢", "name": { "pt": "Apito", "en": "Slide whistle" } },
+    { "id": "comboio", "icon": "🚂", "name": { "pt": "Comboio", "en": "Train" } },
+    { "id": "bicicleta", "icon": "🚲", "name": { "pt": "Campainha", "en": "Bike bell" } },
+    { "id": "trombone", "icon": "🎺", "name": { "pt": "Trombone", "en": "Sad trombone" } },
+    { "id": "robo", "icon": "🤖", "name": { "pt": "Robô", "en": "Robot" } },
+    { "id": "bateria", "icon": "🥁", "name": { "pt": "Bateria", "en": "Drums" } },
+    { "id": "vidro", "icon": "🪟", "name": { "pt": "Vidro", "en": "Glass" } }
+  ]
+}

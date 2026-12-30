@@ -27,12 +27,12 @@ class HostBoundary extends Component {
 }
 
 // Escolhe a personagem do registo; o lugar em palco é do HostSpot.
-export function Presenter({ mood, talking, lookAt }) {
+export function Presenter({ mood, talking, motion }) {
   const [presenterId] = useState(readPresenterId);
   // diferido: o visual atual fica em palco até o modelo do novo estar carregado
   const look = useDeferredValue(usePresenterLook());
   const Character = PRESENTERS[presenterId];
-  const cue = { mood, talking, lookAt };
+  const cue = { mood, talking, motion };
   const standIn = <PlaceholderHost {...cue} />;
   return (
     <HostBoundary look={look} fallback={standIn}>

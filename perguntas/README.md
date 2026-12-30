@@ -20,6 +20,9 @@ e a pergunta ("perguntas/escolha/historia.js, pergunta 3: nenhuma opção tem *"
    ambiente sem dar a resposta, ex.: foto do troféu na pergunta "quem venceu o primeiro
    Mundial?"). Vídeos com som tocam na TV. Nas rondas SEM escolha de tema, perguntas
    com media pesam **2×** no sorteio — media nova aparece mais vezes em jogo.
+6. **O jogo lembra-se do que já saiu**, mesmo entre noites (`server/data/question-history.json`):
+   saem primeiro as perguntas nunca vistas. Corrigir o texto ou a resposta de uma pergunta
+   faz com que conte como nova. Para recomeçar do zero, apaga o ficheiro com o servidor parado.
 
 ## Templates (copiar e colar)
 

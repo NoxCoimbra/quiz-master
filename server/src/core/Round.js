@@ -6,11 +6,13 @@ const Phase = Object.freeze({
   COUNTDOWN: 'countdown', // 3…2…1 na TV antes da ronda arrancar a sério
   CATEGORY_PICK: 'categoryPick', // equipa sorteada escolhe 1 de 4 categorias
   STAKE_PICK: 'stakePick', // Apostas: apostas secretas
+  DECISION: 'decision', // O Cofre: sair ou ficar, em segredo; depois a revelação (phaseData.done)
   MEDIA: 'media', // Memória: vídeo/imagem a passar na TV
   QUESTION: 'question', // respostas abertas
   STEAL_PICK: 'stealPick', // Ladrão: vencedor escolhe a vítima
   PASS_PICK: 'passPick', // Bomba: portador escolhe a quem passa
   WHEEL: 'wheel', // Roleta: TV a animar o giro
+  CHALLENGE: 'challenge', // Roleta: passo de um desafio (phaseData.step)
   DART: 'dart', // Lança o Dardo: alvo a saltar, atirador carrega no vermelho
   VOTE: 'vote', // Batoteiro: todos votam em quem acham que fez batota
   DUEL_PICK: 'duelPick', // Território: o desafiador escolhe o vizinho (e depois apostas)
@@ -239,11 +241,15 @@ class Round {
       const filtered = available.filter((c) => enabled.has(c));
       if (filtered.length > 0) available = filtered;
     }
-    const options = offerCategories(available, this.ctx.state.usedCategories, { random: this.ctx.random });
+    const options = offerCategories(available, this.ctx.state.usedCategories, {
+      random: this.ctx.random,
+      rank: this.ctx.draw.categoryRank(questionType, minSupply, supplyFilters),
+    });
     if (!chooser || options.length === 0) {
       onChosen(null);
       return;
     }
+    this.ctx.draw.markOffered(questionType, options);
     this._categoryPick = { chooserTeamId: chooser.teamId, options, onChosen };
     this.setPhase(
       Phase.CATEGORY_PICK,

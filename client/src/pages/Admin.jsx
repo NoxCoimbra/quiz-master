@@ -23,6 +23,7 @@ const PHASE_LABELS = {
   [Phase.STEAL_PICK]: t('Escolha de vítima', 'Victim pick'),
   [Phase.PASS_PICK]: t('Passagem da bomba', 'Bomb pass'),
   [Phase.WHEEL]: t('Roleta a girar', 'Wheel spinning'),
+  [Phase.CHALLENGE]: t('Desafio da roleta', 'Wheel challenge'),
   [Phase.DART]: t('Dardo em jogo', 'Dart in play'),
   [Phase.DUEL_PICK]: t('Desafio e apostas', 'Challenge and bets'),
   [Phase.DUEL]: t('Duelo em curso', 'Duel in progress'),
@@ -283,7 +284,6 @@ function TeamsTable({ teams }) {
 
 export default function Admin() {
   const [pin, setPin] = useState(() => sessionStorage.getItem('qm.adminPin'));
-  const [failed, setFailed] = useState(false);
   useHello('admin', pin ? { pin } : {});
 
   const helloAck = useStore((s) => s.helloAck);
@@ -296,12 +296,11 @@ export default function Admin() {
 
   const authed = helloAck?.ok && helloAck.role === 'admin';
 
+  const failed = helloAck?.role === 'admin' && !helloAck.ok;
+
   useEffect(() => {
-    if (helloAck && helloAck.role === 'admin' && !helloAck.ok) {
-      setFailed(true);
-      sessionStorage.removeItem('qm.adminPin');
-    }
-  }, [helloAck]);
+    if (failed) sessionStorage.removeItem('qm.adminPin');
+  }, [failed, helloAck]); // cada PIN errado traz um ack novo
 
   if (!authed) {
     return (
@@ -310,7 +309,6 @@ export default function Admin() {
         <PinGate
           failed={failed}
           onSubmit={(value) => {
-            setFailed(false);
             sessionStorage.setItem('qm.adminPin', value);
             setPin(value);
           }}

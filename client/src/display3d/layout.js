@@ -1,7 +1,7 @@
 // Geometria do palco, partilhada por pódios, apresentador e câmara.
 // Unidades ≈ metros; a câmara olha de +Z para -Z.
 
-export const HOST_POSITION = [0, 0.3, -0.7];
+export const HOST_POSITION = [0, 0, -0.7];
 export const WALL = { radius: 11, centerZ: 4, height: 6.6, arc: 2.2 };
 
 const INNER_X = 1.95;

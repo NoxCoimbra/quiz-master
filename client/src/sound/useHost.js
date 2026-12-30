@@ -5,10 +5,12 @@ import { soundManager } from './SoundManager';
 import { createHostBrain } from './hostBrain';
 import { createPausableTimers } from './pausableTimers';
 import { useStore, serverNow } from '../state/store';
+import { baselineScores, readBaseline } from '../state/roundBaseline';
 import { getLang } from '../i18n';
 
 const BANTER_GAP_MS = 8000; // bocas (prio 1) só com este silêncio antes
 const LOBBY_EVERY_MS = 40000;
+const idOf = (line) => (typeof line === 'string' ? line : line.id);
 
 // Dá voz ao apresentador: o hostBrain decide O QUE dizer, aqui decide-se SE cabe
 // (prioridades, silêncios mínimos, falas atrasadas que perderam o sentido).
@@ -29,14 +31,16 @@ export function useHost() {
       pending = null;
     };
     const speak = (ids, { prio, cooldown = 0 }) => {
+      if (!ids.length) return;
+      const first = idOf(ids[0]);
       const now = Date.now();
       if (!soundManager.enabled || !soundManager.prefs.voice) return;
-      if (useStore.getState().game?.paused && ids[0] !== 'pausa') return;
-      if (cooldown && now - (lastSaid.get(ids[0]) || 0) < cooldown * 1000) return;
+      if (useStore.getState().game?.paused && first !== 'pausa') return;
+      if (cooldown && now - (lastSaid.get(first) || 0) < cooldown * 1000) return;
       // uma fala essencial (3) corta qualquer outra; as restantes esperam vez
       if (speaking && (prio < speaking || (prio === speaking && prio < 3))) return;
       if (prio === 1 && now - quietSince < BANTER_GAP_MS) return;
-      lastSaid.set(ids[0], now);
+      lastSaid.set(first, now);
       const token = {};
       current = token;
       speaking = prio;
@@ -67,7 +71,7 @@ export function useHost() {
       soundManager.stopVoice();
     };
 
-    const brain = createHostBrain({ say, stop, getState: useStore.getState });
+    const brain = createHostBrain({ say, stop, getState: useStore.getState, roundStart: (type) => baselineScores(readBaseline(), type) });
     // mudar de fase anula o que estava agendado para a anterior. `keep` protege
     // o que é agendado pelo evento que vem logo antes da fase (início, explosão).
     const dropStale = () => {

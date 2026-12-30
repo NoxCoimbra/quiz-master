@@ -6,59 +6,100 @@ module.exports = {
   categoria: "Portugal (Geografia)",
   perguntas: [
     {
-      // [alta] Montanha do Pico (ilha do Pico, Açores): 2351 m; a Serra da Estrela (1993 m) é só o ponto mais alto do CONTINENTE — ratoeira clássica.
-      pergunta: "Qual é o ponto mais alto de Portugal?",
+      // 2351 m. As ratoeiras: Torre, na serra da Estrela (1993 m), Pico Ruivo, na Madeira (1862 m) e Teide, nas Canárias (3718 m).
+      pergunta: "Que altitude tem a Montanha do Pico, o ponto mais alto de Portugal?",
+      dificuldade: 2,
       imagem: "pico.jpg",
-      opcoes: ["Montanha do Pico, nos Açores *", "Serra da Estrela", "Pico Ruivo, na Madeira", "Serra do Gerês"],
+      opcoes: ["2351 m *", "1993 m", "1862 m", "3718 m"],
     },
     {
-      // [alta] Tejo: ~1007 km (nasce em Espanha), o mais longo da Península Ibérica e também o de maior percurso em Portugal.
-      pergunta: "Qual é o rio mais comprido que corre em Portugal?",
-      opcoes: ["Tejo *", "Douro", "Mondego", "Guadiana"],
+      // Nasce a 1593 m, na província de Teruel, e corre 1007 km até Lisboa.
+      pergunta: "O Tejo é o rio mais comprido da Península Ibérica. Onde nasce?",
+      dificuldade: 2,
+      opcoes: ["Na serra de Albarracín, em Espanha *", "Nos Picos da Europa", "Na serra da Estrela", "Nos Pirenéus"],
     },
     {
-      // [alta] Mondego: nasce na Serra da Estrela e desagua na Figueira da Foz — o maior rio que nasce e morre em território português; Tejo e Douro nascem em Espanha.
-      pergunta: "Qual é o maior rio inteiramente português?",
-      opcoes: ["Mondego *", "Tejo", "Douro", "Sado"],
+      // O Covão d'Ametade fica junto à nascente do Zêzere (a ratoeira).
+      pergunta: "O Mondego é o maior rio inteiramente português. Como se chama a sua nascente, na serra da Estrela?",
+      dificuldade: 3,
+      opcoes: ["Mondeguinho *", "Covão d'Ametade", "Poço do Inferno", "Fonte dos Amores"],
     },
     {
-      // [alta] Cabo da Roca (Sintra), "onde a terra se acaba e o mar começa" (Camões); São Vicente é o extremo sudoeste.
-      pergunta: "Qual é o ponto mais ocidental da Europa continental?",
+      // 'Os Lusíadas', canto III, estrofe 20.
+      pergunta: "No Cabo da Roca há uma lápide com o verso 'onde a terra se acaba e o mar começa'. Quem o escreveu?",
+      dificuldade: 2,
       imagem: "cabo-da-roca.jpg",
-      opcoes: ["Cabo da Roca *", "Cabo de São Vicente", "Cabo Espichel", "Ponta de Sagres"],
+      opcoes: ["Luís de Camões *", "Fernando Pessoa", "Sophia de Mello Breyner", "Miguel Torga"],
     },
     {
       // [alta] Albufeira do Alqueva: 250 km² no rio Guadiana (Alentejo), o maior lago artificial da Europa Ocidental — EDIA/Wikipedia.
       // Sem dizer "Alqueva" nem "Portugal" no enunciado — a imagem mostra a barragem, e as opções incluem rios estrangeiros (Ebro/Espanha, Ródano/França).
       pergunta: "Esta barragem criou o maior lago artificial da Europa Ocidental. Em que rio fica?",
+      dificuldade: 1,
       imagem: "alqueva.jpg",
       opcoes: ["Guadiana *", "Ebro", "Tejo", "Ródano"],
     },
     {
-      // [alta] 18 distritos no continente (de Viana do Castelo a Faro); Açores e Madeira são regiões autónomas, sem distritos.
-      pergunta: "Quantos distritos tem Portugal continental?",
-      opcoes: ["18 *", "16", "20", "22"],
+      // Beja: 10 225 km², mais do que o Líbano.
+      pergunta: "Qual é o maior distrito de Portugal em área?",
+      dificuldade: 2,
+      opcoes: ["Beja *", "Évora", "Bragança", "Castelo Branco"],
     },
     {
-      // [alta] Nove ilhas em três grupos: ocidental (Flores, Corvo), central (Terceira, Graciosa, São Jorge, Pico, Faial) e oriental (São Miguel, Santa Maria).
-      pergunta: "Quantas ilhas tem o arquipélago dos Açores?",
-      opcoes: ["9 *", "7", "8", "11"],
+      // 17 km² e menos de 500 habitantes.
+      pergunta: "Qual é a ilha mais pequena dos Açores?",
+      dificuldade: 2,
+      opcoes: ["Corvo *", "Graciosa", "Santa Maria", "Flores"],
     },
     {
-      // [alta] A "Raia" luso-espanhola está praticamente fixa desde o Tratado de Alcanices (1297) — apontada como uma das fronteiras mais antigas da Europa.
-      pergunta: "Que fronteira europeia está praticamente inalterada desde 1297?",
-      opcoes: ["Portugal–Espanha *", "França–Espanha", "Suíça–Itália", "Dinamarca–Alemanha"],
+      // Assinado por D. Dinis e Fernando IV de Castela. Zamora (1143) reconheceu o reino; Tordesilhas (1494) dividiu o mundo.
+      pergunta: "A fronteira entre Portugal e Espanha é das mais antigas da Europa. Que tratado a fixou, em 1297?",
+      dificuldade: 2,
+      opcoes: ["Tratado de Alcanizes *", "Tratado de Tordesilhas", "Tratado de Zamora", "Tratado de Windsor"],
     },
     {
       // [alta] Rio de Onor (Bragança): a fronteira corta a aldeia ao meio — o lado espanhol chama-se Rihonor de Castilla; Barrancos é vila raiana mas não está dividida.
       pergunta: "Que aldeia de Bragança é atravessada pela fronteira com Espanha?",
+      dificuldade: 2,
       opcoes: ["Rio de Onor *", "Barrancos", "Miranda do Douro", "Castro Laboreiro"],
     },
     {
-      // [alta] Peneda-Gerês é o único com estatuto de Parque Nacional (desde 1971); Serra da Estrela, Arrábida e Douro Internacional são parques naturais.
-      pergunta: "Qual é o único parque nacional de Portugal?",
+      // Raça autóctone do Minho, pequena e robusta. O sorraia é do Ribatejo (a ratoeira).
+      pergunta: "Que raça de cavalos vive em liberdade no Parque Nacional da Peneda-Gerês?",
+      dificuldade: 2,
       imagem: "geres.jpg",
-      opcoes: ["Peneda-Gerês *", "Serra da Estrela", "Arrábida", "Douro Internacional"],
+      opcoes: ["Garrano *", "Lusitano", "Sorraia", "Puro-sangue árabe"],
+    },
+    {
+      // 1056 m de altitude.
+      pergunta: "Qual é a cidade mais alta de Portugal continental?",
+      dificuldade: 1,
+      opcoes: ["Guarda *", "Covilhã", "Bragança", "Vila Real"],
+    },
+    {
+      // Censos 2021: Lisboa 545 mil, Sintra 385 mil, Vila Nova de Gaia 304 mil, Porto 232 mil.
+      pergunta: "Depois de Lisboa, qual é o concelho com mais habitantes em Portugal?",
+      dificuldade: 3,
+      opcoes: ["Sintra *", "Porto", "Vila Nova de Gaia", "Cascais"],
+    },
+    {
+      // A cerca de 10 km do Cabo Carvoeiro.
+      pergunta: "O arquipélago das Berlengas fica ao largo de que cidade?",
+      dificuldade: 1,
+      opcoes: ["Peniche *", "Nazaré", "Sagres", "Setúbal"],
+    },
+    {
+      // Ficam mais perto das Canárias do que do Funchal, mas pertencem ao concelho do Funchal.
+      pergunta: "As ilhas Selvagens, o território mais a sul de Portugal, pertencem a que região?",
+      dificuldade: 2,
+      opcoes: ["Madeira *", "Açores", "Algarve", "Nenhuma: são espanholas"],
+    },
+    {
+      // Imagem: as lagoas Verde e Azul vistas do miradouro (sem legenda).
+      pergunta: "Em que ilha dos Açores fica esta lagoa, a das Sete Cidades?",
+      dificuldade: 1,
+      imagem: "portugal-sete-cidades.jpg",
+      opcoes: ["São Miguel *", "Terceira", "Pico", "Flores"],
     },
   ],
 }

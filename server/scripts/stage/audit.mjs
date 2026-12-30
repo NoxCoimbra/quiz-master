@@ -19,9 +19,10 @@ Object.assign(globalThis, {
 // Fases próprias de cada ronda, tiradas de server/src/rounds (as comuns juntam-se abaixo).
 const PLAY = { question: {}, reveal: { perTeam: [] } };
 const OWN = {
-  wheel: { wheel: {}, categoryPick: {}, ...PLAY }, dart: { ...PLAY, dart: {} }, bomb: { categoryPick: {}, ...PLAY, passPick: {} },
+  wheel: { wheel: {}, challenge: { step: 'mind', effect: { id: 'mind' } }, ...PLAY }, dart: { ...PLAY, dart: {} }, bomb: { categoryPick: {}, ...PLAY, passPick: {} },
   batoteiro: { ...PLAY, vote: {} }, theFloor: { duelPick: { state: 'pick' }, duel: {}, reveal: {} },
   highStakes: { stakePick: {}, ...PLAY }, pointThief: { categoryPick: {}, ...PLAY, stealPick: {} },
+  cofre: { ...PLAY, decision: { inside: [] } },
   fastFinger: { categoryPick: {}, ...PLAY }, ordering: { categoryPick: {}, ...PLAY }, reflex: { question: {} },
 };
 

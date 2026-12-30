@@ -3,10 +3,11 @@ module.exports = {
   categoria: "Sports",
   perguntas: [
     {
-      // The image is decorative — it doesn't give the answer away.
-      pergunta: "Which team won the first football World Cup, in 1930?",
+      // Montevideo, 30 July 1930: Uruguay 4-2 Argentina. Yugoslavia went out in the semi-finals. The image is decorative.
+      pergunta: "Uruguay won the first football World Cup, in 1930. Who did they beat in the final?",
+      dificuldade: 2,
       imagem: "taca-mundial.jpg",
-      opcoes: ["Uruguay *", "Brazil", "Italy", "Argentina"],
+      opcoes: ["Argentina *", "Brazil", "Italy", "Yugoslavia"],
     },
   ],
 }

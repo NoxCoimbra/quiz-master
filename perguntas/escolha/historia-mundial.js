@@ -6,55 +6,75 @@ module.exports = {
   categoria: "História",
   perguntas: [
     {
-      // [alta] D. Sebastião desapareceu em Alcácer Quibir (1578); distratores são batalhas portuguesas famosas (Aljubarrota 1385, Ourique 1139, Toro 1476).
-      pergunta: "Em que batalha desapareceu o rei D. Sebastião, em 1578?",
-      opcoes: ["Aljubarrota", "Alcácer Quibir *", "Ourique", "Toro"],
+      // Nasceu a 20/1/1554 e desapareceu a 4/8/1578.
+      pergunta: "Que idade tinha o rei D. Sebastião quando desapareceu em Alcácer Quibir, em 1578?",
+      dificuldade: 2,
+      opcoes: ["24 anos *", "17 anos", "33 anos", "45 anos"],
     },
     {
-      // [alta] Gavrilo Princip matou o arquiduque em Sarajevo a 28 de junho de 1914; distratores são capitais balcânicas/próximas reconhecíveis.
-      pergunta: "Em que cidade foi assassinado o arquiduque Francisco Fernando em 1914, dando início à Primeira Guerra Mundial?",
-      opcoes: ["Viena", "Belgrado", "Sarajevo *", "Budapeste"],
+      // Gavrilo Princip tinha 19 anos; a lei austro-húngara só permitia executar maiores de 20. Morreu na prisão em 1918.
+      pergunta: "O homem que matou o arquiduque Francisco Fernando em Sarajevo, em 1914, escapou à pena de morte. Porquê?",
+      dificuldade: 3,
+      opcoes: [
+        "Tinha 19 anos, menos do que a lei exigia *",
+        "Fugiu para a Sérvia",
+        "Foi dado como louco",
+        "Era cidadão russo",
+      ],
     },
     {
       // [alta] A Coreia do Norte invadiu o Sul a 25 de junho de 1950; 1953 é o ano do armistício, 1948 o da divisão formal.
       pergunta: "Em que ano começou a Guerra da Coreia?",
+      dificuldade: 3,
       opcoes: ["1948", "1950 *", "1953", "1955"],
     },
     {
-      // [alta] Constantinopla foi renomeada oficialmente Istambul em 1930; Ancara é a capital atual da Turquia, o que a torna o distrator tentador.
-      pergunta: "Constantinopla, conquistada pelos otomanos em 1453, é hoje que cidade?",
+      // Santa Sofia: igreja de 537 a 1453, mesquita, museu de 1935 a 2020 (a ratoeira) e de novo mesquita.
+      pergunta: "Este edifício de Istambul foi igreja durante nove séculos. Em que foi transformado em 2020?",
+      dificuldade: 2,
       imagem: "hagia-sophia.jpg",
-      opcoes: ["Ancara", "Istambul *", "Atenas", "Esmirna"],
+      opcoes: ["Numa mesquita *", "Num museu", "Numa catedral ortodoxa", "Numa biblioteca nacional"],
     },
     {
-      // [alta] Bartolomeu Dias dobrou o Cabo da Boa Esperança em 1488; distratores são navegadores portugueses famosos (Gama chegou à Índia em 1498).
-      pergunta: "Que navegador português foi o primeiro a dobrar o Cabo da Boa Esperança?",
-      opcoes: ["Vasco da Gama", "Fernão de Magalhães", "Bartolomeu Dias *", "Pedro Álvares Cabral"],
+      // D. João II terá trocado o nome para Boa Esperança (João de Barros). Bojador e Não são cabos da costa africana.
+      pergunta: "Bartolomeu Dias dobrou o Cabo da Boa Esperança em 1488. Que nome lhe deu ele, segundo a tradição?",
+      dificuldade: 2,
+      opcoes: ["Cabo das Tormentas *", "Cabo Não", "Cabo Bojador", "Cabo do Fim do Mundo"],
     },
     {
       // [alta] Barbarossa começou a 22 de junho de 1941; Valquíria (atentado a Hitler, filme com Tom Cruise) e Overlord (Dia D) são distratores reconhecíveis.
       pergunta: "Qual foi o nome de código da invasão alemã da União Soviética em 1941?",
+      dificuldade: 2,
       opcoes: ["Operação Barbarossa *", "Operação Valquíria", "Operação Overlord", "Operação Leão-Marinho"],
     },
     {
-      // [alta] A PIDE sucedeu à PVDE em 1945 e foi rebatizada DGS em 1969 — a sigla PIDE é a mais famosa e torna a pergunta palpitável.
-      pergunta: "Como se chamava a polícia política do Estado Novo entre 1945 e 1969?",
-      opcoes: ["PIDE *", "PVDE", "DGS", "Legião Portuguesa"],
+      // PVDE (1933) → PIDE (1945) → DGS (1969). O SIS só nasce em 1984.
+      pergunta: "Em 1969, com Marcelo Caetano, a PIDE mudou de nome. Como passou a chamar-se?",
+      dificuldade: 2,
+      opcoes: ["DGS *", "PVDE", "PSP", "SIS"],
     },
     {
-      // [alta] O Muro de Berlim caiu a 9 de novembro de 1989; 1991 (fim da URSS) é o distrator mais tentador. Verificado (Wikipedia/history.state.gov).
-      pergunta: "Em que ano caiu o Muro de Berlim?",
+      // A 9/11/1989 disse que as novas regras de viagem valiam 'imediatamente'. Krenz era o líder do partido; Honecker já tinha caído.
+      pergunta: "A queda do Muro de Berlim foi precipitada por um porta-voz que se atrapalhou numa conferência de imprensa. Quem?",
+      dificuldade: 3,
       imagem: "muro-berlim.jpg",
-      opcoes: ["1979", "1985", "1989 *", "1991"],
+      opcoes: ["Günter Schabowski *", "Erich Honecker", "Egon Krenz", "Helmut Kohl"],
     },
     {
-      // [alta] O golpe do 1.º de Dezembro de 1640 aclamou D. João IV; 1580 marca o início da União Ibérica e 1668 o reconhecimento espanhol.
-      pergunta: "Em que ano se deu a Restauração da Independência de Portugal, pondo fim ao domínio filipino?",
-      opcoes: ["1580", "1620", "1640 *", "1668"],
+      // O secretário de Estado foi defenestrado; a duquesa de Mântua, vice-rainha, foi apenas detida (a ratoeira).
+      pergunta: "No golpe de 1 de Dezembro de 1640, quem foi atirado de uma janela do Paço da Ribeira?",
+      dificuldade: 3,
+      opcoes: [
+        "Miguel de Vasconcelos *",
+        "A duquesa de Mântua",
+        "O conde-duque de Olivares",
+        "O cardeal D. Henrique",
+      ],
     },
     {
       // [alta] O ultimato de Lord Salisbury data de 11 de janeiro de 1890 e inspirou 'A Portuguesa'; 1885 é a Conferência de Berlim, 1908 o Regicídio.
       pergunta: "Em que ano o Ultimato Britânico obrigou Portugal a abandonar o Mapa Cor-de-Rosa?",
+      dificuldade: 3,
       opcoes: ["1885", "1890 *", "1898", "1908"],
     },
   ],

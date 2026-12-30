@@ -11,6 +11,7 @@ import path from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { io } from 'socket.io-client';
+import { tapAway, wheelMove } from './wheelBot.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = 3997;
@@ -20,7 +21,7 @@ const N = Number(process.argv[2]) || 8;
 
 const ROUNDS = [
   'fastFinger', 'ordering', 'chaoCai', 'pointThief',
-  'highStakes', 'dart', 'bomb', 'reflex', 'wheel', 'finalCountdown',
+  'highStakes', 'dart', 'bomb', 'reflex', 'cofre', 'finalCountdown', // a Roleta está desligada (gameConfig.js)
 ];
 
 const log = (...a) => console.log('  [fullgame]', ...a);
@@ -149,11 +150,26 @@ admin.on('round:phase', (p) => {
     if (spinner) setTimeout(() => spinner.socket.emit('player:pick', { kind: 'spin', value: true }), 200);
     return;
   }
+  if (p.phase === 'challenge') {
+    players.forEach((pl) => {
+      if (p.phaseData.step === 'taps') tapAway(pl.socket, p);
+      const move = wheelMove(p.phaseData, pl.teamId);
+      if (move) setTimeout(() => pl.socket.emit('player:pick', move), 200 + Math.random() * 500);
+    });
+    return;
+  }
   if (p.phase === 'media') return void setTimeout(() => display.emit('display:event', { name: 'mediaEnded' }), 400);
 
   if (p.phase === 'dart') {
     const thrower = players.find((x) => x.teamId === p.phaseData.throwerTeamId);
     if (thrower) setTimeout(() => thrower.socket.emit('player:buzz'), 400 + Math.random() * 1200);
+    return;
+  }
+
+  // O Cofre: quem ainda está dentro decide sair ou ficar
+  if (p.phase === 'decision') {
+    if (p.phaseData.done) return;
+    players.filter((pl) => p.phaseData.inside.includes(pl.teamId)).forEach((pl) => setTimeout(() => pl.socket.emit('player:pick', { kind: 'leave', value: Math.random() < 0.5 }), 100 + Math.random() * 400));
     return;
   }
 
@@ -201,7 +217,7 @@ admin.on('round:phase', (p) => {
   }
 
   if (p.phase === 'reveal') {
-    if (round !== 'chaoCai' && round !== 'finalCountdown') setTimeout(() => admin.emit('admin:next'), 250);
+    if (!['chaoCai', 'cofre', 'finalCountdown'].includes(round)) setTimeout(() => admin.emit('admin:next'), 250);
   }
 
   // scoreboard da ronda → admin:next dispara o round:ended (o finale termina o jogo sozinho)

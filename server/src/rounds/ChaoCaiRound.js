@@ -49,6 +49,12 @@ class ChaoCaiRound extends Round {
     return this.nextQuestion();
   }
 
+  // Sorteiam-se perguntas para o pior caso; as que sobram ficam para outro dia.
+  finish(extras) {
+    if (!this.finished) this.ctx.draw.release(this.questions.slice(this.qIndex + 1));
+    super.finish(extras);
+  }
+
   startWave() {
     this.wave += 1;
     this.questionNumber = this.wave; // o cabeçalho conta ondas, não perguntas

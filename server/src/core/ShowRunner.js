@@ -90,11 +90,19 @@ class ShowRunner {
   _presetPlaylist(id) {
     const preset = this.config.presets.find((p) => p.id === id);
     if (!preset) return null;
-    if (preset.rounds !== 'all') return preset.rounds;
-    return this._customPlaylist(this.game.config.rounds.map((r) => r.type));
+    if (preset.rounds !== 'all') return preset.rounds.filter((type) => this._playable().includes(type));
+    return this._customPlaylist(this._playable());
   }
 
-  // Vem da rede: só rondas do catálogo, sem repetições, com a final no fim.
+  // As rondas em jogo: as da config sem as desligadas (`disabled: true` em gameConfig.js).
+  // É o que os presets e o catálogo (Game.catalog) oferecem.
+  _playable() {
+    return this.game.config.rounds.filter((r) => !r.disabled).map((r) => r.type);
+  }
+
+  // Vem da rede: só rondas que existem, sem repetições, com a final no fim. Uma ronda
+  // desligada não é oferecida em lado nenhum, mas pedida pelo nome ainda arranca
+  // (ensaios de palco e testes da Roleta).
   _customPlaylist(rounds) {
     if (!Array.isArray(rounds)) return null;
     const known = this.game.config.rounds.map((r) => r.type);
@@ -153,7 +161,7 @@ class ShowRunner {
     if (!this.running) return;
     const { round, phase } = this.game;
     if (phase === 'intermission') {
-      this._arm(this.config.dwell.intermission, () => this._launch(this.show.index + 1));
+      this._arm(this._standingsMs(), () => this._launch(this.show.index + 1));
     } else if (round && !this.timers.hasPrefix('round:')) {
       this._arm(this._dwellFor(round), () => this._forceAhead());
     }
@@ -174,9 +182,15 @@ class ShowRunner {
       return voice.leadMs + opening + voice.rulesMs[round.type] + voice.marginMs;
     }
     if (round.phase === Phase.SCOREBOARD) {
-      return voice.outroLeadMs + voice.outroMs[round.type] + voice.tableMs + voice.outroMarginMs;
+      return voice.outroLeadMs + voice.outroMs[round.type] + voice.roundBestMs + voice.outroMarginMs;
     }
     return 0;
+  }
+
+  // A classificação revela-se equipa a equipa: com mais equipas, mais tempo.
+  _standingsMs() {
+    const { baseMs, perTeamMs } = this.config.dwell.intermission;
+    return baseMs + perTeamMs * this.game.state.teams.size;
   }
 
   _dwellFor(round) {
@@ -219,7 +233,8 @@ class ShowRunner {
 
   _resultByScore() {
     const finalLeaderboard = this.game.state.leaderboard();
-    return { winner: finalLeaderboard[0] || null, finalLeaderboard };
+    const winners = finalLeaderboard.filter((team) => team.score === finalLeaderboard[0].score);
+    return { winners, finalLeaderboard };
   }
 
   // ── leituras ───────────────────────────────────────────────────────

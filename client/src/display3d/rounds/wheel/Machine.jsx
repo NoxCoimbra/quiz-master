@@ -10,8 +10,7 @@ import { LEVER_X, SPIN_DONE_MS, TOWER, WHEEL, restAngle, spinAngle } from './lay
 const COLORS = THEME.rounds.wheel;
 const BULBS = 30;
 const ICONS = {
-  x2: '×2', stealFromLeader: '👑', lightning: '⚡', swapRandom: '🔄', rain: '💰',
-  chooseCategory: '🎯', secondChance: '✌️', tax: '🧾', allLoseUnlessCorrect: '💥', giftToLast: '🎁',
+  duel: '⚔️', taps: '🔥', hotSeat: '🪑', words: '💬', dare: '🎤', peek: '🙈', finger: '👉', mind: '🧠', swapRandom: '🔄', lightning: '⚡',
 };
 
 function paintFace(ctx, size, effects, winner) {

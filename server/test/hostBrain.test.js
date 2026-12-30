@@ -35,6 +35,10 @@ test('todas as falas que o código pode dizer existem no guião (e vice-versa)',
   for (let i = 0; i < 8; i++) used.add(`cor-${i}`);
   for (const r of gameConfig.rounds) used.add(`regras-${r.type}`).add(`fim-${r.type}`);
   for (const e of gameConfig.rounds.find((r) => r.type === 'wheel').effects) used.add(`roleta-${e.id}`);
+  // as da classificação escolhem-se na encenação (variant() dá -1 ou -2)
+  const staging = fs.readFileSync(path.join(ROOT, 'client/src/display3d/standings.js'), 'utf8');
+  for (const [, id] of staging.matchAll(/'(placar-[a-z-]+)'/g)) used.add(id);
+  for (const group of ['ronda', 'terceiro', 'segundo', 'primeiro']) used.delete(`placar-${group}`), used.add(`placar-${group}-1`).add(`placar-${group}-2`);
   for (const [, id] of src.matchAll(/'([a-z]+(?:-[a-z0-9]+)*)'/g)) if (known.has(id)) used.add(id);
 
   assert.deepEqual([...used].filter((id) => !known.has(id)), [], 'ditas mas fora do guião');
@@ -96,9 +100,42 @@ test('O Chão Cai e O Salto: a fala espera pela animação que mostra o resultad
   const { said, phase } = await setup();
   const perTeam = [{ teamId: 'a', inWave: true, fell: true }, { teamId: 'b', inWave: true, fell: true }];
   phase('chaoCai', 'reveal', { perTeam, waveOver: true, waveWinnerIds: [] });
-  phase('salto', 'reveal', { revealMs: 16000, perTeam: [{ teamId: 'a', answered: true, over: true }, { teamId: 'b', answered: true, exact: true }] });
+  phase('salto', 'reveal', { revealMs: 9000, perTeam: [{ teamId: 'a', answered: true, over: true }, { teamId: 'b', answered: true, exact: true }] });
   assert.deepEqual(said.map((s) => s[0]), ['chao-todos', 'salto-exato']);
-  assert.ok(said[0].delay > 2300 && said[1].delay > 14000);
+  assert.ok(said[0].delay > 2300 && said[1].delay > 9000 * 0.86);
+});
+
+test('O Cofre: a última pergunta, as jaulas e a revelação das decisões têm fala própria', async () => {
+  const { said, phase } = await setup();
+  const q = (extra) => phase('cofre', 'question', { question: { id: 'q' }, heist: 1, questionInHeist: 1, carried: 0, ...extra });
+  const inHeist = (teamId, caught) => ({ teamId, inHeist: true, answered: true, correct: !caught, caught });
+  q({});
+  phase('cofre', 'reveal', { perTeam: [inHeist('a', true), inHeist('b', true), { teamId: 'c', inHeist: false }] });
+  phase('cofre', 'decision', { inside: ['a', 'b'] });
+  phase('cofre', 'decision', { inside: ['a', 'b'], done: { leavers: [], stayers: ['a', 'b'] } });
+  phase('cofre', 'decision', { inside: ['a', 'b'], done: { leavers: [{ teamId: 'a' }, { teamId: 'b' }], stayers: [] } });
+  q({ last: true });
+  phase('cofre', 'reveal', { final: true, perTeam: [inHeist('a', false)], leavers: [{ teamId: 'a', share: 0 }] });
+  q({ heist: 2, carried: 45 });
+  assert.deepEqual(said.map((s) => s[0]), ['cofre-todos-apanhados', 'cofre-decidir', 'cofre-ninguem-sai', 'cofre-todos-saem', 'cofre-ultima', 'cofre-escapou', 'cofre-mesa']);
+  // fala depois de a jaula bater no chão e de as decisões aparecerem
+  assert.ok(said[0].delay > 2500 && said[2].delay > 900 && said[5].delay > 3600);
+});
+
+test('roleta: o fim de um desafio sem pergunta tem fala própria e quem não jogou não conta', async () => {
+  const { said, phase } = await setup();
+  const perTeam = [{ teamId: 'a', played: true, answered: true, correct: true }, { teamId: 'b', played: false }, { teamId: 'c', played: false }];
+  const reveal = (id, outcome, questionId = null) => phase('wheel', 'reveal', { effect: { id }, outcome, questionId, perTeam });
+  reveal('dare', { approved: true });
+  reveal('dare', { approved: false });
+  reveal('dare', { passed: true });
+  reveal('mind', { best: [] });
+  reveal('taps', { taps: {} });
+  reveal('duel', { winnerId: 'a' }, 'q');
+  assert.deepEqual(said.map((s) => s[0]), ['roleta-aprovado', 'roleta-chumbado', 'roleta-passou', 'roleta-diferentes', 'roleta-toques', 'roleta-duelo-fim']);
+  said.length = 0;
+  reveal('hotSeat', { success: true }, 'q');
+  assert.ok(!/^(so-um|vazio|ninguem)/.test(said[0]?.at(-1) || ''), 'a plateia não é gente que não respondeu');
 });
 
 test('O Que É Isto?: re-anunciar a mesma imagem não repete a abertura', async () => {
@@ -145,4 +182,31 @@ test('pausa: o que esperava pela animação continua de onde parou', async () =>
   assert.equal(waits[1].ms, 2000);
   waits[1].fn();
   assert.equal(fired, 1);
+});
+
+test('placar: fim da ronda, a frase e o nome de quem mais faturou, na mesma fila', async () => {
+  const named = teams.map((t, i) => ({ ...t, name: ['Os Bugs 🐛', 'Xutos', 'Zé'][i] }));
+  const { createHostBrain } = await load();
+  const said = [];
+  const state = { teams: named, game: { phase: 'round' }, show: { running: true }, answeredTeamIds: [], round: null };
+  const brain = createHostBrain({ say: (ids, opts) => said.push({ ids, opts }), stop() {}, getState: () => state, roundStart: () => ({ a: 0, b: 80, c: 80 }), random: () => 0 });
+  brain.handlers['round:phase']({ roundType: 'bomb', phase: 'scoreboard', phaseData: { leaderboard: named } });
+  const [outro, best] = said[0].ids;
+  assert.deepEqual([outro.id, best.id.replace(/-\d$/, ''), best.name], ['fim-bomb', 'placar-ronda', 'Os Bugs']);
+  assert.ok(best.nameAt > best.at);
+
+  brain.handlers['round:ended']({ summary: { roundType: 'bomb' } });
+  assert.deepEqual(said[1].ids.map((line) => line.name), ['Zé', 'Xutos', 'Os Bugs']);
+  assert.equal(said.length, 2, 'em espetáculo não há comentário a seguir');
+  state.show = null;
+  brain.handlers['round:ended']({ summary: { roundType: 'bomb' } });
+  assert.match(said.at(-1).ids[0], /^tabela/);
+});
+
+test('fim do jogo: diz quem ganhou; no empate diz todos e não fala da contagem que não houve', async () => {
+  const { said, on } = await setup();
+  on('game:ended', { endedBy: 'finalCountdown', winner: { teamId: 'a', name: 'Zé' }, winners: [{ teamId: 'a', name: 'Zé' }] });
+  on('game:ended', { winner: { teamId: 'a', name: 'Zé' }, winners: [{ teamId: 'a', name: 'Zé' }, { teamId: 'b', name: 'Xutos' }] });
+  assert.deepEqual([said[0][0], said[0][1].id, said[0][1].name], ['fim-finalCountdown', 'placar-campeao', 'Zé']);
+  assert.deepEqual([said[1][0].id, said[1][0].name], ['placar-campeoes', 'Zé e Xutos']);
 });

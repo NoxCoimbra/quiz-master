@@ -49,6 +49,7 @@ export function bindSocket() {
       lastQuestion: round?.lastQuestion || null,
       buzzQueue: round?.phaseData?.queueState || null,
       reflexFlash: null, // o par atual vem no phaseData
+      wheelTaps: null,
       reflexResult: null,
       drain: eliminated ? { scores: {}, frozen: [], ...get().drain, eliminatedAll: eliminated } : null,
     });
@@ -101,6 +102,7 @@ export function bindSocket() {
       answeredTeamIds: [],
       buzzQueue: payload.phaseData?.queueState || null,
       dartTarget: null, // novo alvo chega por dart:target
+      wheelTaps: null, // a contagem inicial vem no phaseData
     };
     // Os segredos (batoteiro/intérprete) só se limpam quando ARRANCA uma pergunta
     // nova — o evento privado chega logo a seguir a este PHASE. Se limpássemos em
@@ -111,7 +113,8 @@ export function bindSocket() {
     }
     // nova pergunta/fase de escolha: limpa o estado pessoal de resposta
     if (prev.you) {
-      if (payload.phase === Phase.QUESTION || payload.phase === Phase.STAKE_PICK) {
+      const deciding = payload.phase === Phase.DECISION && !payload.phaseData?.done; // O Cofre: sair ou ficar
+      if (payload.phase === Phase.QUESTION || payload.phase === Phase.STAKE_PICK || deciding) {
         next.you = { ...prev.you, answered: false, answer: null };
       }
     }
@@ -130,11 +133,6 @@ export function bindSocket() {
   socket.on(S2C.ANSWER_ACK, (ack) => {
     // ack de uma resposta à fase anterior: não pode bloquear a pergunta nova
     if (ack.phaseId && ack.phaseId !== get().round?.phaseId) return;
-    // retry (roleta "Duas chances"): a 1.ª errada foi perdoada — NÃO fica respondido
-    if (ack.retry) {
-      set({ answerRetryCue: { seq: ++cueSeq } });
-      return;
-    }
     if (ack.accepted) {
       const you = get().you;
       if (you) set({ you: { ...you, answered: true } });
@@ -187,6 +185,7 @@ export function bindSocket() {
   socket.on(S2C.REFLEX_FLASH, (payload) => set({ reflexFlash: payload, reflexResult: null }));
   socket.on(S2C.REFLEX_RESULT, (payload) => set({ reflexResult: payload }));
   socket.on(S2C.DART_TARGET, ({ targetTeamId }) => set({ dartTarget: targetTeamId }));
+  socket.on(S2C.WHEEL_TAPS, ({ taps }) => set({ wheelTaps: taps }));
   socket.on(S2C.BATOTEIRO_SECRET, (payload) => set({ batoteiroSecret: payload }));
   socket.on(S2C.INTERPRETE_SECRET, (payload) => set({ interpreteSecret: payload }));
 

@@ -2,8 +2,10 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { normalizeName } = require('../utils/ids');
+const { writeAtomic, readJson, DATA_DIR } = require('../utils/jsonFile');
 const { cleanName, cutName, NAME_MAX } = require('../utils/names');
 const { validateRecipe, defaultRecipe } = require('../players/recipe');
+const { isSound } = require('../players/sound');
 
 // O que sobrevive entre jogos: perfis e registo de jogos, em ficheiros JSON.
 //   <dir>/profiles.json      perfis
@@ -11,40 +13,13 @@ const { validateRecipe, defaultRecipe } = require('../players/recipe');
 //   <dir>/games/<id>.json    um ficheiro por jogo
 // Só se guardam FACTOS; as estatísticas são sempre calculadas a partir deles.
 
-const DEFAULT_DIR = path.join(__dirname, '../../data');
 const MAX_PROFILES = 200; // o link remoto é público: ninguém enche o disco
 const UUID = /^[0-9a-f-]{36}$/;
 
-// tmp + rename: uma falha de energia a meio nunca deixa um ficheiro truncado.
-function writeAtomic(file, data) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const tmp = `${file}.tmp`;
-  fs.writeFileSync(tmp, data);
-  fs.renameSync(tmp, file);
-}
-
-// Ficheiro ilegível: põe-se de lado (não se apaga) e o jogo arranca na mesma.
-function readJson(file) {
-  let raw;
-  try {
-    raw = fs.readFileSync(file, 'utf8');
-  } catch (err) {
-    if (err.code !== 'ENOENT') console.error(`⚠️  não foi possível ler ${file}:`, err.message);
-    return null;
-  }
-  try {
-    return JSON.parse(raw);
-  } catch {
-    console.error(`⚠️  ${file} está corrompido — guardado como .corrompido e ignorado`);
-    fs.renameSync(file, `${file}.corrompido`);
-    return null;
-  }
-}
-
 class ProfileStore {
-  constructor(dir = process.env.QUIZ_DATA_DIR || DEFAULT_DIR) {
+  constructor(dir = process.env.QUIZ_DATA_DIR || DATA_DIR) {
     this.dir = dir;
-    this.profiles = new Map(); // id -> { id, name, character, avatar: {mime, version} | null, createdAt }
+    this.profiles = new Map(); // id -> { id, name, character, soundId | null, avatar: {mime, version} | null, createdAt }
     this.games = new Map(); // id -> registo de jogo (ver MatchRecorder)
     this.version = 0; // muda a cada escrita: invalida estatísticas em cache
     this._load();
@@ -57,7 +32,12 @@ class ProfileStore {
     for (const p of saved) {
       // o catálogo de peças pode ter mudado desde que o perfil foi guardado
       const recipe = validateRecipe(p.character);
-      this.profiles.set(p.id, { ...p, name: this._freeName(p.name), character: recipe.ok ? recipe.recipe : defaultRecipe(p.id) });
+      this.profiles.set(p.id, {
+        ...p,
+        name: this._freeName(p.name),
+        character: recipe.ok ? recipe.recipe : defaultRecipe(p.id),
+        soundId: isSound(p.soundId) ? p.soundId : null,
+      });
     }
     const gamesDir = path.join(this.dir, 'games');
     const files = fs.existsSync(gamesDir) ? fs.readdirSync(gamesDir).filter((f) => f.endsWith('.json')) : [];
@@ -96,7 +76,7 @@ class ProfileStore {
     return this.list().find((p) => normalizeName(p.name) === norm) || null;
   }
 
-  create({ name, character, avatar }) {
+  create({ name, character, avatar, soundId }) {
     const clean = cleanName(name);
     if (!clean) return { ok: false, code: 'nome_vazio' };
     if (this.findByName(clean)) return { ok: false, code: 'perfil_existe' };
@@ -107,6 +87,7 @@ class ProfileStore {
       id,
       name: clean,
       character: recipe.ok ? recipe.recipe : defaultRecipe(id),
+      soundId: isSound(soundId) ? soundId : null,
       avatar: null,
       createdAt: Date.now(),
     };
@@ -116,11 +97,12 @@ class ProfileStore {
     return { ok: true, profile };
   }
 
-  // Personagem/foto novas escolhidas ao entrar com o perfil.
-  update(id, { character, avatar }) {
+  // Personagem, foto ou som novos, já validados.
+  update(id, { character, avatar, soundId }) {
     const profile = this.get(id);
     if (!profile) return;
     if (character) profile.character = character;
+    if (soundId) profile.soundId = soundId;
     if (avatar) this._writeAvatar(profile, avatar);
     this._saveProfiles();
   }

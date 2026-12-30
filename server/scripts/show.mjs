@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { io } from 'socket.io-client';
+import { tapAway, wheelMove } from './wheelBot.mjs';
 
 const PRESET = process.argv[2] || 'quick';
 const N = Number(process.argv[3]) || 6;
@@ -85,6 +86,11 @@ function phone(name) {
     if (phase === 'categoryPick' && mine(data.chooserTeamId) && data.options) pick('category', oneOf(data.options));
     if (phase === 'stakePick') pick('stake', oneOf([0, 1, 2, 3]), 2, 9);
     if (phase === 'wheel' && mine(data.spinnerTeamId) && !data.spun) pick('spin', true, 1, 5);
+    if (phase === 'challenge') {
+      if (data.step === 'taps') return tapAway(socket, round);
+      const move = wheelMove(data, me.teamId);
+      if (move) pick(move.kind, move.value, 2, data.step === 'dare' ? 20 : 9);
+    }
     if (phase === 'dart' && mine(data.throwerTeamId)) buzz(1, 5);
     if (phase === 'stealPick' && mine(data.thiefTeamId) && !data.done) pick('victim', oneOf(data.candidates).teamId);
     if (phase === 'vote' && data.candidates && !data.done) {
@@ -96,6 +102,8 @@ function phone(name) {
     if (phase === 'duelPick' && data.state === 'matchup' && !mine(data.challengerTeamId) && !mine(data.defenderTeamId)) {
       pick('bet', oneOf([data.challengerTeamId, data.defenderTeamId]), 1, 6);
     }
+    // O Cofre: quem está dentro decide em segredo; os medrosos saem mais vezes
+    if (phase === 'decision' && !data.done && data.inside.some(mine)) pick('leave', chance(0.45), 1, 7);
     if (phase === 'duel' && mine(data.duel.activeTeamId)) answer(oneOf([0, 1, 2, 3]), 2, 5);
     if (phase !== 'question') return;
 
@@ -116,6 +124,8 @@ function phone(name) {
     }
     if (roundType === 'bomb') return void (mine(data.holderTeamId) && answer(oneOf([0, 1, 2, 3]), 2, 7));
     if (roundType === 'interprete') return void (!mine(data.describerTeamId) && answer(oneOf([0, 1, 2, 3]), 8, 26));
+    if (roundType === 'cofre') return void (data.inside.some(mine) && answer(oneOf([0, 1, 2, 3]), 2, 11));
+    if (roundType === 'wheel') return void ((!data.playerIds || data.playerIds.some(mine)) && answer(oneOf([0, 1, 2, 3]), 2, 12));
     if (data.kind === 'numeric') return answer(data.question.min + Math.random() * (data.question.max - data.question.min), 7, 24);
     if (data.kind === 'ordering') return answer([0, 1, 2, 3].sort(() => Math.random() - 0.5), 12, 32);
     if (data.kind === 'boolean') return answer(chance(0.5), 2, 7);
@@ -168,7 +178,11 @@ admin.on('round:started', ({ type }) => {
   rounds.push({ type, startedAt: Date.now(), phases: new Map() });
   current = null;
 });
-admin.on('round:phase', ({ phase }) => enter(phase));
+// na roleta vê-se que desafio saiu e quanto durou cada passo
+admin.on('round:phase', ({ phase, roundType, phaseData }) => {
+  const detail = roundType === 'wheel' && (phase === 'challenge' ? phaseData.step : phase === 'reveal' && phaseData.effect.id);
+  enter(detail ? `${phase}(${detail})` : phase);
+});
 admin.on('round:ended', () => enter('intermission'));
 const ended = new Promise((resolve) => admin.once('game:ended', resolve));
 

@@ -26,7 +26,8 @@ function frozenAt() {
   if (!hold) return null;
   hold.until ??= Date.now() + RESYNC_MS;
   if (round === hold.round && Date.now() < hold.until) return hold.at;
-  if (seen && seen.phaseId === round?.phaseId) seen.start += serverNow() - hold.at;
+  // sem ronda, o que está em cena é uma fase inventada pela TV (a classificação)
+  if (seen && (!round || seen.phaseId === round.phaseId)) seen.start += serverNow() - hold.at;
   hold = null;
   return null;
 }
@@ -41,7 +42,11 @@ export function phaseElapsedMs(round) {
   const now = stageNow();
   if (round.deadline && round.durationMs) return Math.max(0, round.durationMs - (round.deadline - now));
   if (round.startedAt) return Math.max(0, now - round.startedAt);
-  if (seen?.phaseId !== round.phaseId) seen = { phaseId: round.phaseId, start: round.serverTime || now };
+  const { clockOffset } = useStore.getState();
+  if (seen?.phaseId !== round.phaseId) seen = { phaseId: round.phaseId, start: round.serverTime || now, clockOffset };
+  // cada mensagem do servidor afina o relógio: o que já passou não muda com isso
+  seen.start += clockOffset - seen.clockOffset;
+  seen.clockOffset = clockOffset;
   return Math.max(0, now - seen.start);
 }
 

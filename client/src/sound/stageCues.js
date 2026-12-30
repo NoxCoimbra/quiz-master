@@ -1,7 +1,10 @@
 // Que efeitos tocam, e quando, em cada animação da TV: [[ms desde o início da
 // fase, cue], …]. Função pura do anúncio da fase; quem agenda (e pára na pausa)
 // é o useSoundCues. Os tempos são cópias dos palcos em display3d/rounds — o
-// teste server/test/stageCues.test.js falha se deixarem de bater certo.
+// teste server/test/stageCues.test.js falha se deixarem de bater certo. O Salto não
+// precisa de cópia: usa o mesmo guião que o palco (salto/timeline.js).
+import { BEAT, planReveal } from '../display3d/rounds/salto/timeline.js';
+
 export const T = {
   chaoCai: { run: 120, rumble: 1950, drop: 2500, told: 2750, cheer: 3000, launch: 200, air: 950 },
   cadeia: { letGo: 260, land: 750, snap: 1500, fall: 1700, timeoutFall: 350, close: 700 },
@@ -11,12 +14,12 @@ export const T = {
   batoteiro: { arrowEvery: 380, arrow: 520, hunt: 2200 },
   interprete: { verdict: 900 },
   wheel: { spin: 4500, base: 500, effect: 1700 },
-  salto: { windup: 0.08, land: 0.42, fogStart: 0.5, fogEnd: 0.8, hang: 0.06, result: 0.9 },
-  bomb: { header: 250, received: 1050, landed: 950 },
+  bomb: { release: 520, caught: 1100, landed: 950 },
+  cofre: { verdict: 700, gain: 1200, alarm: 1700, cage: 2150, cageFall: 350, toss: 2750, flight: 650, finalExit: 3600, show: 900, exit: 1700, share: 3400 },
 };
 
 // Pontos que se ouvem no momento da animação e não quando o servidor os soma.
-const STAGED_SCORES = /^(chaoCai|salto|ordering|wheel|interprete|cadeia|dart:eliminado|theFloor:aposta|batoteiro:(apanhado|escapou))/;
+const STAGED_SCORES = /^(chaoCai|cofre|salto|ordering|wheel|interprete|cadeia|dart:eliminado|theFloor:aposta|batoteiro:(apanhado|escapou))/;
 export const isStagedScore = (reason) => STAGED_SCORES.test(reason);
 
 // Quando cai a máscara do batoteiro, a partir do fim da votação.
@@ -46,22 +49,17 @@ function cadeia({ lastMove, reason }) {
   return [...played, [t.snap, 'snap'], [t.snap, 'wrong'], [t.fall, 'fall']];
 }
 
-function salto({ perTeam = [], revealMs = 0, min, max }) {
-  const t = T.salto;
-  const jumpers = perTeam.filter((p) => p.answered);
-  if (!jumpers.length) return [[0, 'wrong']];
-  const cues = [[t.windup * revealMs, 'jump']];
-  for (const p of jumpers) {
-    const far = max > min ? Math.min(1, Math.max(0, (p.guess - min) / (max - min))) : 0;
-    cues.push([(t.windup + (t.land - t.windup) * (0.5 + 0.5 * far)) * revealMs, 'thud']);
-    if (p.over) {
-      // o nevoeiro vai de 0,35 a 26 m e destapa meio metro à frente (salto/model.js)
-      const seen = t.fogStart + (t.fogEnd - t.fogStart) * Math.min(1, (far * 22 + 0.15) / 25.65);
-      cues.push([(seen + t.hang) * revealMs, 'fall']);
-    }
-  }
-  cues.push([t.result * revealMs, verdict(perTeam)]);
-  return cues;
+function salto(data) {
+  const { perTeam = [], revealMs = 0, answer, max } = data;
+  const jumps = Object.values(planReveal(data).jumps);
+  const cues = jumps.flatMap((jump) => [
+    [jump.takeOff * revealMs, 'jump'],
+    [jump.landAt * revealMs, 'thud'],
+    ...(jump.over ? [[jump.dropAt * revealMs, 'fall']] : []),
+  ]);
+  // a ponte a desfazer-se e, no fim, a travar no número certo
+  if (answer < max) cues.push([BEAT.breakStart * revealMs, 'rumble'], ...[0.08, 0.16, 0.24].map((at) => [(BEAT.breakStart + at) * revealMs, 'plank']));
+  return [...cues, [BEAT.breakEnd * revealMs, 'reveal'], [BEAT.result * revealMs, verdict(perTeam)]];
 }
 
 function dart({ dartResult }) {
@@ -96,7 +94,34 @@ function wheelTicks() {
   return Array.from({ length: pins }, (_, i) => [Math.round(T.wheel.spin * (1 - Math.cbrt(1 - i / pins))), 'wheel']);
 }
 
+// O Cofre: quem sai corre com o saco e só cá fora recebe a parte da mesa. `exit` = ms
+// em que arrancam (depende de ser a última pergunta ou uma revelação de decisões).
+function cofreExit(leavers = [], exit) {
+  if (!leavers.length) return [];
+  const t = T.cofre;
+  const share = exit + t.share - t.exit;
+  return [[exit, 'steps'], ...(leavers.some((l) => l.share > 0) ? [[share, 'whoosh']] : []), [share + t.flight, 'correct']];
+}
+
+function cofre({ perTeam = [], leavers }) {
+  const t = T.cofre;
+  const caught = perTeam.filter((p) => p.caught);
+  const cues = [[t.verdict, 'reveal']];
+  if (perTeam.some((p) => p.gained > 0)) cues.push([t.gain, 'correct']);
+  if (caught.length) cues.push([t.alarm, 'wrong'], [t.cage + t.cageFall, 'clank']);
+  if (caught.some((p) => p.dropped > 0)) cues.push([t.toss, 'whoosh'], [t.toss + t.flight, 'thud']);
+  return [...cues, ...cofreExit(leavers, t.finalExit)];
+}
+
+// As decisões revelam-se todas ao mesmo tempo; se ninguém sai, só o estalido.
+function cofreDecision({ done }) {
+  if (!done) return [];
+  const t = T.cofre;
+  return [[t.show, 'reveal'], ...(done.leavers.length ? cofreExit(done.leavers, t.exit) : [[t.show + 200, 'lockin']])];
+}
+
 const REVEALS = {
+  cofre,
   chaoCai,
   cadeia,
   salto,
@@ -106,7 +131,7 @@ const REVEALS = {
   interprete: ({ perTeam }) => [[350, 'reveal'], [T.interprete.verdict, verdict(perTeam)]],
   wheel: ({ perTeam, effectLog = [] }) => {
     const cues = [[0, 'reveal'], [T.wheel.base, verdict(perTeam)]];
-    if (effectLog.some((e) => e.effect !== 'base')) cues.push([T.wheel.effect, 'steal']);
+    if (effectLog.some((e) => e.effect === 'swapRandom')) cues.push([T.wheel.effect, 'steal']);
     return cues;
   },
   bomb: () => [[T.bomb.landed, 'thud']], // a explosão tem evento próprio
@@ -124,11 +149,15 @@ export function stageCues({ phase, roundType, phaseData = {} }) {
       return [];
     case 'vote':
       return vote(phaseData);
+    case 'decision':
+      return cofreDecision(phaseData);
     case 'passPick':
-      return [[T.bomb.header, 'bombPass'], [T.bomb.received, 'thud']];
+      return [[T.bomb.release, 'bombPass'], [T.bomb.caught, 'thud']];
     case 'wheel':
       if (phaseData.landed) return [[0, 'reveal']];
       return phaseData.spun ? [[0, 'lever'], ...wheelTicks()] : [];
+    case 'challenge': // passos dos desafios da roleta: a apitadela da corrida, o palco do desafio físico
+      return [[0, { taps: 'roundStart', dare: 'reveal', bet: 'whoosh', judge: 'reveal' }[phaseData.step] || 'lockin']];
     default:
       return [];
   }

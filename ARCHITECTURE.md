@@ -54,11 +54,21 @@ O que sobrevive entre jogos, em `server/data/` (fora do git; `QUIZ_DATA_DIR` mud
   é registado na consola e nunca interrompe o jogo.
 - **`stats.js` / `achievements.js`**: funções puras sobre os jogos guardados. Mudar uma
   regra ou juntar uma conquista recalcula o passado inteiro.
+- **`questions/history.js`** (`question-history.json`): que perguntas e temas já saíram e em
+  que jogo. O sorteio tira primeiro as nunca vistas, depois as vistas há mais tempo; os temas
+  oferecidos seguem a mesma ideia. Só ordena, nunca exclui. Apagar o ficheiro recomeça do zero.
 - **`api.js`**: leitura (`/api/profiles`, `/api/records`). Escreve-se só por socket.
 
 Só um jogo que chega ao fim da Contagem Final conta para vitórias; as respostas e
 rondas contam sempre. Jogos só com convidados não são guardados.
 Páginas: `/records` e `/records/:id`.
+
+### Som da equipa
+`team.soundId`, um dos ids de `shared/sounds/team.json` (validado em `src/players/sound.js`).
+Escolhe-se ao entrar ou no lobby (`player:setSound`) e guarda-se no perfil. Nunca há dois iguais no
+mesmo jogo: fica quem chegou primeiro (mesmo que caia), e os outros recebem um livre. Se o som do
+perfil estiver ocupado hoje, o perfil não muda.
+Os mp3 saem de `scripts/gerar-sons-equipas.py`, todos com o mesmo volume.
 
 ### Inputs atrasados e quedas
 - **`phaseId`**: cada `round:phase` traz um id único e os inputs devolvem-no. Uma
@@ -66,6 +76,7 @@ Páginas: `/records` e `/records/:id`.
   rondas, anunciar fases só por `setPhase`/`emitPhase`.
 - **"Já responderam todos?"**: usar `waitingFor(map)`, que compara equipas e ignora
   as desligadas; nunca comparar contagens.
+- **Empates**: `game:ended` leva `winners` (todos os do topo); `winner` é só o primeiro. No cliente, `state/winners.js`.
 - **Dar a vez**: usar `presentTeams()`/`drawInTurn()`, para não calhar a quem caiu.
 - **Pausa**: recusa inputs; `ctx.now()` é tempo de jogo (para na pausa) e
   `ctx.wallNow()` é hora real.
@@ -144,14 +155,41 @@ Adicionar uma ronda = criar `src/rounds/XRound.js`, registá-la em
 - Entre o estúdio e um palco de ronda passa uma cortina (`useStageSwap`): o palco
   antigo fica montado até ela fechar, e só abre com o novo já desenhado.
 - O modo clássico (2D) só com `?mode=classic` (não é lembrado) ou sem WebGL2.
+- `standings.js` é o guião no tempo do placar e da classificação (quem sobe, quando, e o que o
+  apresentador diz): desenham-no `Podiums`/`useShowDirector` e diz-o `hostBrain`. O tempo que o
+  servidor lhe dá está em `showConfig.dwell`; `server/test/standings.test.js` avisa se não chegar.
+  Para o filmar: `node server/scripts/stage/standings.mjs <pasta> 8` (`VOZ=1` escreve o que se ouve).
+- O apresentador anda a pé de marca em marca; o que faz parado ou a falar sai de
+  `presenters/acting.js`. Não dança: dançar é só do primeiro lugar (`standingsMoods` em `players/moods.js`).
 - `locomotion.jsx` é o único sítio das cenas comuns que diz às personagens que andam.
+
+**Roleta da Sorte**: `WheelRound.js` trata do que é comum (girar, passos com prazo, perguntas,
+pontos, REVEAL) e `rounds/wheel/challenges.js` do que se faz em cada fatia. Um passo é a fase
+`challenge` com `phaseData.step`; `openStep` recolhe uma entrada por equipa e fecha-se quando já não
+falta ninguém ligado ou no fim do prazo. Fatia nova = entrada em `effects` (`gameConfig.js` + `.en.js`),
+desafio em `challenges.js`, textos da TV em `client/src/display/wheelParts.jsx`, ecrã do telemóvel em
+`play/controls/WheelChallengeControls.jsx` e fala `roleta-<id>` no guião. Desafios físicos e perguntas
+de opinião: `config/wheelPrompts.js`.
+
+**O Cofre** (`cofre`): `CofreRound.js` conduz os assaltos (pergunta → reveal → fase `decision` →
+revelação das decisões, com `phaseData.done`); as contas (limite de perguntas, dificuldade de cada
+pergunta, divisão da mesa) estão em `rounds/cofre/rules.js`, sem estado. A decisão chega por
+`player:pick { kind: 'leave', value: true|false }` e só se anuncia QUEM decidiu (`S2C.ANSWERED`).
+Os pontos afinam-se com `node server/scripts/simCofre.js [jogos] [valores]`, que joga a ronda a sério.
+
+**Ronda desligada**: `disabled: true` na ronda em `gameConfig.js` tira-a do painel (`Game.catalog`),
+das listas do espetáculo (`ShowRunner`) e da maratona; o código, os testes e uma lista à medida que a
+peça pelo nome continuam a funcionar. É o caso da Roleta da Sorte.
+
+**Dificuldade das perguntas**: `dificuldade: 1|2|3` (opcional, 2 se faltar) em cada pergunta de
+`perguntas/`; o sorteio aceita `difficulty` (`questions/index.js`). Não entra no id da pergunta.
 
 `O Chão Cai` (`chaoCai`) é a ronda de referência com as três camadas.
 Para ver uma cena sem montar uma festa: `node server/scripts/stage/<ronda>.mjs [animated|classic]`
 tira fotografias de cada fase (precisa de `npm run build`). `show.mjs` fotografa as
 fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada fase.
 
-## As 16 rondas
+## As 17 rondas
 
 | Ronda | Mecânica |
 |---|---|
@@ -159,9 +197,10 @@ fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada f
 | Ordena Lá Isso | ordenar 4 itens; crédito parcial + bónus se perfeito |
 | O Chão Cai | verdadeiro/falso por ondas; o lado errado cai e quem cai fica de fora até à onda seguinte |
 | O Que É Isto? | imagem em grande plano extremo que vai recuando; buzz para responder sozinho — quanto mais cedo, mais vale |
-| Roleta da Sorte | roleta de efeitos + pergunta que os resolve |
+| Roleta da Sorte *(desligada)* | 4 giros, 4 desafios diferentes de 10: duelo, corrida de toques, cadeira quente, desafio físico votado pela sala… |
+| O Cofre | 2 assaltos; cada certa enche o saco e vale mais do que a anterior; errar deixa o saco na mesa; depois de cada pergunta decide-se em segredo sair (guardar o saco e repartir a mesa) ou ficar |
 | Apostas Altas | aposta secreta antes da pergunta; certa ganha, errada perde |
-| O Salto | resposta numérica; ganha quem ficar mais perto SEM passar — o palpite é o comprimento do salto |
+| O Salto | resposta numérica; cada equipa salta para o seu número numa ponte de min a max, que se parte no número certo: ganha o mais perto SEM passar, quem passou cai |
 | Lança o Dardo | 2 vidas cada; o 1.º a acertar lança um dardo num alvo em movimento |
 | O Batoteiro | uma equipa recebe a resposta às escondidas; depois vota-se em quem foi |
 | Palavras Proibidas | uma equipa descreve em voz alta sem dizer as palavras proibidas |
@@ -180,12 +219,19 @@ Conteúdo (pt-PT) em `server/src/questions/banks/`. O arranque valida schema +
 oferta vs procura + existência dos media (`validate.js`) e falha se algo faltar.
 
 ## Som (só na TV)
-- `sound/SoundManager.js` — canais (música, fundo, efeitos, voz), campainhas e volumes.
+- `sound/SoundManager.js` — canais (música, fundo, efeitos, voz), sons das equipas e volumes.
+- `sound/teamSounds.js` — o som que cada equipa escolheu: `TEAM_SOUND_RULES` diz, ronda a ronda,
+  quando a TV o pode tocar. **Só quando já se vê no ecrã quem foi**; senão, som neutro (no Batoteiro,
+  sempre). Uma ronda nova tem de lá estar (`server/test/teamSound.test.js`). A fila que evita o
+  barulho de 8 respostas juntas também está aqui.
 - `sound/useSoundCues.js` — evento do servidor → efeito; `bedFor` escolhe a música de fundo.
 - `sound/hostBrain.js` — decide o que o apresentador diz (puro, testado em Node);
   `useHost.js` decide se cabe (prioridades e silêncios). Só existe em português.
+- `sound/nameSpeaker.js` — diz os nomes das equipas com a voz pt do browser da TV (as frases à volta
+  são gravadas). É a peça a trocar por outro motor; sem voz portuguesa, o nome fica só no balão.
 - `sound/stageCues.js` — efeitos sincronizados com as animações 3D. Se mudares os tempos de
-  um palco, `server/test/stageCues.test.js` avisa para atualizar aqui.
+  um palco, `server/test/stageCues.test.js` avisa para atualizar aqui. O Salto não tem cópia:
+  som, TV (3D e clássica) e telemóvel leem o mesmo guião (`display3d/rounds/salto/timeline.js`).
 - `sound/useHostSpeaking.js` — hook: há voz a sair agora? (para a boca do apresentador 3D).
 - Origem e licença de todos os sons: `CREDITS.md`.
 

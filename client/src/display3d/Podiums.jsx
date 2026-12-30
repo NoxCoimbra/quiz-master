@@ -3,9 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import { Billboard, RoundedBox } from '@react-three/drei';
 import { Color, DoubleSide, MathUtils } from 'three';
 import { useAnimatedNumber } from '../hooks/useAnimatedNumber';
+import { phaseElapsedMs } from '../state/stageClock';
 import { t } from '../i18n';
-import { NameTag } from './rounds/shared';
+import { NameTag, smooth } from './rounds/shared';
 import { MAX_RISE } from './formation';
+import { valueAt } from './standings';
 import { MovingCharacter, walkTo } from './locomotion';
 import { makeMotion } from './players/cast';
 import { turnTo } from './rounds/travel';
@@ -178,8 +180,32 @@ function nameLines(name) {
   return best.lines;
 }
 
-function FrontPanel({ team, score: target, slow, color, off, faded }) {
-  const score = useAnimatedNumber(target, { durationMs: slow ? 1500 : 600 });
+// Nas cenas de pontos o número acompanha a altura do pódio, pelo mesmo traço.
+const COUNT_EVERY = 0.07; // s entre mudanças: cada uma repinta o painel
+function useTrackedNumber(track, clockRound) {
+  const [shown, setShown] = useState(null);
+  const at = useRef(0);
+  useFrame(({ clock }) => {
+    if (!track) return;
+    const ms = phaseElapsedMs(clockRound);
+    const next = Math.round(valueAt(track.values, ms, track.soft));
+    const settled = ms >= track.values[track.values.length - 1][0];
+    if (next === shown || (!settled && clock.elapsedTime - at.current < COUNT_EVERY)) return;
+    at.current = clock.elapsedTime;
+    setShown(next);
+  });
+  return track ? shown ?? Math.round(track.values[0][1]) : null;
+}
+
+const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+const GAIN_COLOR = { up: '#5dff97', down: '#ff6b6b' };
+
+function FrontPanel({ team, score: target, track, clockRound, color, off, faded }) {
+  const animated = useAnimatedNumber(target);
+  const tracked = useTrackedNumber(track, clockRound);
+  const score = tracked ?? animated;
+  const text = tracked !== null && track.signed ? signed(score) : String(score);
+  const ink = tracked !== null && track.signed && score !== 0 ? GAIN_COLOR[score > 0 ? 'up' : 'down'] : THEME.podium.score;
   const draw = useCallback(
     (ctx, w, h) => {
       ctx.fillStyle = THEME.podium.screen;
@@ -195,10 +221,12 @@ function FrontPanel({ team, score: target, slow, color, off, faded }) {
         fitText(ctx, line, { x: w / 2, y, maxWidth: w - 24, size: lines.length === 1 ? 92 : 74, font: '"Nunito"', weight: '900' });
       });
       ctx.shadowBlur = 0;
-      ctx.fillStyle = off ? THEME.podium.offText : THEME.podium.score;
-      fitText(ctx, off ? t('DESLIGADO', 'OFFLINE') : String(score), { x: w / 2, y: h * 0.72, maxWidth: w - 40, size: off ? 72 : 170 });
+      // caiu a meio: os pontos dela continuam a contar
+      const away = off && !track;
+      ctx.fillStyle = off ? THEME.podium.offText : ink;
+      fitText(ctx, away ? t('DESLIGADO', 'OFFLINE') : text, { x: w / 2, y: h * 0.72, maxWidth: w - 40, size: away ? 72 : 170 });
     },
-    [team.name, color, off, score]
+    [team.name, color, off, text, ink, track]
   );
   const texture = useCanvasTexture(512, 384, draw);
   return (
@@ -209,8 +237,10 @@ function FrontPanel({ team, score: target, slow, color, off, faded }) {
   );
 }
 
-// Lugar na classificação: medalha pregada ao canto do pódio.
-function RankMedal({ rank }) {
+// Lugar na classificação: medalha que salta para o canto do pódio.
+function RankMedal({ rank, reducedMotion }) {
+  const mesh = useRef(null);
+  const age = useRef(0);
   const draw = useCallback(
     (ctx, w) => {
       ctx.fillStyle = THEME.medal[Math.min(rank, THEME.medal.length) - 1];
@@ -221,14 +251,19 @@ function RankMedal({ rank }) {
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = rank > 3 ? '#ffffff' : THEME.badge.dark;
-      fitText(ctx, `${rank}º`, { x: w / 2, y: w * 0.54, maxWidth: w * 0.72, size: w * 0.52 });
+      fitText(ctx, t(`${rank}º`, String(rank)), { x: w / 2, y: w * 0.54, maxWidth: w * 0.72, size: w * 0.52 });
     },
     [rank]
   );
-  const texture = useCanvasTexture(160, 160, draw);
+  const texture = useCanvasTexture(192, 192, draw);
+  useFrame((_, delta) => {
+    age.current += Math.min(delta, 0.1);
+    const u = reducedMotion ? 1 : smooth(age.current / 0.35);
+    mesh.current.scale.setScalar(Math.max(0.01, u * (1 + 0.9 * Math.sin(u * Math.PI))));
+  });
   return (
-    <mesh position={[0.56, 1.24, 0.39]}>
-      <planeGeometry args={[0.5, 0.5]} />
+    <mesh ref={mesh} position={[0.5, 1.27, 0.39]}>
+      <planeGeometry args={[0.66, 0.66]} />
       <meshBasicMaterial map={texture} transparent toneMapped={false} />
     </mesh>
   );
@@ -256,7 +291,7 @@ function Crown() {
   );
 }
 
-function TeamActor({ team, index, slot, state, finale, entrance, score, slow, quiet, rise, rank, gain, crown, reducedMotion }) {
+function TeamActor({ team, index, slot, state, finale, entrance, score, track, clockRound, quiet, rise: restRise, rank, crown, reducedMotion }) {
   const root = useRef(null);
   const furniture = useRef(null);
   const lift = useRef(null);
@@ -281,6 +316,7 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
     const time = clock.elapsedTime;
     const ease = (speed) => (reducedMotion ? 1 : 1 - Math.exp(-speed * delta));
     const [x, y, z] = slot.position;
+    const rise = track ? valueAt(track.rises, phaseElapsedMs(clockRound), track.soft) * MAX_RISE : restRise;
     if (!live.current) {
       // no lobby entra-se a pé, vindo de fora do plano; nas outras cenas já se lá está
       const walkIn = entrance && !reducedMotion;
@@ -288,7 +324,7 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
       live.current = {
         x: walkIn ? side * (9.5 + index * 0.7) : x, y: walkIn ? 0 : y, z: walkIn ? 3.4 : z,
         turn: slot.rotationY, size: slot.size || 1,
-        deck: slot.bare || walkIn ? SUNK : 0, scale: goalScale, rise: walkIn ? 0 : rise, bare: slot.bare || walkIn ? 1 : 0, key: null, from: null, trip: null, spent: 0, face: slot.rotationY,
+        deck: slot.bare || walkIn ? SUNK : 0, scale: goalScale, rise: walkIn ? 0 : rise, bare: slot.bare || walkIn ? 1 : 0, over: 0, key: null, from: null, trip: null, spent: 0, face: slot.rotationY,
       };
     }
     const now = live.current;
@@ -319,6 +355,8 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
     // a trocar de lugar na classificação: quem sobe passa pela frente
     const overtaking = !slot.bare && !pose && walking && total > 1 && x < now.from.x ? Math.sin(along * Math.PI) * 1.5 : 0;
 
+    now.over += (overtaking - now.over) * ease(12);
+
     now.size += ((slot.size || 1) - now.size) * ease(5);
     now.turn += (slot.rotationY - now.turn) * ease(5);
     now.scale += (goalScale - now.scale) * ease(5);
@@ -327,9 +365,9 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
     now.bare += (standing - now.bare) * ease(6);
     if (Math.abs(standing - now.bare) < 0.004) now.bare = standing;
     now.deck = SUNK * now.bare;
-    now.rise += ((standing ? 0 : rise) - now.rise) * ease(3.2);
+    now.rise += ((standing ? 0 : rise) - now.rise) * ease(track ? 14 : 3.2);
 
-    root.current.position.set(now.x, now.y, now.z + overtaking);
+    root.current.position.set(now.x, now.y, now.z + now.over);
     root.current.scale.setScalar(now.size);
     root.current.rotation.y = now.turn * (1 - now.bare);
     furniture.current.position.y = now.deck;
@@ -383,7 +421,6 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
           {slot.bare && <NameTag team={team} y={3.02} width={1.6} dimmed={off} />}
         </group>
         {crown && <Crown />}
-        {!!gain && <DeltaFlyer key={gain} delta={gain} />}
         {!!state.delta && !quiet && <DeltaFlyer delta={state.delta} />}
       </group>
       <group ref={furniture}>
@@ -398,11 +435,11 @@ function TeamActor({ team, index, slot, state, finale, entrance, score, slow, qu
               <meshStandardMaterial color={off ? THEME.podium.offBody : color} roughness={0.45} />
             </mesh>
           )}
-          {rank ? <RankMedal rank={rank} /> : !NO_BADGE.has(state.status) && <StatusBadge status={state.status} label={state.label} />}
+          {rank ? <RankMedal key={rank} rank={rank} reducedMotion={reducedMotion} /> : !NO_BADGE.has(state.status) && <StatusBadge status={state.status} label={state.label} />}
           <RoundedBox args={[1.3, 1.1, 0.62]} radius={0.07} smoothness={3} position={[0, 0.55, 0]}>
             <meshStandardMaterial color={THEME.podium.body} roughness={0.55} metalness={0.05} />
           </RoundedBox>
-          <FrontPanel team={team} score={score} slow={slow} color={color} off={off} faded={faded} />
+          <FrontPanel team={team} score={score} track={track} clockRound={clockRound} color={color} off={off} faded={faded} />
           <mesh position={[0, 0.045, 0.02]}>
             <boxGeometry args={[1.36, 0.07, 0.68]} />
             <meshBasicMaterial ref={strip} color={color} transparent toneMapped={false} />
@@ -423,10 +460,9 @@ function Riser({ of, children }) {
   return <group ref={group}>{children}</group>;
 }
 
-// `show` traz do realizador: slots, states, standings { scores, rises, ranks,
-// gains, leaderId } e finale ('winner' | 'draw' | undefined). `quiet` = os pontos
+// `show` traz do realizador: slots, states, standings (standingsFor) e finale ('winner' | 'draw' | undefined). `quiet` = os pontos
 // da pergunta já se leem noutro lado (nos cofres das Apostas).
-export function Podiums({ teams, slots, states, standings, finale, entrance, quiet, reducedMotion }) {
+export function Podiums({ teams, slots, states, standings, clockRound, finale, entrance, quiet, reducedMotion }) {
   return teams.map((team, i) => {
     const id = team.teamId;
     if (!slots[id]) return null;
@@ -439,13 +475,13 @@ export function Podiums({ teams, slots, states, standings, finale, entrance, qui
         state={states[id] || { status: 'idle' }}
         finale={finale}
         entrance={entrance}
-        score={standings?.scores[id] ?? team.score}
-        slow={!!standings}
+        score={standings?.scores?.[id] ?? team.score}
+        track={standings?.tracks?.[id] ?? null}
+        clockRound={clockRound}
         quiet={quiet}
-        rise={(standings?.rises[id] ?? slots[id].rise ?? 0) * MAX_RISE}
+        rise={(standings?.rises?.[id] ?? slots[id].rise ?? 0) * MAX_RISE}
         rank={standings?.ranks[id] ?? null}
-        gain={standings?.gains[id] ?? 0}
-        crown={!!standings && standings.leaderId === id}
+        crown={!!standings?.leaderIds.includes(id)}
         reducedMotion={reducedMotion}
       />
     );

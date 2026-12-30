@@ -29,9 +29,12 @@ class ReflexRound extends Round {
   // Constrói flashes: uns são pares verdadeiros, outros têm o "right" trocado.
   buildSequence() {
     const pairs = shuffle(banks.pairs, this.ctx.random);
+    // os pares por ver primeiro
+    const drawn = this.ctx.draw.draw({ type: 'pair', count: this.config.flashes });
+    const bases = drawn.length ? drawn : pairs;
     const seq = [];
     for (let i = 0; i < this.config.flashes; i++) {
-      const base = pairs[i % pairs.length];
+      const base = bases[i % bases.length];
       const isMatch = this.ctx.random() < this.config.matchRatio;
       let right = base.right;
       if (!isMatch) {

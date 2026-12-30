@@ -5,7 +5,9 @@ const TimerService = require('./TimerService');
 const ShowRunner = require('./ShowRunner');
 const { createScoring } = require('./scoring');
 const { createDrawPool, categoryInfo } = require('../questions');
+const QuestionHistory = require('../questions/history');
 const MatchRecorder = require('../profiles/MatchRecorder');
+const { isSound } = require('../players/sound');
 const PRESENTER_LOOKS = require('../../../shared/presenters/looks.json');
 
 const FastFingerRound = require('../rounds/FastFingerRound');
@@ -20,12 +22,13 @@ const BatoteiroRound = require('../rounds/BatoteiroRound');
 const InterpreteRound = require('../rounds/InterpreteRound');
 const CadeiaRound = require('../rounds/CadeiaRound');
 const ChaoCaiRound = require('../rounds/ChaoCaiRound');
+const CofreRound = require('../rounds/CofreRound');
 const OQueEIstoRound = require('../rounds/OQueEIstoRound');
 const SaltoRound = require('../rounds/SaltoRound');
 const TheFloorRound = require('../rounds/TheFloorRound');
 const FinalCountdownRound = require('../rounds/FinalCountdownRound');
 
-// Registo de rondas — completo (16 rondas).
+// Registo de rondas — completo (17 classes; a Roleta está desligada na config).
 const ROUND_CLASSES = {
   fastFinger: FastFingerRound,
   ordering: OrderingRound,
@@ -39,6 +42,7 @@ const ROUND_CLASSES = {
   reflex: ReflexRound,
   wheel: WheelRound,
   chaoCai: ChaoCaiRound,
+  cofre: CofreRound,
   oQueEIsto: OQueEIstoRound,
   salto: SaltoRound,
   theFloor: TheFloorRound,
@@ -52,7 +56,7 @@ const PLAY_MODES = ['show', 'hosted', 'remote'];
 // O orquestrador: um jogo por processo. Dono do estado, da ronda ativa e dos
 // timers. Todos os inputs dos sockets passam por aqui já resolvidos para teamId.
 class Game {
-  constructor(io, gameConfig, { random = Math.random, timers = null, profiles = null, remoteAvailable = false, playMode = 'show' } = {}) {
+  constructor(io, gameConfig, { random = Math.random, timers = null, profiles = null, questionHistory = new QuestionHistory(), remoteAvailable = false, playMode = 'show' } = {}) {
     this.io = io;
     this.config = gameConfig;
     this.random = random;
@@ -61,7 +65,8 @@ class Game {
     this.profiles = profiles; // ProfileStore, ou null = sem perfis nem recordes
     this.recorder = profiles && new MatchRecorder({ store: profiles, state: this.state, now: () => this.gameNow() });
     this.scoring = createScoring(this.state, { emit: (event, payload) => this._broadcast(event, payload) });
-    this.draw = createDrawPool(this.state.usedQuestionIds);
+    this.questionHistory = questionHistory; // sem pasta = só dura até o servidor fechar
+    this.draw = createDrawPool(this.state.usedQuestionIds, questionHistory);
     this.round = null;
     this.phase = 'lobby'; // lobby | round | intermission | ended
     this.remoteAvailable = remoteAvailable;
@@ -114,8 +119,10 @@ class Game {
     }));
   }
 
+  // Rondas com `disabled: true` na config ficam fora do catálogo (e por isso dos
+  // seletores do admin e do anfitrião) e das listas do espetáculo.
   catalog() {
-    return this.config.rounds.map((r) => ({
+    return this.config.rounds.filter((r) => !r.disabled).map((r) => ({
       type: r.type,
       name: r.name,
       tagline: r.tagline,
@@ -240,8 +247,11 @@ class Game {
     this.syncAll();
   }
 
-  endGame(result) {
-    const highlights = this._record((recorder) => recorder.finish(result.winner?.teamId ?? null));
+  // result: { winner, winners?, finalLeaderboard, endedBy? }. `winners` tem mais do que
+  // uma equipa só em caso de empate; `winner` é sempre a primeira (ou null).
+  endGame({ winner = null, winners = winner ? [winner] : [], ...rest }) {
+    const result = { winner: winner || winners[0] || null, winners, ...rest };
+    const highlights = this._record((recorder) => recorder.finish(winners.map((team) => team.teamId)));
     this._teardownRound();
     this.phase = 'ended';
     this.gameResult = { ...result, highlights }; // { awards, unlocks } | null
@@ -357,7 +367,7 @@ class Game {
   newGame() {
     this._record((recorder) => recorder.reset());
     this.state.resetScores();
-    this.draw.recycle();
+    this.questionHistory.newGame();
     this.playedRounds = [];
     this.gameResult = null;
     this.broadcastTeams();
@@ -370,6 +380,7 @@ class Game {
     this.timers.resume(); // reiniciar em pausa não pode deixar os timers congelados
     this.round = null;
     this.state.reset();
+    this.questionHistory.newGame();
     this.phase = 'lobby';
     this.playMode = this.defaultPlayMode;
     this.pauseActions.clear();
@@ -411,6 +422,7 @@ class Game {
         name: profile.name,
         teamId: seat?.teamId,
         character: payload.character || profile.character,
+        soundId: payload.soundId || profile.soundId,
         avatar: payload.avatar,
       };
     } else if (!alreadyIn && payload.saveProfile && this.profiles?.findByName(payload.name)) {
@@ -429,24 +441,36 @@ class Game {
     return result;
   }
 
-  _useProfile(team, profile, { character, avatar }) {
+  _useProfile(team, profile, { character, avatar, soundId }) {
     team.profileId = profile.id;
     // o que escolheu de novo ao entrar fica no perfil (já validado pelo estado)
     this._updateProfile(profile, {
       character: character ? team.character : null,
       avatar: avatar ? this.state.getAvatar(team.teamId) : null,
+      // o que PEDIU: se hoje estava ocupado, continua a ser o preferido dele
+      soundId: isSound(soundId) ? soundId : null,
     });
     const saved = avatar ? null : this.profiles.avatar(profile.id);
     if (saved) this.state.setAvatar(team.teamId, `data:${saved.mime};base64,${saved.buffer.toString('base64')}`);
   }
 
   _updateProfile(profile, changes) {
-    if (!changes.character && !changes.avatar) return;
+    if (!Object.values(changes).some(Boolean)) return;
     try {
       this.profiles.update(profile.id, changes);
     } catch (err) {
       console.error('🛑 não foi possível guardar o perfil (o jogo continua):', err);
     }
+  }
+
+  // Trocar de som no lobby. Aceite ou não, todos ficam a ver o que está ocupado.
+  setTeamSound(teamId, soundId) {
+    if (!teamId) return { ok: false, code: 'sem_equipa' };
+    const result = this.phase === 'lobby' ? this.state.setSound(teamId, soundId) : { ok: false, code: 'so_no_lobby' };
+    const profile = result.ok && this.profiles?.get(this.state.getTeam(teamId).profileId);
+    if (profile) this._updateProfile(profile, { soundId });
+    this.broadcastTeams();
+    return result;
   }
 
   // Guarda uma equipa em jogo como perfil novo — ao entrar ou já no fim.
@@ -458,6 +482,7 @@ class Game {
       const result = this.profiles.create({
         name: team.name,
         character: team.character,
+        soundId: team.soundId,
         avatar: this.state.getAvatar(teamId),
       });
       if (!result.ok) return result;

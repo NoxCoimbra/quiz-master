@@ -14,7 +14,7 @@ import { t } from '../i18n';
 // O servidor valida tudo — isto é só UI; um clique de um não-anfitrião é rejeitado.
 
 // rondas que avançam sozinhas no reveal — botão "Continuar" seria um botão morto
-const AUTO_REVEAL = ['chaoCai', 'finalCountdown'];
+const AUTO_REVEAL = ['chaoCai', 'cofre', 'finalCountdown'];
 
 // Rótulo do botão de avanço para a fase atual, ou null se não há nada a avançar.
 function hostNextLabel(round) {

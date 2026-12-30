@@ -9,7 +9,7 @@ export const PANEL = 'rounded-[2.2rem] border-[3px] border-stage-line bg-stage-9
 export function QuestionBar({ kicker, text, round, right = null, showTimer = true }) {
   const long = (text?.length || 0) > 120;
   return (
-    <div className={`${PANEL} flex items-center gap-6 px-8 py-[1.6vh] animate-slide-up`}>
+    <div data-question-bar className={`${PANEL} flex items-center gap-6 px-8 py-[1.6vh] animate-slide-up`}>
       <div className="min-w-0 flex-1">
         <div className="text-[clamp(0.8rem,0.5vw+0.5rem,1.15rem)] font-bold uppercase tracking-[0.2em] text-accent">{kicker}</div>
         <h1 className={`font-display leading-[1.12] text-white ${long ? 'text-[clamp(1.25rem,1.35vw+0.6rem,2.3rem)]' : 'text-[clamp(1.5rem,1.9vw+0.7rem,3.1rem)]'}`}>

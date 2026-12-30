@@ -119,7 +119,7 @@
   "presets": [
     {
       "id": "disco-diva",
-      "name": {"pt": "A Diva", "en": "The Diva"},
+      "label": { "pt": "Disco", "en": "Disco dancer" },
       "recipe": {
         "body": "average",
         "head": "heart",
@@ -147,7 +147,7 @@
     },
     {
       "id": "rocker",
-      "name": {"pt": "O Roqueiro", "en": "The Rocker"},
+      "label": { "pt": "Roqueiro", "en": "Rocker" },
       "recipe": {
         "body": "slim",
         "head": "long",
@@ -175,7 +175,7 @@
     },
     {
       "id": "granny",
-      "name": {"pt": "A Avó", "en": "Granny"},
+      "label": { "pt": "Avó", "en": "Granny" },
       "recipe": {
         "body": "petite",
         "head": "pear",
@@ -203,7 +203,7 @@
     },
     {
       "id": "bookworm",
-      "name": {"pt": "O Sabichão", "en": "The Know-It-All"},
+      "label": { "pt": "Rato de biblioteca", "en": "Bookworm" },
       "recipe": {
         "body": "slim",
         "head": "round",
@@ -231,7 +231,7 @@
     },
     {
       "id": "surfer",
-      "name": {"pt": "O Surfista", "en": "The Surfer"},
+      "label": { "pt": "Surfista", "en": "Surfer" },
       "recipe": {
         "body": "average",
         "head": "square",
@@ -259,7 +259,7 @@
     },
     {
       "id": "wrestler",
-      "name": {"pt": "O Lutador", "en": "The Wrestler"},
+      "label": { "pt": "Lutador", "en": "Wrestler" },
       "recipe": {
         "body": "stocky",
         "head": "square",
@@ -287,7 +287,7 @@
     },
     {
       "id": "chef",
-      "name": {"pt": "O Chef", "en": "The Chef"},
+      "label": { "pt": "Cozinheiro", "en": "Chef" },
       "recipe": {
         "body": "stocky",
         "head": "pear",
@@ -315,7 +315,7 @@
     },
     {
       "id": "cowboy",
-      "name": {"pt": "O Xerife", "en": "The Sheriff"},
+      "label": { "pt": "Cowboy", "en": "Cowboy" },
       "recipe": {
         "body": "average",
         "head": "long",
@@ -343,7 +343,7 @@
     },
     {
       "id": "punk",
-      "name": {"pt": "A Punk", "en": "The Punk"},
+      "label": { "pt": "Punk", "en": "Punk" },
       "recipe": {
         "body": "slim",
         "head": "heart",
@@ -371,7 +371,7 @@
     },
     {
       "id": "astronaut",
-      "name": {"pt": "O Astronauta", "en": "The Astronaut"},
+      "label": { "pt": "Astronauta", "en": "Astronaut" },
       "recipe": {
         "body": "petite",
         "head": "round",
@@ -399,7 +399,7 @@
     },
     {
       "id": "hippie",
-      "name": {"pt": "A Hippie", "en": "The Hippie"},
+      "label": { "pt": "Hippie", "en": "Hippie" },
       "recipe": {
         "body": "average",
         "head": "round",
@@ -427,7 +427,7 @@
     },
     {
       "id": "coach",
-      "name": {"pt": "O Treinador", "en": "The Coach"},
+      "label": { "pt": "Treinador", "en": "Coach" },
       "recipe": {
         "body": "stocky",
         "head": "square",

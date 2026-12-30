@@ -89,6 +89,8 @@ In the game (`client/src/display3d`):
 - `players/cast.js` says which clip each mood plays, at a desk and free-standing. Several clips for one mood = each character picks one.
 - `players/PlayerCharacter.jsx` layers them: action > locomotion > mood, with per-character pace, phase and fidgets. It listens to a
   *motion* ref (`makeMotion()`): `{ speed, turning, action: { name, time, hold }, look }`, written every frame by whoever moves it.
+- `players/arms.js` poses the arms by IK on top of any clip: `motion.carry` holds a ball in both hands (the bomb), mood `clap` claps.
+- `players/moods.js` `standingsMoods()` decides who dances in the standings: only first place (mood `dance`).
 - `rounds/motion.jsx` `<Mover target turn via within leap fall action look clock from …>` is how a stage moves a character: it runs,
   walks, jumps or falls there and turns back to the camera. `rounds/travel.js` is the maths, pure functions of elapsed time.
 - `node server/scripts/stage/film.mjs <round> <folder>` films key moves frame by frame in game time.

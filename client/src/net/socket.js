@@ -19,9 +19,10 @@ const phaseId = () => useStore.getState().round?.phaseId;
 
 export const hello = (role, extras = {}) => socket.emit(C2S.HELLO, { role, ...extras });
 export const requestSync = () => socket.emit(C2S.REQUEST_SYNC);
-export const join = ({ name, teamId, character, profileId, saveProfile }) =>
-  socket.emit(C2S.JOIN, { name, teamId, character, profileId, saveProfile });
+export const join = ({ name, teamId, character, soundId, profileId, saveProfile }) =>
+  socket.emit(C2S.JOIN, { name, teamId, character, soundId, profileId, saveProfile });
 export const saveProfile = () => socket.emit(C2S.SAVE_PROFILE);
+export const setSound = (soundId) => socket.emit(C2S.SET_SOUND, { soundId });
 export const sendAnswer = (value) => socket.emit(C2S.ANSWER, { value, phaseId: phaseId() });
 export const sendBuzz = () => socket.emit(C2S.BUZZ, { phaseId: phaseId() });
 export const sendPick = (kind, value) => socket.emit(C2S.PICK, { kind, value, phaseId: phaseId() });
