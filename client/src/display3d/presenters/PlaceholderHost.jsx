@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { MathUtils, Vector3 } from 'three';
+import { soundManager } from '../../sound/SoundManager';
 
 // Apresentador provisório, só com primitivas: cabeça em ovo, casaco coral e
 // laço. Uma pose por humor (ângulos em radianos) e tudo é interpolado até ela.
@@ -102,7 +103,8 @@ export function PlaceholderHost({ mood = 'idle', talking = false, motion = null 
     }
 
     // cara
-    const flap = talking ? 0.25 + Math.abs(Math.sin(time * 11) * Math.sin(time * 4.3)) : 0;
+    const heard = talking ? soundManager.voiceLevel() : null;
+    const flap = !talking ? 0 : heard === null ? 0.25 + Math.abs(Math.sin(time * 11) * Math.sin(time * 4.3)) : Math.min(1.2, heard * 1.6);
     mouth.current.visible = talking;
     smile.current.visible = !talking;
     mouth.current.scale.y = 0.25 + flap;

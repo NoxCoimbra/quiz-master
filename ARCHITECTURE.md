@@ -114,8 +114,9 @@ placar da ronda → classificação geral → ronda seguinte … → Contagem Fi
   no ar o tempo de `config/showConfig.js` (`dwell`, com exceções por ronda) e avança por
   `game.adminNext()`. As rondas não sabem que o espetáculo existe — uma ronda nova só
   precisa de um `reveal` próprio se a animação passar dos 6,5 s (ou de `revealMs` no phaseData).
-- **Voz**: o servidor não ouve a TV; `showConfig.voice` guarda a duração das falas, e o INTRO e o
-  placar esperam por elas (`marginMs` é a folga). `test/hostVoiceTiming.test.js` compara com os mp3.
+- **Voz**: o servidor não ouve a TV; `config/voiceTimings.json` guarda a duração das falas em cada
+  língua (escrito por `scripts/gerar-voz-elevenlabs.py`), e o INTRO e o placar esperam por elas
+  (`showConfig.voice.marginMs` é a folga). `test/hostVoiceTiming.test.js` compara com os mp3.
 - **Nunca encrava**: um cão de guarda apanha fases que perderam o timer; uma fase com mais
   de `stuckMs` é empurrada (Avançar → Saltar → Revelar → prazo a zero → fechar a ronda);
   uma final saltada ou rebentada acaba o jogo com quem vai à frente.

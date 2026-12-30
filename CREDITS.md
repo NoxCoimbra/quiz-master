@@ -9,7 +9,11 @@
 - Efeitos: sintetizados em tempo real (`client/src/sound/SoundManager.js`).
 - Texto do apresentador: `GUIAO_APRESENTADOR.md`.
 
-## Voz gerada (`sons/voz/tts/`)
+## Voz gerada (`sons/voz/tts/` e `sons/voz/tts-en/`)
+- Gerada com a ElevenLabs (https://elevenlabs.io), modelo Eleven v3, com vozes da Voice Library:
+  «Ed - Late Night Announcer» (português) e «Andrew - Fifties Announcer» (inglês). Plano pago, com licença
+  de uso comercial do áudio gerado.
+- O que se segue diz respeito ao gerador antigo (`scripts/gerar-voz.py`), que continua disponível:
 - Modelo `pt_PT-tugão-medium` do projeto Piper —
   https://huggingface.co/rhasspy/piper-voices (pasta `pt/pt_PT/tugão/medium`).
 - O MODEL_CARD indica os dados de treino https://github.com/OHF-Voice/voice-datasets

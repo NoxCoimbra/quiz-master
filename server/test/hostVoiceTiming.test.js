@@ -30,30 +30,26 @@ function mp3Ms(file) {
   return ms - 100; // cabeçalho e enchimento do codificador: silêncio que não se ouve
 }
 
-// a gravação humana ganha à gerada, tal como na TV
-const lineMs = (id) => {
-  const own = path.join(VOICE_DIR, `${id}.mp3`);
-  return mp3Ms(fs.existsSync(own) ? own : path.join(VOICE_DIR, 'tts', `${id}.mp3`));
-};
-const longest = (group) =>
-  Math.max(...fs.readdirSync(path.join(VOICE_DIR, 'tts')).filter((f) => f.startsWith(`${group}-`)).map((f) => lineMs(path.parse(f).name)));
+// a gravação humana ganha à gerada, tal como na TV; cada língua tem as suas pastas
+const DIRS = { pt: ['', 'tts'], en: ['en', 'tts-en'] };
+const fileOf = (lang, id) => DIRS[lang].map((dir) => path.join(VOICE_DIR, dir, `${id}.mp3`)).find((file) => fs.existsSync(file));
+const lineMs = (id, lang = 'pt') => mp3Ms(fileOf(lang, id));
+const longest = (group, lang) =>
+  Math.max(...fs.readdirSync(path.join(VOICE_DIR, DIRS[lang][1])).filter((f) => f.startsWith(`${group}-`)).map((f) => lineMs(path.parse(f).name, lang)));
 
-const recorded = (id) => [path.join(VOICE_DIR, `${id}.mp3`), path.join(VOICE_DIR, 'tts', `${id}.mp3`)].some((file) => fs.existsSync(file));
-
-test('showConfig.voice: nenhuma fala é mais comprida do que o que lá está', (t) => {
-  const { voice } = gameConfig.show;
-  const measured = lineMs('regras-bomb');
-  assert.ok(measured > 5000 && measured < 60000, `leitura do mp3 falhou: ${measured} ms`);
-  for (const { type } of gameConfig.rounds) {
-    for (const [id, ms] of [[`regras-${type}`, voice.rulesMs[type]], [`fim-${type}`, voice.outroMs[type]]]) {
-      // ronda nova ainda sem voz: a TV salta a fala; fica a estimativa, e o aviso aqui
-      assert.ok(ms > 0, `falta o tempo de ${id} em showConfig.voice`);
-      if (!recorded(id)) t.diagnostic(`${id} ainda não foi gravada: ${ms} ms é uma estimativa`);
-      else assert.ok(ms >= lineMs(id), `${id} dura ${lineMs(id)} ms`);
+for (const lang of ['pt', 'en']) {
+  test(`voz (${lang}): nenhuma fala é mais comprida do que o que o modo automático espera`, () => {
+    // voiceTimings.json é escrito por scripts/gerar-voz-elevenlabs.py (--medir volta a medir)
+    const voice = require('../src/config/voiceTimings.json')[lang];
+    const measured = lineMs('regras-bomb', lang);
+    assert.ok(measured > 5000 && measured < 60000, `leitura do mp3 falhou: ${measured} ms`);
+    for (const { type } of gameConfig.rounds) {
+      assert.ok(voice.rulesMs[type] >= lineMs(`regras-${type}`, lang), `regras-${type} dura ${lineMs(`regras-${type}`, lang)} ms`);
+      assert.ok(voice.outroMs[type] >= lineMs(`fim-${type}`, lang), `fim-${type} dura ${lineMs(`fim-${type}`, lang)} ms`);
     }
-  }
-  assert.ok(voice.openingMs >= longest('inicio'), `inicio-* chega a ${longest('inicio')} ms`);
-});
+    assert.ok(voice.openingMs >= longest('inicio', lang), `inicio-* chega a ${longest('inicio', lang)} ms`);
+  });
+}
 
 // As frases que levam um nome a seguir têm lugar marcado na encenação dos pontos.
 // As que ainda não têm gravação são saltadas em silêncio pela TV: aqui também.
@@ -64,7 +60,11 @@ test('classificação: as frases gravadas cabem no tempo guardado para elas', as
     terceiro: ['placar-terceiro-1', 'placar-terceiro-2'], segundo: ['placar-segundo-1', 'placar-segundo-2'],
     primeiro: ['placar-primeiro-1', 'placar-primeiro-2', 'placar-primeiro-empate'],
   };
-  for (const [slot, ids] of Object.entries(slots)) {
-    for (const id of ids.filter(recorded)) assert.ok(lineMs(id) <= PHRASE_MS[slot] + 500, `${id} dura ${lineMs(id)} ms, só há ${PHRASE_MS[slot]}`);
+  for (const lang of ['pt', 'en']) {
+    for (const [slot, ids] of Object.entries(slots)) {
+      for (const id of ids.filter((one) => fileOf(lang, one))) {
+        assert.ok(lineMs(id, lang) <= PHRASE_MS[slot] + 500, `${lang} ${id} dura ${lineMs(id, lang)} ms, só há ${PHRASE_MS[slot]}`);
+      }
+    }
   }
 });

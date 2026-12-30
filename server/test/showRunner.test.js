@@ -258,7 +258,7 @@ test('anfitrião-jogador: conduz o espetáculo; os outros não', () => {
   assert.equal(game.handleHostAction(host, 'startShow', { preset: 'quick' }).accepted, true);
   // o anfitrião cai: o jogo segue e quem o substitui pode conduzir
   game.handleDisconnect('s0');
-  clock.advance(30000);
+  clock.advance(90000); // a abertura e as regras lidas em voz alta já passaram
   assert.notEqual(game.round.phase, Phase.INTRO);
   assert.equal(game.handleHostAction(other, 'skipRound', { index: 0 }).accepted, true);
 });

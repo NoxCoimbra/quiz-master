@@ -7,6 +7,7 @@ import {
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { useReducedMotion } from '../useReducedMotion';
 import { ACTS } from './acting';
+import { soundManager } from '../../sound/SoundManager';
 import { makeHostMotion } from './motion';
 import { DOUTOR_LOOKS, currentPresenterLook, doutorModelUrl } from './doutorLooks';
 
@@ -256,7 +257,11 @@ export function DoutorPerguntas({ look, mood = 'idle', talking = false, motion =
     const syllable = Math.abs(Math.sin(time * 9.7 + Math.sin(time * 3.1) * 1.4));
     const phrase = MathUtils.smoothstep(Math.sin(time * 1.35) + Math.sin(time * 2.9) * 0.45, -0.95, -0.5);
     const strength = 0.45 + 0.35 * Math.sin(time * 2.3) * Math.sin(time * 5.1);
-    chase('mouth', talking ? syllable * phrase * strength : 0, 28);
+    // com voz gravada a boca segue o volume que sai mesmo: fecha nas pausas e abre nos gritos.
+    // Sem medida (o browser a dizer um nome, ou outro apresentador), fica o movimento inventado.
+    const heard = talking ? soundManager.voiceLevel() : null;
+    const open = heard === null ? syllable * phrase * strength : Math.min(0.85, heard * 1.25) * (0.75 + 0.25 * syllable);
+    chase('mouth', talking ? open : 0, 28);
     const round = talking ? Math.max(0, Math.sin(time * 4.4 + 1)) * now.mouth : 0;
 
     // piscar, às vezes duas vezes seguidas

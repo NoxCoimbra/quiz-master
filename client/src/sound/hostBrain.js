@@ -18,6 +18,9 @@ const VARIANTS = {
   'chao-cair': 3, 'cofre-apanhados': 2, 'zoom-inicio': 2, 'zoom-certo': 2, 'salto-cairam': 2, 'duelo-fim': 3,
   'final-eliminado': 3, tabela: 2, 'tabela-ultimo': 2, intervalo: 3, vitoria: 2,
   'farpa-boa': 3, 'farpa-ma': 4, 'farpa-lenta': 2, 'farpa-vez': 2,
+  // o que se repete dentro da mesma ronda tem variantes, para a piada não gastar
+  'chao-onda': 3, 'bomba-inicio': 3, 'batoteiro-apanhado': 2, 'batoteiro-escapou': 2, 'batoteiro-dividido': 2,
+  'salto-ninguem': 2, 'zoom-ninguem': 2, 'salto-quase': 2, 'salto-rente': 2, 'final-acelera': 2,
 };
 
 // 1 = boca (só se estiver calado há um bocado) · 2 = reação · 3 = essencial (interrompe)
@@ -36,8 +39,9 @@ const revealDelay = ({ roundType, phaseData }) =>
 
 // say(falas, { prio, delay }) — uma fala é um id ou um passo com hora marcada (ver
 // SoundManager.say) · getState() → { teams, game, show, answeredTeamIds, lastQuestion } ·
-// roundStart(tipo) → pontos de cada equipa à entrada da ronda, ou null
-export function createHostBrain({ say: sayNow, stop, getState, roundStart = () => null, random = Math.random }) {
+// roundStart(tipo) → pontos de cada equipa à entrada da ronda, ou null ·
+// hush(ms, daqui a) → a música cala-se esse tempo: o silêncio antes de uma grande revelação
+export function createHostBrain({ say: sayNow, stop, getState, roundStart = () => null, hush = () => {}, random = Math.random }) {
   const say = sayNow;
   const bags = new Map(); // grupo -> variantes por usar (não repete até esgotar)
   const pick = (group) => {
@@ -57,7 +61,7 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
   let mem; // memória que dura a ronda
   let known = null; // teamId -> connected
   const newRound = (type = null) => {
-    mem = { type, once: new Set(), phase: null, answered: 0, bomb: null, chain: null, wave: 0, zoom: null, out: 0, timedOut: false, danger: new Set(), alive: null };
+    mem = { type, once: new Set(), phase: null, answered: 0, bomb: null, chain: null, wave: 0, zoom: null, out: 0, timedOut: false, danger: new Set(), alive: null, finalQ: 0 };
   };
   const newGame = () => {
     game = { started: false, leader: null, last: null, runs: {} };
@@ -123,7 +127,7 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
 
   // ── comentário à classificação (só quando há tempo: modo com anfitrião) ──
   function tableLine(board) {
-    if (!board || board.length < 2) return pick('tabela');
+    if (!board || board.length < 2) return { full: pick('tabela'), short: null };
     const [first, second] = board;
     const last = board[board.length - 1];
     const before = { leader: game.leader, last: game.last, ranks: game.ranks };
@@ -138,8 +142,11 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
     if (before.last === last.teamId && board.length > 2) options.push('tabela-ultimo-2');
     else if (board.length > 2) options.push('tabela-ultimo-1');
     if (before.ranks && board.some((t, i) => before.ranks[t.teamId] - i >= 2)) options.push('tabela-subida');
+    // em espetáculo só cabe uma frase curta, e só quando há mesmo notícia
+    const news = { 'tabela-lider-novo': 'resumo-lider-novo', 'tabela-renhido': 'resumo-renhido', 'tabela-fosso': 'resumo-fosso' };
+    const short = Object.keys(news).find((id) => options.includes(id));
     // prefere o comentário específico ao genérico
-    return options.length > 1 ? sample(options.slice(1)) : options[0];
+    return { full: options.length > 1 ? sample(options.slice(1)) : options[0], short: short ? news[short] : null };
   }
 
   // ── A Cadeia: o servidor só manda o estado; o que aconteceu vê-se na diferença
@@ -195,8 +202,12 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
     if (!jumped.length) return line(pick('vazio'));
     if (over.length === jumped.length) return line('salto-todos', KEY);
     if (jumped.some((p) => p.exact)) return line('salto-exato', KEY);
+    // por um triz: só quando foi mesmo à justa (3% da resposta, no mínimo 1)
+    const close = (p) => Number.isFinite(data.answer) && Math.abs(p.guess - data.answer) <= Math.max(1, Math.abs(data.answer) * 0.03);
+    if (over.some(close)) return line(pick('salto-quase'), KEY);
+    if (jumped.some((p) => !p.over && close(p))) return line(pick('salto-rente'), KEY);
     if (over.length) return line(pick('salto-cairam'));
-    return line('salto-ninguem');
+    return line(pick('salto-ninguem'));
   }
 
   // Roleta: os desafios sem pergunta (e o duelo) têm um desfecho próprio.
@@ -266,12 +277,12 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
       case 'chaoCai': {
         const newWave = data.wave > 1 && data.wave !== mem.wave;
         mem.wave = data.wave;
-        return newWave ? say(['chao-onda'], { prio: REACT }) : undefined;
+        return newWave ? say([pick('chao-onda')], { prio: REACT }) : undefined;
       }
       case 'bomb': {
         const prev = mem.bomb;
         mem.bomb = { no: data.bombNumber, holder: data.holderTeamId };
-        if (prev?.no !== data.bombNumber) return say(['bomba-inicio'], { prio: REACT });
+        if (prev?.no !== data.bombNumber) return say([pick('bomba-inicio')], { prio: REACT });
         // mesma bomba, mesmo portador, e respondeu → errou
         if (prev.holder === data.holderTeamId && mem.bombAnswered && chance(0.5)) say([pick('bomba-ficou')], { prio: REACT });
         mem.bombAnswered = false;
@@ -284,7 +295,10 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
         if (once('vez') || chance(0.4)) say(['interprete-vez'], { prio: REACT });
         return undefined;
       case 'finalCountdown':
+        mem.finalQ += 1;
         if (once('inicio')) say(['final-inicio'], { prio: KEY });
+        // o dreno acelera a cada pergunta: avisa-se quando já se nota
+        else if (mem.finalQ === 4 || mem.finalQ === 8) say([pick('final-acelera')], { prio: REACT });
         return undefined;
       default:
         if (media && chance(0.12)) say(['media-imagem'], { prio: BANTER });
@@ -303,7 +317,7 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
       case 'cofre':
         return cofreReveal(data);
       case 'oQueEIsto':
-        return data.winnerTeamId ? undefined : say(['zoom-ninguem'], { prio: REACT });
+        return data.winnerTeamId ? undefined : say([pick('zoom-ninguem')], { prio: REACT });
       case 'wheel':
         return wheelReveal(data, delay);
       case 'theFloor': {
@@ -397,8 +411,9 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
           const { aborted, caughtBy = [], fooled = 0, votes = [] } = data.done;
           const delay = unmaskAt(votes.length) + 400;
           if (aborted || (!caughtBy.length && !fooled)) return undefined;
-          if (!caughtBy.length) return say(['batoteiro-escapou'], { prio: KEY, delay });
-          return say([fooled ? 'batoteiro-dividido' : 'batoteiro-apanhado'], { prio: KEY, delay });
+          hush(1500, Math.max(0, delay - 1900)); // silêncio antes de cair a máscara
+          if (!caughtBy.length) return say([pick('batoteiro-escapou')], { prio: KEY, delay });
+          return say([pick(fooled ? 'batoteiro-dividido' : 'batoteiro-apanhado')], { prio: KEY, delay });
         }
         case Phase.DECISION:
           return cofreDecision(data);
@@ -478,7 +493,10 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
       if (mem.alive === null) mem.alive = new Set(getState().teams.map((t) => t.teamId));
       eliminated.forEach((id) => mem.alive.delete(id));
       if (eliminated.length) {
-        if (mem.alive.size > 1) say([pick('final-eliminado'), ...(mem.alive.size === 2 ? ['final-duelo'] : [])], { prio: KEY });
+        if (mem.alive.size === 2) {
+          hush(1300); // ficam dois: a sala cala-se antes de se dizer
+          say([pick('final-eliminado'), 'final-duelo'], { prio: KEY, delay: 1300, keep: true });
+        } else if (mem.alive.size > 1) say([pick('final-eliminado')], { prio: KEY });
         return;
       }
       const inDanger = Object.keys(scores).find((id) => scores[id] > 0 && scores[id] <= 25 && !mem.danger.has(id));
@@ -494,8 +512,12 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
       say(speechOf(plan, nameOf), { prio: KEY });
       // em espetáculo a ronda seguinte vem já a seguir; à mão, há que encher o silêncio
       const comment = tableLine([...getState().teams].sort((a, b) => b.score - a.score));
-      if (getState().show?.running) return;
-      say([comment, { id: pick('intervalo'), at: 14000 }], {
+      if (getState().show?.running) {
+        // cabe na folga do fim da classificação (showConfig.dwell.intermission conta com ela)
+        if (comment.short) say([comment.short], { prio: REACT, delay: plan.totalMs - 1100, unless: () => getState().game?.phase !== 'intermission' });
+        return;
+      }
+      say([comment.full, { id: pick('intervalo'), at: 14000 }], {
         prio: REACT,
         delay: plan.totalMs,
         unless: () => getState().game?.phase !== 'intermission' || !!getState().show?.running,
@@ -509,6 +531,7 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
       const crown = winners.length > 0 && winners.length <= 3
         ? [{ id: winners.length > 1 ? 'placar-campeoes' : 'placar-campeao', name: names, cue: 'champion' }]
         : [];
+      hush(2300); // o silêncio antes de se dizer quem ganhou
       say([...outro, ...crown, pick('vitoria'), 'vitoria-ultimo', 'despedida'], { prio: KEY, delay: 2500 });
       newGame();
     },

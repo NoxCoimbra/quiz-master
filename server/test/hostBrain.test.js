@@ -197,7 +197,10 @@ test('placar: fim da ronda, a frase e o nome de quem mais faturou, na mesma fila
 
   brain.handlers['round:ended']({ summary: { roundType: 'bomb' } });
   assert.deepEqual(said[1].ids.map((line) => line.name), ['Zé', 'Xutos', 'Os Bugs']);
-  assert.equal(said.length, 2, 'em espetáculo não há comentário a seguir');
+  // em espetáculo só cabe uma frase curta, depois dos nomes, e só quando há notícia
+  assert.equal(said.length, 3);
+  assert.match(said[2].ids[0], /^resumo-(lider-novo|renhido|fosso)$/);
+  assert.ok(said[2].opts.delay > 0);
   state.show = null;
   brain.handlers['round:ended']({ summary: { roundType: 'bomb' } });
   assert.match(said.at(-1).ids[0], /^tabela/);
@@ -209,4 +212,36 @@ test('fim do jogo: diz quem ganhou; no empate diz todos e não fala da contagem 
   on('game:ended', { winner: { teamId: 'a', name: 'Zé' }, winners: [{ teamId: 'a', name: 'Zé' }, { teamId: 'b', name: 'Xutos' }] });
   assert.deepEqual([said[0][0], said[0][1].id, said[0][1].name], ['fim-finalCountdown', 'placar-campeao', 'Zé']);
   assert.deepEqual([said[1][0].id, said[1][0].name], ['placar-campeoes', 'Zé e Xutos']);
+});
+
+test('salto: por um triz tem fala própria, só quando foi mesmo à justa', async () => {
+  const { said, phase } = await setup();
+  const reveal = (perTeam) => phase('salto', 'reveal', { revealMs: 9000, answer: 100, perTeam });
+  reveal([{ teamId: 'a', answered: true, over: true, guess: 102 }, { teamId: 'b', answered: true, guess: 40 }]);
+  reveal([{ teamId: 'a', answered: true, guess: 98 }, { teamId: 'b', answered: true, over: true, guess: 300 }]);
+  reveal([{ teamId: 'a', answered: true, over: true, guess: 150 }, { teamId: 'b', answered: true, guess: 40 }]);
+  reveal([{ teamId: 'a', answered: true, guess: 50 }]);
+  assert.deepEqual(said.map((s) => s[0].replace(/-\d$/, '')), ['salto-quase', 'salto-rente', 'salto-cairam', 'salto-ninguem']);
+});
+
+test('o que se repete na ronda muda de fala: três bombas, três frases', async () => {
+  const { said, phase } = await setup();
+  for (const bombNumber of [1, 2, 3]) phase('bomb', 'question', { bombNumber, holderTeamId: 'a' });
+  assert.deepEqual(said.map((s) => s[0]).sort(), ['bomba-inicio-1', 'bomba-inicio-2', 'bomba-inicio-3']);
+});
+
+test('contagem final: avisa que acelerou, e cala a música antes do duelo e do campeão', async () => {
+  const { createHostBrain } = await load();
+  const said = [];
+  const hushed = [];
+  const state = { teams, game: { phase: 'round' }, answeredTeamIds: [], lastQuestion: null, round: { phaseId: 1 } };
+  const brain = createHostBrain({ say: (ids, opts) => said.push({ ids, opts }), stop() {}, hush: (ms, delay = 0) => hushed.push([ms, delay]), getState: () => state, random: () => 0 });
+  for (let q = 1; q <= 4; q++) brain.handlers['round:phase']({ roundType: 'finalCountdown', phase: 'question', phaseData: {} });
+  assert.deepEqual(said.map((s) => s.ids[0]), ['final-inicio', 'final-acelera-1']);
+  brain.handlers['drain:tick']({ scores: { a: 50, b: 40, c: 0 }, eliminated: ['c'] });
+  assert.equal(hushed.length, 1);
+  assert.deepEqual([said.at(-1).ids[1], said.at(-1).opts.delay], ['final-duelo', hushed[0][0]]);
+  brain.handlers['game:ended']({ winner: teams[0], endedBy: 'finalCountdown' });
+  assert.equal(hushed.length, 2);
+  assert.ok(said.at(-1).opts.delay >= hushed[1][0], 'só fala depois do silêncio');
 });

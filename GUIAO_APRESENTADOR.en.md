@@ -190,7 +190,9 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 - **roubo-ultimo** — You robbed the team in last place? *(pausa)* You monsters. Carry on!
 
 ### A Bomba
-- **bomba-inicio** — The bomb has been delivered! No returns, no refunds, no exchanges.
+- **bomba-inicio-1** — The bomb has been delivered! No returns, no refunds, no exchanges.
+- **bomba-inicio-2** — A fresh bomb! Still warm. Straight out of the oven.
+- **bomba-inicio-3** — Another bomb! I did say I had a few.
 - **bomba-passou-1** — Passed! It's somebody else's problem now!
 - **bomba-passou-2** — There it goes! Feels good, doesn't it? Enjoy it. It's coming back.
 - **bomba-ficou-1** — Wrong! The bomb stays. I think it likes you!
@@ -211,9 +213,12 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 ### O Batoteiro
 - **batoteiro-segredo** — Somebody in this room just received the answer. Act natural. *(pausa)* More natural than that!
 - **batoteiro-votar** — Time to vote! Who looks guilty? And no, you can't vote for someone just because of their face.
-- **batoteiro-apanhado** — Caught! With a face like that, never, ever rob a bank.
-- **batoteiro-escapou** — Nobody suspected a thing! A perfect crime. This says a lot about you. None of it good!
-- **batoteiro-dividido** — Some of you got it. Some of you accused the innocent. You can say sorry at the break.
+- **batoteiro-apanhado-1** — Caught! With a face like that, never, ever rob a bank.
+- **batoteiro-apanhado-2** — Busted! Lying isn't for everyone.
+- **batoteiro-escapou-1** — Nobody suspected a thing! A perfect crime. This says a lot about you. None of it good!
+- **batoteiro-escapou-2** — They got away with it! What a worrying talent.
+- **batoteiro-dividido-1** — Some of you got it. Some of you accused the innocent. You can say sorry at the break.
+- **batoteiro-dividido-2** — The room is split! Some had instinct. The others had hope.
 
 ### Apostas Altas
 - **aposta-hora** — Place your bets! The points are yours. So is the regret.
@@ -234,7 +239,9 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 - **cofre-mesa** — Second heist, and the table is already laid. That's left over from the first one. My thanks to whoever got it wrong.
 
 ### O Chão Cai
-- **chao-onda** — Everybody's back! So is the floor. Let's ruin that again, shall we?
+- **chao-onda-1** — Everybody's back! So is the floor. Let's ruin that again, shall we?
+- **chao-onda-2** — New wave! The floor has been repaired. Don't get attached.
+- **chao-onda-3** — Everybody back on their feet! Let's see for how long.
 - **chao-cair-1** — Down they go! Have a lovely trip. Send a postcard!
 - **chao-cair-2** — They fell! It was the other side. It's always the other side.
 - **chao-cair-3** — What a fall! As elegant as the answer.
@@ -262,15 +269,21 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 - **zoom-cedo** — Already? It's still a blur! You're either geniuses, or in a great hurry to lose.
 - **zoom-certo-1** — Correct! What an eye! Shame you only use it here.
 - **zoom-certo-2** — That's exactly it! I am pretending not to be impressed. How am I doing?
-- **zoom-ninguem** — Nobody knew? The whole picture was right there! All it needed was a label.
+- **zoom-ninguem-1** — Nobody knew? The whole picture was right there! All it needed was a label.
+- **zoom-ninguem-2** — Nobody? The picture was the size of a billboard!
 
 ### O Salto
 - **salto-inicio** — Pick your number. And remember: jump too far, and the abyss does not do refunds.
 - **salto-cairam-1** — Too much ambition, not enough bridge. Goodbye!
 - **salto-cairam-2** — You went too far. As usual, your friends would say.
 - **salto-todos** — Everybody is in the abyss! It's getting crowded down there. What a lovely get-together!
-- **salto-ninguem** — Nobody fell! What careful people. What boring, boring people.
+- **salto-ninguem-1** — Nobody fell! What careful people. What boring, boring people.
+- **salto-ninguem-2** — Everyone on solid ground! Where's the fun in that?
 - **salto-exato** — Spot on! Right on the edge! Was that wisdom, or was that luck? It was luck.
+- **salto-quase-1** — So close! You went over by a hair. I remember having those.
+- **salto-quase-2** — Ooh, by so little! But over is over.
+- **salto-rente-1** — Right at the edge! Now that is knowing when to stop!
+- **salto-rente-2** — What a stop! One step from the abyss!
 
 ### O Território
 - **duelo-escolher** — Pick a neighbour to challenge. The one who plays loud music, for example.
@@ -291,6 +304,8 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 ### Contagem Final
 - **final-inicio** — Your points are already falling. This is not a rehearsal!
 - **final-perigo** — One team is almost at zero. I won't say who. Just look for the tiny tower.
+- **final-acelera-1** — Careful! Your points are falling faster now!
+- **final-acelera-2** — Now it gets serious! The countdown just sped up!
 - **final-eliminado-1** — ELIMINATED! Thank you for playing. The exit is that way.
 - **final-eliminado-2** — Zero points. Right back where you started. What a beautiful journey!
 - **final-eliminado-3** — Another team goes dark. A minute's silence, please. *(pausa curta)* That's enough.
@@ -349,6 +364,9 @@ Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lug
 - **placar-primeiro-empate** — Tied for first place…
 - **placar-primeiro-multidao** — So many teams in first! You won't all fit on the podium!
 - **placar-empate** — It's all tied up! All that sweat, for this!
+- **resumo-lider-novo** — We have a new leader!
+- **resumo-renhido** — This is getting close!
+- **resumo-fosso** — The leader is running away with it!
 
 ### Comentário à classificação (só com anfitrião, quando há tempo)
 - **tabela-1** — Time for the scores! If you're at the top, smile. If you're at the bottom, well, you know the way.

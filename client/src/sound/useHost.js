@@ -71,7 +71,8 @@ export function useHost() {
       soundManager.stopVoice();
     };
 
-    const brain = createHostBrain({ say, stop, getState: useStore.getState, roundStart: (type) => baselineScores(readBaseline(), type) });
+    const hush = (ms, delay = 0) => (delay > 0 ? void timers.set(() => soundManager.hush(ms), delay) : soundManager.hush(ms));
+    const brain = createHostBrain({ say, stop, hush, getState: useStore.getState, roundStart: (type) => baselineScores(readBaseline(), type) });
     // mudar de fase anula o que estava agendado para a anterior. `keep` protege
     // o que é agendado pelo evento que vem logo antes da fase (início, explosão).
     const dropStale = () => {

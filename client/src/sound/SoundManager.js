@@ -7,6 +7,7 @@
 import { TEAM_SOUNDS } from '../lib/teamSoundCatalog';
 import { createNameSpeaker } from './nameSpeaker';
 import { createPausableTimers } from './pausableTimers';
+import { getLang } from '../i18n.js';
 
 // cue → nome do ficheiro opcional em /media/sons/ui/
 const CUE_FILES = {
@@ -60,8 +61,8 @@ const CUE_FILES = {
 };
 
 const UI = '/media/sons/ui';
-// a gravação humana ganha à voz gerada (scripts/gerar-voz.py)
-const VOICE_DIRS = ['/media/sons/voz', '/media/sons/voz/tts'];
+// a gravação humana ganha à voz gerada (scripts/gerar-voz-elevenlabs.py); cada língua tem a sua voz
+const voiceDirs = () => (getLang() === 'en' ? ['/media/sons/voz/en', '/media/sons/voz/tts-en'] : ['/media/sons/voz', '/media/sons/voz/tts']);
 
 // volume de cada canal; a música baixa enquanto o apresentador fala
 const LEVELS = { music: 0.7, bed: 0.3, sfx: 0.35, files: 0.8, voice: 1 };
@@ -115,6 +116,11 @@ class SoundManager {
       this.bus[name] = gain;
     }
     this.master = this.bus.sfx; // destino dos sons sintetizados
+    // a boca do apresentador abre com o volume da voz que sai mesmo
+    this.voiceMeter = this.ctx.createAnalyser();
+    this.voiceMeter.fftSize = 512;
+    this.voiceSamples = new Float32Array(this.voiceMeter.fftSize);
+    this.bus.voice.connect(this.voiceMeter);
     this.enabled = true;
     this.names.warm();
     this._discoverFiles();
@@ -165,6 +171,28 @@ class SoundManager {
     for (const [name, bus] of Object.entries(this.bus)) {
       bus.gain.setTargetAtTime(LEVELS[name] * (on ? DUCK[name] : 1), this.ctx.currentTime, on ? 0.08 : 0.3);
     }
+  }
+
+  // Volume da voz gravada neste instante (0–1), ou null quando não se pode medir:
+  // sem áudio ligado, ou enquanto é o browser a dizer um nome (não passa por aqui).
+  voiceLevel() {
+    if (!this.voiceMeter || !this.voice?.audio || this.voice.naming) return null;
+    this.voiceMeter.getFloatTimeDomainData(this.voiceSamples);
+    let sum = 0;
+    for (const v of this.voiceSamples) sum += v * v;
+    return Math.min(1, Math.sqrt(sum / this.voiceSamples.length) * 5.5);
+  }
+
+  // Cala a música durante `ms`: o silêncio antes de uma grande revelação.
+  hush(ms) {
+    if (!this.enabled) return;
+    const quiet = ['music', 'bed', 'files'];
+    quiet.forEach((name) => this.bus[name].gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.06));
+    clearTimeout(this.hushTimer);
+    this.hushTimer = setTimeout(() => {
+      const ducked = !!this.voice;
+      quiet.forEach((name) => this.bus[name].gain.setTargetAtTime(LEVELS[name] * (ducked ? DUCK[name] : 1), this.ctx.currentTime, 0.25));
+    }, ms);
   }
 
   _setSpeaking(on) {
@@ -223,7 +251,7 @@ class SoundManager {
   // Traz já as falas seguintes: à hora delas não se perde tempo à procura do ficheiro.
   _prepare(id) {
     if (!id) return;
-    const next = VOICE_DIRS.map((dir) => `${dir}/${id}.mp3`).find((url) => !this.missingVoice.has(url));
+    const next = voiceDirs().map((dir) => `${dir}/${id}.mp3`).find((url) => !this.missingVoice.has(url));
     if (!next) return;
     const probe = new Audio();
     probe.preload = 'auto';
@@ -235,7 +263,7 @@ class SoundManager {
   }
 
   async _speakLine(session, id) {
-    for (const dir of VOICE_DIRS) {
+    for (const dir of voiceDirs()) {
       const url = `${dir}/${id}.mp3`;
       if (this.missingVoice.has(url)) continue;
       const played = await this._speak(session, url);
@@ -526,8 +554,10 @@ class SoundManager {
   }
 
   // ── cues nomeados ─────────────────────────────────────────────────
-  play(cue) {
+  // step: meios-tons acima (séries de respostas certas) · level 0–1: intensidade (dreno)
+  play(cue, { step = 0, level = 0 } = {}) {
     if (!this.enabled) return;
+    const up = 2 ** (step / 12);
     // 8 equipas certas = 8 eventos no mesmo instante: chega um som
     const now = performance.now();
     if (now - (this.lastPlayed.get(cue) ?? -Infinity) < 80) return;
@@ -541,8 +571,8 @@ class SoundManager {
         this._tone(660, { dur: 0.08, type: 'square', gain: 0.3 });
         break;
       case 'correct':
-        this._tone(523, { dur: 0.12, type: 'triangle', gain: 0.5 });
-        this._tone(784, { start: 0.1, dur: 0.2, type: 'triangle', gain: 0.5 });
+        this._tone(523 * up, { dur: 0.12, type: 'triangle', gain: 0.5 });
+        this._tone(784 * up, { start: 0.1, dur: 0.2, type: 'triangle', gain: 0.5 });
         break;
       case 'wrong':
         this._tone(200, { dur: 0.3, type: 'sawtooth', gain: 0.5, slideTo: 110 });
@@ -590,7 +620,9 @@ class SoundManager {
         break;
       case 'drain':
         // dreno da Contagem Final: pulso grave e DISCRETO (o som final vem de ficheiro)
-        this._tone(180, { dur: 0.09, type: 'sine', gain: 0.08, slideTo: 140 });
+        // …e vai ficando mais forte e mais agudo à medida que o dreno acelera
+        this._tone(180 + 90 * level, { dur: 0.09, type: 'sine', gain: 0.08 + 0.2 * level, slideTo: 140 + 60 * level });
+        if (level > 0.5) this._tone(180 + 90 * level, { start: 0.16, dur: 0.07, type: 'sine', gain: 0.14 * level, slideTo: 150 });
         break;
       case 'fall':
         // apito a descer: alguém caiu
@@ -646,3 +678,5 @@ class SoundManager {
 }
 
 export const soundManager = new SoundManager();
+// à mão no browser e nos testes de ponta a ponta: window.__quizSound.voiceLevel()
+if (typeof window !== 'undefined') window.__quizSound = soundManager;

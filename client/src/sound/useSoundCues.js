@@ -43,6 +43,8 @@ export function useSoundCues() {
     const queue = createTeamSoundQueue({ play: ({ soundId, gain }) => soundManager.playTeamSound(soundId, gain) });
     let heard = new Set(); // equipas que já se ouviram nesta fase (respostas, apostas e votos)
     let lastMove = null;
+    let drainQuestions = 0; // perguntas já feitas na Contagem Final
+    const streaks = new Map(); // equipa -> respostas certas seguidas
     const teamSound = (teamId, moment, roundType = useStore.getState().round?.roundType) => {
       const team = useStore.getState().teams.find((t) => t.teamId === teamId);
       const what = team && soundFor(roundType, moment, { clip: clipPlaying(), talking: soundManager.speaking });
@@ -74,7 +76,10 @@ export function useSoundCues() {
       // a explosão já tem cue próprio — sem isto tocavam 'wrong' e 'explosion'
       // um em cima do outro
       if (reason === 'bomb:explosao') return;
-      soundManager.play(delta >= 0 ? 'correct' : 'wrong');
+      // uma equipa em série ouve-se: cada certa seguida sobe meio-tom (aqui o resultado já é público)
+      const run = delta > 0 ? (streaks.get(teamId) || 0) + 1 : 0;
+      streaks.set(teamId, run);
+      soundManager.play(delta >= 0 ? 'correct' : 'wrong', { step: Math.min(Math.max(run - 1, 0), 7) });
     };
     const onPhase = (payload) => {
       const { phase, roundType, phaseData } = payload;
@@ -85,6 +90,8 @@ export function useSoundCues() {
       if (move && move.key !== lastMove) teamSound(move.teamId, 'move', roundType);
       lastMove = move?.key ?? null;
       if (phase === Phase.QUESTION) inBuzzQueue = new Set();
+      // Contagem Final: o dreno acelera a cada pergunta, e o pulso acompanha
+      if (roundType === 'finalCountdown' && phase === Phase.QUESTION) drainQuestions += 1;
       if (roundType === 'pointThief') lockedOut = 0;
       if (roundType === 'oQueEIsto') {
         onLockedOut(phaseData.lockedOut || []);
@@ -106,6 +113,7 @@ export function useSoundCues() {
       if (phase !== Phase.INTRO) soundManager.stopMusic();
     };
     const onRoundStarted = ({ type }) => {
+      drainQuestions = 0;
       // música própria da ronda se existir; senão o sting genérico
       if (!soundManager.playMusic(`round-${type}`, { loop: true })) soundManager.play('roundStart');
     };
@@ -130,7 +138,7 @@ export function useSoundCues() {
     const onDrain = ({ eliminated, silent }) => {
       if (silent) return; // emit só para bloquear a torre (jogador respondeu) — sem som
       if (eliminated && eliminated.length) soundManager.play('eliminated');
-      else soundManager.play('drain'); // pulso discreto do dreno (1×/s)
+      else soundManager.play('drain', { level: Math.min(1, Math.max(0, drainQuestions - 1) / 8) }); // pulso do dreno (1×/s)
     };
 
     socket.on(S2C.SCORE, onScore);

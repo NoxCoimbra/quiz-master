@@ -55,15 +55,15 @@ sintética: não se leem, fazem-se.
 - **fim-ordering** — E está arrumado! Mais ou menos. [laughs] Como a mala do carro no regresso das férias.
 
 ### O Chão Cai
-- **regras-chaoCai** — [excited] O Chão Cai! Verdadeiro ou falso. Cada equipa escolhe um lado, e o chão do lado errado... desaparece! Quem não responder, cai também. Quem cai fica de fora até à onda seguinte, e depois voltam todos. São três ondas, e ficar sozinho de pé vale mais. Apertem os atacadores, que aquilo é alto. [laughs] Gastámos o orçamento todo naquele buraco!
+- **regras-chaoCai** — [excited] O Chão Cai! Verdadeiro ou falso. Cada equipa escolhe um lado, e o chão do lado errado desaparece! Quem não responder, cai também. São três ondas, e ficar sozinho de pé vale mais. [laughs] Gastámos o orçamento todo naquele buraco!
 - **fim-chaoCai** — Acabaram as quedas! O chão pede desculpa. [laughs] Eu não.
 
 ### O Que É Isto?
-- **regras-oQueEIsto** — [excited] O Que É Isto? A imagem começa coladinha ao nariz, e a câmara vai recuando devagarinho. Quando souberem o que é, carreguem no vermelho: a imagem pára e respondem sozinhos. Quanto mais cedo, mais vale! Se errarem, perdem pontos e ficam a ver os outros. Pode ser um castelo. Pode ser um pastel de nata. [laughs] De perto, é tudo pastel de nata!
+- **regras-oQueEIsto** — [excited] O Que É Isto? A imagem começa coladinha ao nariz, e vai-se afastando. Quando souberem o que é, carreguem no vermelho e respondam. Quanto mais cedo, mais vale! Mas se errarem, perdem pontos e ficam a ver. [laughs] De perto, é tudo pastel de nata!
 - **fim-oQueEIsto** — Acabaram as imagens! Já podem descolar o nariz da televisão. [whispers] Que depois sou eu que limpo.
 
 ### O Salto
-- **regras-salto** — [excited] O Salto! A resposta é um número, e cada equipa salta para o seu palpite. Depois, a ponte parte-se exatamente na resposta certa. Quem ficar mais perto, ganha. Quem saltar de mais... cai. É só isto: perto é bom, a mais é abismo. Portanto, nada de se armarem. [sighs] Eu sei. Para esta sala, é pedir muito.
+- **regras-salto** — [excited] O Salto! A resposta é um número, e cada equipa salta para o seu palpite. A ponte parte-se na resposta certa: quem ficar mais perto, ganha, e quem saltar de mais, cai. Portanto, nada de se armarem. [sighs] Eu sei que é pedir muito.
 - **fim-salto** — Acabaram os saltos! Uns voaram, outros caíram, e gritaram todos. [excited] Isto é que é televisão!
 
 ### O Cofre
@@ -75,43 +75,43 @@ sintética: não se leem, fazem-se.
 - **fim-wheel** — A roleta parou! Quem ganhou, foi talento. Quem perdeu, foi azar. [sarcastic] É engraçado como isso funciona, não é?
 
 ### Apostas Altas
-- **regras-highStakes** — [excited] Apostas Altas! Primeiro veem a categoria. Depois apostam, em segredo. E só então aparece a pergunta. Acertam, ganham o que apostaram. Erram, perdem-no. Quem não apostar, joga com o mínimo. Joguem com responsabilidade. [whispers] Estou a brincar. Apostem tudo, que tem mais piada.
+- **regras-highStakes** — [excited] Apostas Altas! Primeiro veem a categoria. Depois apostam, em segredo. Só então aparece a pergunta. Acertam, ganham a aposta. Erram, perdem-na. Joguem com responsabilidade. [whispers] Estou a brincar. Apostem tudo!
 - **fim-highStakes** — E o casino fechou! [laughs] Há aqui gente que não devia ter acesso ao próprio MB WAY.
 
 ### Lança o Dardo
-- **regras-dart** — [excited] Lança o Dardo! Cada equipa tem duas vidas. A primeira a acertar na pergunta ganha um dardo, e o alvo começa a saltar de equipa em equipa. Carreguem no vermelho no momento certo, para acertar em quem quiserem. Mas cuidado: o alvo também passa por vocês. Sim, dá para acertarem em vocês próprios. [laughs] E sim, alguém nesta sala vai conseguir.
+- **regras-dart** — [excited] Lança o Dardo! Cada equipa tem duas vidas. Quem acertar primeiro na pergunta ganha um dardo, e o alvo salta de equipa em equipa. Carreguem no vermelho para o parar em quem quiserem. Mas cuidado: o alvo também passa por vocês. [laughs] E alguém aqui vai acertar em si próprio!
 - **fim-dart** — Pousem os dardos, se faz favor! Agora olhem à vossa volta. Já sabem quem são os vossos amigos a sério. [sarcastic] A lista é curta.
 
 ### O Batoteiro
-- **regras-batoteiro** — [excited] O Batoteiro! Em cada pergunta, uma equipa recebe a resposta certa no telemóvel, às escondidas. Respondem todos, e depois votam todos: quem foi? O batoteiro ganha pouco por acertar, e muito por enganar a sala. Até pode errar de propósito, para disfarçar. Quanto aos outros, que erram sem ajuda de ninguém... [sarcastic] continuem. Está muito convincente.
+- **regras-batoteiro** — [excited] O Batoteiro! Em cada pergunta, uma equipa recebe a resposta no telemóvel, às escondidas. Respondem todos, e depois votam: quem foi? O batoteiro ganha mais se enganar a sala, e até pode errar de propósito. Os outros, que erram sem ajuda... [sarcastic] continuem. Muito convincente.
 - **fim-batoteiro** — Que maravilha! Agora já sabemos quem mente com facilidade. [mischievously] Os casais que conversem sobre isto no carro, a caminho de casa.
 
 ### Palavras Proibidas
-- **regras-interprete** — [excited] Palavras Proibidas! Uma equipa recebe um famoso ou uma personagem, e tem de o descrever em voz alta. Sem dizer o nome, e sem dizer as palavras proibidas. Os outros escolhem entre seis suspeitos. Quanto mais gente acertar, mais ganha quem descreve. Se ouvirem uma palavra proibida, gritem! Eu daqui não ouço nada. [proudly] Está no meu contrato.
+- **regras-interprete** — [excited] Palavras Proibidas! Uma equipa descreve um famoso em voz alta, sem dizer o nome nem as palavras proibidas. Os outros escolhem entre seis suspeitos. Quanto mais gente acertar, mais ganha quem descreve. Se ouvirem uma palavra proibida, gritem! [proudly] Eu daqui não ouço nada.
 - **fim-interprete** — Que descrições! «É aquele senhor... daquela coisa... do coiso.» [laughs] E houve quem acertasse!
 
 ### O Território
-- **regras-theFloor** — [excited] O Território! O chão está dividido, e cada equipa manda no seu pedaço, com o seu tema. Uma equipa desafia um vizinho, e o duelo joga-se no tema do vizinho. Cada lado tem o seu relógio: acertam, e a vez passa ao outro. Erram, e perdem segundos. Quem ficar sem tempo primeiro, perde o terreno todo. Os outros apostam em quem ganha. É uma reunião de condomínio... [laughs] mas em que alguém ganha mesmo!
+- **regras-theFloor** — [excited] O Território! Cada equipa manda num pedaço do chão, com o seu tema. Desafiam um vizinho, e o duelo é no tema dele. Quem acerta passa a vez, quem erra perde segundos, e quem ficar sem tempo perde o terreno todo. Os outros apostam. É uma reunião de condomínio... [laughs] mas em que alguém ganha!
 - **fim-theFloor** — As fronteiras estão fechadas! Quem ficou sem terreno, não se preocupe. [sarcastic] Com o preço das casas, já estavam habituados.
 
 ### A Cadeia
-- **regras-cadeia** — [excited] A Cadeia! Há uma lista na televisão, mas alguns itens são falsos. Equipa a equipa, escolhem um. Se for verdadeiro, a cadeia continua. Se escolherem um falso, ou deixarem acabar o tempo, estão fora. Acham que já não há verdadeiros? Fechem a lista. Mas se ainda houver, pagam por cada um. Resumindo: há cem maneiras de isto correr mal, [laughs] e eu tenho lugar na primeira fila!
+- **regras-cadeia** — [excited] A Cadeia! Há uma lista na televisão, com itens falsos à mistura. À vez, cada equipa escolhe um. Verdadeiro, continuam. Falso, ou sem tempo, estão fora. Podem fechar a lista se acharem que já só há falsos, mas se se enganarem, pagam. [laughs] E eu fico a ver!
 - **fim-cadeia** — A lista está fechada! Os falsos agradecem a vossa calorosa hospitalidade.
 
 ### A Bomba
-- **regras-bomb** — [dramatic] A BOMBA! [excited] Uma equipa começa com ela nas mãos. Acertam na pergunta, e atiram-na a outra equipa. Erram, ou demoram, e ela fica convosco. O rastilho está escondido: só eu sei quando rebenta. Aqui ninguém ganha pontos, só se perdem. É como o grupo de WhatsApp da família: [laughs] ninguém ganha nada, e toda a gente quer passar aquilo a outro!
+- **regras-bomb** — [dramatic] A BOMBA! [excited] Uma equipa começa com ela nas mãos. Se acertarem, atiram-na a outra equipa. Se errarem ou demorarem, fica convosco. Só eu sei quando rebenta, e quem a tiver perde pontos. É como o grupo de WhatsApp da família: [laughs] toda a gente quer passar aquilo a outro!
 - **fim-bomb** — Já podem respirar! Se ainda estão a tremer, é normal. Se cheira a queimado... [laughs] bem, agora já todos sabemos porquê.
 
 ### Reflexo
-- **regras-reflex** — [excited] Reflexo! Vão aparecer pares no ecrã, como um país e a sua capital. Se combinarem, a primeira equipa a carregar no vermelho ganha. Se não combinarem e carregarem na mesma, perdem pontos. Ou seja: é preciso pensar antes de agir. [long pause] [sighs] Eu sei. Eu sei! Tentem só.
+- **regras-reflex** — [excited] Reflexo! Vão aparecer pares no ecrã, como um país e a sua capital. Se combinarem, ganha a primeira equipa a carregar no vermelho. Se não combinarem e carregarem, perdem pontos. Ou seja: pensem antes de agir. [sighs] Eu sei. Tentem só.
 - **fim-reflex** — E acabou! [laughs] Já vi a fila das Finanças andar mais depressa!
 
 ### O Ladrão de Pontos
-- **regras-pointThief** — [excited] O Ladrão de Pontos! Carreguem no vermelho. A equipa mais rápida responde sozinha, com toda a gente a olhar. Acertam? Escolhem uma vítima e roubam-lhe pontos! Erram? Perdem pontos, e a vez passa à equipa seguinte. Se demorarem a escolher a vítima, roubam ao líder. Roubem por estratégia, roubem por vingança. Aqui ninguém julga. [pause] [whispers] Mentira. Eu julgo imenso.
+- **regras-pointThief** — [excited] O Ladrão de Pontos! Carreguem no vermelho. A equipa mais rápida responde sozinha. Se acertar, escolhe uma vítima e rouba-lhe pontos! Se errar, perde pontos e passa a vez à seguinte. Roubem por estratégia ou por vingança. Aqui ninguém julga. [whispers] Mentira. Eu julgo imenso.
 - **fim-pointThief** — Vejam os bolsos, toda a gente! E lembrem-se bem de quem vos roubou. [mischievously] Eu apontei tudo.
 
 ### A Contagem Final
-- **regras-finalCountdown** — [dramatic] Chegou a hora. A CONTAGEM FINAL! Os vossos pontos, os verdadeiros, estão a escoar-se. Só param quando respondem. Resposta certa dá pontos. Resposta errada tira. E ficar a olhar para o ecrã também custa. Chegam a zero, e estão fora. A última equipa viva ganha o jogo todo. Tudo o que fizeram esta noite veio dar aqui. [pause] [sarcastic] E, olhando para a pontuação... não fizeram grande coisa.
+- **regras-finalCountdown** — [dramatic] A CONTAGEM FINAL! Os vossos pontos estão a escoar-se, e só param quando respondem. Certa dá pontos, errada tira. Quem chegar a zero está fora, e a última equipa viva ganha o jogo todo. [sarcastic] Olhando para a pontuação... boa sorte.
 - **fim-finalCountdown** — Acabou! Só uma equipa ficou de pé. As outras também cá estão. [whispers] Em espírito.
 
 ---
@@ -194,7 +194,9 @@ sintética: não se leem, fazem-se.
 - **roubo-ultimo** — Roubaram a equipa que ia em último? [long pause] Que monstros. [laughs] Continuem!
 
 ### A Bomba
-- **bomba-inicio** — A bomba está entregue! Não há devoluções, nem trocas, nem talão.
+- **bomba-inicio-1** — A bomba está entregue! Não há devoluções, nem trocas, nem talão.
+- **bomba-inicio-2** — Bomba nova! Fresquinha. [mischievously] Acabou de sair do forno.
+- **bomba-inicio-3** — Mais uma bomba! [sighs] Eu avisei que tinha várias.
 - **bomba-passou-1** — [excited] Passou! Agora é problema de outro!
 - **bomba-passou-2** — Lá vai ela! Sabe bem, não sabe? Aproveitem. [mischievously] Que ela volta.
 - **bomba-ficou-1** — Errado! A bomba fica. [laughs] Acho que gosta de vocês!
@@ -215,9 +217,12 @@ sintética: não se leem, fazem-se.
 ### O Batoteiro
 - **batoteiro-segredo** — Alguém nesta sala acabou de receber a resposta. Façam um ar natural. [pause] [laughs] Mais natural do que isso!
 - **batoteiro-votar** — Hora de votar! Quem tem cara de culpado? [mischievously] E não, não vale votar em alguém só por causa da cara.
-- **batoteiro-apanhado** — Apanhados! [laughs] Com essa cara, nunca tentem assaltar um banco.
-- **batoteiro-escapou** — Ninguém desconfiou de nada! O crime perfeito. [sarcastic] Isto diz muito sobre vocês. Nada de bom!
-- **batoteiro-dividido** — Uns acertaram. Outros acusaram inocentes. [sighs] Podem pedir desculpa no intervalo.
+- **batoteiro-apanhado-1** — Apanhados! [laughs] Com essa cara, nunca tentem assaltar um banco.
+- **batoteiro-apanhado-2** — Descobertos! [laughs] Mentir não é para todos.
+- **batoteiro-escapou-1** — Ninguém desconfiou de nada! O crime perfeito. [sarcastic] Isto diz muito sobre vocês. Nada de bom!
+- **batoteiro-escapou-2** — Passaram despercebidos! [sarcastic] Que talento tão preocupante.
+- **batoteiro-dividido-1** — Uns acertaram. Outros acusaram inocentes. [sighs] Podem pedir desculpa no intervalo.
+- **batoteiro-dividido-2** — A sala dividiu-se! [laughs] Uns tinham faro. Os outros tinham fé.
 
 ### Apostas Altas
 - **aposta-hora** — Façam as vossas apostas! Os pontos são vossos. [mischievously] O arrependimento também.
@@ -238,7 +243,9 @@ sintética: não se leem, fazem-se.
 - **cofre-mesa** — Segundo assalto, e a mesa já vem composta. Ficou lá do primeiro. [mischievously] Obrigado a quem errou.
 
 ### O Chão Cai
-- **chao-onda** — Voltaram todos! E o chão também. [mischievously] Vamos lá estragar isto outra vez?
+- **chao-onda-1** — Voltaram todos! E o chão também. [mischievously] Vamos lá estragar isto outra vez?
+- **chao-onda-2** — Nova onda! O chão foi arranjado. [sarcastic] Não se habituem.
+- **chao-onda-3** — Todos de pé outra vez! [laughs] Vamos ver por quanto tempo.
 - **chao-cair-1** — Lá vão eles! Boa viagem. [laughs] Mandem um postal!
 - **chao-cair-2** — Caíram! Era o outro lado. [sighs] É sempre o outro lado.
 - **chao-cair-3** — Que queda! [sarcastic] Tão elegante como a resposta.
@@ -266,15 +273,21 @@ sintética: não se leem, fazem-se.
 - **zoom-cedo** — Já? Ainda é uma mancha! [sarcastic] Ou são génios, ou têm muita pressa de perder.
 - **zoom-certo-1** — Certo! Que olho! [sarcastic] Pena só o usarem aqui.
 - **zoom-certo-2** — É isso mesmo! Estou a fingir que não fiquei impressionado. [whispers] Estou a conseguir?
-- **zoom-ninguem** — Ninguém sabia? Estava lá a imagem toda! [laughs] Só faltava a legenda.
+- **zoom-ninguem-1** — Ninguém sabia? Estava lá a imagem toda! [laughs] Só faltava a legenda.
+- **zoom-ninguem-2** — Ninguém? [sarcastic] A imagem já estava do tamanho de um outdoor!
 
 ### O Salto
 - **salto-inicio** — Escolham o vosso número. E lembrem-se: se saltarem de mais, [mischievously] o abismo não faz devoluções.
 - **salto-cairam-1** — Ambição a mais, ponte a menos. [laughs] Adeus!
 - **salto-cairam-2** — Foram longe de mais. [sarcastic] Como sempre, diriam os vossos amigos.
 - **salto-todos** — Está TUDO no abismo! Aquilo lá em baixo está a ficar cheio. [laughs] Que belo convívio!
-- **salto-ninguem** — Ninguém caiu! Que gente cuidadosa. [sighs] Que gente aborrecida.
+- **salto-ninguem-1** — Ninguém caiu! Que gente cuidadosa. [sighs] Que gente aborrecida.
+- **salto-ninguem-2** — Tudo em terra firme! [sighs] Assim não tem graça nenhuma.
 - **salto-exato** — [excited] EM CHEIO! Mesmo na borda! Foi sabedoria, ou foi sorte? [sarcastic] Foi sorte.
+- **salto-quase-1** — Por um triz! Passaram por um cabelo. [sighs] Eu ainda me lembro de ter disso.
+- **salto-quase-2** — Uuuh, foi por tão pouco! [sarcastic] Mas a mais é a mais.
+- **salto-rente-1** — Mesmo à beirinha! [excited] Isso é que é saber parar a tempo!
+- **salto-rente-2** — Que travagem! [laughs] Ficaram a um palmo do abismo!
 
 ### O Território
 - **duelo-escolher** — Escolham um vizinho para desafiar. [mischievously] Aquele que faz obras ao domingo, por exemplo.
@@ -295,6 +308,8 @@ sintética: não se leem, fazem-se.
 ### Contagem Final
 - **final-inicio** — Os vossos pontos já estão a cair. [excited] Isto não é um ensaio!
 - **final-perigo** — Há uma equipa quase a zero. Não digo qual. [mischievously] Procurem só a torre pequenina.
+- **final-acelera-1** — [dramatic] Atenção! Os pontos estão a cair mais depressa!
+- **final-acelera-2** — [excited] Agora é a sério! Os pontos caem mais depressa!
 - **final-eliminado-1** — ELIMINADOS! Obrigado por terem jogado. [sarcastic] A saída é por ali.
 - **final-eliminado-2** — Zero pontos. Voltaram ao ponto de partida. [laughs] Que viagem tão bonita!
 - **final-eliminado-3** — Apaga-se mais uma equipa. Um minuto de silêncio, por favor. [pause] Já chega.
@@ -337,7 +352,7 @@ diz o nome da equipa. **Têm de ser curtas**: no máximo o tempo indicado (o tes
 - **placar-ronda-2** — [excited] E a estrela desta ronda é…
 - **placar-ronda-empate** — [excited] Esta ronda foi a meias entre…
 - **placar-ronda-todos** — Todos com os mesmos pontos! [laughs] Combinaram isto?
-- **placar-ronda-zero** — Ninguém ganhou nada! [sarcastic] Que trabalho de equipa!
+- **placar-ronda-zero** — Ninguém ganhou nada! [laughs] Que belo trabalho de equipa!
 
 As três primeiras até 1,9 s.
 
@@ -353,6 +368,9 @@ Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lug
 - **placar-primeiro-empate** — [excited] Empatados em primeiro…
 - **placar-primeiro-multidao** — Tanta gente em primeiro! [laughs] Não cabem todos no pódio!
 - **placar-empate** — Está tudo empatado! [sighs] Tanto suor, para isto!
+- **resumo-lider-novo** — [excited] Temos novo líder!
+- **resumo-renhido** — Isto está renhido!
+- **resumo-fosso** — O líder já vai lá ao longe!
 
 ### Comentário à classificação (só com anfitrião, quando há tempo)
 - **tabela-1** — Vamos à classificação! Quem está em cima, sorria. Quem está em baixo, [sarcastic] bem, já conhece o caminho.

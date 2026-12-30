@@ -1,0 +1,80 @@
+{
+  "en": {
+    "openingMs": 9700,
+    "outroMs": {
+      "batoteiro": 4800,
+      "bomb": 6600,
+      "cadeia": 5000,
+      "chaoCai": 3200,
+      "dart": 5800,
+      "fastFinger": 3700,
+      "finalCountdown": 5900,
+      "highStakes": 5100,
+      "interprete": 6200,
+      "oQueEIsto": 3300,
+      "ordering": 3500,
+      "pointThief": 4500,
+      "reflex": 3300,
+      "salto": 6300,
+      "theFloor": 5500,
+      "wheel": 7000
+    },
+    "rulesMs": {
+      "batoteiro": 20700,
+      "bomb": 18100,
+      "cadeia": 20200,
+      "chaoCai": 22100,
+      "dart": 19000,
+      "fastFinger": 13200,
+      "finalCountdown": 23600,
+      "highStakes": 16800,
+      "interprete": 18500,
+      "oQueEIsto": 23100,
+      "ordering": 13600,
+      "pointThief": 20100,
+      "reflex": 17800,
+      "salto": 17700,
+      "theFloor": 25200,
+      "wheel": 17100
+    }
+  },
+  "pt": {
+    "openingMs": 11400,
+    "outroMs": {
+      "batoteiro": 10100,
+      "bomb": 11100,
+      "cadeia": 6400,
+      "chaoCai": 5300,
+      "dart": 11300,
+      "fastFinger": 7000,
+      "finalCountdown": 8300,
+      "highStakes": 7900,
+      "interprete": 9300,
+      "oQueEIsto": 6900,
+      "ordering": 6600,
+      "pointThief": 7300,
+      "reflex": 5600,
+      "salto": 9000,
+      "theFloor": 11600,
+      "wheel": 9100
+    },
+    "rulesMs": {
+      "batoteiro": 25300,
+      "bomb": 22500,
+      "cadeia": 21200,
+      "chaoCai": 21800,
+      "dart": 20800,
+      "fastFinger": 22500,
+      "finalCountdown": 21500,
+      "highStakes": 20500,
+      "interprete": 21200,
+      "oQueEIsto": 22100,
+      "ordering": 20000,
+      "pointThief": 22500,
+      "reflex": 21900,
+      "salto": 21000,
+      "theFloor": 26600,
+      "wheel": 21300
+    }
+  }
+}

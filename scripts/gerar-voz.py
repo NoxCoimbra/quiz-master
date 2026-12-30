@@ -61,6 +61,7 @@ def pedacos(texto):
     for i in range(0, len(partes), 2):
         fala = partes[i].strip()
         pausa = PAUSAS.get(partes[i + 1], 0) if i + 1 < len(partes) else 0
+        fala = re.sub(r'\[[^\]]*\]\s*', '', fala)  # [excited] e afins são só para a ElevenLabs
         for de, para in PRONUNCIA.items():
             fala = fala.replace(de, para)
         # reticências no início não têm som; no fim deixam a frase suspensa
