@@ -13,6 +13,7 @@ const { isDifficulty, LEVELS } = require('./difficulty');
 //   video/*.js             { categoria, perguntas: [{ pergunta, video: 'x.mp4', opcoes: ['certa *', ...] }] }
 //   pares/*.js             { categoria, perguntas: [{ esquerda, direita }] }
 //   numero/*.js            { categoria, perguntas: [{ pergunta, resposta: 330, unidade: 'm', min: 0, max: 1000, passo?: 10 }] }
+//   aberta/*.js            { categoria, perguntas: [{ pergunta, resposta: 'x', aceites?: ['y'], iscos: [3 falsas] }] }
 //
 // Qualquer pergunta pode trazer `dificuldade: 1 | 2 | 3` (1 = fácil, 3 = difícil); sem
 // ela conta como 2 (difficulty.js). Não entra no id nem na chave do histórico.
@@ -30,6 +31,7 @@ const TYPE_DIRS = {
   lista: 'lista',
   interprete: 'interprete',
   numero: 'numeric',
+  aberta: 'open',
 };
 
 // QUIZ_LANG=en → banco inglês em perguntas-en/ (mesma estrutura e mesmo formato)
@@ -242,6 +244,25 @@ const NORMALIZERS = {
     };
   },
 
+  // A Mentira Coletiva: resposta em texto. aceites = outras formas de a escrever (quem
+  // as escrever tem de inventar outra); iscos = mentiras da casa, se faltarem as dos jogadores.
+  open(item, ctx) {
+    const list = (value) => (Array.isArray(value) ? value.map((s) => String(s).trim()).filter(Boolean) : []);
+    if (!item.resposta) {
+      ctx.errors.push(`${ctx.where}: falta "resposta"`);
+      return null;
+    }
+    return {
+      id: ctx.id,
+      type: 'open',
+      category: ctx.category,
+      text: item.pergunta,
+      correct: String(item.resposta).trim(),
+      accepted: list(item.aceites),
+      decoys: list(item.iscos),
+    };
+  },
+
   // Cadeia: lista de itens certos + intrusos. O autor escreve os dois grupos;
   // aqui baralham-se juntos e guardam-se os índices dos certos.
   lista(item, ctx) {
@@ -271,7 +292,7 @@ const NORMALIZERS = {
 };
 
 function loadAuthoredBanks(rootDir = PERGUNTAS_DIR) {
-  const banks = { choice: [], boolean: [], ordering: [], memory: [], pairs: [], lista: [], interprete: [], numeric: [] };
+  const banks = { choice: [], boolean: [], ordering: [], memory: [], pairs: [], lista: [], interprete: [], numeric: [], open: [] };
   const errors = [];
 
   if (!fs.existsSync(rootDir)) {

@@ -28,6 +28,8 @@ export const TEAM_SOUND_RULES = {
   // Aposta: o nome de quem apostou aparece, em quem não. Duelo: a vez é pública,
   // mas as respostas vêm em rajada por cima do certo/errado.
   theFloor: { bet: 'team', move: 'soft' },
+  // ✓ em quem já escreveu ou votou, nunca o quê
+  mentiraColetiva: { answer: 'team', vote: 'team' },
   // O batoteiro não vota (o som de cada voto denunciava-o por exclusão) e, como já
   // sabe a resposta, costuma ser dos primeiros: a ordem de resposta é uma pista.
   batoteiro: { answer: 'neutral', vote: 'neutral' },

@@ -62,6 +62,7 @@ export const S2C = {
   DART_TARGET: 'dart:target',
   DART_HIT: 'dart:hit',
   BATOTEIRO_SECRET: 'batoteiro:secret',
+  MENTIRA_OWN: 'mentira:own',
   INTERPRETE_SECRET: 'interprete:secret',
 };
 

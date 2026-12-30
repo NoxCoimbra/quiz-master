@@ -12,6 +12,7 @@ import { TeamStrip } from './TeamStrip';
 import { Towers } from './Towers';
 import { ChaoCaiScene } from './rounds/ChaoCaiScene';
 import { CofreScene } from './rounds/CofreScene';
+import { MentiraColetivaScene } from './rounds/MentiraColetivaScene';
 import { OQueEIstoScene } from './rounds/OQueEIstoScene';
 import { SaltoScene } from './rounds/SaltoScene';
 import { TheFloorScene } from './rounds/TheFloorScene';
@@ -823,6 +824,7 @@ export const ROUND_SCENES = {
   highStakes: HighStakesScene,
   dart: DartScene,
   batoteiro: BatoteiroScene,
+  mentiraColetiva: MentiraColetivaScene,
   interprete: InterpreteScene,
   cadeia: CadeiaScene,
   bomb: BombScene,

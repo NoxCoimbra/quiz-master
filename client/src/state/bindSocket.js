@@ -102,6 +102,7 @@ export function bindSocket() {
       answeredTeamIds: [],
       buzzQueue: payload.phaseData?.queueState || null,
       dartTarget: null, // novo alvo chega por dart:target
+      inputRejected: null,
       wheelTaps: null, // a contagem inicial vem no phaseData
     };
     // Os segredos (batoteiro/intérprete) só se limpam quando ARRANCA uma pergunta
@@ -114,7 +115,8 @@ export function bindSocket() {
     // nova pergunta/fase de escolha: limpa o estado pessoal de resposta
     if (prev.you) {
       const deciding = payload.phase === Phase.DECISION && !payload.phaseData?.done; // O Cofre: sair ou ficar
-      if (payload.phase === Phase.QUESTION || payload.phase === Phase.STAKE_PICK || deciding) {
+      const voting = payload.phase === Phase.VOTE && !payload.phaseData?.done;
+      if (payload.phase === Phase.QUESTION || payload.phase === Phase.STAKE_PICK || deciding || voting) {
         next.you = { ...prev.you, answered: false, answer: null };
       }
     }
@@ -136,6 +138,8 @@ export function bindSocket() {
     if (ack.accepted) {
       const you = get().you;
       if (you) set({ you: { ...you, answered: true } });
+    } else {
+      set({ inputRejected: { reason: ack.reason, phaseId: ack.phaseId } });
     }
   });
 
@@ -187,6 +191,7 @@ export function bindSocket() {
   socket.on(S2C.DART_TARGET, ({ targetTeamId }) => set({ dartTarget: targetTeamId }));
   socket.on(S2C.WHEEL_TAPS, ({ taps }) => set({ wheelTaps: taps }));
   socket.on(S2C.BATOTEIRO_SECRET, (payload) => set({ batoteiroSecret: payload }));
+  socket.on(S2C.MENTIRA_OWN, (payload) => set({ mentiraOwn: payload }));
   socket.on(S2C.INTERPRETE_SECRET, (payload) => set({ interpreteSecret: payload }));
 
   // O socket abre no import de net/socket.js e o boot() ainda espera por outros

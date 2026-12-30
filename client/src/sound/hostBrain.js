@@ -20,6 +20,7 @@ const VARIANTS = {
   'farpa-boa': 3, 'farpa-ma': 4, 'farpa-lenta': 2, 'farpa-vez': 2,
   // o que se repete dentro da mesma ronda tem variantes, para a piada não gastar
   'chao-onda': 3, 'bomba-inicio': 3, 'batoteiro-apanhado': 2, 'batoteiro-escapou': 2, 'batoteiro-dividido': 2,
+  'mentira-escrever': 2, 'mentira-enganou': 2,
   'salto-ninguem': 2, 'zoom-ninguem': 2, 'salto-quase': 2, 'salto-rente': 2, 'final-acelera': 2,
 };
 
@@ -230,6 +231,18 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
     }
   }
 
+  // A Mentira Coletiva: só fala depois da encenação, já com os pontos dados.
+  function mentiraReveal({ paid, perTeam = [] }) {
+    if (!paid) return undefined;
+    const right = perTeam.filter((p) => p.correct).length;
+    const best = Math.max(0, ...perTeam.map((p) => p.fooled));
+    if (!perTeam.some((p) => p.answered)) return say([pick('vazio')], { prio: REACT });
+    if (best >= 3 && fresh('mentira-mestre')) return say(['mentira-mestre'], { prio: KEY });
+    if (!right) return fresh('mentira-ninguem') ? say(['mentira-ninguem'], { prio: KEY }) : undefined;
+    if (right === perTeam.length && right > 1) return fresh('mentira-todos') ? say(['mentira-todos'], { prio: KEY }) : undefined;
+    return best > 0 && chance(0.7) ? say([pick('mentira-enganou')], { prio: REACT }) : undefined;
+  }
+
   // Quem erra com 0 pontos não gera score:applied — por isso o erro lê-se na lista
   // de bloqueados, e do score:applied só se aproveita saber se foi por tempo.
   function failLine(lockedOut = [], wrongLine) {
@@ -291,6 +304,9 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
       case 'batoteiro':
         if (once('segredo') || chance(0.3)) say(['batoteiro-segredo'], { prio: REACT });
         return undefined;
+      case 'mentiraColetiva':
+        if (once('escrever') || chance(0.3)) say([pick('mentira-escrever')], { prio: REACT });
+        return undefined;
       case 'interprete':
         if (once('vez') || chance(0.4)) say(['interprete-vez'], { prio: REACT });
         return undefined;
@@ -316,6 +332,8 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
         return saltoReveal(data, delay);
       case 'cofre':
         return cofreReveal(data);
+      case 'mentiraColetiva':
+        return mentiraReveal(data);
       case 'oQueEIsto':
         return data.winnerTeamId ? undefined : say([pick('zoom-ninguem')], { prio: REACT });
       case 'wheel':
@@ -407,6 +425,7 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
           if (data.done) return undefined;
           return fresh('roubo-escolher') ? say(['roubo-escolher'], { prio: KEY }) : undefined;
         case Phase.VOTE: {
+          if (p.roundType === 'mentiraColetiva') return fresh('mentira-votar') ? say(['mentira-votar'], { prio: KEY }) : undefined;
           if (!data.done) return fresh('batoteiro-votar') ? say(['batoteiro-votar'], { prio: KEY }) : undefined;
           const { aborted, caughtBy = [], fooled = 0, votes = [] } = data.done;
           const delay = unmaskAt(votes.length) + 400;
@@ -532,7 +551,7 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
         ? [{ id: winners.length > 1 ? 'placar-campeoes' : 'placar-campeao', name: names, cue: 'champion' }]
         : [];
       hush(2300); // o silêncio antes de se dizer quem ganhou
-      say([...outro, ...crown, pick('vitoria'), 'vitoria-ultimo', 'despedida'], { prio: KEY, delay: 2500 });
+      say([...outro, ...crown, pick('vitoria'), 'vitoria-ultimo', 'obrigado-ana', 'despedida'], { prio: KEY, delay: 2500 });
       newGame();
     },
     [S2C.GAME_RESET]() {

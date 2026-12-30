@@ -2,8 +2,9 @@
 // fase, cue], …]. Função pura do anúncio da fase; quem agenda (e pára na pausa)
 // é o useSoundCues. Os tempos são cópias dos palcos em display3d/rounds — o
 // teste server/test/stageCues.test.js falha se deixarem de bater certo. O Salto não
-// precisa de cópia: usa o mesmo guião que o palco (salto/timeline.js).
+// precisa de cópia: usa o mesmo guião que o palco (salto/timeline.js). A Mentira Coletiva também.
 import { BEAT, planReveal } from '../display3d/rounds/salto/timeline.js';
+import { revealMarks } from '../display3d/rounds/mentiraColetiva/timeline.js';
 
 export const T = {
   chaoCai: { run: 120, rumble: 1950, drop: 2500, told: 2750, cheer: 3000, launch: 200, air: 950 },
@@ -19,7 +20,7 @@ export const T = {
 };
 
 // Pontos que se ouvem no momento da animação e não quando o servidor os soma.
-const STAGED_SCORES = /^(chaoCai|cofre|salto|ordering|wheel|interprete|cadeia|dart:eliminado|theFloor:aposta|batoteiro:(apanhado|escapou))/;
+const STAGED_SCORES = /^(chaoCai|cofre|salto|ordering|wheel|interprete|cadeia|mentiraColetiva|dart:eliminado|theFloor:aposta|batoteiro:(apanhado|escapou))/;
 export const isStagedScore = (reason) => STAGED_SCORES.test(reason);
 
 // Quando cai a máscara do batoteiro, a partir do fim da votação.
@@ -120,7 +121,15 @@ function cofreDecision({ done }) {
   return [[t.show, 'reveal'], ...(done.leavers.length ? cofreExit(done.leavers, t.exit) : [[t.show + 200, 'lockin']])];
 }
 
+// Cada mentira: aparece quem caiu e depois quem a escreveu. A verdade fecha.
+function mentiraColetiva({ paid, perTeam, ...data }) {
+  if (paid) return [[0, verdict(perTeam)]];
+  const marks = revealMarks(data);
+  return marks.flatMap(({ show, author }, i) => (i === marks.length - 1 ? [[show, 'reveal']] : [[show, 'whoosh'], [author, 'pop']]));
+}
+
 const REVEALS = {
+  mentiraColetiva,
   cofre,
   chaoCai,
   cadeia,
@@ -148,7 +157,7 @@ export function stageCues({ phase, roundType, phaseData = {} }) {
       }
       return [];
     case 'vote':
-      return vote(phaseData);
+      return roundType === 'mentiraColetiva' ? [[0, 'reveal']] : vote(phaseData);
     case 'decision':
       return cofreDecision(phaseData);
     case 'passPick':

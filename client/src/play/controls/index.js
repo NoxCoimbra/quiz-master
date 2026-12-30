@@ -4,6 +4,7 @@ import { BuzzControls } from './BuzzControls';
 import { BombControls } from './BombControls';
 import { ReflexoButton } from './ReflexoButton';
 import { BatoteiroControls } from './BatoteiroControls';
+import { MentiraWrite } from './MentiraControls';
 import { InterpreteControls } from './InterpreteControls';
 import { CadeiaControls } from './CadeiaControls';
 import { ChaoCaiControls } from './ChaoCaiControls';
@@ -13,6 +14,7 @@ import { SaltoControls } from './SaltoControls';
 import { TheFloorControls } from './TheFloorControls';
 import { chaoCaiView } from '../views/chaoCai';
 import { cofreView } from '../views/cofre';
+import { mentiraColetivaView } from '../views/mentiraColetiva';
 import { oQueEIstoView } from '../views/oQueEIsto';
 import { saltoView } from '../views/salto';
 import { theFloorView } from '../views/theFloor';
@@ -29,6 +31,7 @@ export const ROUND_CONTROLS = {
   wheel: FourAnswerButtons,
   dart: FourAnswerButtons,
   batoteiro: BatoteiroControls,
+  mentiraColetiva: MentiraWrite,
   interprete: InterpreteControls,
   cadeia: CadeiaControls,
   chaoCai: ChaoCaiControls,
@@ -49,6 +52,7 @@ export function controlsFor(roundType) {
 export const ROUND_VIEWS = {
   chaoCai: chaoCaiView,
   cofre: cofreView,
+  mentiraColetiva: mentiraColetivaView,
   oQueEIsto: oQueEIstoView,
   salto: saltoView,
   theFloor: theFloorView,

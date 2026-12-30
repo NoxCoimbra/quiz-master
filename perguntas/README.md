@@ -154,6 +154,24 @@ tem de ser atingível a partir de `min` em passos inteiros · `unidade` pode ser
 **fora do meio** (umas em baixo, outras em cima). Só factos sólidos — nada de recordes
 disputados nem de números que mudam de ano para ano — e um comentário com o facto.
 
+### Abertas (ronda A Mentira Coletiva) — `aberta/tema.js`
+```js
+module.exports = {
+  categoria: 'Bichos',
+  perguntas: [
+    {
+      // Comenta sempre o facto.
+      pergunta: 'Qual é o animal nacional da Escócia?',
+      resposta: 'unicórnio',
+      aceites: ['unicórnios'], // outras formas de escrever a certa
+      iscos: ['veado', 'texugo', 'dragão'], // mentiras da casa, se faltarem as dos jogadores
+    },
+  ],
+}
+```
+Regras: 3 `iscos` · até 40 caracteres · resposta curta e surpreendente, fácil de imitar. O jogo põe
+tudo em minúsculas e tira o artigo inicial. `aceites` impede que um sinónimo da certa entre como mentira.
+
 ## Que rondas usam o quê
 
 | Pasta | Rondas |
@@ -166,6 +184,7 @@ disputados nem de números que mudam de ano para ano — e um comentário com o 
 | `lista/` | A Cadeia (mistura tudo) |
 | `interprete/` | O Intérprete (mistura tudo) |
 | `numero/` | O Salto (mistura tudo) |
+| `aberta/` | A Mentira Coletiva (mistura tudo) |
 
 ## Verificar depois de editar
 

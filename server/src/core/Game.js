@@ -19,6 +19,7 @@ const ReflexRound = require('../rounds/ReflexRound');
 const WheelRound = require('../rounds/WheelRound');
 const DartRound = require('../rounds/DartRound');
 const BatoteiroRound = require('../rounds/BatoteiroRound');
+const MentiraColetivaRound = require('../rounds/MentiraColetivaRound');
 const InterpreteRound = require('../rounds/InterpreteRound');
 const CadeiaRound = require('../rounds/CadeiaRound');
 const ChaoCaiRound = require('../rounds/ChaoCaiRound');
@@ -36,6 +37,7 @@ const ROUND_CLASSES = {
   highStakes: HighStakesRound,
   dart: DartRound,
   batoteiro: BatoteiroRound,
+  mentiraColetiva: MentiraColetivaRound,
   interprete: InterpreteRound,
   cadeia: CadeiaRound,
   bomb: BombRound,

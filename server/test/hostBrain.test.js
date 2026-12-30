@@ -245,3 +245,21 @@ test('contagem final: avisa que acelerou, e cala a música antes do duelo e do c
   assert.equal(hushed.length, 2);
   assert.ok(said.at(-1).opts.delay >= hushed[1][0], 'só fala depois do silêncio');
 });
+
+test('Mentira Coletiva: não comenta o resultado antes de a TV o contar', async () => {
+  const { said, phase } = await setup();
+  const p = (teamId, correct, fooled) => ({ teamId, answered: true, correct, fooled });
+  phase('mentiraColetiva', 'question', { question: { id: 'q' } });
+  phase('mentiraColetiva', 'vote', { options: [] });
+  const perTeam = [p('a', false, 3), p('b', false, 0), p('c', true, 0)];
+  phase('mentiraColetiva', 'reveal', { paid: false, perTeam });
+  assert.deepEqual(said.map((s) => s[0]), ['mentira-escrever-1', 'mentira-votar']);
+  phase('mentiraColetiva', 'reveal', { paid: true, perTeam });
+  assert.equal(said.at(-1)[0], 'mentira-mestre');
+});
+
+test('fim do jogo: agradece à Ana antes da despedida', async () => {
+  const { said, on } = await setup();
+  on('game:ended', { winners: [{ teamId: 'a', name: 'A' }] });
+  assert.deepEqual([...said.at(-1)].slice(-2), ['obrigado-ana', 'despedida']);
+});

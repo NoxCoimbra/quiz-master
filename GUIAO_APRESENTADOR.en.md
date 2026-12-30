@@ -82,6 +82,10 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 - **regras-batoteiro** — The Cheater! On each question, one team secretly gets the correct answer on their phone. Everybody answers, and then everybody votes: who was it? The cheater earns a little for being right, and a lot for fooling the room. They can even get it wrong on purpose. As for the rest of you, who get it wrong for free... keep going. Very convincing.
 - **fim-batoteiro** — Lovely! Now we know who lies easily. Couples, please discuss this in the car on the way home.
 
+### A Mentira Coletiva
+- **regras-mentiraColetiva** — Everybody Lies! A tough question appears, and each team types a fake answer on their phone. Then all the lies show up on the TV, mixed in with the truth. Vote for the one you think is real! Finding the truth scores points, and so does every team that falls for your lie. You can't vote for your own. I tried.
+- **fim-mentiraColetiva** — And that's the end of the lies! At least the ones that score points. The rest can continue in the car.
+
 ### Palavras Proibidas
 - **regras-interprete** — FORBIDDEN Words! One team gets a famous person or character, and has to describe them out loud. No saying the name, and no saying the forbidden words. Everybody else picks from six suspects. The more people get it, the more the describing team wins. If you hear a forbidden word, shout! I can't hear you from in here. It's in my contract.
 - **fim-interprete** — What descriptions! "It's that guy... from that thing... with the face." And somebody actually got it!
@@ -219,6 +223,16 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 - **batoteiro-escapou-2** — They got away with it! What a worrying talent.
 - **batoteiro-dividido-1** — Some of you got it. Some of you accused the innocent. You can say sorry at the break.
 - **batoteiro-dividido-2** — The room is split! Some had instinct. The others had hope.
+
+### A Mentira Coletiva
+- **mentira-escrever-1** — Write a lie! A good one. Think of your CV.
+- **mentira-escrever-2** — Start inventing! It has to sound true. Like when I say I'm thirty-nine.
+- **mentira-votar** — Here are the answers! One of them is true. The rest came from you. I'm so proud.
+- **mentira-enganou-1** — Somebody fell for it! And with such confidence!
+- **mentira-enganou-2** — What a beautifully told lie! That wasn't your first one, was it?
+- **mentira-mestre** — Half the room, fooled by a single lie! What a talent! Please never sell me a car.
+- **mentira-ninguem** — Nobody found the truth! It was right there, poor thing, waving at you.
+- **mentira-todos** — You ALL found the truth! Terrible liars, but at least you can read.
 
 ### Apostas Altas
 - **aposta-hora** — Place your bets! The points are yours. So is the regret.
@@ -394,6 +408,7 @@ Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lug
 - **vitoria-1** — We have our CHAMPIONS! CONGRATULATIONS! You are officially the least terrible team in the room!
 - **vitoria-2** — You won! Enjoy it. Take photos. And please, don't talk about this for months. *(pausa)* You're going to, aren't you?
 - **vitoria-ultimo** — And a big round of applause for last place! Without you, the others wouldn't look half as clever.
+- **obrigado-ana** — And a very special thank you to Ana, for this amazing game! All the mistakes she made, I improved. Every single one. You're welcome, Ana!
 - **despedida** — It has been a pleasure. *(pausa)* It has been an experience. This was Quiz Master. GOOD NIGHT, and be nice to each other in the car!
 
 ---

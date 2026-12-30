@@ -112,7 +112,7 @@ test('perfil antigo (sem som) ou com um som que já não existe entra com um liv
 });
 
 // ── quem se pode ouvir na TV ─────────────────────────────────────────
-test('a tabela decide as 17 rondas; o que não está nela é neutro', async () => {
+test('a tabela decide as 18 rondas; o que não está nela é neutro', async () => {
   const { TEAM_SOUND_RULES, soundFor } = await rules();
   assert.deepEqual(Object.keys(TEAM_SOUND_RULES).sort(), Object.keys(Game.ROUND_CLASSES).sort());
   for (const moments of Object.values(TEAM_SOUND_RULES)) {

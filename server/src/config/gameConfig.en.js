@@ -113,6 +113,21 @@ const rounds = {
       'Cheater: +25 for EACH team that voted for someone else — whether they answered right or wrong on purpose',
     ],
   },
+  mentiraColetiva: {
+    name: 'Everybody Lies',
+    tagline: 'Make up a fake answer and fool the others',
+    rules: [
+      'A tough question appears: each team types a FAKE but believable answer on their phone',
+      "Everyone's answers show up on the TV, shuffled with the real one",
+      'Vote for the one you think is true — never your own',
+      'If you type the real answer by accident, you have to make up another one',
+    ],
+    pointsInfo: [
+      'Voting for the real answer: 20 points',
+      'For EACH team that votes for your lie: +10',
+      'Two teams with the same lie: it shows up once and both of them score',
+    ],
+  },
   interprete: {
     name: 'Forbidden Words',
     tagline: 'Describe the celebrity — without saying the forbidden words',

@@ -86,6 +86,10 @@ sintética: não se leem, fazem-se.
 - **regras-batoteiro** — [excited] O Batoteiro! Em cada pergunta, uma equipa recebe a resposta no telemóvel, às escondidas. Respondem todos, e depois votam: quem foi? O batoteiro ganha mais se enganar a sala, e até pode errar de propósito. Os outros, que erram sem ajuda... [sarcastic] continuem. Muito convincente.
 - **fim-batoteiro** — Que maravilha! Agora já sabemos quem mente com facilidade. [mischievously] Os casais que conversem sobre isto no carro, a caminho de casa.
 
+### A Mentira Coletiva
+- **regras-mentiraColetiva** — [excited] A Mentira Coletiva! Aparece uma pergunta difícil, e cada equipa escreve no telemóvel uma resposta falsa. Depois, as mentiras aparecem todas na TV, misturadas com a verdade. Votem na que acham verdadeira! Acertar dá pontos, e cada equipa que cair na vossa mentira dá mais alguns. Na vossa, não podem votar. [mischievously] Eu tentei.
+- **fim-mentiraColetiva** — E acabaram as mentiras! [laughs] Pelo menos as que dão pontos. [sarcastic] As outras continuam no carro, a caminho de casa.
+
 ### Palavras Proibidas
 - **regras-interprete** — [excited] Palavras Proibidas! Uma equipa descreve um famoso em voz alta, sem dizer o nome nem as palavras proibidas. Os outros escolhem entre seis suspeitos. Quanto mais gente acertar, mais ganha quem descreve. Se ouvirem uma palavra proibida, gritem! [proudly] Eu daqui não ouço nada.
 - **fim-interprete** — Que descrições! «É aquele senhor... daquela coisa... do coiso.» [laughs] E houve quem acertasse!
@@ -223,6 +227,16 @@ sintética: não se leem, fazem-se.
 - **batoteiro-escapou-2** — Passaram despercebidos! [sarcastic] Que talento tão preocupante.
 - **batoteiro-dividido-1** — Uns acertaram. Outros acusaram inocentes. [sighs] Podem pedir desculpa no intervalo.
 - **batoteiro-dividido-2** — A sala dividiu-se! [laughs] Uns tinham faro. Os outros tinham fé.
+
+### A Mentira Coletiva
+- **mentira-escrever-1** — Escrevam uma mentira! Uma boa. [mischievously] Pensem no vosso currículo.
+- **mentira-escrever-2** — Toca a inventar! Tem de parecer verdade. [sighs] Como quando eu digo que tenho trinta e nove anos.
+- **mentira-votar** — Aqui estão as respostas! Uma é verdadeira. As outras são da vossa autoria. [sarcastic] Que orgulho.
+- **mentira-enganou-1** — Houve quem caísse! [laughs] E com que convicção!
+- **mentira-enganou-2** — Que mentira tão bem contada! [mischievously] Isto não foi a primeira vez, pois não?
+- **mentira-mestre** — Enganaram meia sala com uma só mentira! [excited] Que talento! [whispers] Nunca me vendam um carro.
+- **mentira-ninguem** — Ninguém acertou na verdade! [laughs] Estava ali, coitada, a acenar.
+- **mentira-todos** — Descobriram TODOS a verdade! [sighs] Mentem mal, mas ao menos leem bem.
 
 ### Apostas Altas
 - **aposta-hora** — Façam as vossas apostas! Os pontos são vossos. [mischievously] O arrependimento também.
@@ -398,6 +412,7 @@ Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lug
 - **vitoria-1** — [shouting] Temos CAMPEÕES! PARABÉNS! [laughs] São oficialmente a equipa menos má da sala!
 - **vitoria-2** — Ganharam! Aproveitem. Tirem fotografias. E por favor, não falem disto durante meses. [pause] [sighs] Vão falar, não vão?
 - **vitoria-ultimo** — E uma grande salva de palmas para o último lugar! [laughs] Sem vocês, os outros não pareciam tão espertos.
+- **obrigado-ana** — E um obrigado muito especial à Ana, por este jogo fantástico! [whispers] Os erros que ela fez, melhorei-os eu. Todos. [laughs] De nada, Ana!
 - **despedida** — Foi um prazer. [pause] Foi uma experiência. [excited] Isto foi o Quiz Master! BOA NOITE, e portem-se bem uns com os outros no carro!
 
 ---

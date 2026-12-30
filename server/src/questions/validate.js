@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { isDifficulty, LEVELS } = require('./difficulty');
 const { maxQuestionsFor } = require('../rounds/cofre/rules');
+const { isTruth, keyOf } = require('../rounds/mentira/lies');
 
 // Valida schema dos bancos + cruzamento com a config das rondas + existência dos media.
 // Devolve uma lista de erros legíveis (vazia = tudo ok). O boot falha se houver erros.
@@ -74,6 +75,16 @@ function validateItem(item, bankName) {
       }
       break;
     }
+    case 'open':
+      if (!item.correct) errors.push(`${where}: falta a resposta`);
+      else if (!Array.isArray(item.decoys) || new Set(item.decoys.map(keyOf)).size !== 3) {
+        errors.push(`${where}: precisa de 3 iscos diferentes`);
+      } else if (item.decoys.some((decoy) => isTruth(decoy, item))) {
+        errors.push(`${where}: um dos iscos é a resposta certa`);
+      } else if ([item.correct, ...item.decoys].some((text) => text.length > 40)) {
+        errors.push(`${where}: resposta e iscos com 40 caracteres no máximo`);
+      }
+      break;
     case 'lista':
       if (!Array.isArray(item.items) || item.items.length < 7 || item.items.length > 12) {
         errors.push(`${where}: lista precisa de 7-12 itens`);
@@ -162,6 +173,11 @@ function validateAgainstConfig(banks, gameConfig) {
   const saltoCfg = rounds.find((r) => r.type === 'salto');
   if (saltoCfg && saltoCfg.questionCount > (banks.numeric || []).length) {
     errors.push(`salto pede ${saltoCfg.questionCount} perguntas numéricas mas só existem ${(banks.numeric || []).length}`);
+  }
+
+  const mentiraCfg = rounds.find((r) => r.type === 'mentiraColetiva');
+  if (mentiraCfg && mentiraCfg.questionCount > (banks.open || []).length) {
+    errors.push(`mentiraColetiva pede ${mentiraCfg.questionCount} perguntas abertas mas só existem ${(banks.open || []).length}`);
   }
 
   const oqeCfg = rounds.find((r) => r.type === 'oQueEIsto');

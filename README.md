@@ -19,7 +19,7 @@ npm run build && npm start
 - **TV**: `/display` · **Anfitrião**: `/admin` (PIN) · **Jogadores**: QR na TV → `/`
 
 ## Documentação
-- [ARCHITECTURE.md](ARCHITECTURE.md) — como tudo encaixa, as 17 rondas, como adicionar rondas
+- [ARCHITECTURE.md](ARCHITECTURE.md) — como tudo encaixa, as 18 rondas, como adicionar rondas
 - [client/docs/PARTY_CHECKLIST.md](client/docs/PARTY_CHECKLIST.md) — checklist para um evento real
 
 ## Testes

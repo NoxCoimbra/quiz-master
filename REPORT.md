@@ -259,7 +259,7 @@ com marca de água.
 O que faz O Batoteiro funcionar: **informação assimétrica + leitura de pessoas em cima
 de trivia a sério**. Três propostas na mesma veia (nenhuma implementada ainda):
 
-### A) `mentiraColetiva` — **A Mentira Coletiva** (Fibbage à tuga) — M-L
+### A) `mentiraColetiva` — **A Mentira Coletiva** (Fibbage à tuga) — M-L — ✅ implementada
 - **Regra:** pergunta aberta e difícil na TV (*"Qual era a profissão do Afonso Costa antes
   da política?"*). Cada equipa **escreve uma resposta falsa mas credível** no telemóvel.
   Depois aparecem todas as respostas baralhadas (as falsas + a verdadeira): votar na

@@ -14,6 +14,7 @@ export const ROUND_META = {
   wheel: { icon: '🎡', accent: 'text-accent' },
   finalCountdown: { icon: '💀', accent: 'text-danger' },
   batoteiro: { icon: '🕵️', accent: 'text-accent' },
+  mentiraColetiva: { icon: '🤥', accent: 'text-danger' },
   interprete: { icon: '🗣️', accent: 'text-info' },
   cadeia: { icon: '⛓️', accent: 'text-accent' },
   chaoCai: { icon: '🕳️', accent: 'text-danger' },
@@ -26,4 +27,4 @@ export const ROUND_META = {
 // Cor de uma equipa como variável CSS — fonte única da paleta: @theme em index.css.
 export const teamColor = (colorId) => `var(--color-team-${Math.abs(colorId ?? 0) % 8})`;
 
-export const ANSWER_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+export const ANSWER_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];

@@ -271,6 +271,34 @@ module.exports = {
       voteTimeoutSec: 20,
     },
     {
+      type: 'mentiraColetiva',
+      name: 'A Mentira Coletiva',
+      tagline: 'Inventa uma resposta falsa e engana os outros',
+      rules: [
+        'Aparece uma pergunta difícil: cada equipa escreve no telemóvel uma resposta FALSA mas credível',
+        'As respostas de todos aparecem na TV, baralhadas com a verdadeira',
+        'Vota na que achas verdadeira — nunca na tua',
+        'Se escreveres a resposta certa sem querer, tens de inventar outra',
+      ],
+      pointsInfo: [
+        'Votar na resposta verdadeira: 20 pontos',
+        'Por CADA equipa que votar na tua mentira: +10',
+        'Duas equipas com a mesma mentira: aparece uma vez e ganham as duas',
+      ],
+      questionCount: 5,
+      writeSec: 30,
+      voteSec: 25,
+      maxLength: 40,
+      minOptions: 4, // com menos mentiras do que isto, entram iscos da pergunta
+      pointsPerCorrect: 20,
+      pointsPerFooled: 10,
+      // encenação na TV: uma opção de cada vez, a verdade no fim, e só depois os pontos
+      revealLeadMs: 900,
+      revealStepMs: 2600,
+      revealMaxMs: 14000,
+      revealTailMs: 900,
+    },
+    {
       type: 'interprete',
       name: 'Palavras Proibidas',
       tagline: 'Descreve o famoso — sem dizer as palavras proibidas',

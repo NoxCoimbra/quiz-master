@@ -114,6 +114,10 @@ MUSICAS = {
     'batoteiro': dict(bpm=88, swing=1, ac=[m(48, *MENOR), m(44, *MAIOR), m(41, *MENOR), m(43, *SET)], lead='pizz', oitava=0,
                       baixo=[(0, 0), (2, 2)], mel=[(0, 3), (.5, 2), (1, 1), (2.5, 0), (3, 1), (3.5, 2)],
                       toque=[], k=[0], s=[], h=1),
+    # A Mentira Coletiva: passo matreiro em pizzicato
+    'mentiraColetiva': dict(bpm=108, swing=1, ac=[m(48, *MENOR), m(43, *SET), m(44, *MAIOR), m(43, *SET)], lead='pizz', oitava=1,
+                            baixo=[(0, 0), (1, 2), (2, 1), (3, 2)], mel=[(0, 0), (.5, 1), (1, 3), (1.5, 2), (2.5, 1), (3.5, 3)],
+                            toque=[1.5, 3.5], k=[0, 2], s=[1, 3], h=.5),
     'interprete': dict(bpm=116, swing=1, ac=[m(53, *MAIOR), m(50, *MEN7), m(43, *SET), m(48, *SET)], lead='marimba', oitava=1,
                        baixo=[(0, 0), (2, 2)], mel=[(0, 2), (1, 3), (1.5, 2), (2, 1), (3, 0)], toque=[1, 3], k=[0, 2], s=[1, 3], h=1),
     'cadeia': dict(bpm=100, ac=[m(38, *MENOR), m(38, *MENOR), m(46, *MAIOR), m(45, *SET)], lead='marimba', oitava=2,
@@ -136,7 +140,7 @@ MUSICAS = {
                            toque=[], k=[0, 1, 2, 3], s=[1, 3], h=.25, t=[3.5, 3.75], cordas=1),
 }
 # rondas sem música de apresentação: levam uma original, com o tema do seu fundo
-APRESENTACOES = ['chaoCai', 'cofre', 'oQueEIsto', 'salto', 'theFloor']
+APRESENTACOES = ['chaoCai', 'cofre', 'mentiraColetiva', 'oQueEIsto', 'salto', 'theFloor']
 
 
 def compor(d, cheia=False):

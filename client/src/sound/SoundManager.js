@@ -56,6 +56,7 @@ const CUE_FILES = {
   'round-pointThief': 'round-pointThief',
   'round-finalCountdown': 'round-finalCountdown',
   'round-batoteiro': 'round-batoteiro',
+  'round-mentiraColetiva': 'round-mentiraColetiva',
   'round-interprete': 'round-interprete',
   'round-cadeia': 'round-cadeia',
 };

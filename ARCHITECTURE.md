@@ -178,6 +178,11 @@ pergunta, divisão da mesa) estão em `rounds/cofre/rules.js`, sem estado. A dec
 `player:pick { kind: 'leave', value: true|false }` e só se anuncia QUEM decidiu (`S2C.ANSWERED`).
 Os pontos afinam-se com `node server/scripts/simCofre.js [jogos] [valores]`, que joga a ronda a sério.
 
+**A Mentira Coletiva** (`mentiraColetiva`): QUESTION (escrever, `player:pick { kind: 'lie' }`) → VOTE →
+REVEAL com `paid: false`, enquanto a TV revela `steps` uma a uma → os pontos entram e o REVEAL é
+reanunciado com `paid: true`. O texto trata-se em `rounds/mentira/lies.js` (minúsculas, sem artigo
+inicial, gralhas da verdade); o guião da encenação está em `display3d/rounds/mentiraColetiva/timeline.js`.
+
 **Ronda desligada**: `disabled: true` na ronda em `gameConfig.js` tira-a do painel (`Game.catalog`),
 das listas do espetáculo (`ShowRunner`) e da maratona; o código, os testes e uma lista à medida que a
 peça pelo nome continuam a funcionar. É o caso da Roleta da Sorte.
@@ -190,7 +195,7 @@ Para ver uma cena sem montar uma festa: `node server/scripts/stage/<ronda>.mjs [
 tira fotografias de cada fase (precisa de `npm run build`). `show.mjs` fotografa as
 fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada fase.
 
-## As 17 rondas
+## As 18 rondas
 
 | Ronda | Mecânica |
 |---|---|
@@ -204,6 +209,7 @@ fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada f
 | O Salto | resposta numérica; cada equipa salta para o seu número numa ponte de min a max, que se parte no número certo: ganha o mais perto SEM passar, quem passou cai |
 | Lança o Dardo | 2 vidas cada; o 1.º a acertar lança um dardo num alvo em movimento |
 | O Batoteiro | uma equipa recebe a resposta às escondidas; depois vota-se em quem foi |
+| A Mentira Coletiva | cada equipa escreve uma resposta falsa; vota-se entre todas e a verdadeira |
 | Palavras Proibidas | uma equipa descreve em voz alta sem dizer as palavras proibidas |
 | A Cadeia | lista com intrusos, à vez; fechar a lista no momento certo paga, cedo demais custa |
 | O Território | chão dividido em territórios com tema; duelos de relógio contra um vizinho, quem perde entrega o território |

@@ -37,7 +37,7 @@ function startShow(type) {
 const reveal = (game) => game.round?.phase === Phase.REVEAL;
 const revealAt = (view) => view.round.phaseData.revealAt;
 const CASES = [
-  ...['salto', 'ordering', 'interprete', 'wheel', 'cadeia', 'dart', 'batoteiro'].map((type) => ({ type, name: 'revealAt', reach: reveal, stamp: revealAt })),
+  ...['salto', 'ordering', 'interprete', 'wheel', 'cadeia', 'dart', 'batoteiro', 'mentiraColetiva'].map((type) => ({ type, name: 'revealAt', reach: reveal, stamp: revealAt })),
   { type: 'bomb', name: 'explodedAt', reach: reveal, stamp: (view) => view.round.phaseData.explodedAt },
   { type: 'batoteiro', name: 'done.resolvedAt', reach: (game) => !!game.round?.phaseData.done, stamp: (view) => view.round.phaseData.done.resolvedAt },
   { type: 'reflex', name: 'result.at', reach: (game) => !!game.round?.lastResult, stamp: (view) => view.round.reflex.result.at },

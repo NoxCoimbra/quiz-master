@@ -11,7 +11,7 @@ module.exports = {
     JOIN: 'player:join', // { name, avatar? (data URL), character? (receita completa), soundId?, profileId? | saveProfile? }
     ANSWER: 'player:answer', // { value: number | boolean | number[] }
     BUZZ: 'player:buzz',
-    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote'|'challenge'|'bet'|'taps'|'dare', value }
+    PICK: 'player:pick', // { kind: 'category'|'victim'|'pass'|'stake'|'spin'|'vote'|'challenge'|'bet'|'taps'|'dare'|'lie' (texto), value }
     SAVE_PROFILE: 'player:saveProfile', // convidado guarda a equipa como perfil
     SET_SOUND: 'player:setSound', // { soundId } — só no lobby; a resposta é teams:update (som ocupado: fica o que tinha)
     HOST_ACTION: 'player:hostAction', // { action: 'next'|'startRound'|'setPlayMode'|(as de admin:show), … } — só o anfitrião
@@ -70,6 +70,7 @@ module.exports = {
     DART_TARGET: 'dart:target', // { targetTeamId } — alvo atual a saltar
     DART_HIT: 'dart:hit', // { throwerTeamId, targetTeamId, livesLeft, eliminated, penalty }
     BATOTEIRO_SECRET: 'batoteiro:secret', // { questionId, correct } — SÓ para o socket do batoteiro
+    MENTIRA_OWN: 'mentira:own', // { questionId, optionId } — SÓ para quem escreveu essa opção
     INTERPRETE_SECRET: 'interprete:secret', // { questionId, correctText, forbidden } — SÓ para o descritor
   },
 };

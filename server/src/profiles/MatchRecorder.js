@@ -36,7 +36,8 @@ class MatchRecorder {
         return this._onPhase(payload);
       case S2C.ANSWERED:
         // o mesmo evento serve para apostas e votos: só conta com a pergunta aberta
-        if (this.question && this.phase === Phase.QUESTION) {
+        // (na Mentira Coletiva responde-se a votar)
+        if (this.question && [Phase.QUESTION, Phase.VOTE].includes(this.phase)) {
           this.question.answeredMs.set(payload.teamId, Math.max(0, this.now() - this.question.startedAt));
         }
         return undefined;
@@ -100,6 +101,10 @@ class MatchRecorder {
         answeredMs: new Map(),
         excluded: new Set(),
       };
+    } else if (phase === Phase.VOTE && this.question) {
+      // o tempo a inventar a mentira não é tempo de resposta
+      this.question.startedAt = this.now();
+      this.question.answeredMs.clear();
     } else if (phase === Phase.REVEAL && this.question) {
       for (const entry of phaseData.perTeam || []) {
         if (entry.answered) this._answer(entry.teamId, !!entry.correct);

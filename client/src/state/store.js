@@ -36,6 +36,8 @@ export const useStore = create(() => ({
   wheelTaps: null, // { teamId: n } — corrida de toques da Roleta, ao vivo
   dartTarget: null, // teamId onde o alvo está agora
   batoteiroSecret: null, // { questionId, correct } — só chega ao telemóvel do batoteiro
+  mentiraOwn: null, // { questionId, optionId } — a opção que esta equipa escreveu
+  inputRejected: null, // { reason, phaseId } — última resposta recusada nesta fase
   interpreteSecret: null, // { questionId, correctText, forbidden } — só ao descritor
 }));
 

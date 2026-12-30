@@ -96,6 +96,7 @@ function phone(name) {
     if (phase === 'vote' && data.candidates && !data.done) {
       pick('vote', oneOf(data.candidates.filter((c) => !mine(c.teamId))).teamId, 3, 14);
     }
+    if (phase === 'vote' && roundType === 'mentiraColetiva') pick('vote', oneOf(data.options).id, 3, 14); // na própria é recusado
     if (phase === 'duelPick' && data.state === 'choose' && mine(data.challengerTeamId)) {
       pick('challenge', oneOf(data.neighbours).teamId);
     }
@@ -107,6 +108,7 @@ function phone(name) {
     if (phase === 'duel' && mine(data.duel.activeTeamId)) answer(oneOf([0, 1, 2, 3]), 2, 5);
     if (phase !== 'question') return;
 
+    if (roundType === 'mentiraColetiva') return void pick('lie', `Mentira ${Math.floor(Math.random() * 50)}`, 5, 25);
     if (roundType === 'reflex') return void (chance(0.3) && buzz(0.8, 2.6));
     if (roundType === 'cadeia') {
       if (!mine(data.currentTeamId)) return;

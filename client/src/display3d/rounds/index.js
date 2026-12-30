@@ -6,6 +6,7 @@ import cofre from './cofre';
 import dart from './dart';
 import finalCountdown from './finalCountdown';
 import interprete from './interprete';
+import mentiraColetiva from './mentiraColetiva';
 import oQueEIsto from './oQueEIsto';
 import ordering from './ordering';
 import reflex from './reflex';
@@ -27,7 +28,7 @@ import wheel from './wheel';
 // Fases comuns (intro, 3-2-1, escolha de tema, classificação) continuam no
 // estúdio normal. Ronda sem entrada (ou null) = cena 2D num painel, com aviso na consola.
 const ROUND_STAGES = {
-  batoteiro, bomb, cadeia, chaoCai, cofre, dart, finalCountdown, interprete, oQueEIsto, ordering, reflex, salto, theFloor, wheel,
+  batoteiro, bomb, cadeia, chaoCai, cofre, dart, finalCountdown, interprete, mentiraColetiva, oQueEIsto, ordering, reflex, salto, theFloor, wheel,
 };
 
 export const stageFor = (roundType) => ROUND_STAGES[roundType] || null;

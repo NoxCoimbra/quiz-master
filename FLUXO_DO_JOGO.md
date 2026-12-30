@@ -1,6 +1,6 @@
 # FLUXO DO JOGO — como é jogar, do lado das equipas 🎮
 
-> O jogo tem hoje **17 rondas** (a Roleta da Sorte está desligada). Este guia cobre em detalhe as rondas abaixo; O Batoteiro, Palavras
+> O jogo tem hoje **18 rondas** (a Roleta da Sorte está desligada). Este guia cobre em detalhe as rondas abaixo; O Batoteiro, Palavras
 > Proibidas e A Cadeia estão descritas no painel de admin (ⓘ de cada ronda) e em `REPORT.md`. A
 > numeração das rondas mais antigas é a original e já não corresponde à ordem do jogo.
 
@@ -147,6 +147,20 @@ aparece só 🔊 — o som é para a sala).
   perde o **território todo**. Quem ganha fica com o tema que NÃO foi jogado.
 - Joga-se até 6 duelos, mas menos com poucas equipas: sobram sempre pelo menos dois territórios.
 - **No fim:** +10 por casa · **+30** para o maior território (empate: todos os empatados).
+
+---
+
+## A Mentira Coletiva (5 perguntas · sem tema)
+
+**Quem joga**: todas as equipas ao mesmo tempo. **Botões**: um campo de texto e, depois, as respostas.
+
+- **Escrever** (30 s): cada equipa inventa uma resposta falsa. Fica tudo em **minúsculas**. Quem
+  escrever a verdadeira (mesmo com gralhas) tem de inventar outra. O que estiver escrito quando o
+  tempo acaba é enviado sozinho.
+- **Votar** (25 s): as mentiras aparecem baralhadas com a verdade. Ninguém vota na sua. Mentiras iguais
+  juntam-se numa só. Com menos de 4 respostas, o jogo junta mentiras da casa (`iscos`).
+- **Revelar**: primeiro as mentiras que enganaram alguém (quem caiu, quem a escreveu), depois a verdade.
+- **Pontos**: votar na verdade **20**; cada equipa que votar na tua mentira **+10**.
 
 ---
 

@@ -21,6 +21,7 @@ const ACHIEVEMENTS = [
   { id: 'ladrao', icon: '🥷', goal: 5, name: pt('Mão leve', 'Light fingers'), text: pt('Rouba pontos 5 vezes', 'Steal points 5 times'), value: (s) => s.tallies['pointThief:roubo'] || 0 },
   { id: 'reflexos', icon: '🐆', goal: 15, name: pt('Reflexos de felino', 'Cat reflexes'), text: pt('Ganha 15 pares no Reflexo', 'Win 15 pairs in Reflex'), value: (s) => s.tallies['reflex:certa'] || 0 },
   { id: 'batoteiro', icon: '🃏', goal: 3, name: pt('Cara de pau', 'Poker face'), text: pt('Escapa 3 vezes como batoteiro', 'Get away with cheating 3 times'), value: (s) => s.tallies['batoteiro:escapou'] || 0 },
+  { id: 'mentiroso', icon: '🤥', goal: 10, name: pt('Nariz comprido', 'Long nose'), text: pt('Engana alguém em 10 perguntas da Mentira Coletiva', 'Fool someone on 10 questions of Everybody Lies'), value: (s) => s.tallies['mentiraColetiva:enganou'] || 0 },
   { id: 'bomba', icon: '💥', goal: 5, name: pt('Pirotécnico', 'Pyrotechnician'), text: pt('Fica com a bomba 5 vezes', 'Be left holding the bomb 5 times'), value: (s) => s.tallies['bomb:explosao'] || 0 },
 ];
 
