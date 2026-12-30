@@ -38,14 +38,17 @@ const longest = (group, lang) =>
   Math.max(...fs.readdirSync(path.join(VOICE_DIR, DIRS[lang][1])).filter((f) => f.startsWith(`${group}-`)).map((f) => lineMs(path.parse(f).name, lang)));
 
 for (const lang of ['pt', 'en']) {
-  test(`voz (${lang}): nenhuma fala é mais comprida do que o que o modo automático espera`, () => {
+  test(`voz (${lang}): nenhuma fala é mais comprida do que o que o modo automático espera`, (t) => {
     // voiceTimings.json é escrito por scripts/gerar-voz-elevenlabs.py (--medir volta a medir)
     const voice = require('../src/config/voiceTimings.json')[lang];
     const measured = lineMs('regras-bomb', lang);
     assert.ok(measured > 5000 && measured < 60000, `leitura do mp3 falhou: ${measured} ms`);
     for (const { type } of gameConfig.rounds) {
-      assert.ok(voice.rulesMs[type] >= lineMs(`regras-${type}`, lang), `regras-${type} dura ${lineMs(`regras-${type}`, lang)} ms`);
-      assert.ok(voice.outroMs[type] >= lineMs(`fim-${type}`, lang), `fim-${type} dura ${lineMs(`fim-${type}`, lang)} ms`);
+      for (const [id, ms] of [[`regras-${type}`, voice.rulesMs[type]], [`fim-${type}`, voice.outroMs[type]]]) {
+        // ronda nova ainda sem voz: a TV salta a fala e o modo automático não espera por ela
+        if (!fileOf(lang, id)) t.diagnostic(`${id} ainda não foi gravada`);
+        else assert.ok(ms >= lineMs(id, lang), `${id} dura ${lineMs(id, lang)} ms e o modo automático só espera ${ms}`);
+      }
     }
     assert.ok(voice.openingMs >= longest('inicio', lang), `inicio-* chega a ${longest('inicio', lang)} ms`);
   });

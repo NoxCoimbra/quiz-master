@@ -68,7 +68,7 @@ module.exports = {
       id: 'normal',
       name: 'Normal',
       minutes: 30,
-      rounds: ['fastFinger', 'chaoCai', 'salto', 'wheel', 'batoteiro', 'bomb', 'pointThief', 'finalCountdown'],
+      rounds: ['fastFinger', 'chaoCai', 'salto', 'cofre', 'batoteiro', 'bomb', 'pointThief', 'finalCountdown'],
     },
     { id: 'marathon', name: 'Maratona', minutes: 60, rounds: 'all' },
   ],

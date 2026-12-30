@@ -67,7 +67,7 @@ sintética: não se leem, fazem-se.
 - **fim-salto** — Acabaram os saltos! Uns voaram, outros caíram, e gritaram todos. [excited] Isto é que é televisão!
 
 ### O Cofre
-- **regras-cofre** — [excited] O Cofre! Dois assaltos, e entram todos de saco vazio. Cada resposta certa enche o saco, e cada pergunta vale mais. Quem errar é apanhado, e o saco fica na mesa. Depois de cada pergunta decidem, em segredo: sair com o saco, ou ficar e arriscá-lo. Quem sai divide também a mesa. E a última pergunta é tudo ou nada. [sighs] Como o meu contrato com esta estação.
+- **regras-cofre** — [excited] O Cofre! Dois assaltos, e entram todos de saco vazio. Cada certa enche o saco, e cada pergunta vale mais. Quem errar é apanhado, e deixa o saco na mesa. Depois de cada pergunta decidem, em segredo: sair com o saco, ou ficar e arriscar. Quem sai divide também a mesa. A última é tudo ou nada. [sighs] Como o meu contrato.
 - **fim-cofre** — E o cofre fechou! Uns saíram de saco cheio, outros de mãos a abanar. [laughs] Eu saio como entrei: sem ordenado.
 
 ### Roleta da Sorte
