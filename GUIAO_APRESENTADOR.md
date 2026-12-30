@@ -84,7 +84,7 @@ sintética: não se leem, fazem-se.
 
 ### Palavras Proibidas
 - **regras-interprete** — [excited] Palavras Proibidas! Uma equipa recebe um famoso ou uma personagem, e tem de o descrever em voz alta. Sem dizer o nome, e sem dizer as palavras proibidas. Os outros escolhem entre seis suspeitos. Quanto mais gente acertar, mais ganha quem descreve. Se ouvirem uma palavra proibida, gritem! Eu daqui não ouço nada. [proudly] Está no meu contrato.
-- **fim-interprete** — Que descrições! Ligou a língua portuguesa. [laughs] Quer uma palavrinha convosco.
+- **fim-interprete** — Que descrições! «É aquele senhor... daquela coisa... do coiso.» [laughs] E houve quem acertasse!
 
 ### O Território
 - **regras-theFloor** — [excited] O Território! O chão está dividido, e cada equipa manda no seu pedaço, com o seu tema. Uma equipa desafia um vizinho, e o duelo joga-se no tema do vizinho. Cada lado tem o seu relógio: acertam, e a vez passa ao outro. Erram, e perdem segundos. Quem ficar sem tempo primeiro, perde o terreno todo. Os outros apostam em quem ganha. É uma reunião de condomínio... [laughs] mas em que alguém ganha mesmo!

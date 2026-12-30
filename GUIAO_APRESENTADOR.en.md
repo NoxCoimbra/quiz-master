@@ -80,7 +80,7 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 
 ### Palavras Proibidas
 - **regras-interprete** — FORBIDDEN Words! One team gets a famous person or character, and has to describe them out loud. No saying the name, and no saying the forbidden words. Everybody else picks from six suspects. The more people get it, the more the describing team wins. If you hear a forbidden word, shout! I can't hear you from in here. It's in my contract.
-- **fim-interprete** — What descriptions! The dictionary called. It would like a word.
+- **fim-interprete** — What descriptions! "It's that guy... from that thing... with the face." And somebody actually got it!
 
 ### O Território
 - **regras-theFloor** — The TERRITORY! The floor is divided up, and every team owns a piece, with its own topic. One team challenges a neighbour, and the duel is played on the neighbour's topic. Each side has a clock: get it right, and it's the other team's turn. Get it wrong, and you lose seconds. First to run out of time loses all their land. Everyone else bets on the winner. It's a residents' meeting, but somebody actually wins!
