@@ -171,6 +171,34 @@ test('uma ronda real fica registada: certas, tempos, categoria e quem a venceu',
   assert.deepEqual([round.results[b.teamId].place, round.results[b.teamId].beat], [2, 0]);
 });
 
+test('O Cofre fica registado: só as respostas contam, as decisões de sair ou ficar não', (t) => {
+  const env = setup(t);
+  const a = env.join({ name: 'Afonso', saveProfile: true }, 's1').team;
+  const b = env.join({ name: 'Bia' }, 's2').team;
+  const { game, clock } = env;
+  game.startRound('cofre');
+  game.adminNext();
+  clock.advance(3000);
+  assert.equal(game.round.phase, 'question');
+  const { correct } = game.round.currentQuestion;
+  clock.advance(2000);
+  game.handleAnswer(a.teamId, correct);
+  clock.advance(1000);
+  game.handleAnswer(b.teamId, (correct + 1) % 4);
+  clock.advance(1000);
+  assert.equal(game.round.phase, 'reveal');
+  game.adminNext();
+  assert.equal(game.round.phase, 'decision');
+  clock.advance(4000);
+  game.handlePick(a.teamId, { kind: 'leave', value: true });
+  clock.advance(1000); // decidiram todos: revela-se e o saco passa a pontos
+  game.adminEndRound();
+  const [round] = env.reload().listGames()[0].rounds;
+  assert.deepEqual(round.answers.map((x) => [x.teamId === a.teamId ? 'a' : 'b', x.correct, x.ms]), [['a', true, 2000], ['b', false, 3000]]);
+  assert.equal(round.results[a.teamId].points, 20);
+  assert.deepEqual([round.results[a.teamId].place, round.results[b.teamId].place], [1, 2]);
+});
+
 test('a pausa não conta como demora', (t) => {
   const env = setup(t);
   const a = env.join({ name: 'Afonso', saveProfile: true }, 's1').team;

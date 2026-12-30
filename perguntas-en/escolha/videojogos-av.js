@@ -5,6 +5,7 @@ module.exports = {
     {
       // Trailer gameplay with no visible title. Traps: other historical RTS games.
       pergunta: "Which video game is this?",
+      dificuldade: 2,
       video: "videojogo.mp4",
       opcoes: ["Age of Empires II *", "Age of Mythology", "Empire Earth", "Civilization V"],
     },

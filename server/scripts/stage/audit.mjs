@@ -22,6 +22,7 @@ const OWN = {
   wheel: { wheel: {}, challenge: { step: 'mind', effect: { id: 'mind' } }, ...PLAY }, dart: { ...PLAY, dart: {} }, bomb: { categoryPick: {}, ...PLAY, passPick: {} },
   batoteiro: { ...PLAY, vote: {} }, theFloor: { duelPick: { state: 'pick' }, duel: {}, reveal: {} },
   highStakes: { stakePick: {}, ...PLAY }, pointThief: { categoryPick: {}, ...PLAY, stealPick: {} },
+  cofre: { ...PLAY, decision: { inside: [] } },
   fastFinger: { categoryPick: {}, ...PLAY }, ordering: { categoryPick: {}, ...PLAY }, reflex: { question: {} },
 };
 

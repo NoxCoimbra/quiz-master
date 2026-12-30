@@ -98,6 +98,10 @@ MUSICAS = {
     'wheel': dict(bpm=168, tempo=3, ac=[m(48, *MAIOR), m(48, *MAIOR), m(43, *SET), m(43, *SET), m(50, *MEN7), m(43, *SET), m(48, *MAIOR), m(48, *MAIOR)],
                   lead='orgao', oitava=2, baixo=[(0, 0)], mel=[(0, 2), (.5, 3), (1, 2), (1.5, 1), (2, 0)],
                   toque=[1, 2], k=[0], s=[1, 2], h=1),
+    # O Cofre: passo de assaltante — baixo a andar em pontas dos pés, vibrafone e estalidos
+    'cofre': dict(bpm=110, swing=1, ac=[m(45, *MEN7), m(45, *MEN7), m(50, *MEN7), m(40, *SET)], lead='vibra', oitava=1,
+                  baixo=[(0, 0), (1, 1), (1.5, 2), (2, 3), (3, 2), (3.5, 1)], mel=[(.5, 2), (1, 3), (2.5, 1), (3, 0), (3.5, 1)],
+                  toque=[1.5, 3.5], k=[0, 2.5], s=[1, 3], h=.5, b=[3.75]),
     'highStakes': dict(bpm=96, swing=1, ac=[m(50, *MEN7), m(43, *SET), m(48, *MAI7), m(45, *SET)], lead='piano', oitava=1,
                        baixo=[(0, 0), (1, 1), (2, 2), (3, 3)], mel=[(.5, 3), (1.5, 2), (2, 1), (3.5, 2)],
                        toque=[1.5, 3], k=[0], s=[1, 3], h=.5),
@@ -132,7 +136,7 @@ MUSICAS = {
                            toque=[], k=[0, 1, 2, 3], s=[1, 3], h=.25, t=[3.5, 3.75], cordas=1),
 }
 # rondas sem música de apresentação: levam uma original, com o tema do seu fundo
-APRESENTACOES = ['chaoCai', 'oQueEIsto', 'salto', 'theFloor']
+APRESENTACOES = ['chaoCai', 'cofre', 'oQueEIsto', 'salto', 'theFloor']
 
 
 def compor(d, cheia=False):

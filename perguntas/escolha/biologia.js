@@ -6,54 +6,82 @@ module.exports = {
   categoria: "Biologia",
   perguntas: [
     {
-      // [alta] O adulto tem 206 ossos; à nascença são cerca de 270, que se fundem com o crescimento.
-      pergunta: "Quantos ossos tem o corpo humano de um adulto?",
-      opcoes: ["206 *", "198", "212", "180"],
+      // O hioide, no pescoço, está preso só por músculos e ligamentos. A rótula articula-se com o fémur — a ratoeira.
+      pergunta: "Qual é o único osso do corpo humano que não se articula com nenhum outro?",
+      dificuldade: 3,
+      opcoes: ["Hioide *", "Rótula", "Estribo", "Cóccix"],
     },
     {
       // [alta] Missão FOTON-M3 (2007), publicada por Jonsson et al. na Current Biology (2008): sobreviveram ao vácuo e radiação em órbita.
       pergunta: "Numa experiência de 2007, os tardígrados ('ursos-de-água') tornaram-se os primeiros animais conhecidos a sobreviver a quê?",
+      dificuldade: 2,
       opcoes: ["À exposição direta ao vácuo do espaço *", "A um mergulho na Fossa das Marianas", "À reentrada na atmosfera terrestre", "A um ano mergulhados em azoto líquido"],
     },
     {
       // [alta] O axolote regenera membros, medula, tecido cardíaco e partes do cérebro sem cicatriz - modelo clássico de regeneração.
       pergunta: "O axolote (Ambystoma mexicanum) é muito estudado por causa de que capacidade extraordinária?",
+      dificuldade: 2,
       opcoes: ["Regenerar membros, medula espinal e partes do coração e do cérebro *", "Mudar de sexo várias vezes ao longo da vida", "Sobreviver anos inteiros sem qualquer oxigénio", "Produzir um veneno mortal pela pele"],
     },
     {
       // [alta] Faz transdiferenciacao celular, revertendo de medusa adulta a pólipo, podendo repetir o ciclo indefinidamente.
       pergunta: "Porque é que a Turritopsis dohrnii é apelidada de 'medusa imortal'?",
+      dificuldade: 2,
       opcoes: ["Consegue reverter ao estágio juvenil de pólipo e recomeçar o ciclo de vida *", "Não tem qualquer predador natural conhecido", "Regenera um corpo inteiro a partir de um único tentáculo", "Vive sempre mais de 200 anos"],
     },
     {
       // [alta] O olho da avestruz mede cerca de 5 cm de diâmetro, maior que o seu cérebro - o maior olho de qualquer vertebrado terrestre.
       pergunta: "Qual destes animais tem os olhos maiores do que o próprio cérebro?",
+      dificuldade: 2,
       opcoes: ["Avestruz *", "Coruja", "Camaleão", "Cavalo"],
     },
     {
-      // [alta] Os morcegos (ordem Chiroptera) são os únicos mamíferos com voo ativo; distratores trocados por animais reconhecíveis (o esquilo-voador só plana; coruja e andorinha voam mas são aves).
-      pergunta: "Qual é o único mamífero capaz de voar?",
-      opcoes: ["Morcego *", "Esquilo-voador", "Coruja", "Andorinha"],
+      // Mais de 1400 espécies de morcegos em cerca de 6500 de mamíferos; só os roedores têm mais.
+      pergunta: "Os morcegos são os únicos mamíferos que voam. Que parte das espécies de mamíferos são morcegos?",
+      dificuldade: 2,
+      opcoes: ["Cerca de 1 em cada 5 *", "Cerca de 1 em cada 100", "Cerca de 1 em cada 20", "Mais de metade"],
     },
     {
-      // [alta] O ornitorrinco é um monotremado - grupo de mamíferos que põem ovos (tal como as equidnas).
-      pergunta: "Qual destes mamíferos põe ovos em vez de dar à luz crias vivas?",
-      opcoes: ["Ornitorrinco *", "Golfinho", "Musaranho", "Preguiça"],
+      // Ratoeira: o bico deteta campos elétricos, mas não dá choques.
+      pergunta: "Além de pôr ovos, o ornitorrinco macho tem uma arma rara entre os mamíferos. Qual?",
+      dificuldade: 2,
+      opcoes: ["Esporões venenosos nas patas traseiras *", "Dentes que injetam veneno", "Descargas elétricas pelo bico", "Espinhos na cauda"],
     },
     {
       // [alta] O fígado regenera a massa perdida após ressecção parcial, base dos transplantes de dador vivo.
       pergunta: "Qual é o único órgão interno humano capaz de se regenerar até quase ao tamanho original depois de perder parte de si?",
+      dificuldade: 1,
       opcoes: ["Fígado *", "Rim", "Baço", "Pâncreas"],
     },
     {
-      // [alta] A célula somática humana tem 46 cromossomas (23 pares); 48 é a contagem do chimpanzé e 23 é o número presente nos gâmetas.
-      pergunta: "Quantos cromossomas tem uma célula somática humana normal?",
-      opcoes: ["46 *", "48", "44", "23"],
+      // O cromossoma 2 humano resulta da fusão de dois cromossomas ancestrais.
+      pergunta: "Os chimpanzés têm 48 cromossomas e os humanos 46. O que aconteceu na nossa linhagem?",
+      dificuldade: 3,
+      opcoes: ["Dois cromossomas fundiram-se num só *", "Perdemos um par inteiro", "Os chimpanzés ganharam um par extra", "Nada: é só outra forma de contar"],
     },
     {
       // [media] O golpe cria cavitação; o colapso das bolhas gera temperaturas de milhares de kelvin e sonoluminescência - a luz está mais documentada no camarão-pistola, daí confiança media.
       pergunta: "O camarão-mantis (mantis shrimp) desfere um dos golpes mais rápidos do reino animal. O que acontece na água por causa da velocidade do impacto?",
+      dificuldade: 3,
       opcoes: ["Formam-se bolhas de cavitação que colapsam libertando calor intenso e luz *", "A água à volta congela instantaneamente", "Liberta uma nuvem de tinta tóxica", "Produz uma descarga elétrica"],
+    },
+    {
+      // Nielsen et al. (Science, 2016): pelo menos 272 anos, talvez perto de 400. A baleia-da-Gronelândia passa dos 200 — a ratoeira.
+      pergunta: "Qual é o vertebrado que vive mais tempo?",
+      dificuldade: 3,
+      opcoes: ["Tubarão-da-Gronelândia *", "Tartaruga-gigante das Galápagos", "Baleia-da-Gronelândia", "Elefante-africano"],
+    },
+    {
+      // Hemocianina, com cobre em vez de ferro.
+      pergunta: "De que cor é o sangue de um polvo?",
+      dificuldade: 2,
+      opcoes: ["Azul *", "Verde", "Transparente", "Vermelho-escuro"],
+    },
+    {
+      // Ratoeira: 70% anda perto do valor que se costuma dar para o corpo humano.
+      pergunta: "Que percentagem do corpo de uma medusa é água?",
+      dificuldade: 2,
+      opcoes: ["Cerca de 95% *", "Cerca de 70%", "Cerca de 50%", "Cerca de 30%"],
     },
   ],
 }

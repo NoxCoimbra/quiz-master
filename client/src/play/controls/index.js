@@ -7,10 +7,12 @@ import { BatoteiroControls } from './BatoteiroControls';
 import { InterpreteControls } from './InterpreteControls';
 import { CadeiaControls } from './CadeiaControls';
 import { ChaoCaiControls } from './ChaoCaiControls';
+import { CofreControls } from './CofreControls';
 import { OQueEIstoControls } from './OQueEIstoControls';
 import { SaltoControls } from './SaltoControls';
 import { TheFloorControls } from './TheFloorControls';
 import { chaoCaiView } from '../views/chaoCai';
+import { cofreView } from '../views/cofre';
 import { oQueEIstoView } from '../views/oQueEIsto';
 import { saltoView } from '../views/salto';
 import { theFloorView } from '../views/theFloor';
@@ -30,6 +32,7 @@ export const ROUND_CONTROLS = {
   interprete: InterpreteControls,
   cadeia: CadeiaControls,
   chaoCai: ChaoCaiControls,
+  cofre: CofreControls,
   oQueEIsto: OQueEIstoControls,
   salto: SaltoControls,
   theFloor: TheFloorControls,
@@ -45,6 +48,7 @@ export function controlsFor(roundType) {
 // deixar o Play.jsx mostrar o ecrã normal dessa fase.
 export const ROUND_VIEWS = {
   chaoCai: chaoCaiView,
+  cofre: cofreView,
   oQueEIsto: oQueEIstoView,
   salto: saltoView,
   theFloor: theFloorView,

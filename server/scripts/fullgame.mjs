@@ -21,7 +21,7 @@ const N = Number(process.argv[2]) || 8;
 
 const ROUNDS = [
   'fastFinger', 'ordering', 'chaoCai', 'pointThief',
-  'highStakes', 'dart', 'bomb', 'reflex', 'wheel', 'finalCountdown',
+  'highStakes', 'dart', 'bomb', 'reflex', 'cofre', 'finalCountdown', // a Roleta está desligada (gameConfig.js)
 ];
 
 const log = (...a) => console.log('  [fullgame]', ...a);
@@ -166,6 +166,13 @@ admin.on('round:phase', (p) => {
     return;
   }
 
+  // O Cofre: quem ainda está dentro decide sair ou ficar
+  if (p.phase === 'decision') {
+    if (p.phaseData.done) return;
+    players.filter((pl) => p.phaseData.inside.includes(pl.teamId)).forEach((pl) => setTimeout(() => pl.socket.emit('player:pick', { kind: 'leave', value: Math.random() < 0.5 }), 100 + Math.random() * 400));
+    return;
+  }
+
   if (p.phase === 'stakePick') {
     players.forEach((pl) => setTimeout(() => pl.socket.emit('player:pick', { kind: 'stake', value: Math.floor(Math.random() * 4) }), 100 + Math.random() * 400));
     return;
@@ -210,7 +217,7 @@ admin.on('round:phase', (p) => {
   }
 
   if (p.phase === 'reveal') {
-    if (round !== 'chaoCai' && round !== 'finalCountdown') setTimeout(() => admin.emit('admin:next'), 250);
+    if (!['chaoCai', 'cofre', 'finalCountdown'].includes(round)) setTimeout(() => admin.emit('admin:next'), 250);
   }
 
   // scoreboard da ronda → admin:next dispara o round:ended (o finale termina o jogo sozinho)

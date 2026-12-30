@@ -203,6 +203,14 @@ adminSocket.on('round:phase', (payload) => {
     }
   }
 
+  // O Cofre: quem ainda está dentro decide sair ou ficar (um deles deixa passar o prazo)
+  if (payload.phase === 'decision' && !payload.phaseData.done) {
+    players.filter((player) => payload.phaseData.inside.includes(player.teamId)).forEach((player, i) => {
+      if (i === 2) return;
+      setTimeout(() => player.socket.emit('player:pick', { kind: 'leave', value: Math.random() < 0.5 }), 150 + Math.random() * 500);
+    });
+  }
+
   if (payload.phase === 'stakePick') {
     for (const player of players) {
       setTimeout(() => {
@@ -242,8 +250,8 @@ adminSocket.on('round:phase', (payload) => {
   }
 
   if (payload.phase === 'reveal') {
-    // rondas auto-conduzidas (chaoCai, finale) avançam sozinhas; nas outras o admin avança
-    if (ROUND !== 'chaoCai' && ROUND !== 'finalCountdown') {
+    // rondas auto-conduzidas (chaoCai, cofre, finale) avançam sozinhas; nas outras o admin avança
+    if (!['chaoCai', 'cofre', 'finalCountdown'].includes(ROUND)) {
       setTimeout(() => adminSocket.emit('admin:next'), 300);
     }
   }
@@ -290,6 +298,7 @@ const EXPECTED = {
   fastFinger: { questions: 6, categoryPick: true }, // 2 blocos x 3
   ordering: { questions: 3, categoryPick: true },
   chaoCai: { loose: true, minReveals: 3 }, // 3 ondas, n.º de perguntas por onda varia
+  cofre: { loose: true, minReveals: 2 }, // 2 assaltos, pelo menos uma pergunta cada
   pointThief: { questions: 6, categoryPick: true }, // 2 blocos x 3
   highStakes: { questions: 4, categoryPick: false, minQuestions: 4 },
   bomb: { minReveals: 3, categoryPick: true, loose: true },

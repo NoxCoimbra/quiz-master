@@ -113,7 +113,8 @@ export function bindSocket() {
     }
     // nova pergunta/fase de escolha: limpa o estado pessoal de resposta
     if (prev.you) {
-      if (payload.phase === Phase.QUESTION || payload.phase === Phase.STAKE_PICK) {
+      const deciding = payload.phase === Phase.DECISION && !payload.phaseData?.done; // O Cofre: sair ou ficar
+      if (payload.phase === Phase.QUESTION || payload.phase === Phase.STAKE_PICK || deciding) {
         next.you = { ...prev.you, answered: false, answer: null };
       }
     }

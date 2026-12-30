@@ -38,13 +38,19 @@ const lineMs = (id) => {
 const longest = (group) =>
   Math.max(...fs.readdirSync(path.join(VOICE_DIR, 'tts')).filter((f) => f.startsWith(`${group}-`)).map((f) => lineMs(path.parse(f).name)));
 
-test('showConfig.voice: nenhuma fala é mais comprida do que o que lá está', () => {
+const recorded = (id) => [path.join(VOICE_DIR, `${id}.mp3`), path.join(VOICE_DIR, 'tts', `${id}.mp3`)].some((file) => fs.existsSync(file));
+
+test('showConfig.voice: nenhuma fala é mais comprida do que o que lá está', (t) => {
   const { voice } = gameConfig.show;
   const measured = lineMs('regras-bomb');
   assert.ok(measured > 5000 && measured < 60000, `leitura do mp3 falhou: ${measured} ms`);
   for (const { type } of gameConfig.rounds) {
-    assert.ok(voice.rulesMs[type] >= lineMs(`regras-${type}`), `regras-${type} dura ${lineMs(`regras-${type}`)} ms`);
-    assert.ok(voice.outroMs[type] >= lineMs(`fim-${type}`), `fim-${type} dura ${lineMs(`fim-${type}`)} ms`);
+    for (const [id, ms] of [[`regras-${type}`, voice.rulesMs[type]], [`fim-${type}`, voice.outroMs[type]]]) {
+      // ronda nova ainda sem voz: a TV salta a fala; fica a estimativa, e o aviso aqui
+      assert.ok(ms > 0, `falta o tempo de ${id} em showConfig.voice`);
+      if (!recorded(id)) t.diagnostic(`${id} ainda não foi gravada: ${ms} ms é uma estimativa`);
+      else assert.ok(ms >= lineMs(id), `${id} dura ${lineMs(id)} ms`);
+    }
   }
   assert.ok(voice.openingMs >= longest('inicio'), `inicio-* chega a ${longest('inicio')} ms`);
 });
@@ -53,7 +59,6 @@ test('showConfig.voice: nenhuma fala é mais comprida do que o que lá está', (
 // As que ainda não têm gravação são saltadas em silêncio pela TV: aqui também.
 test('classificação: as frases gravadas cabem no tempo guardado para elas', async () => {
   const { PHRASE_MS } = await import(pathToFileURL(path.join(__dirname, '../../client/src/display3d/standings.js')).href);
-  const recorded = (id) => [path.join(VOICE_DIR, `${id}.mp3`), path.join(VOICE_DIR, 'tts', `${id}.mp3`)].some((file) => fs.existsSync(file));
   const slots = {
     ronda: ['placar-ronda-1', 'placar-ronda-2', 'placar-ronda-empate'], subida: ['placar-subida'],
     terceiro: ['placar-terceiro-1', 'placar-terceiro-2'], segundo: ['placar-segundo-1', 'placar-segundo-2'],

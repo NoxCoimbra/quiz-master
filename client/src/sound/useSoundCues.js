@@ -174,7 +174,8 @@ export function useSoundCues() {
   // (é o rastilho que se ouve — a tensão é o ponto da ronda)
   const round = useStore((s) => s.round);
   useEffect(() => {
-    if (!round?.deadline || ![Phase.QUESTION, Phase.DUEL].includes(round.phase)) return undefined;
+    const deciding = round?.phase === Phase.DECISION && !round.phaseData?.done; // O Cofre: sair ou ficar
+    if (!round?.deadline || !([Phase.QUESTION, Phase.DUEL].includes(round.phase) || deciding)) return undefined;
     const isBomb = round.roundType === 'bomb';
     let lastSecond = null;
     const id = setInterval(() => {
@@ -188,5 +189,5 @@ export function useSoundCues() {
       }
     }, 200);
     return () => clearInterval(id);
-  }, [round?.deadline, round?.phase, round?.roundType]);
+  }, [round?.deadline, round?.phase, round?.roundType, round?.phaseData?.done]);
 }

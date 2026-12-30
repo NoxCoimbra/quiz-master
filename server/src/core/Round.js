@@ -6,6 +6,7 @@ const Phase = Object.freeze({
   COUNTDOWN: 'countdown', // 3…2…1 na TV antes da ronda arrancar a sério
   CATEGORY_PICK: 'categoryPick', // equipa sorteada escolhe 1 de 4 categorias
   STAKE_PICK: 'stakePick', // Apostas: apostas secretas
+  DECISION: 'decision', // O Cofre: sair ou ficar, em segredo; depois a revelação (phaseData.done)
   MEDIA: 'media', // Memória: vídeo/imagem a passar na TV
   QUESTION: 'question', // respostas abertas
   STEAL_PICK: 'stealPick', // Ladrão: vencedor escolhe a vítima

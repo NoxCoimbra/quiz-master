@@ -171,12 +171,25 @@ desafio em `challenges.js`, textos da TV em `client/src/display/wheelParts.jsx`,
 `play/controls/WheelChallengeControls.jsx` e fala `roleta-<id>` no guião. Desafios físicos e perguntas
 de opinião: `config/wheelPrompts.js`.
 
+**O Cofre** (`cofre`): `CofreRound.js` conduz os assaltos (pergunta → reveal → fase `decision` →
+revelação das decisões, com `phaseData.done`); as contas (limite de perguntas, dificuldade de cada
+pergunta, divisão da mesa) estão em `rounds/cofre/rules.js`, sem estado. A decisão chega por
+`player:pick { kind: 'leave', value: true|false }` e só se anuncia QUEM decidiu (`S2C.ANSWERED`).
+Os pontos afinam-se com `node server/scripts/simCofre.js [jogos] [valores]`, que joga a ronda a sério.
+
+**Ronda desligada**: `disabled: true` na ronda em `gameConfig.js` tira-a do painel (`Game.catalog`),
+das listas do espetáculo (`ShowRunner`) e da maratona; o código, os testes e uma lista à medida que a
+peça pelo nome continuam a funcionar. É o caso da Roleta da Sorte.
+
+**Dificuldade das perguntas**: `dificuldade: 1|2|3` (opcional, 2 se faltar) em cada pergunta de
+`perguntas/`; o sorteio aceita `difficulty` (`questions/index.js`). Não entra no id da pergunta.
+
 `O Chão Cai` (`chaoCai`) é a ronda de referência com as três camadas.
 Para ver uma cena sem montar uma festa: `node server/scripts/stage/<ronda>.mjs [animated|classic]`
 tira fotografias de cada fase (precisa de `npm run build`). `show.mjs` fotografa as
 fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada fase.
 
-## As 16 rondas
+## As 17 rondas
 
 | Ronda | Mecânica |
 |---|---|
@@ -184,7 +197,8 @@ fases comuns e as passagens; `audit.mjs` lista que cena dá cada ronda em cada f
 | Ordena Lá Isso | ordenar 4 itens; crédito parcial + bónus se perfeito |
 | O Chão Cai | verdadeiro/falso por ondas; o lado errado cai e quem cai fica de fora até à onda seguinte |
 | O Que É Isto? | imagem em grande plano extremo que vai recuando; buzz para responder sozinho — quanto mais cedo, mais vale |
-| Roleta da Sorte | 4 giros, 4 desafios diferentes de 10: duelo, corrida de toques, cadeira quente, desafio físico votado pela sala… |
+| Roleta da Sorte *(desligada)* | 4 giros, 4 desafios diferentes de 10: duelo, corrida de toques, cadeira quente, desafio físico votado pela sala… |
+| O Cofre | 2 assaltos; cada certa enche o saco e vale mais do que a anterior; errar deixa o saco na mesa; depois de cada pergunta decide-se em segredo sair (guardar o saco e repartir a mesa) ou ficar |
 | Apostas Altas | aposta secreta antes da pergunta; certa ganha, errada perde |
 | O Salto | resposta numérica; cada equipa salta para o seu número numa ponte de min a max, que se parte no número certo: ganha o mais perto SEM passar, quem passou cai |
 | Lança o Dardo | 2 vidas cada; o 1.º a acertar lança um dardo num alvo em movimento |

@@ -13,6 +13,7 @@ export const TEAM_SOUND_RULES = {
   ordering: { answer: 'team' }, // idem
   chaoCai: { answer: 'team' }, // vê-se quem já decidiu, não para que lado
   salto: { answer: 'team' }, // ✓ na placa; o palpite fica escondido
+  cofre: { answer: 'team', stake: 'team' }, // stake = sair ou ficar: vê-se quem já decidiu, nunca o quê
   // ✓ em cada equipa.
   wheel: { answer: 'team' },
   highStakes: { stake: 'team', answer: 'team' }, // vê-se que apostou, nunca quanto
@@ -32,7 +33,7 @@ export const TEAM_SOUND_RULES = {
   batoteiro: { answer: 'neutral', vote: 'neutral' },
 };
 
-const ANSWERED_AS = { question: 'answer', stakePick: 'stake', duelPick: 'bet', vote: 'vote' };
+const ANSWERED_AS = { question: 'answer', stakePick: 'stake', decision: 'stake', duelPick: 'bet', vote: 'vote' };
 // question:answered serve para respostas, apostas e votos: a fase diz qual foi.
 export const answeredMoment = (phase) => ANSWERED_AS[phase] || 'answer';
 

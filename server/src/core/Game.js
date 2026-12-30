@@ -22,12 +22,13 @@ const BatoteiroRound = require('../rounds/BatoteiroRound');
 const InterpreteRound = require('../rounds/InterpreteRound');
 const CadeiaRound = require('../rounds/CadeiaRound');
 const ChaoCaiRound = require('../rounds/ChaoCaiRound');
+const CofreRound = require('../rounds/CofreRound');
 const OQueEIstoRound = require('../rounds/OQueEIstoRound');
 const SaltoRound = require('../rounds/SaltoRound');
 const TheFloorRound = require('../rounds/TheFloorRound');
 const FinalCountdownRound = require('../rounds/FinalCountdownRound');
 
-// Registo de rondas — completo (16 rondas).
+// Registo de rondas — completo (17 classes; a Roleta está desligada na config).
 const ROUND_CLASSES = {
   fastFinger: FastFingerRound,
   ordering: OrderingRound,
@@ -41,6 +42,7 @@ const ROUND_CLASSES = {
   reflex: ReflexRound,
   wheel: WheelRound,
   chaoCai: ChaoCaiRound,
+  cofre: CofreRound,
   oQueEIsto: OQueEIstoRound,
   salto: SaltoRound,
   theFloor: TheFloorRound,
@@ -117,8 +119,10 @@ class Game {
     }));
   }
 
+  // Rondas com `disabled: true` na config ficam fora do catálogo (e por isso dos
+  // seletores do admin e do anfitrião) e das listas do espetáculo.
   catalog() {
-    return this.config.rounds.map((r) => ({
+    return this.config.rounds.filter((r) => !r.disabled).map((r) => ({
       type: r.type,
       name: r.name,
       tagline: r.tagline,

@@ -1,4 +1,4 @@
-// Configuração das 12 rondas, na ordem de jogo sugerida.
+// Configuração das rondas, na ordem de jogo sugerida (`disabled: true` = fora de jogo).
 // Tudo o que é afinável vive aqui — as classes das rondas não têm números mágicos.
 // `rules` = como se joga · `pointsInfo` = como se ganham/perdem pontos (mostrado ao anfitrião).
 
@@ -102,7 +102,41 @@ module.exports = {
       imageLedRatio: 0.8, // só temas em que a imagem É a pergunta (>=80% com imagem)
     },
     {
+      type: 'cofre',
+      name: 'O Cofre',
+      tagline: 'Enche o saco e sai do cofre antes de errares',
+      rules: [
+        'São 2 assaltos: todas as equipas começam dentro do cofre, de saco vazio',
+        'Cada resposta certa enche o saco e cada pergunta vale mais do que a anterior · errar ou não responder: estás fora do assalto e o saco fica na MESA',
+        'Depois de cada pergunta decides em segredo: SAIR (o saco passa para os teus pontos) ou FICAR (arrisca-o na pergunta seguinte)',
+        'Quem sai leva também a mesa, repartida por quem sair ao mesmo tempo',
+        'A última pergunta do assalto é tudo ou nada · quem ficar sozinho lá dentro só tem mais uma',
+      ],
+      pointsInfo: [
+        'Cada certa junta ao saco, por esta ordem: 20, 25, 30, 35, 45, 55, 65 e 75 · as perguntas começam fáceis e vão ficando difíceis',
+        'Só conta o saco de quem SAI: saco + a sua parte da mesa · ser apanhado não tira pontos, só o saco',
+        'A mesa que sobrar do 1.º assalto começa na mesa do 2.º · a do 2.º perde-se',
+      ],
+      heists: 2,
+      // Limite de perguntas de um assalto = base + ceil(equipas / teamsPerExtra):
+      // 2 equipas → 5, 3-4 → 6, 5-6 → 7, 7-8 → 8 (rounds/cofre/rules.js: maxQuestionsFor).
+      maxQuestions: { base: 4, teamsPerExtra: 2 },
+      // O que cada certa junta ao saco, por pergunta do assalto. Afinado por simulação
+      // (scripts/simCofre.js, com a ronda verdadeira): ver os resultados no fim desse ficheiro.
+      stepValues: [20, 25, 30, 35, 45, 55, 65, 75],
+      timeLimit: 15, // não encolhe ao longo do assalto: a tensão vem da dificuldade
+      decisionSec: 10, // sair ou ficar; sem resposta a tempo = sair
+      excludeMediaTypes: ['audio', 'video'], // os clips são compridos demais para este ritmo
+      // tempos das animações da TV (client/src/display3d/rounds/cofre/layout.js)
+      revealMs: 5500, // certo/errado: o saco cresce, quem errou é apanhado
+      decisionRevealMs: 6000, // as portas abrem todas juntas: quem sai corre com o saco
+      heistEndMs: 9000, // idem + o fecho do assalto (o que fica na mesa)
+    },
+    {
       type: 'wheel',
+      // DESLIGADA (fora do catálogo, das listas e dos seletores) até ser refeita.
+      // O código, os testes e as falas continuam cá: apagar esta linha volta a pô-la em jogo.
+      disabled: true,
       name: 'Roleta da Sorte',
       tagline: 'Gira a roleta e deixa o caos decidir',
       rules: [

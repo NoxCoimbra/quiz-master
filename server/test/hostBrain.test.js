@@ -105,6 +105,23 @@ test('O Chão Cai e O Salto: a fala espera pela animação que mostra o resultad
   assert.ok(said[0].delay > 2300 && said[1].delay > 9000 * 0.86);
 });
 
+test('O Cofre: a última pergunta, as jaulas e a revelação das decisões têm fala própria', async () => {
+  const { said, phase } = await setup();
+  const q = (extra) => phase('cofre', 'question', { question: { id: 'q' }, heist: 1, questionInHeist: 1, carried: 0, ...extra });
+  const inHeist = (teamId, caught) => ({ teamId, inHeist: true, answered: true, correct: !caught, caught });
+  q({});
+  phase('cofre', 'reveal', { perTeam: [inHeist('a', true), inHeist('b', true), { teamId: 'c', inHeist: false }] });
+  phase('cofre', 'decision', { inside: ['a', 'b'] });
+  phase('cofre', 'decision', { inside: ['a', 'b'], done: { leavers: [], stayers: ['a', 'b'] } });
+  phase('cofre', 'decision', { inside: ['a', 'b'], done: { leavers: [{ teamId: 'a' }, { teamId: 'b' }], stayers: [] } });
+  q({ last: true });
+  phase('cofre', 'reveal', { final: true, perTeam: [inHeist('a', false)], leavers: [{ teamId: 'a', share: 0 }] });
+  q({ heist: 2, carried: 45 });
+  assert.deepEqual(said.map((s) => s[0]), ['cofre-todos-apanhados', 'cofre-decidir', 'cofre-ninguem-sai', 'cofre-todos-saem', 'cofre-ultima', 'cofre-escapou', 'cofre-mesa']);
+  // fala depois de a jaula bater no chão e de as decisões aparecerem
+  assert.ok(said[0].delay > 2500 && said[2].delay > 900 && said[5].delay > 3600);
+});
+
 test('roleta: o fim de um desafio sem pergunta tem fala própria e quem não jogou não conta', async () => {
   const { said, phase } = await setup();
   const perTeam = [{ teamId: 'a', played: true, answered: true, correct: true }, { teamId: 'b', played: false }, { teamId: 'c', played: false }];

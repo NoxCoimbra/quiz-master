@@ -70,6 +70,7 @@ export const Phase = {
   COUNTDOWN: 'countdown',
   CATEGORY_PICK: 'categoryPick',
   STAKE_PICK: 'stakePick',
+  DECISION: 'decision',
   MEDIA: 'media',
   QUESTION: 'question',
   STEAL_PICK: 'stealPick',

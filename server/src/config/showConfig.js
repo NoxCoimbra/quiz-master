@@ -26,12 +26,14 @@ module.exports = {
   // client/public/media/sons/voz (as gravações humanas ganham às de tts/).
   // Se gravares falas mais compridas, sobe marginMs — o teste hostVoiceTiming avisa.
   // Em inglês não há voz (gameConfig.en.js põe isto a null).
+  // `cofre` ainda não tem gravação: os dois tempos dele são estimativas pelo tamanho do
+  // texto (~70 ms por caráter); o teste confere-os logo que os ficheiros existam.
   voice: {
     marginMs: 3000, // folga depois das regras: É ESTE o valor a mexer
     leadMs: 1500, // a TV só começa a falar passado isto (hostBrain.js)
     openingMs: 6900, // inicio-*: as boas-vindas, antes das regras da 1.ª ronda
     rulesMs: {
-      batoteiro: 20300, bomb: 18800, cadeia: 21900, chaoCai: 22000, dart: 20900,
+      batoteiro: 20300, bomb: 18800, cadeia: 21900, chaoCai: 22000, cofre: 24000, dart: 20900,
       fastFinger: 16500, finalCountdown: 22800, highStakes: 18700, interprete: 21400, oQueEIsto: 20800,
       ordering: 19000, pointThief: 23700, reflex: 18300, salto: 17400, theFloor: 23100,
       wheel: 16900,
@@ -39,7 +41,7 @@ module.exports = {
     outroMarginMs: 1000,
     outroLeadMs: 500,
     outroMs: {
-      batoteiro: 6100, bomb: 7000, cadeia: 4400, chaoCai: 4800, dart: 5500,
+      batoteiro: 6100, bomb: 7000, cadeia: 4400, chaoCai: 4800, cofre: 7500, dart: 5500,
       fastFinger: 4900, finalCountdown: 5800, highStakes: 5200, interprete: 4700, oQueEIsto: 6000,
       ordering: 4300, pointThief: 5300, reflex: 4000, salto: 5800, theFloor: 4900,
       wheel: 6900,
@@ -79,7 +81,7 @@ module.exports = {
       id: 'normal',
       name: 'Normal',
       minutes: 30,
-      rounds: ['fastFinger', 'chaoCai', 'salto', 'wheel', 'batoteiro', 'bomb', 'pointThief', 'finalCountdown'],
+      rounds: ['fastFinger', 'chaoCai', 'salto', 'cofre', 'batoteiro', 'bomb', 'pointThief', 'finalCountdown'],
     },
     { id: 'marathon', name: 'Maratona', minutes: 60, rounds: 'all' },
   ],

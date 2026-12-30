@@ -66,6 +66,10 @@ sintética: não se leem, fazem-se.
 - **regras-salto** — [excited] O Salto! A resposta é um número, e cada equipa salta para o seu palpite. Depois, a ponte parte-se exatamente na resposta certa. Quem ficar mais perto, ganha. Quem saltar de mais... cai. É só isto: perto é bom, a mais é abismo. Portanto, nada de se armarem. [sighs] Eu sei. Para esta sala, é pedir muito.
 - **fim-salto** — Acabaram os saltos! Uns voaram, outros caíram, e gritaram todos. [excited] Isto é que é televisão!
 
+### O Cofre
+- **regras-cofre** — [excited] O Cofre! Dois assaltos, e entram todos de saco vazio. Cada resposta certa enche o saco, e cada pergunta vale mais. Quem errar é apanhado, e o saco fica na mesa. Depois de cada pergunta decidem, em segredo: sair com o saco, ou ficar e arriscá-lo. Quem sai divide também a mesa. E a última pergunta é tudo ou nada. [sighs] Como o meu contrato com esta estação.
+- **fim-cofre** — E o cofre fechou! Uns saíram de saco cheio, outros de mãos a abanar. [laughs] Eu saio como entrei: sem ordenado.
+
 ### Roleta da Sorte
 - **regras-wheel** — [excited] A Roleta da Sorte! Uma equipa sorteada gira a roleta, e o que sair... é para cumprir! Se sair roxo, o desafio é só de quem girou. Se sair amarelo, jogam todos. Há duelos, corridas de dedos, talento em palco... [laughs] ou a falta dele! Eu explico cada um quando calhar.
 - **fim-wheel** — A roleta parou! Quem ganhou, foi talento. Quem perdeu, foi azar. [sarcastic] É engraçado como isso funciona, não é?
@@ -220,6 +224,18 @@ sintética: não se leem, fazem-se.
 - **aposta-alta** — Alguém apostou TUDO! Ou sabe muito, ou não sabe nada de matemática.
 - **aposta-ganha** — Arriscaram, e compensou! [sarcastic] E agora vão achar que foi mérito.
 - **aposta-perdida** — E lá se foi a aposta. Foi bonita enquanto durou. [sighs] Como o meu segundo casamento.
+
+### O Cofre
+- **cofre-decidir** — Sair ou ficar? Decidam no telemóvel, e em segredo. [whispers] Eu não espreito. Muito.
+- **cofre-sairam** — Uns saem com o saco, outros ficam lá dentro. [mischievously] Um dos dois grupos fez mal as contas.
+- **cofre-ninguem-sai** — Ninguém sai! Ficam todos. [sighs] A isto chama-se confiança. Ou falta de relógio.
+- **cofre-todos-saem** — Saíram todos! O cofre ficou vazio. [laughs] Como o meu frigorífico ao fim do mês.
+- **cofre-apanhados-1** — Resposta errada, e tocou o alarme! O saco fica na mesa. [sarcastic] Alguém há de agradecer.
+- **cofre-apanhados-2** — Apanhados! Era a outra resposta. [sighs] É sempre a outra resposta.
+- **cofre-todos-apanhados** — Foram TODOS apanhados! Os sacos ficam na mesa, à espera de melhores respostas. [laughs] Podem esperar sentados.
+- **cofre-ultima** — Última pergunta do assalto! Tudo ou nada. Quem acertar sai com o saco, quem errar deixa-o cá. [whispers] Eu, por mim, já tinha saído.
+- **cofre-escapou** — Acertaram a última, e saem com o saco! [sighs] Uma resposta daquelas, e ainda saem a correr.
+- **cofre-mesa** — Segundo assalto, e a mesa já vem composta. Ficou lá do primeiro. [mischievously] Obrigado a quem errou.
 
 ### O Chão Cai
 - **chao-onda** — Voltaram todos! E o chão também. [mischievously] Vamos lá estragar isto outra vez?

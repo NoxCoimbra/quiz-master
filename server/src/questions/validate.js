@@ -1,5 +1,7 @@
 const fs = require('fs');
 const path = require('path');
+const { isDifficulty, LEVELS } = require('./difficulty');
+const { maxQuestionsFor } = require('../rounds/cofre/rules');
 
 // Valida schema dos bancos + cruzamento com a config das rondas + existência dos media.
 // Devolve uma lista de erros legíveis (vazia = tudo ok). O boot falha se houver erros.
@@ -15,6 +17,9 @@ function validateItem(item, bankName) {
 
   if (!item.id) errors.push(`${where}: falta o campo id`);
   if (!item.category) errors.push(`${where}: falta a categoria`);
+  if (item.difficulty !== undefined && !isDifficulty(item.difficulty)) {
+    errors.push(`${where}: difficulty tem de ser um inteiro de 1 a ${LEVELS.length} (está ${JSON.stringify(item.difficulty)})`);
+  }
 
   if (bankName === 'pairs') {
     if (!item.left || !item.right) errors.push(`${where}: par precisa de left e right`);
@@ -108,8 +113,9 @@ function validateBanks(banks) {
 }
 
 // Perguntas 'choice' que cada ronda consome (para o cruzamento procura/oferta).
-function choiceDemand(roundCfg) {
+function choiceDemand(roundCfg, maxTeams = 8) {
   switch (roundCfg.type) {
+    case 'cofre': return roundCfg.heists * maxQuestionsFor(roundCfg, maxTeams); // pior caso: casa cheia, assaltos até ao limite
     case 'fastFinger': return roundCfg.blocks * roundCfg.questionsPerBlock;
     case 'pointThief': return roundCfg.blocks * roundCfg.questionsPerBlock;
     case 'highStakes': return roundCfg.questionCount;
@@ -127,7 +133,7 @@ function validateAgainstConfig(banks, gameConfig) {
   const errors = [];
   const rounds = gameConfig.rounds;
 
-  const totalChoiceDemand = rounds.reduce((sum, r) => sum + choiceDemand(r), 0);
+  const totalChoiceDemand = rounds.reduce((sum, r) => sum + choiceDemand(r, gameConfig.maxTeams), 0);
   if (totalChoiceDemand > banks.choice.length) {
     errors.push(
       `procura de perguntas choice (${totalChoiceDemand}) excede a oferta (${banks.choice.length})`
@@ -138,6 +144,19 @@ function validateAgainstConfig(banks, gameConfig) {
   const boolDemand = chaoCfg ? chaoCfg.waves * chaoCfg.maxQuestionsPerWave : 0;
   if (boolDemand > banks.boolean.length) {
     errors.push(`chaoCai pede ${boolDemand} perguntas V/F mas só existem ${banks.boolean.length}`);
+  }
+
+  // O Cofre não usa clips: a oferta conta-se sem áudio nem vídeo. Os níveis de
+  // dificuldade não entram aqui (sem oferta num nível, a ronda vai ao mais próximo).
+  const cofreCfg = rounds.find((r) => r.type === 'cofre');
+  if (cofreCfg) {
+    const excluded = cofreCfg.excludeMediaTypes || [];
+    const usable = banks.choice.filter((q) => !q.media || !excluded.includes(q.media.type)).length;
+    const demand = choiceDemand(cofreCfg, gameConfig.maxTeams);
+    if (usable < demand) errors.push(`cofre pede ${demand} perguntas choice sem ${excluded.join('/')} mas só existem ${usable}`);
+    if (maxQuestionsFor(cofreCfg, gameConfig.maxTeams) > cofreCfg.stepValues.length) {
+      errors.push(`cofre: stepValues tem ${cofreCfg.stepValues.length} degraus mas um assalto pode ter ${maxQuestionsFor(cofreCfg, gameConfig.maxTeams)} perguntas`);
+    }
   }
 
   const saltoCfg = rounds.find((r) => r.type === 'salto');

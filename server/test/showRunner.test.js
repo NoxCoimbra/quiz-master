@@ -60,7 +60,8 @@ for (const preset of presets) {
 
 test('presets: rondas do catálogo sem repetições; a maratona tem-nas todas', () => {
   const { game } = createGame();
-  const catalog = gameConfig.rounds.map((r) => r.type);
+  // rondas desligadas (`disabled`) não entram em lista nenhuma
+  const catalog = gameConfig.rounds.filter((r) => !r.disabled).map((r) => r.type);
   for (const preset of game.show.presets()) {
     const types = preset.rounds.map((r) => r?.type);
     assert.ok(types.every((type) => catalog.includes(type)), `${preset.id}: ${types}`);

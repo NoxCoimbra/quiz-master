@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { shuffle } = require('../utils/shuffle');
+const { isDifficulty, LEVELS } = require('./difficulty');
 
 // Camada de AUTORIA: lê a pasta perguntas/ (raiz do repo) — ficheiros simples,
 // um por categoria — e normaliza para o schema interno dos bancos.
@@ -12,6 +13,9 @@ const { shuffle } = require('../utils/shuffle');
 //   video/*.js             { categoria, perguntas: [{ pergunta, video: 'x.mp4', opcoes: ['certa *', ...] }] }
 //   pares/*.js             { categoria, perguntas: [{ esquerda, direita }] }
 //   numero/*.js            { categoria, perguntas: [{ pergunta, resposta: 330, unidade: 'm', min: 0, max: 1000, passo?: 10 }] }
+//
+// Qualquer pergunta pode trazer `dificuldade: 1 | 2 | 3` (1 = fácil, 3 = difícil); sem
+// ela conta como 2 (difficulty.js). Não entra no id nem na chave do histórico.
 //
 // Regras: a resposta certa marca-se com * no fim da opção; media indica-se só
 // pelo nome do ficheiro (resolvido para /media/images|videos|sons/); na
@@ -306,7 +310,12 @@ function loadAuthoredBanks(rootDir = PERGUNTAS_DIR) {
         }
         const ctx = { where, category, errors, id: `${dirName}-${slug}-${i + 1}` };
         const normalized = NORMALIZERS[type](item, ctx);
-        if (normalized) banks[type].push(normalized);
+        if (!normalized) return;
+        if (item.dificuldade !== undefined) {
+          if (isDifficulty(item.dificuldade)) normalized.difficulty = item.dificuldade;
+          else errors.push(`${where}: "dificuldade" tem de ser ${LEVELS.join(', ')} (1 = fácil, ${LEVELS.length} = difícil) — está ${JSON.stringify(item.dificuldade)}`);
+        }
+        banks[type].push(normalized);
       });
     }
   }

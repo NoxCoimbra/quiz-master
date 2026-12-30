@@ -28,6 +28,7 @@ for (const round of gameConfig.rounds) {
 if (process.env.STAGE_SLOW) {
   const slow = {
     chaoCai: { interQuestionMs: 240000, waveEndMs: 240000, timeLimit: 600 },
+    cofre: { timeLimit: 600, decisionSec: 600, revealMs: 240000, decisionRevealMs: 240000, heistEndMs: 240000 },
     bomb: { passRevealMs: 45000, fuseMinMs: 100000, fuseMaxMs: 100000, timeLimit: 600 },
     cadeia: { turnSec: 600 },
     finalCountdown: { interQuestionMs: 240000, timeLimit: 600 },

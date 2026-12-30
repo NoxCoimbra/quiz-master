@@ -43,6 +43,7 @@ const CUE_FILES = {
   'round-fastFinger': 'round-fastFinger',
   'round-ordering': 'round-ordering',
   'round-chaoCai': 'round-chaoCai',
+  'round-cofre': 'round-cofre',
   'round-salto': 'round-salto',
   'round-oQueEIsto': 'round-oQueEIsto',
   'round-theFloor': 'round-theFloor',

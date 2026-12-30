@@ -102,6 +102,8 @@ function phone(name) {
     if (phase === 'duelPick' && data.state === 'matchup' && !mine(data.challengerTeamId) && !mine(data.defenderTeamId)) {
       pick('bet', oneOf([data.challengerTeamId, data.defenderTeamId]), 1, 6);
     }
+    // O Cofre: quem está dentro decide em segredo; os medrosos saem mais vezes
+    if (phase === 'decision' && !data.done && data.inside.some(mine)) pick('leave', chance(0.45), 1, 7);
     if (phase === 'duel' && mine(data.duel.activeTeamId)) answer(oneOf([0, 1, 2, 3]), 2, 5);
     if (phase !== 'question') return;
 
@@ -122,6 +124,7 @@ function phone(name) {
     }
     if (roundType === 'bomb') return void (mine(data.holderTeamId) && answer(oneOf([0, 1, 2, 3]), 2, 7));
     if (roundType === 'interprete') return void (!mine(data.describerTeamId) && answer(oneOf([0, 1, 2, 3]), 8, 26));
+    if (roundType === 'cofre') return void (data.inside.some(mine) && answer(oneOf([0, 1, 2, 3]), 2, 11));
     if (roundType === 'wheel') return void ((!data.playerIds || data.playerIds.some(mine)) && answer(oneOf([0, 1, 2, 3]), 2, 12));
     if (data.kind === 'numeric') return answer(data.question.min + Math.random() * (data.question.max - data.question.min), 7, 24);
     if (data.kind === 'ordering') return answer([0, 1, 2, 3].sort(() => Math.random() - 0.5), 12, 32);

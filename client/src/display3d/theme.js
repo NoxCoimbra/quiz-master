@@ -82,6 +82,13 @@ const RETRO_TV = {
       runway: '#8fa3a6', runwayMark: '#6f8589', line: CREAM, edge: MUSTARD, board: CREAM, boardText: DEEP,
       safe: '#2f8a4c', over: '#c9401c', fell: '#ff8a6a', none: '#9fb0b4',
     },
+    cofre: {
+      wall: '#3f6473', wallLine: '#2b4855', drawer: '#5d8796', floor: '#24485a', floorAlt: '#1c3b4b', outFloor: '#2f8a4c', outWall: '#123243',
+      door: '#8fa6ad', doorDark: '#5d7780', trim: MUSTARD, hazard: MUSTARD, hazardDark: DEEP, table: '#6b3f22', cloth: PINE,
+      bag: '#d2ad74', bagTie: '#6b3f22', coin: '#ffcf4a', cage: '#d8dde0', alarm: '#ff3b2a', alarmOff: '#5a1f18',
+      waiting: '#3d6472', decided: MUSTARD, right: '#5fd08a', wrong: '#ff3b2a', stay: '#4fb3c9',
+      sign: ORANGE, signText: CREAM, exit: '#2f8a4c', banked: '#2f8a4c', caught: '#c9401c', ink: DEEP, paper: CREAM,
+    },
     theFloor: { empty: '#22323b', dim: '#0b1a22', base: '#04121a', frame: CREAM, labelBg: 'rgba(8,28,40,0.88)', labelText: CREAM },
   },
 

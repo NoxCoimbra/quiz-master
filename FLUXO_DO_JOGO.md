@@ -1,6 +1,6 @@
 # FLUXO DO JOGO — como é jogar, do lado das equipas 🎮
 
-> O jogo tem hoje **16 rondas**. Este guia cobre em detalhe as rondas abaixo; O Batoteiro, Palavras
+> O jogo tem hoje **17 rondas** (a Roleta da Sorte está desligada). Este guia cobre em detalhe as rondas abaixo; O Batoteiro, Palavras
 > Proibidas e A Cadeia estão descritas no painel de admin (ⓘ de cada ronda) e em `REPORT.md`. A
 > numeração das rondas mais antigas é a original e já não corresponde à ordem do jogo.
 
@@ -51,7 +51,7 @@ Quando uma ronda tem escolha de tema, o fluxo é sempre o mesmo:
 **Rondas COM escolha de tema**: O Dedo Mais Rapidinho (1 escolha por bloco), Ordena Lá Isso,
 Botão Vermelho, A Bomba (1 escolha por bomba), O Ladrão de Pontos.
 **Rondas SEM tema (pool misto baralhado)**: Memória, **Sequência V/F**, Apostas Altas*,
-Lança o Dardo, Reflexo, Roleta da Sorte, A Contagem Final.
+Lança o Dardo, Reflexo, Roleta da Sorte, O Cofre, A Contagem Final.
 *Apostas Altas é o caso especial: a categoria é **revelada** antes da pergunta, mas ninguém
 a escolhe — é essa a tensão da aposta.
 
@@ -150,7 +150,33 @@ aparece só 🔊 — o som é para a sala).
 
 ---
 
+## O Cofre (2 assaltos · sem tema)
+
+**Quem joga**: todas as equipas ao mesmo tempo. **Botões**: 4 cores + SAIR / FICAR.
+Está no lugar da Roleta da Sorte nas listas do modo espetáculo.
+
+- Cada **assalto** começa com todas as equipas dentro do cofre, de **saco vazio**.
+- **Pergunta** (15 s, 4 opções, igual para todos): certa → o saco cresce; errada ou sem resposta →
+  a equipa é **apanhada**, sai do assalto e o saco dela vai para a **mesa**.
+- Cada pergunta vale mais do que a anterior: **20, 25, 30, 35, 45, 55, 65, 75**. E é mais difícil:
+  o assalto começa em perguntas fáceis (`dificuldade: 1`) e acaba nas difíceis (`3`).
+- **Sair ou ficar** (10 s, em segredo): a TV mostra QUEM já decidiu, nunca o quê; revela-se tudo ao
+  mesmo tempo. Quem sai guarda o saco e reparte a mesa com quem sair na mesma altura (divisão
+  inteira; o resto fica na mesa). Quem não decide a tempo **sai**.
+- **Limite de perguntas por assalto: 4 + metade das equipas, arredondado para cima** (2 equipas → 5,
+  3–4 → 6, 5–6 → 7, 7–8 → 8). A última é anunciada e é **tudo ou nada**: certa → sai com o saco e
+  com a sua parte da mesa; errada → perde o saco. Não há decisão depois.
+- Se depois de uma decisão ficar **uma só equipa** dentro, a pergunta seguinte é a última dela.
+- O que sobrar na mesa no fim do 1.º assalto **passa para o 2.º**; no fim do 2.º perde-se.
+- Ninguém perde pontos que já tinha: só o que está no saco está em risco.
+- Tudo em `gameConfig.js` (`cofre`); os valores foram afinados com `node server/scripts/simCofre.js`.
+
+---
+
 ## Ronda 6 — Roleta da Sorte 🎡 (4 giros · sem tema)
+
+> **Desligada por agora** (`disabled: true` em `gameConfig.js`): não aparece no painel nem nas listas
+> do modo espetáculo. O código e os testes continuam cá; tirar a flag volta a ligá-la.
 
 **Quem joga**: depende da fatia; um gira. **Botões**: girar + o que o desafio pedir.
 
@@ -293,7 +319,8 @@ A roda tem **10 desafios** e saem **4 por ronda, nunca repetidos**. Duas cores:
 | 3 | Botão Vermelho | escolha | fila de buzz | 🔴 + 4 cores | 40−5/salto; errar −15 |
 | 4 | Memória | — | todos | 4 cores | +35 |
 | 5 | Sequência V/F | **— (mistura, sem escolha)** | todos | ✓✗ | 10×vel×streak (máx 40) |
-| 6 | Roleta da Sorte | — | varia | girar + o do desafio | 4 desafios de 10, 🟣/🟡 |
+| 6 | Roleta da Sorte *(desligada)* | — | varia | girar + o do desafio | 4 desafios de 10, 🟣/🟡 |
+| — | O Cofre | — (do fácil ao difícil) | todos os que estão dentro | 4 cores + sair/ficar | saco 20→75 por certa; errar perde o saco |
 | 7 | Apostas Altas | revelado, ninguém escolhe | todos | aposta + 4 cores | ±aposta (10–100) |
 | 8 | Lança o Dardo | — | todos (2 vidas) | 4 cores + 🔴 | +60/+30 sobreviver; −40… cair |
 | 9 | A Bomba | escolha (por bomba) | só o portador | 4 cores + passar | explodir −40 (rastilho 45-60 s) |

@@ -36,6 +36,22 @@ const rounds = {
       'Round max: 3 × 60 = 180',
     ],
   },
+  cofre: {
+    name: 'The Vault',
+    tagline: 'Fill your bag and get out of the vault before you get one wrong',
+    rules: [
+      '2 heists: every team starts inside the vault with an empty bag',
+      "Each correct answer fills your bag and each question is worth more than the last · wrong or no answer: you're out of the heist and your bag stays on the TABLE",
+      'After each question you decide in secret: LEAVE (the bag goes into your score) or STAY (risk it on the next question)',
+      'Leavers also take the table, split between everyone leaving at the same time',
+      'The last question of a heist is all or nothing · if you end up alone inside you only get one more',
+    ],
+    pointsInfo: [
+      'Each correct answer adds to your bag, in this order: 20, 25, 30, 35, 45, 55, 65 and 75 · questions start easy and get harder',
+      'Only the bag of a team that LEAVES counts: bag + its share of the table · getting caught costs no points, only the bag',
+      "Whatever is left on the table after heist 1 starts on heist 2's table · after heist 2 it is lost",
+    ],
+  },
   wheel: {
     name: 'Wheel of Fortune',
     tagline: 'Spin the wheel and let chaos decide',

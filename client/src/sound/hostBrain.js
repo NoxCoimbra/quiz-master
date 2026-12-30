@@ -15,7 +15,7 @@ const VARIANTS = {
   buzz: 2, 'buzz-certo': 1, 'buzz-errado': 2, 'roubo-feito': 2,
   'bomba-passou': 2, 'bomba-ficou': 2, 'bomba-explode': 3,
   'dardo-acerta': 2, 'dardo-eliminado': 2, 'cadeia-intruso': 2, 'reflexo-errado': 2,
-  'chao-cair': 3, 'zoom-inicio': 2, 'zoom-certo': 2, 'salto-cairam': 2, 'duelo-fim': 3,
+  'chao-cair': 3, 'cofre-apanhados': 2, 'zoom-inicio': 2, 'zoom-certo': 2, 'salto-cairam': 2, 'duelo-fim': 3,
   'final-eliminado': 3, tabela: 2, 'tabela-ultimo': 2, intervalo: 3, vitoria: 2,
   'farpa-boa': 3, 'farpa-ma': 4, 'farpa-lenta': 2, 'farpa-vez': 2,
 };
@@ -26,7 +26,7 @@ const REACT = 2;
 const KEY = 3;
 
 // rondas em que o reveal genérico não se aplica ou não dá tempo para comentar
-const OWN_REVEAL = ['bomb', 'dart', 'cadeia', 'finalCountdown', 'reflex', 'pointThief', 'chaoCai', 'oQueEIsto', 'salto', 'theFloor'];
+const OWN_REVEAL = ['bomb', 'dart', 'cadeia', 'finalCountdown', 'reflex', 'pointThief', 'chaoCai', 'cofre', 'oQueEIsto', 'salto', 'theFloor'];
 
 // A TV encena o resultado: a fala espera por ele para não o denunciar.
 // Tempos dos palcos em display3d/rounds/*/layout.js (a TV clássica é mais rápida).
@@ -166,6 +166,28 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
     return fresh('chao-ninguem') ? line('chao-ninguem') : undefined;
   }
 
+  // O Cofre: a fala espera pela jaula (ou, na última pergunta, por quem sai a correr).
+  function cofreReveal(data) {
+    const inHeist = (data.perTeam || []).filter((p) => p.inHeist);
+    const caught = inHeist.filter((p) => p.caught);
+    const line = (id, prio, delay) => say([id], { prio, delay });
+    if (data.leavers?.length) return line('cofre-escapou', KEY, T.cofre.finalExit + 300);
+    if (!caught.length) return undefined;
+    const delay = T.cofre.cage + T.cofre.cageFall + 250;
+    if (caught.length === inHeist.length && inHeist.length > 1) return line('cofre-todos-apanhados', KEY, delay);
+    return chance(0.7) ? line(pick('cofre-apanhados'), REACT, delay) : undefined;
+  }
+
+  // Sair ou ficar: primeiro pede-se a decisão; na revelação comenta-se quem saiu.
+  function cofreDecision(data) {
+    if (!data.done) return fresh('cofre-decidir') ? say(['cofre-decidir'], { prio: REACT }) : undefined;
+    const { leavers, stayers } = data.done;
+    const line = (id, prio = REACT) => say([id], { prio, delay: T.cofre.show + 400 });
+    if (!leavers.length) return line('cofre-ninguem-sai');
+    if (!stayers.length) return line('cofre-todos-saem', KEY);
+    return chance(0.7) ? line('cofre-sairam') : undefined;
+  }
+
   function saltoReveal(data, delay) {
     const jumped = (data.perTeam || []).filter((p) => p.answered);
     const over = jumped.filter((p) => p.over);
@@ -237,6 +259,10 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
         return zoomLine(data);
       case 'salto':
         return once('salto') ? say(['salto-inicio'], { prio: REACT }) : undefined;
+      case 'cofre':
+        if (data.last) return once(`ultima:${data.heist}`) ? say(['cofre-ultima'], { prio: KEY }) : undefined;
+        if (data.questionInHeist === 1 && data.heist > 1 && data.carried > 0) return say(['cofre-mesa'], { prio: REACT });
+        return undefined;
       case 'chaoCai': {
         const newWave = data.wave > 1 && data.wave !== mem.wave;
         mem.wave = data.wave;
@@ -274,6 +300,8 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
         return chaoCaiReveal(data, delay);
       case 'salto':
         return saltoReveal(data, delay);
+      case 'cofre':
+        return cofreReveal(data);
       case 'oQueEIsto':
         return data.winnerTeamId ? undefined : say(['zoom-ninguem'], { prio: REACT });
       case 'wheel':
@@ -372,6 +400,8 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
           if (!caughtBy.length) return say(['batoteiro-escapou'], { prio: KEY, delay });
           return say([fooled ? 'batoteiro-dividido' : 'batoteiro-apanhado'], { prio: KEY, delay });
         }
+        case Phase.DECISION:
+          return cofreDecision(data);
         case Phase.REVEAL:
           return onReveal(p);
         case Phase.SCOREBOARD:

@@ -62,6 +62,10 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 - **regras-salto** — The Jump! The answer is a number, and every team jumps to their guess. Then the bridge breaks, exactly at the right answer. Closest team wins. Go too far... and you fall. That's it: close is good, too much is the abyss. So please, no showing off. I know. It's a lot to ask of this room.
 - **fim-salto** — No more jumping! Some of you flew. Some of you fell. All of you screamed. Wonderful television!
 
+### O Cofre
+- **regras-cofre** — The VAULT! Two heists, and everybody walks in with an empty bag. Every right answer fills the bag, and every question is worth more. Get one wrong, you're caught, and your bag stays on the table. After each question you decide, in secret: leave with the bag, or stay and risk it. Leavers also split the table. And the last question is all or nothing. Like my contract with this station.
+- **fim-cofre** — And the vault is shut! Some of you left with a full bag, some with empty hands. I leave as I came in: unpaid.
+
 ### Roleta da Sorte
 - **regras-wheel** — The Wheel of FORTUNE! One lucky team spins, and whatever comes up... you have to do it! Purple means the challenge is for the team that spun. Yellow means everybody plays. Duels, finger races, talent on stage... or a lack of it! I'll explain each one when it lands.
 - **fim-wheel** — The wheel has stopped! If you won, that was talent. If you lost, that was bad luck. Funny how that works, isn't it?
@@ -216,6 +220,18 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 - **aposta-alta** — Somebody just bet everything! Either they know a lot, or they know nothing about maths.
 - **aposta-ganha** — You took the risk, and it paid off! And now you'll think it was skill.
 - **aposta-perdida** — And there goes the bet. It was beautiful while it lasted. Like my second marriage.
+
+### O Cofre
+- **cofre-decidir** — Leave or stay? Decide on your phone, in secret. I won't peek. Much.
+- **cofre-sairam** — Some leave with the bag, some stay inside. One of those groups got the sums wrong.
+- **cofre-ninguem-sai** — Nobody leaves! Everybody stays. That's called confidence. Or not owning a watch.
+- **cofre-todos-saem** — Everybody's out! The vault is empty. Like my fridge at the end of the month.
+- **cofre-apanhados-1** — Wrong answer, and there goes the alarm! The bag stays on the table. Somebody will be grateful.
+- **cofre-apanhados-2** — Caught! It was the other answer. It's always the other answer.
+- **cofre-todos-apanhados** — Everybody's caught! The bags stay on the table, waiting for better answers. They may wait a while.
+- **cofre-ultima** — Last question of the heist! All or nothing. Get it right, you leave with the bag. Get it wrong, the bag stays here. Personally, I'd have left already.
+- **cofre-escapou** — They got the last one, and they're out with the bag! An answer like that, and they still leave running.
+- **cofre-mesa** — Second heist, and the table is already laid. That's left over from the first one. My thanks to whoever got it wrong.
 
 ### O Chão Cai
 - **chao-onda** — Everybody's back! So is the floor. Let's ruin that again, shall we?

@@ -90,11 +90,19 @@ class ShowRunner {
   _presetPlaylist(id) {
     const preset = this.config.presets.find((p) => p.id === id);
     if (!preset) return null;
-    if (preset.rounds !== 'all') return preset.rounds;
-    return this._customPlaylist(this.game.config.rounds.map((r) => r.type));
+    if (preset.rounds !== 'all') return preset.rounds.filter((type) => this._playable().includes(type));
+    return this._customPlaylist(this._playable());
   }
 
-  // Vem da rede: só rondas do catálogo, sem repetições, com a final no fim.
+  // As rondas em jogo: as da config sem as desligadas (`disabled: true` em gameConfig.js).
+  // É o que os presets e o catálogo (Game.catalog) oferecem.
+  _playable() {
+    return this.game.config.rounds.filter((r) => !r.disabled).map((r) => r.type);
+  }
+
+  // Vem da rede: só rondas que existem, sem repetições, com a final no fim. Uma ronda
+  // desligada não é oferecida em lado nenhum, mas pedida pelo nome ainda arranca
+  // (ensaios de palco e testes da Roleta).
   _customPlaylist(rounds) {
     if (!Array.isArray(rounds)) return null;
     const known = this.game.config.rounds.map((r) => r.type);

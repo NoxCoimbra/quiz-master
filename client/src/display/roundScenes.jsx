@@ -11,6 +11,7 @@ import { MediaFrame } from '../ui/MediaFrame';
 import { TeamStrip } from './TeamStrip';
 import { Towers } from './Towers';
 import { ChaoCaiScene } from './rounds/ChaoCaiScene';
+import { CofreScene } from './rounds/CofreScene';
 import { OQueEIstoScene } from './rounds/OQueEIstoScene';
 import { SaltoScene } from './rounds/SaltoScene';
 import { TheFloorScene } from './rounds/TheFloorScene';
@@ -828,6 +829,7 @@ export const ROUND_SCENES = {
   reflex: ReflexScene,
   wheel: WheelScene,
   chaoCai: ChaoCaiScene,
+  cofre: CofreScene,
   oQueEIsto: OQueEIstoScene,
   salto: SaltoScene,
   theFloor: TheFloorScene,

@@ -2,6 +2,7 @@ const path = require('path');
 const { shuffle, weightedSample } = require('../utils/shuffle');
 const QuestionHistory = require('./history');
 const { loadAuthoredBanks } = require('./authoring');
+const { difficultyOf } = require('./difficulty');
 const {
   validateBanks,
   validateAgainstConfig,
@@ -36,13 +37,15 @@ function validateAll(gameConfig) {
 // e depois as vistas há mais tempo. Só ordena, nunca exclui — uma ronda não fica
 // sem perguntas por causa dele.
 function createDrawPool(usedIds, history = new QuestionHistory()) {
-  function available({ type, category, categories, mediaType, tags, noMedia, excludeMediaTypes } = {}) {
+  function available({ type, category, categories, mediaType, tags, noMedia, excludeMediaTypes, difficulty } = {}) {
     let pool = banks[type === 'pair' ? 'pairs' : type] || [];
     pool = pool.filter((q) => !usedIds.has(q.id));
     if (category) pool = pool.filter((q) => q.category === category);
     // vários temas de uma vez / só um tipo de media (O Que É Isto? → só imagens)
     if (categories) pool = pool.filter((q) => categories.includes(q.category));
     if (mediaType) pool = pool.filter((q) => q.media?.type === mediaType);
+    // só um nível de dificuldade (O Cofre: fácil → difícil ao longo do assalto)
+    if (difficulty) pool = pool.filter((q) => difficultyOf(q) === difficulty);
     // rondas faladas (O Intérprete) não podem mostrar imagem/som: a media
     // responderia à pergunta sozinha, sem ninguém precisar da descrição
     if (noMedia) pool = pool.filter((q) => !q.media);
