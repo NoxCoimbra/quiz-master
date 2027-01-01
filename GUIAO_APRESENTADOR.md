@@ -87,7 +87,7 @@ sintética: não se leem, fazem-se.
 - **fim-batoteiro** — Que maravilha! Agora já sabemos quem mente com facilidade. [mischievously] Os casais que conversem sobre isto no carro, a caminho de casa.
 
 ### A Mentira Coletiva
-- **regras-mentiraColetiva** — [excited] A Mentira Coletiva! Uma ronda inventada pela Ana. [whispers] Os erros que ela fez, melhorei-os eu. [laughs] De nada, Ana! [excited] Aparece uma pergunta difícil, e cada equipa escreve uma resposta falsa. As mentiras aparecem na TV, misturadas com a verdade: votem na verdadeira! Acertar dá pontos, e quem cair na vossa mentira dá-vos mais. Na vossa, não podem votar.
+- **regras-mentiraColetiva** — [excited] A Mentira Coletiva! Fica um especial agradecimento à Ana Sofia, que inventou esta ronda. [whispers] Os erros que ela fez, melhorei-os todos. [laughs] De nada, Ana! [excited] Cada equipa escreve uma resposta falsa a uma pergunta difícil. As mentiras aparecem na TV, misturadas com a verdade: votem na verdadeira! Acertar dá pontos, e quem cair na vossa mentira dá-vos mais.
 - **fim-mentiraColetiva** — E acabaram as mentiras! [laughs] Pelo menos as que dão pontos. [sarcastic] As outras continuam no carro, a caminho de casa.
 
 ### Palavras Proibidas
