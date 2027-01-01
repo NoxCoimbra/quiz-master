@@ -258,8 +258,11 @@ test('Mentira Coletiva: não comenta o resultado antes de a TV o contar', async 
   assert.equal(said.at(-1)[0], 'mentira-mestre');
 });
 
-test('fim do jogo: agradece à Ana antes da despedida', async () => {
+test('a Ana é agradecida nas regras da ronda dela, não no fim do jogo', async () => {
   const { said, on } = await setup();
   on('game:ended', { winners: [{ teamId: 'a', name: 'A' }] });
-  assert.deepEqual([...said.at(-1)].slice(-2), ['obrigado-ana', 'despedida']);
+  assert.equal([...said.at(-1)].at(-1), 'despedida');
+  assert.ok(![...said.at(-1)].includes('obrigado-ana'));
+  const rules = fs.readFileSync(path.join(ROOT, 'GUIAO_APRESENTADOR.md'), 'utf8').match(/^- \*\*regras-mentiraColetiva\*\* — (.+)$/m)[1];
+  assert.match(rules, /Ana/);
 });

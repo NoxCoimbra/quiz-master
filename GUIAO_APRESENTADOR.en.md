@@ -83,7 +83,7 @@ Uma piada por fala, no máximo, e no fim da frase. As regras explicam-se sem pia
 - **fim-batoteiro** — Lovely! Now we know who lies easily. Couples, please discuss this in the car on the way home.
 
 ### A Mentira Coletiva
-- **regras-mentiraColetiva** — Everybody Lies! A tough question appears, and each team types a fake answer on their phone. Then all the lies show up on the TV, mixed in with the truth. Vote for the one you think is real! Finding the truth scores points, and so does every team that falls for your lie. You can't vote for your own. I tried.
+- **regras-mentiraColetiva** — Everybody Lies! A round invented by Ana. All the mistakes she made, I improved. You're welcome, Ana! A tough question appears, and each team types a fake answer. Then the lies show up on the TV, mixed in with the truth: vote for the real one! Finding the truth scores points, and so does every team that falls for your lie. You can't vote for your own.
 - **fim-mentiraColetiva** — And that's the end of the lies! At least the ones that score points. The rest can continue in the car.
 
 ### Palavras Proibidas
@@ -408,7 +408,6 @@ Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lug
 - **vitoria-1** — We have our CHAMPIONS! CONGRATULATIONS! You are officially the least terrible team in the room!
 - **vitoria-2** — You won! Enjoy it. Take photos. And please, don't talk about this for months. *(pausa)* You're going to, aren't you?
 - **vitoria-ultimo** — And a big round of applause for last place! Without you, the others wouldn't look half as clever.
-- **obrigado-ana** — And a very special thank you to Ana, for this amazing game! All the mistakes she made, I improved. Every single one. You're welcome, Ana!
 - **despedida** — It has been a pleasure. *(pausa)* It has been an experience. This was Quiz Master. GOOD NIGHT, and be nice to each other in the car!
 
 ---

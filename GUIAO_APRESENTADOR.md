@@ -87,7 +87,7 @@ sintética: não se leem, fazem-se.
 - **fim-batoteiro** — Que maravilha! Agora já sabemos quem mente com facilidade. [mischievously] Os casais que conversem sobre isto no carro, a caminho de casa.
 
 ### A Mentira Coletiva
-- **regras-mentiraColetiva** — [excited] A Mentira Coletiva! Aparece uma pergunta difícil, e cada equipa escreve no telemóvel uma resposta falsa. Depois, as mentiras aparecem todas na TV, misturadas com a verdade. Votem na que acham verdadeira! Acertar dá pontos, e cada equipa que cair na vossa mentira dá mais alguns. Na vossa, não podem votar. [mischievously] Eu tentei.
+- **regras-mentiraColetiva** — [excited] A Mentira Coletiva! Uma ronda inventada pela Ana. [whispers] Os erros que ela fez, melhorei-os eu. [laughs] De nada, Ana! [excited] Aparece uma pergunta difícil, e cada equipa escreve uma resposta falsa. As mentiras aparecem na TV, misturadas com a verdade: votem na verdadeira! Acertar dá pontos, e quem cair na vossa mentira dá-vos mais. Na vossa, não podem votar.
 - **fim-mentiraColetiva** — E acabaram as mentiras! [laughs] Pelo menos as que dão pontos. [sarcastic] As outras continuam no carro, a caminho de casa.
 
 ### Palavras Proibidas
@@ -412,7 +412,6 @@ Sempre a crescer até ao primeiro lugar. Até 1,4 s cada uma; as do primeiro lug
 - **vitoria-1** — [shouting] Temos CAMPEÕES! PARABÉNS! [laughs] São oficialmente a equipa menos má da sala!
 - **vitoria-2** — Ganharam! Aproveitem. Tirem fotografias. E por favor, não falem disto durante meses. [pause] [sighs] Vão falar, não vão?
 - **vitoria-ultimo** — E uma grande salva de palmas para o último lugar! [laughs] Sem vocês, os outros não pareciam tão espertos.
-- **obrigado-ana** — E um obrigado muito especial à Ana, por este jogo fantástico! [whispers] Os erros que ela fez, melhorei-os eu. Todos. [laughs] De nada, Ana!
 - **despedida** — Foi um prazer. [pause] Foi uma experiência. [excited] Isto foi o Quiz Master! BOA NOITE, e portem-se bem uns com os outros no carro!
 
 ---

@@ -551,7 +551,7 @@ export function createHostBrain({ say: sayNow, stop, getState, roundStart = () =
         ? [{ id: winners.length > 1 ? 'placar-campeoes' : 'placar-campeao', name: names, cue: 'champion' }]
         : [];
       hush(2300); // o silêncio antes de se dizer quem ganhou
-      say([...outro, ...crown, pick('vitoria'), 'vitoria-ultimo', 'obrigado-ana', 'despedida'], { prio: KEY, delay: 2500 });
+      say([...outro, ...crown, pick('vitoria'), 'vitoria-ultimo', 'despedida'], { prio: KEY, delay: 2500 });
       newGame();
     },
     [S2C.GAME_RESET]() {
